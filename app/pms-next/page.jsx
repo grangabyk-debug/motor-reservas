@@ -276,5 +276,111 @@ export default function PmsNextPage(){
         letter-spacing:-.01em!important;
       }
     }
+
+    /* HL visual checkpoint 2026-12-05. Presentation only; all routes and actions retained. */
+    [data-theme="light"][data-sidebar]{
+      --bg:#f7f5f0;--bg2:#f0eee9;--panel:rgba(255,255,255,.96);--panelSolid:#fff;
+      --text:#19283d;--muted:#58687a;--line:#dce1e7;--lineStrong:#c7d0da;
+      --accent:#594bd3;--accent2:#7865e7;
+      background:#f5f3ef!important;
+    }
+    [data-theme][data-sidebar]>aside{
+      --panel:#22364d;--panelSolid:#22364d;--text:#f2f6fc;--muted:#afc0d4;
+      --line:#3c5066;--lineStrong:#52657b;--accent:#b7b0ff;--accent2:#a699ff;
+      background:linear-gradient(160deg,#19283e,#14243a)!important;
+      color:#f2f6fc!important;border-right:1px solid #34465d!important;
+      box-shadow:5px 0 20px rgba(23,38,61,.10)!important;
+    }
+    [data-theme][data-sidebar]>aside [class*="brandName"]{color:#f5f7ff!important;text-shadow:none!important}
+    [data-theme][data-sidebar]>aside [class*="propertyCard"]{background:#263b53!important;border-color:#43566e!important;color:#f2f6fc}
+    [data-theme][data-sidebar]>aside [class*="propertyCard"] select{background:#1d3047!important;color:#f2f6fc!important;border-color:#52657b!important}
+    [data-theme][data-sidebar]>aside select option{background:#22364d;color:#fff}
+    [data-theme][data-sidebar]>aside [class*="navItem"],[data-theme][data-sidebar]>aside [class*="folderButton"]{color:#e0e9f5!important;box-shadow:none!important}
+    [data-theme][data-sidebar]>aside [class*="navItem"]:hover,[data-theme][data-sidebar]>aside [class*="folderButton"]:hover{background:#2b405a!important}
+    [data-theme][data-sidebar]>aside [class*="navItemActive"],[data-theme][data-sidebar]>aside [class*="folderButtonActive"]{background:#5c50d2!important;border-color:#8c83f3!important;color:#fff!important}
+    [data-theme][data-sidebar]>aside [class*="navIcon"]{color:#c6d3ff!important;background:rgba(167,181,255,.14)!important;box-shadow:none!important}
+    [data-theme][data-sidebar]>aside [class*="navLabel"]{color:#afc0d4!important}
+    [data-theme][data-sidebar]>aside [class*="sidebarFooter"]{color:#f2f6fc!important}
+    [data-theme][data-sidebar]>aside [aria-label="Ver plan"],[data-theme][data-sidebar]>aside [aria-label="Abrir panel de plataforma"]{background:#263b53!important;color:#e8edff!important;border-color:#52657b!important;box-shadow:none!important}
+    [data-theme][data-sidebar]>aside [class*="flyout"]{color:var(--text)}
+    [data-theme][data-sidebar]>main{min-width:0;container-name:hl-workspace;container-type:inline-size}
+    [data-theme="light"][data-sidebar]>main>header{background:#fff!important;box-shadow:0 2px 8px #19283d0a!important;border-bottom:1px solid #dce1e7!important}
+    [data-theme][data-sidebar]>main>header [class*="globalSearch"]{min-width:0}
+    [data-theme][data-sidebar]>main>header [class*="globalSearch"]>span:nth-child(2){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    [data-workspace="dashboard"]>section{padding-top:16px!important}
+    [data-workspace="dashboard"] [class*="metricGrid"]{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important;align-items:stretch}
+    [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone]{grid-column:auto!important;min-width:0!important;min-height:106px!important;height:auto;padding:13px!important;gap:10px!important;border-radius:15px!important;box-shadow:0 3px 12px #19283d09!important}
+    [data-theme="light"] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone]{background:#fff!important}
+    [data-theme] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone="violet"]{background:linear-gradient(135deg,#253b55,#19283e)!important;border-color:#344f6c!important;--tone:#aaa1ff;--muted:#d0dbea;--text:#fff;--toneBg:#394c73}
+    [data-theme] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone="emerald"]{background:linear-gradient(140deg,#e5f4ec,#f5fbf8)!important;border-color:#a8d6bf!important;--muted:#456b59;--text:#174c38}
+    [data-theme="dark"] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone="emerald"]{background:#173a32!important;border-color:#316052!important;--muted:#b4d9c7;--text:#eefaf4}
+    [data-workspace="dashboard"] [class*="metricGrid"] [class*="metricBody"]{flex:1;min-width:0}
+    [data-workspace="dashboard"] [class*="metricGrid"] [class*="metricBody"] :is(small,em,strong){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;max-width:100%}
+    [data-workspace="dashboard"] [class*="metricGrid"] [class*="metricBody"] strong{font-size:clamp(23px,2.6cqw,34px)!important;line-height:1.12}
+    [data-workspace="dashboard"] [class*="metricGrid"] [class*="moneyValue"]{font-size:clamp(19px,2.2cqw,28px)!important}
+    [data-workspace="dashboard"] [class*="metricGrid"] [class*="metricIcon"]{width:36px;height:36px;flex:0 0 36px;border-radius:11px}
+    [data-workspace="dashboard"] [class*="insightGrid"]{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr)!important;gap:12px!important}
+    [data-workspace="dashboard"] [class*="insightGrid"]>article{min-width:0;grid-column:auto!important}
+    [data-workspace="dashboard"] [class*="vizGrid"]{grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr)!important}
+    [data-workspace="dashboard"] [class*="compactTools"]{flex-wrap:wrap;overflow:visible}
+    [data-theme="light"] [data-workspace="dashboard"] :is([class*="panelCard"],[class*="operationCard"],[class*="vizCard"]){background:#fff!important;box-shadow:0 3px 14px #19283d0a!important;border-radius:15px!important}
+    [data-workspace="dashboard"] [class*="occupancyChart"]{min-height:172px;padding:12px}
+    [data-workspace="dashboard"] [class*="barPlot"]{height:148px;gap:16px}
+    [data-workspace="dashboard"] [class*="barColumn"]{height:148px;grid-template-rows:18px 96px 15px 15px}
+    [data-workspace="dashboard"] [class*="barTrack"]{height:96px}
+    [data-theme="light"] [data-workspace="planning"] [class*="toolbar"]{box-shadow:none}
+    [data-theme="light"] [data-workspace="planning"] [class*="monthRow"]{background:#e5edf7!important}
+    [data-theme="light"] [data-workspace="planning"] [class*="months"]>div{background:#e5edf7!important;color:#294b70}
+    [data-theme="light"] [data-workspace="planning"] :is([class*="weekendHead"],[class*="weekendCell"]){background:#f8f0e2!important}
+    [data-theme="light"] [data-workspace="planning"] :is([class*="todayHead"],[class*="todayCell"]){background:#dceaf9!important}
+    [data-theme="light"] [data-workspace="planning"] [class*="roomHead"]{color:#405b77}
+    [data-workspace="planning"] [class*="filters"]{grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,.8fr))}
+    [data-workspace="planning"] [class*="filters"] label{min-width:0}
+    [data-workspace="reservations"] [class*="heading"]{align-items:flex-start;flex-wrap:wrap;gap:12px}
+    [data-workspace="reservations"] [class*="heading"] h1{margin:4px 0;line-height:1.15}
+    [data-workspace="reservations"] [class*="heading"] [class*="tools"]{min-width:0;flex-wrap:wrap}
+    [data-workspace="reservations"] [class*="tableWrap"]{border-radius:14px}
+    [data-theme="light"] [data-workspace="reservations"] [class*="table"] thead th{background:#e9eef5!important;color:#40546e!important}
+    [data-workspace="reservations"] [class*="tableWrap"] table td{height:60px;padding-inline:10px}
+    [data-workspace="reservations"] [class*="tableWrap"] [class*="actions"] button{white-space:nowrap;flex-shrink:0}
+    [data-workspace="finance"] [class*="header"]{align-items:flex-start;flex-wrap:wrap;gap:12px}
+    [data-workspace="finance"] [class*="header"]>div:first-child{min-width:0}
+    [data-workspace="finance"] [class*="heroMetrics"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+    [data-workspace="finance"] [class*="heroMetrics"] article{min-width:0;border-radius:14px;box-shadow:none}
+    [data-workspace="finance"] [class*="heroMetrics"] article b{overflow-wrap:anywhere}
+    [data-theme="light"] [data-workspace="finance"] [class*="heroMetrics"] article{background:#fff!important}
+    [data-theme] [data-workspace="finance"] [class*="heroMetrics"] article:nth-child(2){background:#194c45!important;color:#fff!important;--muted:#c5e7df;border-color:#32675f!important}
+    [data-workspace="finance"] [class*="heroMetrics"] article:after{display:none}
+    [data-theme="light"] [data-workspace="finance"] [class*="header"] small{color:#247d76!important}
+    [data-workspace="housekeeping"] [class*="overview"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+    [data-workspace="housekeeping"] [class*="overview"] article{border-radius:13px;border-top-width:4px;min-width:0}
+    [data-workspace="housekeeping"] [class*="overview"] article[data-tone="red"]{border-top-color:#be5353}
+    [data-workspace="housekeeping"] [class*="overview"] article[data-tone="orange"]{border-top-color:#c57638}
+    [data-workspace="housekeeping"] [class*="overview"] article[data-tone="yellow"]{border-top-color:#c4a16b}
+    [data-workspace="housekeeping"] [class*="overview"] article[data-tone="green"]{border-top-color:#247d76}
+    [data-theme="light"] [data-workspace="housekeeping"] [class*="header"] small{color:#247d76!important}
+    [data-workspace="housekeeping"] [class*="stats"]{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+    [data-workspace="housekeeping"] [class*="roomGrid"]{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+    [data-workspace="housekeeping"] [class*="header"]{flex-wrap:wrap;align-items:flex-start}
+    [data-workspace="housekeeping"] [class*="toolbar"] label{min-width:0;max-width:100%}
+    @container hl-workspace (max-width:1380px){
+      [data-workspace="dashboard"] [class*="metricGrid"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+      [data-workspace="dashboard"] [class*="insightGrid"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      [data-workspace="dashboard"] [class*="insightGrid"]>[class*="operationCard"]{grid-column:1/-1!important}
+    }
+    @container hl-workspace (max-width:820px){
+      [data-workspace="dashboard"] [class*="metricGrid"],[data-workspace="finance"] [class*="heroMetrics"],[data-workspace="housekeeping"] [class*="overview"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      [data-workspace="dashboard"] :is([class*="insightGrid"],[class*="vizGrid"]){grid-template-columns:minmax(0,1fr)!important}
+      [data-workspace="dashboard"] [class*="insightGrid"]>article{grid-column:auto!important}
+      [data-workspace="planning"] [class*="filters"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @container hl-workspace (max-width:430px){
+      [data-workspace="dashboard"] [class*="metricGrid"],[data-workspace="finance"] [class*="heroMetrics"]{grid-template-columns:minmax(0,1fr)!important}
+      [data-workspace="planning"] [class*="filters"]{grid-template-columns:minmax(0,1fr)}
+    }
+    @media(min-width:641px) and (max-width:1180px){
+      [data-theme][data-sidebar]>main>header{grid-template-columns:minmax(100px,150px) minmax(0,1fr) auto!important;gap:6px}
+      [data-theme][data-sidebar]>main>header [class*="globalSearch"] kbd{display:none}
+    }
   `}</style></>
 }
