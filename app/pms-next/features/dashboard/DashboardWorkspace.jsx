@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { OLIVIA_SIZE, OLIVIA_PALETTE_B64, OLIVIA_INDEX_B64 } from "../../components/oliviaAvatarData"
 import OliviaAssistant from "../../components/OliviaAssistant"
 import useDashboardData from "./useDashboardData"
 import DashboardOperationsPulse from "./DashboardOperationsPulse"
@@ -90,6 +91,33 @@ function ReservationPreview({ item, onOpen }) {
   )
 }
 
+function DashboardWelcomeAvatar() {
+  const canvas = useRef(null)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    try {
+      const ctx = canvas.current?.getContext("2d")
+      if (!ctx) return
+      const palette = Uint8Array.from(atob(OLIVIA_PALETTE_B64), c => c.charCodeAt(0))
+      const indexes = Uint8Array.from(atob(OLIVIA_INDEX_B64), c => c.charCodeAt(0))
+      if (indexes.length !== OLIVIA_SIZE * OLIVIA_SIZE) return
+      const pixels = new Uint8ClampedArray(indexes.length * 4)
+      for (let i = 0; i < indexes.length; i++) {
+        const offset = indexes[i] * 4
+        pixels.set(palette.subarray(offset, offset + 4), i * 4)
+      }
+      ctx.putImageData(new ImageData(pixels, OLIVIA_SIZE, OLIVIA_SIZE), 0, 0)
+      setReady(true)
+    } catch {
+      setReady(false)
+    }
+  }, [])
+  return <span className="hl-dash-greeting-avatar" role="img" aria-label="OlivIA">
+    {!ready && <span aria-hidden="true">HL</span>}
+    <canvas ref={canvas} width={OLIVIA_SIZE} height={OLIVIA_SIZE} aria-hidden="true" style={{visibility: ready ? "visible" : "hidden"}}/>
+  </span>
+}
+
 export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [] }) {
   const data = useDashboardData(propertyId)
   const m = data.metrics
@@ -102,10 +130,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const allowed = useMemo(() => new Set(allowedViews), [allowedViews])
   const can = (id) => allowed.size === 0 || allowed.has(id)
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setWelcomeVisible(false), 4200)
-    return () => window.clearTimeout(timer)
-  }, [])
 
   useEffect(() => {
     try {
@@ -242,12 +266,40 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
 
   return (
     <section className={s.page}>
-      {welcomeVisible ? <div className={u.welcomeToast} role="status"><span className={u.welcomeMark}>HL</span><div><b>Bienvenido. Así está tu hotel hoy.</b><span>{property?.name || "Tu alojamiento"} · datos operativos en vivo</span></div><button type="button" onClick={() => setWelcomeVisible(false)} aria-label="Cerrar bienvenida">×</button></div> : null}
-
-      <div className={u.compactTools}>
-        {oliviaHidden ? <button type="button" onClick={() => setOliviaVisibility(false)}>Mostrar OlivIA</button> : null}
-        <button type="button" onClick={() => saveOrder(DEFAULT_WIDGETS)}>Restablecer widgets</button>
-        <button type="button" data-live="true" onClick={data.load}>{data.loading ? "Actualizando…" : "Datos en vivo"}</button>
+      <style>{`
+        [data-workspace="dashboard"] .hl-dash-greeting-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+        [data-workspace="dashboard"] .hl-dash-greeting-row>[class*="compactTools"]{margin:0 0 0 auto;flex:0 1 auto;justify-content:flex-end}
+        [data-workspace="dashboard"] .hl-dash-greeting{display:flex;align-items:center;gap:12px;flex:1 1 370px;min-width:0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--accent) 21%,var(--line));border-radius:14px;background:linear-gradient(105deg,var(--panelSolid),color-mix(in srgb,var(--accent) 4%,var(--panelSolid)));box-shadow:0 3px 12px #19283d08}
+        [data-workspace="dashboard"] .hl-dash-greeting-avatar{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#e5dff8;border:2px solid var(--panelSolid);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,var(--line));color:#5442b5;font-weight:850}
+        [data-workspace="dashboard"] .hl-dash-greeting-avatar canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+        [data-workspace="dashboard"] .hl-dash-greeting-copy{min-width:0;flex:1;display:grid;gap:3px;border-left:1px solid var(--line);padding-left:12px}
+        [data-workspace="dashboard"] .hl-dash-greeting-copy b{font-size:14px;line-height:1.3;color:var(--text)}
+        [data-workspace="dashboard"] .hl-dash-greeting-detail{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;color:var(--muted);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+        [data-workspace="dashboard"] .hl-dash-greeting-state{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-radius:999px;padding:2px 7px;background:color-mix(in srgb,#21824e 11%,var(--panelSolid));color:#176b42;font-size:10px;font-weight:750}
+        [data-workspace="dashboard"] .hl-dash-greeting-state:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+        [data-workspace="dashboard"] .hl-dash-greeting-state[data-state="loading"],[data-workspace="dashboard"] .hl-dash-greeting-state[data-state="error"]{color:var(--muted);background:color-mix(in srgb,var(--muted) 9%,var(--panelSolid))}
+        [data-theme="dark"] [data-workspace="dashboard"] .hl-dash-greeting-state[data-state="live"]{color:#80dab0}
+        [data-workspace="dashboard"] .hl-dash-greeting-close{flex:0 0 28px;display:grid;place-items:center;width:28px;height:28px;border:0;background:transparent;color:var(--muted);border-radius:7px;cursor:pointer;font-size:20px!important;line-height:1}
+        [data-workspace="dashboard"] .hl-dash-greeting-close:hover{background:color-mix(in srgb,var(--accent) 9%,var(--panelSolid));color:var(--text)}
+        @media(max-width:480px){[data-workspace="dashboard"] .hl-dash-greeting{gap:8px;padding:9px;flex-basis:100%}[data-workspace="dashboard"] .hl-dash-greeting-avatar{width:40px;height:40px;flex-basis:40px}[data-workspace="dashboard"] .hl-dash-greeting-copy{padding-left:8px}[data-workspace="dashboard"] .hl-dash-greeting-row>[class*="compactTools"]{margin-left:0;justify-content:flex-start}}
+      `}</style>
+      <div className="hl-dash-greeting-row">
+        {welcomeVisible ? <div className="hl-dash-greeting">
+          <DashboardWelcomeAvatar/>
+          <div className="hl-dash-greeting-copy">
+            <b>Bienvenido. Así está tu hotel hoy.</b>
+            <div className="hl-dash-greeting-detail">
+              <span>{property?.name || "Tu alojamiento"} · Resumen operativo</span>
+              <span className="hl-dash-greeting-state" data-state={data.error ? "error" : data.loading ? "loading" : "live"} role="status">{data.error ? "Sin actualizar" : data.loading ? "Actualizando" : "En vivo"}</span>
+            </div>
+          </div>
+          <button type="button" className="hl-dash-greeting-close" onClick={() => setWelcomeVisible(false)} aria-label="Cerrar bienvenida">×</button>
+        </div> : null}
+        <div className={u.compactTools}>
+          {oliviaHidden ? <button type="button" onClick={() => setOliviaVisibility(false)}>Mostrar OlivIA</button> : null}
+          <button type="button" onClick={() => saveOrder(DEFAULT_WIDGETS)}>Restablecer widgets</button>
+          <button type="button" data-live="true" onClick={data.load}>{data.loading ? "Actualizando…" : "Datos en vivo"}</button>
+        </div>
       </div>
 
       {data.error ? <div className={s.notice}>{data.error}</div> : null}
