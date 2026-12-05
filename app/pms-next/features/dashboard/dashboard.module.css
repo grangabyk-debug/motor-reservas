@@ -15,3 +15,53 @@
 .insightGrid{gap:10px;margin-top:10px}.panelCard,.frontDeskWrap,.quickSection{border-color:color-mix(in srgb,var(--line) 90%,transparent);box-shadow:0 12px 34px rgba(28,45,78,.05),inset 0 1px rgba(255,255,255,.36)}.panelHeader{background:linear-gradient(180deg,color-mix(in srgb,var(--panelSolid) 98%,transparent),color-mix(in srgb,var(--panelSolid) 90%,transparent))}.panelHeader strong{font-size:14.5px}.panelHeader button{padding:6px 8px;border-radius:8px;transition:background .15s ease,color .15s ease}.panelHeader button:hover{background:color-mix(in srgb,var(--accent) 6%,transparent);text-decoration:none}.occupancyChart{background:radial-gradient(circle at 50% 100%,color-mix(in srgb,var(--accent) 4%,transparent),transparent 56%)}.barTrack{border:1px solid color-mix(in srgb,var(--line) 62%,transparent);background:linear-gradient(to top,color-mix(in srgb,var(--line) 46%,transparent),color-mix(in srgb,var(--panelSolid) 62%,transparent))}.barTrack i{transition:filter .18s ease,transform .18s ease;transform-origin:bottom}.barColumn:hover .barTrack i{filter:saturate(1.12);transform:scaleX(1.05)}.reservationPreview,.taskList button{border-radius:10px;transition:background .15s ease,transform .15s ease}.reservationPreview:hover,.taskList button:hover{background:color-mix(in srgb,var(--accent) 3%,transparent);transform:translateX(2px)}.quickSection{margin-top:10px}.quickLink{background:linear-gradient(155deg,var(--panel),color-mix(in srgb,var(--accent) 2%,var(--panel)));box-shadow:inset 0 1px rgba(255,255,255,.32)}
 @media(max-width:900px){.hero{padding:19px;border-radius:18px}.heroTools{width:auto}}@media(max-width:680px){.hero{padding:16px;border-radius:17px}.hero::before{background-size:22px 22px}.heroTools{width:100%}.hero>div:first-child small{font-size:10px}.metricCard{min-height:110px}}
 @media(prefers-reduced-motion:reduce){.metricCard::after,.barTrack i,.reservationPreview,.taskList button{transition:none}.reservationPreview:hover,.taskList button:hover{transform:none}}
+
+/* Responsive dashboard: the content area, not the viewport, determines layout.
+   Scoped selectors deliberately outrank the older hotel-OS presentation rules. */
+.page{container-name:hl-dashboard;container-type:inline-size;min-width:0}
+:global([data-workspace="dashboard"]) .page .metricGrid{
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  align-items:stretch;
+}
+:global([data-workspace="dashboard"]) .page .metricGrid>.metricCard{
+  grid-column:auto!important;
+  min-width:0;
+  min-height:116px!important;
+  height:auto;
+  gap:10px;
+}
+:global([data-workspace="dashboard"]) .page .metricBody{flex:1 1 0;min-width:0}
+:global([data-workspace="dashboard"]) .page .metricBody small,
+:global([data-workspace="dashboard"]) .page .metricBody em{
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:none;
+}
+:global([data-workspace="dashboard"]) .page .metricBody strong{
+  max-width:100%;overflow-wrap:anywhere;
+}
+:global([data-workspace="dashboard"]) .page .metricBody .moneyValue{
+  font-size:clamp(18px,2.1cqw,26px)!important;line-height:1.15;
+}
+:global([data-workspace="dashboard"]) .page .insightGrid{
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.82fr)!important;
+}
+:global([data-workspace="dashboard"]) .page .insightGrid>article{min-width:0;grid-column:auto!important}
+:global([data-workspace="dashboard"]) .page [class*="vizGrid"]{
+  grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr)!important;
+}
+:global([data-workspace="dashboard"]) .page [class*="compactTools"]{flex-wrap:wrap;overflow:visible}
+@container hl-dashboard (max-width:1250px){
+  :global([data-workspace="dashboard"]) .page .metricGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  :global([data-workspace="dashboard"]) .page .insightGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  :global([data-workspace="dashboard"]) .page .insightGrid>[class*="operationCard"]{grid-column:1/-1!important;height:auto!important;min-height:0!important}
+  :global([data-workspace="dashboard"]) .page [class*="operationSignals"]{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))!important}
+}
+@container hl-dashboard (max-width:700px){
+  :global([data-workspace="dashboard"]) .page .metricGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  :global([data-workspace="dashboard"]) .page .insightGrid,
+  :global([data-workspace="dashboard"]) .page [class*="vizGrid"]{grid-template-columns:minmax(0,1fr)!important}
+  :global([data-workspace="dashboard"]) .page .insightGrid>article{grid-column:auto!important;min-height:0!important;height:auto!important}
+  :global([data-workspace="dashboard"]) .page .metricGrid>.metricCard{min-height:104px!important;padding:12px!important;gap:8px}
+}
+@container hl-dashboard (max-width:370px){
+  :global([data-workspace="dashboard"]) .page .metricGrid{grid-template-columns:minmax(0,1fr)!important}
+}
