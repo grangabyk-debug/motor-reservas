@@ -328,6 +328,11 @@ export default function PmsNextPage(){
     [data-workspace="dashboard"] [class*="barPlot"]{height:148px;gap:16px}
     [data-workspace="dashboard"] [class*="barColumn"]{height:148px;grid-template-rows:18px 96px 15px 15px}
     [data-workspace="dashboard"] [class*="barTrack"]{height:96px}
+    [data-workspace="dashboard"] [class*="chartScale"]{height:110px;margin-top:13px;flex-shrink:0}
+    [data-workspace="dashboard"] [class*="barPlot"]{
+      background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 24px);
+      background-size:100% 97px;background-position:0 20px;background-repeat:no-repeat;
+    }
     [data-theme="light"] [data-workspace="planning"] [class*="toolbar"]{box-shadow:none}
     [data-theme="light"] [data-workspace="planning"] [class*="monthRow"]{background:#e5edf7!important}
     [data-theme="light"] [data-workspace="planning"] [class*="months"]>div{background:#e5edf7!important;color:#294b70}
@@ -338,7 +343,14 @@ export default function PmsNextPage(){
     [data-workspace="planning"] [class*="filters"] label{min-width:0}
     [data-workspace="reservations"] [class*="heading"]{align-items:flex-start;flex-wrap:wrap;gap:12px}
     [data-workspace="reservations"] [class*="heading"] h1{margin:4px 0;line-height:1.15}
-    [data-workspace="reservations"] [class*="heading"] [class*="tools"]{min-width:0;flex-wrap:wrap}
+    [data-workspace="reservations"] [class*="heading"] [class*="tools"]{min-width:0;width:100%;flex-wrap:wrap;justify-content:flex-start}
+    [data-workspace="reservations"] [class*="heading"] [class*="search"]{min-width:160px;flex:1 1 180px}
+    [data-workspace="reservations"] [class*="heading"] select{min-width:0;max-width:180px}
+    [data-workspace="reservations"] [class*="heading"] button{white-space:nowrap;padding-inline:10px}
+    @container hl-workspace (max-width:520px){
+      [data-workspace="reservations"] [class*="heading"] [class*="tools"]{display:flex}
+      [data-workspace="reservations"] [class*="heading"] [class*="search"]{flex-basis:100%}
+    }
     [data-workspace="reservations"] [class*="tableWrap"]{border-radius:14px}
     [data-theme="light"] [data-workspace="reservations"] [class*="table"] thead th{background:#e9eef5!important;color:#40546e!important}
     [data-workspace="reservations"] [class*="tableWrap"] table td{height:60px;padding-inline:10px}
