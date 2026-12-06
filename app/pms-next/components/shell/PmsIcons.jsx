@@ -9,6 +9,7 @@ export default function PmsIcon({name,size=17,className=""}){
   if(name==="sliders")return <svg {...common}><path d="M4 6h6M14 6h6M4 12h2M10 12h10M4 18h9M17 18h3"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg>
   const paths={
     grid:<><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></>,
+    portfolio:<><path d="M3 21V7l8-4v18M11 10h10v11M2 21h20M6.5 8.5v1M6.5 12.5v1M6.5 16.5v1M15 13h2M15 17h2"/></>,
     calendar:<><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9h17M7 13h3M14 13h3M7 17h3"/></>,
     booking:<><path d="M5 4.5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h7M7 17h4"/></>,
     guest:<><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.7-4 3-6 6.5-6s5.8 2 6.5 6"/></>,
