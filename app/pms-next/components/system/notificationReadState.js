@@ -9,6 +9,8 @@ export function normalizeReadIds(ids){
     result.add(id)
     const old=id.match(/^(balance-\d+)-\d{4}-\d{2}-\d{2}$/)
     if(old)result.add(old[1])
+    const checkout=id.match(/^balance-checkout-(\d+)-\d{4}-\d{2}-\d{2}$/)
+    if(checkout)result.add(`balance-${checkout[1]}`)
   }
   return result
 }
