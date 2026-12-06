@@ -43,3 +43,15 @@
  .botFooter,.chat>footer{padding:6px;gap:6px}.botFooter textarea,.chat>footer textarea{height:46px;min-height:40px}
 }
 @media(max-height:460px){.page[data-tab="support"] .header>div:first-child,.page[data-tab="support"] .quickGrid{display:none}.page[data-tab="support"] .header{justify-content:flex-start}.botIntro,.chat>header{padding:5px 8px}.page[data-tab="support"] .supportLayout{min-height:120px}}
+
+/* Keep the ticket rail within its own width on compact desktops. */
+@media(min-width:641px){
+ .threadList{overflow-x:hidden}
+ .listTop{flex-wrap:wrap;gap:6px}
+ .listTop>div{min-width:0;flex:1 1 100px}
+ .listTop small{font-size:10px}
+ .listTop b{white-space:nowrap;margin-top:2px}
+ .listTop button{max-width:100%;flex-shrink:0}
+ .thread>div{min-width:0}
+ .thread b{overflow-wrap:anywhere}
+}
