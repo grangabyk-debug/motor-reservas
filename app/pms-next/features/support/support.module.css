@@ -29,7 +29,7 @@
 .botFooter textarea,.chat>footer textarea{min-height:46px;height:56px;max-height:96px;width:100%;min-width:0;resize:none;box-sizing:border-box;font-size:13px}
 .botFooter button,.chat>footer button{min-height:42px;width:auto;white-space:nowrap}
 .error,.notice{flex:0 0 auto;padding:8px 11px;max-height:72px;overflow:auto}
-@media(max-height:780px){.quickGrid button small{display:none}.quickGrid button{padding:8px 11px}.quickGrid button span{font-size:9px}.header h1{font-size:22px}}
+@media(max-height:780px){.quickGrid button small{display:none}.quickGrid button{padding:8px 11px}.quickGrid button span{font-size:10px}.header h1{font-size:22px}}
 @media(max-width:1050px){.header h1{font-size:21px}.quickGrid button b{font-size:13px}.quickGrid button small{display:none}.supportLayout{grid-template-columns:minmax(155px,27%) minmax(0,1fr)}.thread>small{display:none}}
 @media(max-width:640px){
  .page{padding:6px 8px;gap:6px}
