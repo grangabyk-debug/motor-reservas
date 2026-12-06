@@ -13,7 +13,7 @@ export async function playNotificationSound(propertyId,{preview=false,kind="info
   const pref=getSoundPreference(propertyId)
   if(!preview&&(!pref.enabled||playing||Date.now()-lastSound<1200))return false
   if(!preview)playing=true
-  try{const ctx=audio();if(!ctx||!await unlockSound())return false;const now=ctx.currentTime+.025,toneId=tone||pref.tone,level=kind==="urgent"?1:.72
+  try{const ctx=audio();if(!ctx||(preview?!await unlockSound():ctx.state!=="running"))return false;const now=ctx.currentTime+.025,toneId=tone||pref.tone,level=kind==="urgent"?1:.72
     if(toneId==="reception"){for(const delay of [0,.27])for(const [freq,amp,decay] of [[980,.072,.72],[1730,.035,.38],[2510,.018,.22],[3210,.008,.14]])note(ctx,now+delay,freq,amp*level,decay)}
     else if(toneId==="chime"){[659,880,1047].forEach((freq,i)=>note(ctx,now+i*.13,freq,.105*level,.45))}
     else if(toneId==="classic"){note(ctx,now,740,.11*level,.23);note(ctx,now+.24,988,.10*level,.32)}
