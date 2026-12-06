@@ -1,6 +1,6 @@
 export const PRIMARY_NAV=[
   {id:"dashboard",label:"Dashboard",icon:"grid"},
-  {id:"portfolio",label:"Cartera",icon:"grid"},
+  {id:"portfolio",label:"Cartera",icon:"portfolio"},
   {id:"planning",label:"Planning",icon:"calendar"},
   {id:"reservations",label:"Reservas",icon:"booking"},
   {id:"quotes",label:"Presupuestos",icon:"quote"},
