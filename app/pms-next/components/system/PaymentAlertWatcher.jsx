@@ -2,6 +2,7 @@
 
 import{useEffect,useRef}from"react"
 import{supabase}from"../../../../lib/supabase"
+import{playNotificationSound}from"./notificationSound"
 
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:0}).format(Number(value)||0)
 const emit=detail=>window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail}))
@@ -10,18 +11,6 @@ const OPS_TABLES=new Set(["hotel_housekeeping_tasks","hotel_maintenance_tickets"
 const OPS_KEY_PREFIX="hl:ops-notifications:"
 const DEFAULT_AREA_ACCESS={owner:["reception","housekeeping","maintenance"],manager:["reception","housekeeping","maintenance"],admin:["reception","housekeeping","maintenance"],reception:["reception"],night_audit:["reception"],housekeeping:["housekeeping"],maintenance:["maintenance"],revenue:[],member:[]}
 
-function playAlert(kind="info"){
-  if(typeof window==="undefined")return
-  try{
-    const AudioContext=window.AudioContext||window.webkitAudioContext
-    if(!AudioContext)return
-    const ctx=new AudioContext(),gain=ctx.createGain(),osc=ctx.createOscillator(),osc2=ctx.createOscillator()
-    const base=kind==="urgent"?860:kind==="success"?660:740
-    osc.type="sine";osc2.type="sine";osc.frequency.setValueAtTime(base,ctx.currentTime);osc2.frequency.setValueAtTime(base*1.32,ctx.currentTime+.1)
-    gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,ctx.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.34)
-    osc.connect(gain);osc2.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.17);osc2.start(ctx.currentTime+.11);osc2.stop(ctx.currentTime+.34);osc2.onended=()=>ctx.close().catch(()=>{})
-  }catch{}
-}
 function browserAlert(title,message,tag){
   if(typeof window==="undefined"||!("Notification"in window)||Notification.permission!=="granted")return
   try{new Notification(title,{body:message,tag,renotify:true})}catch{}
@@ -64,7 +53,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
   function openReservation(id){if(id!=null)onNavigate?.("reservations",{reservationId:Number(id),restoreScroll:false})}
 
   function pushAlert({tone="info",title,message,duration=8500,actionLabel,onAction,tag,kind="info"}){
-    playAlert(kind);emit({tone,title,message,duration,actionLabel,onAction});browserAlert(title,message,tag||`hl-${Date.now()}`)
+    playNotificationSound(propertyId,{kind});emit({tone,title,message,duration,actionLabel,onAction});browserAlert(title,message,tag||`hl-${Date.now()}`)
   }
 
   async function refreshUnread(rows=null){
@@ -111,18 +100,11 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
     pushAlert({tone:"warning",title,message,duration:10000,actionLabel,onAction,tag:`hl-reminder-${row.id||Date.now()}`,kind:"urgent"})
   }
   async function notifyPayment(row){
-    if(!row?.id||String(row.estado||"").toLowerCase()!=="confirmado")return
+    if(!row?.id||String(row.estado||"").toLowerCase()!=="confirmado"||knownPayments.current.has(String(row.id)))return
     knownPayments.current.add(String(row.id))
     const{data:reservation}=row.reserva_id!=null?await supabase.from("reservas").select("id,nombre_huesped,numero_reserva,precio_total,moneda").eq("property_id",propertyId).eq("id",row.reserva_id).maybeSingle():{data:null}
     const currency=reservation?.moneda||row.moneda||"ARS",label=reservation?.nombre_huesped||reservation?.numero_reserva||"Reserva"
     pushAlert({tone:"success",title:"Pago recibido",message:`${label} · ${money(row.monto,row.moneda||currency)}${row.metodo?` · ${row.metodo}`:""}`,duration:8500,actionLabel:row.reserva_id?"Ver reserva":null,onAction:row.reserva_id?()=>openReservation(row.reserva_id):null,tag:`hl-payment-${row.id}`,kind:"success"})
-  }
-  function notifyReservation(row){
-    if(!row?.id)return
-    const source=`${row.codigo_canal||""} ${row.canal_reserva||""}`.toLowerCase()
-    if(source.includes("bdc:")||source.includes("booking"))return
-    const guest=row.nombre_huesped||row.numero_reserva||"Nueva reserva",dates=row.fecha_entrada&&row.fecha_salida?`${row.fecha_entrada} → ${row.fecha_salida}`:"Reserva creada"
-    pushAlert({tone:"info",title:"Nueva reserva",message:`${guest} · ${dates}`,duration:9000,actionLabel:"Abrir reserva",onAction:()=>openReservation(row.id),tag:`hl-reservation-${row.id}`,kind:"info"})
   }
 
   useEffect(()=>{
@@ -157,7 +139,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
       if(!paymentsPrimed.current){knownPayments.current=ids;paymentsPrimed.current=true;return}
       const fresh=rows.filter(row=>!knownPayments.current.has(String(row.id)));knownPayments.current=ids;if(!fresh.length)return
       const latest=fresh[0],reservation=Array.isArray(latest.reservas)?latest.reservas[0]:latest.reservas,currency=reservation?.moneda||latest.moneda||"ARS"
-      playAlert("success");emit({tone:"success",title:fresh.length>1?`${fresh.length} pagos recibidos`:"Pago recibido",message:`${reservation?.nombre_huesped||reservation?.numero_reserva||"Reserva"} · ${money(latest.monto,latest.moneda||currency)}${latest.metodo?` · ${latest.metodo}`:""}.`,duration:7000,actionLabel:latest.reserva_id?"Ver reserva":null,onAction:latest.reserva_id?()=>openReservation(latest.reserva_id):null})
+      playNotificationSound(propertyId,{kind:"success"});emit({tone:"success",title:fresh.length>1?`${fresh.length} pagos recibidos`:"Pago recibido",message:`${reservation?.nombre_huesped||reservation?.numero_reserva||"Reserva"} · ${money(latest.monto,latest.moneda||currency)}${latest.metodo?` · ${latest.metodo}`:""}.`,duration:7000,actionLabel:latest.reserva_id?"Ver reserva":null,onAction:latest.reserva_id?()=>openReservation(latest.reserva_id):null})
     }
     check();timer=window.setInterval(check,20000);return()=>{cancelled=true;if(timer)window.clearInterval(timer)}
   },[propertyId])
@@ -168,7 +150,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
     const queue=table=>{if(table)pendingTables.current.add(table);if(syncTimer.current)clearTimeout(syncTimer.current);syncTimer.current=setTimeout(flush,80)}
     const changed=(table,payload)=>{
       queue(table);const row=payload?.new||{},detail={propertyId,table,eventType:payload?.eventType||"*",new:row||null,old:payload?.old||null}
-      if(table==="reservas"){window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail}));if(payload?.eventType==="INSERT")notifyReservation(row)}
+      if(table==="reservas"){window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail}))}
       if(table==="pagos"){window.dispatchEvent(new CustomEvent("hl:pms-payment-updated",{detail}));if(payload?.eventType==="INSERT")notifyPayment(row)}
       if(table==="hotel_cancellation_policies")window.dispatchEvent(new CustomEvent("hl:pms-cancellation-policies-updated",{detail}))
       if(OPS_TABLES.has(table)&&payload?.eventType==="INSERT")notifyOperational(table,row)
