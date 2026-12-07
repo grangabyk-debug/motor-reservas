@@ -2,7 +2,7 @@
 import{useEffect,useState}from"react"
 import{supabase}from"../../../lib/supabase"
 import{FEATURE_DEFAULTS,resolveFeatureFlags}from"./featureFlags"
-import{resolveCommercial}from"./releaseProfile.mjs"
+import{resolveCommercial,LAUNCH_PLAN}from"./releaseProfile.mjs"
 
 const locked={...FEATURE_DEFAULTS,guest_requests:false,__commercialReady:false,__modules:{}};
 const empty={propertyId:null,flags:locked,settings:{},commercial:null,status:"loading"};
@@ -23,7 +23,8 @@ export default function usePropertyFeatureFlags(propertyId){
         if(settingsResult.error||commercialResult.error||!access||access.modules.core_pms!==true)throw Error("No se pudieron verificar los permisos de esta propiedad.");
         const settings=settingsResult.data?.settings||{};
         const flags={...resolveFeatureFlags(settings),__commercialReady:true,__launchProfile:access.launch,__modules:access.modules,__subscription:access.subscription};
-        if(access.launch)for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=false;
+        if(process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"){flags.__launchProfile=true;flags.__modules=Object.fromEntries(Object.keys(access.modules).map(key=>[key,LAUNCH_PLAN.modules.includes(key)&&access.modules[key]===true]));}
+        if(flags.__launchProfile)for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=false;
         setState({propertyId,flags,settings,commercial:commercialResult.data,status:"ready"});
       }catch{
         if(!cancelled&&request===sequence)setState({...empty,propertyId,status:"error"});

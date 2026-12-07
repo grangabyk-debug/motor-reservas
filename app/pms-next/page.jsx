@@ -9,7 +9,7 @@ export const metadata={
 
 export default function PmsNextPage(){
   const buildId=process.env.VERCEL_GIT_COMMIT_SHA||process.env.VERCEL_DEPLOYMENT_ID||"local"
-  return <><PmsNextApp buildId={buildId}/><style>{`
+  return <>{process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"&&<div role="status" style={{position:"fixed",bottom:0,right:0,zIndex:300,pointerEvents:"none",padding:"3px 8px",background:"#fef3c7",color:"#78350f",fontSize:10,fontWeight:700}}>QA INTERNO · Datos de prueba compartidos</div>}<PmsNextApp buildId={buildId}/><style>{`
     [data-workspace="planning"] > section > div:has([aria-label="Herramientas del Planning"]){
       position:relative!important;
       top:auto!important;

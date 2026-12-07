@@ -1,4 +1,5 @@
 import{NextResponse}from"next/server"
+import{qaPathAllowed}from"./lib/internalQa.mjs"
 
 const ALLOWED_PATHS=new Set(["/","/login","/reset-password","/pms-next","/pms-admin","/manifest.webmanifest","/sw.js","/favicon.ico"])
 const ALLOWED_PREFIXES=["/book/"]
@@ -9,6 +10,14 @@ function isHabitacionLlenaHost(hostname){
 }
 
 export function proxy(request){
+  if(process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"){
+    const pathname=request.nextUrl.pathname;
+    if(pathname==="/"){const url=request.nextUrl.clone();url.pathname="/login";url.search="";return NextResponse.redirect(url)}
+    if(!qaPathAllowed(pathname))return NextResponse.json({error:"Función deshabilitada en el entorno interno de pruebas."},{status:403});
+    const response=NextResponse.next();
+    response.headers.set("X-Robots-Tag","noindex, nofollow");
+    return response;
+  }
   const host=request.headers.get("x-forwarded-host")||request.headers.get("host")||request.nextUrl.hostname
   if(!isHabitacionLlenaHost(host))return NextResponse.next()
 
