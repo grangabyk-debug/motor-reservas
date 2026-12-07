@@ -3,10 +3,11 @@
 import{useEffect,useState}from"react"
 import Link from"next/link"
 import{supabase}from"../../lib/supabase"
+import{safePmsNext}from"../../lib/safePmsNext.mjs"
 import HospitalityShell from"../components/hospitality/HospitalityShell"
 import ui from"../login/login.module.css"
 
-const safeNext=()=>{if(typeof window==="undefined")return"";const value=new URL(window.location.href).searchParams.get("next");return value&&value.startsWith("/")&&!value.startsWith("//")?value:""}
+const safeNext=()=>typeof window==="undefined"?"":safePmsNext(new URL(window.location.href).searchParams.get("next"),"")
 
 export default function ResetPasswordPage(){
   const[password,setPassword]=useState(""),[confirmPassword,setConfirmPassword]=useState(""),[message,setMessage]=useState(""),[kind,setKind]=useState(""),[loading,setLoading]=useState(false),[verifying,setVerifying]=useState(true),[validSession,setValidSession]=useState(false),[completed,setCompleted]=useState(false),[nextPath,setNextPath]=useState("")
