@@ -25,3 +25,8 @@ test("producción solo main y host oficial",()=>{assert.equal(validateReleaseEnv
 test("preview no puede usar base real",()=>{assert.ok(validateReleaseEnv({VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://"+PROD_HOST,HL_TEST_SUPABASE_HOST:PROD_HOST}))});
 test("preview solo admite host de pruebas explícito",()=>{assert.ok(validateReleaseEnv({VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://example.test"}));assert.equal(validateReleaseEnv({VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://example.test",HL_TEST_SUPABASE_HOST:"example.test"}),null)});
 test("configuración sin URL se bloquea",()=>{assert.ok(validateReleaseEnv({}));assert.ok(validateReleaseEnv({NEXT_PUBLIC_SUPABASE_URL:"malformed"}))});
+
+import {safePmsNext} from "../lib/safePmsNext.mjs";
+test("login conserva rutas internas del PMS y administrador",()=>{assert.equal(safePmsNext("/pms-next?view=planning"),"/pms-next?view=planning");assert.equal(safePmsNext("/pms-admin"),"/pms-admin")});
+test("login rechaza redirecciones externas y rutas no autorizadas",()=>{for(const value of ["//evil.invalid","/\\evil.invalid","https://evil.invalid","/api/assistant","/pms-next/other","/pms-next%2f..%2fapi","/\t/evil.invalid","/pms-admin\n",null])assert.equal(safePmsNext(value),"/pms-next")});
+test("recuperación usa fallback vacío y conserva deep link de alta",()=>{assert.equal(safePmsNext("//evil.invalid",""),"");assert.equal(safePmsNext("/pms-next?view=onboarding",""),"/pms-next?view=onboarding")});
