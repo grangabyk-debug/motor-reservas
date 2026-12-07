@@ -5,7 +5,7 @@ on:
     branches: ['main', 'release/1.0']
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql']
+    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql', 'docs/release/qa-relational-keys.sql', 'docs/release/qa-operational-seed.sql']
 permissions:
   contents: read
 concurrency:
@@ -193,3 +193,14 @@ jobs:
           test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d structure_qa -c "select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and a.attnum>0 and not a.attisdropped")" = 2255
           test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d structure_qa -c "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and c.relrowsecurity")" = 155
           echo 'PASS: all 157 application tables, 2255 column definitions and 155 public RLS flags reconstructed without production data or credentials'
+
+      - name: Reconstruct relational keys and seed independent synthetic hotels
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-relational-keys.sql
+          test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d structure_qa -c "select count(*) from pg_constraint c join pg_class t on t.oid=c.conrelid join pg_namespace n on n.oid=t.relnamespace where n.nspname in ('public','private') and c.contype in ('p','u','f')")" = 599
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-operational-seed.sql
+          echo 'PASS: 599 primary/unique/foreign keys and independent synthetic QA data'
