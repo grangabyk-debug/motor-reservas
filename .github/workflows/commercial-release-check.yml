@@ -1,0 +1,32 @@
+name: Commercial release checks
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/1.0']
+    paths: ['.github/workflows/commercial-release-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: commercial-release-check
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      HL_ENVIRONMENT: 'local'
+      HL_TEST_SUPABASE_HOST: 'qa-build.invalid'
+      NEXT_PUBLIC_SUPABASE_URL: 'https://qa-build.invalid'
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'build-only-not-a-real-key'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:release
+      - run: npm run build
