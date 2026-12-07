@@ -1,22 +1,17 @@
 import{NextResponse}from"next/server"
 import{createClient}from"@supabase/supabase-js"
-import{LAUNCH_PLAN}from"../../../pms-next/core/releaseProfile.mjs"
+import{validateOnboardClient}from"./validateOnboardClient.mjs"
 
 const json=(body,status=200)=>NextResponse.json(body,{status})
-const emailRx=/^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(request){
   let invitedUserId=null
   try{
-    const body=await request.json()
-    const propertyName=String(body?.propertyName||"").trim(),city=String(body?.city||"").trim(),ownerName=String(body?.ownerName||"").trim(),ownerEmail=String(body?.ownerEmail||"").trim().toLowerCase(),planCode=String(body?.planCode||"base").trim().toLowerCase(),billingCycle=String(body?.billingCycle||"monthly").trim().toLowerCase(),roomTier=String(body?.roomTier||"").trim()||null,priceCurrency=String(body?.priceCurrency||"ARS").trim().toUpperCase(),notes=String(body?.notes||"").trim()||null
-    let roomLimit=body?.roomLimit==null||body.roomLimit===""?null:Number(body.roomLimit),priceAmount=body?.priceAmount==null||body.priceAmount===""?null:Number(body.priceAmount),trialDays=Math.max(0,Math.min(90,Number(body?.trialDays||0))),modules=Array.isArray(body?.modules)?[...new Set(body.modules.map(value=>String(value).trim()).filter(Boolean))]:null
-    if(planCode===LAUNCH_PLAN.code){roomLimit=LAUNCH_PLAN.roomLimit;modules=[...LAUNCH_PLAN.modules];priceAmount=priceAmount??LAUNCH_PLAN.monthlyPrice;}
-    if(!propertyName||!ownerEmail)return json({error:"Nombre del alojamiento y email del propietario son obligatorios."},400)
-    if(!emailRx.test(ownerEmail))return json({error:"El email del propietario no es válido."},400)
-    if(!["monthly","annual"].includes(billingCycle))return json({error:"Ciclo de facturación inválido."},400)
-    if(roomLimit!=null&&(!Number.isFinite(roomLimit)||roomLimit<1))return json({error:"El límite de habitaciones debe ser mayor a cero."},400)
-    if(priceAmount!=null&&(!Number.isFinite(priceAmount)||priceAmount<0))return json({error:"El precio no es válido."},400)
+    let body
+    try{body=await request.json()}catch{return json({error:"El formulario no es válido."},400)}
+    const parsed=validateOnboardClient(body)
+    if(parsed.error)return json({error:parsed.error},400)
+    const{propertyName,city,ownerName,ownerEmail,planCode,billingCycle,roomTier,priceCurrency,notes,roomLimit,priceAmount,trialDays,modules}=parsed.value
 
     const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL,publishableKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,secretKey=process.env.SUPABASE_SECRET_KEY,authorization=request.headers.get("authorization")
     if(!supabaseUrl||!publishableKey||!secretKey)return json({error:"Faltan variables de configuración del servidor."},500)
@@ -26,7 +21,7 @@ export async function POST(request){
     const{data:{user:currentUser},error:userError}=await userClient.auth.getUser()
     if(userError||!currentUser)return json({error:"La sesión no es válida."},401)
     const{data:isAdmin,error:adminError}=await userClient.rpc("hl_is_platform_admin")
-    if(adminError||!isAdmin)return json({error:"No tenés permisos para dar de alta clientes."},403)
+    if(adminError||isAdmin!==true)return json({error:"No tenés permisos para dar de alta clientes."},403)
 
     let existing=null,page=1
     while(page<=10&&!existing){const{data,error}=await adminClient.auth.admin.listUsers({page,perPage:1000});if(error)return json({error:"No se pudo consultar usuarios existentes."},500);existing=(data.users||[]).find(user=>user.email?.toLowerCase()===ownerEmail)||null;if((data.users||[]).length<1000)break;page++}
