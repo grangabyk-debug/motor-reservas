@@ -48,3 +48,18 @@ Revisar docs/release/phase1-db-review.sql en base aislada; es borrador con rollb
 | Recuperación | Copia de seguridad y restauración en pruebas | Procedimiento comprobado, sin pérdida de datos |
 
 No declarar lista para comercializar hasta aprobar esta matriz, construir y probar el candidato aislado, reconciliar cambios con main y obtener aprobación de publicación.
+
+## Evidencia de verificación — 7 de diciembre de 2026
+
+Candidato probado: `b4e18155478bc0f306ca327a1bcf91a655f5a1de`.
+[GitHub Actions: ejecución 47748029298](https://github.com/grangabyk-debug/motor-reservas/actions/runs/47748029298): exitosa.
+- 21/21 pruebas Node (permisos, configuración, redirecciones seguras y publicación).
+- Compilación completa de Next.js exitosa y controles de arquitectura existentes aprobados.
+- PostgreSQL descartable: pruebas de ciclo de suscripción, aislamiento simulado, 15 habitaciones, límite inferior, reactivación, traslado, compatibilidad y permisos de nueve RPC. Las tablas y firmas de RPC del fixture son reducidas, no equivalen a una réplica íntegra del PMS.
+- Portadas cerrada y comercial renderizadas por Next.js local: flag, precio y contacto configurado verificados en HTML; no es revisión visual con navegador.
+- Se reparó el acceso a /pms-admin a través de la puerta pública. Su RPC exige pertenencia a platform_admins. Se limitó el destino de login y recuperación a rutas internas autorizadas.
+- La portada comercial requiere HL_PUBLIC_LAUNCH_ENABLED=1 y HL_SALES_EMAIL válido. No activar en producción hasta aprobación. El email utilizado en CI es ficticio y no se envían mensajes.
+- La auditoría de producción fue de solo lectura. Encontró advertencias de SECURITY DEFINER ejecutables por roles anon y authenticated; no prueban por sí mismas explotación. Se preparó docs/release/phase1-capacity-rpc-review.sql con rollback deliberado. Las restricciones no fueron aplicadas a producción.
+- Existe un historial divergente con main; hay 41 commits de main que no son ancestros de la rama de desarrollo original. Reconciliar, particularmente notificaciones, Planning, soporte y cambios de esquema, sin sobrescribir las funciones nuevas. No fusionar automáticamente.
+- Supabase exige confirmación de coste para crear una rama de pruebas. No se creó ni contrató ninguna. El flujo CI utiliza un PostgreSQL efímero sin secretos reales; falta probar el esquema completo con autenticación, reservas, caja, housekeeping y permisos de extremo a extremo.
+- No se habilitó la venta. Producción conserva el build 0243a1256cf71315a1f30af52006c25425b27856.
