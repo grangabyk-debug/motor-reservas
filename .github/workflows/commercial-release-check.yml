@@ -33,20 +33,6 @@ jobs:
       - run: npm run test:release
       - run: node --test scripts/test-occupancy-segments.mjs scripts/test-occupancy-metrics.mjs scripts/test-report-data.mjs scripts/test-support-interaction.mjs
       - run: npm run build
-      - name: Browser smoke test on isolated synthetic authentication
-        shell: bash
-        run: |
-          set -euo pipefail
-          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
-          ./node_modules/.bin/playwright install --with-deps chromium
-          HL_PUBLIC_LAUNCH_ENABLED=0 ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 >/tmp/hl-browser.log 2>&1 &
-          PID=$!
-          trap 'kill "$PID" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
-            if curl -fsS --max-time 5 http://127.0.0.1:3010/login -o /dev/null; then break; fi
-            sleep 1
-          done
-          node scripts/qa-browser-auth.mjs
       - name: Smoke-test closed and approved landing locally
         shell: bash
         run: |
@@ -65,8 +51,14 @@ jobs:
             test -s "/tmp/hl-$port.html"
           done
           grep -Fq 'Estamos preparando' /tmp/hl-3010.html
-          ! grep -Fq 'Solicitar una demostración' /tmp/hl-3010.html
-          grep -Fq 'Solicitar una demostración' /tmp/hl-3011.html
+          ! grep -Fq 'mailto:sales@qa-build.invalid' /tmp/hl-3010.html
+          grep -Fq 'Contratación aún no habilitada' /tmp/hl-3010.html
+          grep -Fq 'Consultar por la prueba' /tmp/hl-3011.html
+          grep -Fq 'Vista ilustrativa del calendario' /tmp/hl-3011.html
+          grep -Fq '14025913' /tmp/hl-3011.html
+          grep -Fq '9462740' /tmp/hl-3011.html
+          grep -Fq '16436913' /tmp/hl-3011.html
+          ! grep -Fq 'Contratación aún no habilitada' /tmp/hl-3011.html
           grep -Fq '59.900' /tmp/hl-3011.html
           grep -Fq 'mailto:sales@qa-build.invalid' /tmp/hl-3011.html
           for path in /pms-admin /pms-admin/nuevo; do
@@ -76,6 +68,21 @@ jobs:
           code=$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://localhost:3010/pms-admin/not-a-route")
           test "$code" = 307
           echo 'PASS: public launch flag, price, contact and exact platform admin routes (local HTML smoke test)'
+
+      - name: Browser smoke test on isolated synthetic authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+          HL_PUBLIC_LAUNCH_ENABLED=0 ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 >/tmp/hl-browser.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3010/login -o /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/qa-browser-auth.mjs
 
   sql:
     runs-on: ubuntu-latest
