@@ -80,3 +80,23 @@ El titular confirmó que ambos hoteles y sus datos actuales son de prueba y auto
 
 ## Preview interno solicitado por el titular
 El titular solicita acceso con su cuenta de hotel para QA manual. Solo release/1.0 en Vercel Preview protegido, con bandera exclusiva de rama, ventas cerradas, credenciales privilegiadas y de proveedores sustituidas por marcadores no funcionales. Se limita navegación a módulos Base, sin ampliar permisos del servidor; rutas API, administrador, motor público y recuperación de contraseña bloqueadas. No equivale a un entorno aislado: los cambios manuales afectan los dos hoteles de prueba compartidos. No ejecutar pruebas destructivas. El guard normal de producción y otros previews permanece. Quitar esta excepción y separar bases antes de clientes reales. CI y publicación deben verificarse en el commit resultante; no publicar main.
+
+## Cierre actualizado — 7 de diciembre de 2026
+
+Decisiones del titular: no contratar servicios adicionales; postergar protección administrativa de GitHub, invitaciones por email y demostración comercial. No enviar correos de prueba ni preparar la demostración en esta fase. Mantener ventas cerradas mientras se verifica la versión candidata.
+
+| Área | Evidencia disponible | Pendiente antes de venta |
+|---|---|---|
+| Aislamiento | CI con PostgreSQL efímero, 157 tablas, 599 relaciones, 416 políticas, 289 checks y 187 reservas sintéticas | Supabase Auth/API y esquema operativo completo en entorno aislado; no usar preview antiguo compartido con clientes reales |
+| Reservas, caja y housekeeping | SQL con funciones y triggers reales seleccionados; acciones y controles cruzados | Ciclo de usuario completo en navegador, concurrencia y operaciones todavía no cubiertas |
+| Suscripción | Alta, prueba 14 días, plan Base, vencimiento, reactivación y renovación comprobados en SQL | Verificar capa HTTP y demás RPC privilegiadas; revisar y aplicar migraciones de seguridad solo con plan de recuperación |
+| Suspensión | 24 tablas, extensión de reserva y ocho RPC adicionales; mantenimiento probado | Revisión de demás vías de acceso, incluidas integraciones; cambios SQL aún no aplicados |
+| Panel privado | Verificación de sesión y RPC de autorización antes de montar UI; CI aprobado | Verificar sesión real de administrador tras publicación; no crear clientes ni enviar correos durante esta prueba |
+| Reconciliación | Rama release/1.0 diverge de main, no fusionar masivamente | Integrar selectivamente y volver a probar el candidato completo |
+| Comercial | Landing cerrada por defecto, 59.900 ARS / hasta 15 habitaciones | Activación expresa tras cierre de bloqueantes |
+| Recuperación | Restauración probada sobre fixture sintético | Copia y restauración integral de base real; procedimiento de reversión de migraciones |
+| Invitaciones y demostración | Postergadas expresamente | Fuera de esta fase |
+
+Evidencias: [base y autorización](https://github.com/grangabyk-debug/motor-reservas/actions/runs/47909302196), [operación](https://github.com/grangabyk-debug/motor-reservas/actions/runs/47910212422), [ciclo comercial](https://github.com/grangabyk-debug/motor-reservas/actions/runs/47912189095), [suspensión y mantenimiento](https://github.com/grangabyk-debug/motor-reservas/actions/runs/47914028925), [panel privado](https://github.com/grangabyk-debug/motor-reservas/actions/runs/47914341537).
+
+Hotfix independiente: commit 6dbbee2b913b15cd2868f182cfed81b35845b25f basado directamente en 0243a1256cf71315a1f30af52006c25425b27856, siete archivos y ninguna migración. [CI hotfix](https://github.com/grangabyk-debug/motor-reservas/actions/runs/47915128138) aprobado. Se actualizó main mediante avance rápido exclusivamente a este hotfix. Despliegue Vercel dpl_6Avpx3VRGz3DmpBcrYuy8vfx8N4C en compilación al registrar; no equivale a publicar release/1.0. Versión anterior conservada como recuperación. No contratar servicios ni activar venta.
