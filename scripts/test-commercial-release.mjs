@@ -30,3 +30,7 @@ import {safePmsNext} from "../lib/safePmsNext.mjs";
 test("login conserva rutas internas del PMS y administrador",()=>{assert.equal(safePmsNext("/pms-next?view=planning"),"/pms-next?view=planning");assert.equal(safePmsNext("/pms-admin"),"/pms-admin")});
 test("login rechaza redirecciones externas y rutas no autorizadas",()=>{for(const value of ["//evil.invalid","/\\evil.invalid","https://evil.invalid","/api/assistant","/pms-next/other","/pms-next%2f..%2fapi","/\t/evil.invalid","/pms-admin\n",null])assert.equal(safePmsNext(value),"/pms-next")});
 test("recuperación usa fallback vacío y conserva deep link de alta",()=>{assert.equal(safePmsNext("//evil.invalid",""),"");assert.equal(safePmsNext("/pms-next?view=onboarding",""),"/pms-next?view=onboarding")});
+
+import {getPublicLaunchConfig} from "../app/marketing/launchConfig.mjs";
+test("publicación comercial permanece cerrada por defecto",()=>{assert.equal(getPublicLaunchConfig({}),null);assert.equal(getPublicLaunchConfig({HL_SALES_EMAIL:"sales@qa-build.invalid"}),null)});
+test("publicación comercial exige contacto válido y autorización explícita",()=>{assert.equal(getPublicLaunchConfig({HL_PUBLIC_LAUNCH_ENABLED:"1"}),null);assert.equal(getPublicLaunchConfig({HL_PUBLIC_LAUNCH_ENABLED:"1",HL_SALES_EMAIL:"sales@qa-build.invalid\r\nBCC:bad@evil.invalid"}),null);assert.deepEqual(getPublicLaunchConfig({HL_PUBLIC_LAUNCH_ENABLED:"1",HL_SALES_EMAIL:"sales@qa-build.invalid"}),{email:"sales@qa-build.invalid"})});
