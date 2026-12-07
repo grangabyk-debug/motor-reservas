@@ -5,7 +5,7 @@ on:
     branches: ['main', 'release/1.0']
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql', 'docs/release/qa-relational-keys.sql', 'docs/release/qa-operational-seed.sql', 'docs/release/qa-authorization.sql', 'docs/release/qa-check-constraints.sql', 'scripts/qa-tenant-authorization.sql']
+    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql', 'docs/release/qa-relational-keys.sql', 'docs/release/qa-operational-seed.sql', 'docs/release/qa-authorization.sql', 'docs/release/qa-check-constraints.sql', 'scripts/qa-tenant-authorization.sql', 'docs/release/qa-core-operations.sql', 'scripts/qa-core-operations-test.sql']
 permissions:
   contents: read
 concurrency:
@@ -217,3 +217,12 @@ jobs:
           test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d structure_qa -c "select count(*) from pg_constraint c join pg_class t on t.oid=c.conrelid join pg_namespace n on n.oid=t.relnamespace where n.nspname in ('public','private') and c.contype='c'")" = 289
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-tenant-authorization.sql
           echo 'PASS: tenant row policies, admin boundary, role behavior, and constraints in isolated PostgreSQL'
+
+      - name: Test actual reservation and financial triggers in isolated database
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-core-operations.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-core-operations-test.sql
