@@ -8,7 +8,7 @@ import{buildCashClosureReport,cashDual,cashFmt,cashMoney}from"./cashClosureRepor
 import{parseCashSessionMeta,serializeCashSessionMeta,suggestedCashShift}from"./cashSessionMeta"
 import s from"./cashActions.module.css"
 
-export default function DailyCashActionsMultiCurrency({propertyId,session,expectedArs=0,expectedUsd=0,focusReservationId,onFocusHandled,onChanged,onNavigate}){
+export default function DailyCashActionsMultiCurrency({propertyId,session,ledgerReady=false,expectedArs=0,expectedUsd=0,focusReservationId,onFocusHandled,onChanged,onNavigate}){
   const[paymentOpen,setPaymentOpen]=useState(false)
   const[paymentReservationId,setPaymentReservationId]=useState(null)
   const[mode,setMode]=useState(null),[saving,setSaving]=useState(false),[error,setError]=useState("")
@@ -124,12 +124,14 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
     let closed=false
     try{
       if(!session)throw new Error("No hay una caja abierta.")
+      if(!ledgerReady)throw new Error("Esperá a que se carguen los movimientos de caja antes de cerrar.")
       if(countedArs===""||countedUsd===""||Number(countedArs)<0||Number(countedUsd)<0)throw new Error("Contá el efectivo en ARS y USD. Si no hay dólares, ingresá 0.")
       const user=await currentUser(),ars=Number(countedArs),usd=Number(countedUsd),closedAt=new Date().toISOString()
       const meta=parseCashSessionMeta(session.notes)
       const notes=serializeCashSessionMeta({openerName:meta.openerName,shift:meta.shift,closeNote:note.trim(),handoverNote:handoverNote.trim(),handoverPending})
-      const{error:updateError}=await supabase.from("hotel_cash_sessions").update({closed_by:user.id,closed_at:closedAt,closing_amount:ars,closing_amount_usd:usd,expected_amount:Number(expectedArs||0),expected_amount_usd:Number(expectedUsd||0),status:"closed",notes}).eq("id",session.id).eq("property_id",propertyId)
+      const{data:closedRow,error:updateError}=await supabase.from("hotel_cash_sessions").update({closed_by:user.id,closed_at:closedAt,closing_amount:ars,closing_amount_usd:usd,expected_amount:Number(expectedArs||0),expected_amount_usd:Number(expectedUsd||0),status:"closed",notes}).eq("id",session.id).eq("property_id",propertyId).eq("status","open").select("id").maybeSingle()
       if(updateError)throw updateError
+      if(!closedRow){onChanged?.();throw new Error("El turno ya fue cerrado o no está disponible. Actualizá la caja.")}
       closed=true
       const snapshot={...session,closed_by:user.id,closed_at:closedAt,closing_amount:ars,closing_amount_usd:usd,expected_amount:Number(expectedArs||0),expected_amount_usd:Number(expectedUsd||0),status:"closed",notes}
       setCountedArs("");setCountedUsd("");setNote("");setHandoverNote("");setHandoverPending("");onChanged?.()
@@ -141,7 +143,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
   }
 
   const recent=useMemo(()=>history.map(row=>{const meta=parseCashSessionMeta(row.notes);return{...row,meta,diffArs:Number(row.closing_amount||0)-Number(row.expected_amount||0),diffUsd:Number(row.closing_amount_usd||0)-Number(row.expected_amount_usd||0)}}),[history])
-  const closeReady=countedArs!==""&&countedUsd!==""
+  const closeReady=ledgerReady&&countedArs!==""&&countedUsd!==""
   const title=mode==="open"?"Abrir caja":mode==="movement"?"Registrar movimiento":mode==="handover"?"Libro de novedades":mode==="history"?"Cierres de caja":mode==="report"?"Cierre de caja":"Arqueo y cierre de caja"
   const subtitle=mode==="report"?"Documento final del turno con caja, movimientos y libro de novedades.":mode==="history"?"Reabrí un cierre para consultar la caja y el pase de turno.":mode==="handover"?"Escribí, corregí o borrá novedades durante el turno. Se usará la versión vigente al cerrar caja.":mode==="close"?"Contá el efectivo y revisá el pase de turno antes de cerrar.":mode==="movement"?"Ingresos y egresos manuales quedan vinculados al turno abierto.":"Identificá quién abre la caja, el turno y el efectivo inicial."
 
