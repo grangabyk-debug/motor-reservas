@@ -55,7 +55,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004'
 do $$ begin
  if not exists(select 1 from public.hl_my_property_controls() where property_id=current_setting('qa.new_property')::uuid and not account_enabled) then raise exception 'Suspension flag not returned'; end if;
  -- Known launch blocker: existing RLS still uses membership alone; flag is not full server-side suspension.
- if private.user_has_property_access(current_setting('qa.new_property')::uuid) then raise warning 'BLOCKER: account control suspension does not revoke database membership access'; end if;
+ if private.hl_operational_account_enabled(current_setting('qa.new_property')::uuid) then raise exception 'Suspended account can operate'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 select public.hl_platform_admin_set_control(current_setting('qa.new_property')::uuid,true,false,'QA reactivation');
