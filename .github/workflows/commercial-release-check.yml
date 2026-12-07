@@ -5,7 +5,7 @@ on:
     branches: ['main', 'release/1.0']
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql']
+    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql']
 permissions:
   contents: read
 concurrency:
@@ -180,3 +180,16 @@ jobs:
           end $$;
           SQL
           } | docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d cash_qa
+
+      - name: Reconstruct full table skeleton in empty isolated database
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec "$QA_CONTAINER" createdb -U postgres -T template0 structure_qa
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-table-skeleton.sql
+          test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d structure_qa -c "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r'")" = 157
+          test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d structure_qa -c "select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r' and a.attnum>0 and not a.attisdropped")" = 2255
+          test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d structure_qa -c "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and c.relrowsecurity")" = 155
+          echo 'PASS: all 157 application tables, 2255 column definitions and 155 public RLS flags reconstructed without production data or credentials'
