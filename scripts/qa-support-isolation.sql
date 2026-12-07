@@ -69,5 +69,5 @@ reset role;
 do $$ begin
  if has_table_privilege('anon','public.hotel_support_threads','SELECT') or has_table_privilege('anon','public.hotel_support_messages','SELECT') or has_table_privilege('anon','public.hotel_product_feedback','SELECT') then raise exception 'Anonymous support read';end if;
 end $$;
-do $ begin raise notice 'PASS: support tenant boundary, impersonation, admin response, feedback and closed thread'; end $;
+do $$ begin raise notice 'PASS: support tenant boundary, impersonation, admin response, feedback and closed thread'; end $$;
 rollback;
