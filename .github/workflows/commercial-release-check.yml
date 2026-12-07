@@ -60,9 +60,7 @@ jobs:
           grep -Fq '16436913' /tmp/hl-3011.html
           ! grep -Fq 'Contratación aún no habilitada' /tmp/hl-3011.html
           grep -Fq '59.900' /tmp/hl-3011.html
-          grep -Fq 'Del primer check-in al cierre de caja.' /tmp/hl-3011.html
-          grep -Fq 'Gestioná tu hotel.' /tmp/hl-3011.html
-          grep -Fq 'Prepará las llegadas' /tmp/hl-3011.html
+          grep -Fq 'Gestioná tu hotel desde un solo lugar' /tmp/hl-3011.html
           ! grep -Fq 'Preguntar a OlivIA' /tmp/hl-3011.html
           grep -Fq 'mailto:sales@qa-build.invalid' /tmp/hl-3011.html
           for path in /pms-admin /pms-admin/nuevo; do
