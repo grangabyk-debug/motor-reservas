@@ -1,0 +1,50 @@
+name: Landing prelaunch QA
+on:
+  push:
+    branches: ['hotfix/landing-prelaunch']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: 'https://qa-build.invalid'
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'build-only-not-a-real-key'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Verify closed launch and existing PMS routes
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 >/tmp/hl-landing.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 25); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3010/ -o /tmp/hl-landing.html; then break; fi
+            sleep 1
+          done
+          grep -Fq 'Estamos preparando el lanzamiento' /tmp/hl-landing.html
+          grep -Fq '59.900' /tmp/hl-landing.html
+          grep -Fq 'Contratación aún no habilitada' /tmp/hl-landing.html
+          ! grep -Fq 'mailto:' /tmp/hl-landing.html
+          for path in /login /pms-next /pms-admin /pms-admin/nuevo; do
+            test "$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://127.0.0.1:3010$path")" = 200
+          done
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+          ./node_modules/.bin/playwright install --with-deps chromium
+          node scripts/qa-landing-visual.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: landing-preview
+          path: /tmp/hl-landing/*.png
+          retention-days: 7

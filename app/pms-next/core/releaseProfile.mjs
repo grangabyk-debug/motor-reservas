@@ -1,0 +1,25 @@
+// Perfil comercial v1.0. Los clientes sin suscripción conservan su acceso anterior.
+export const RELEASE_VERSION="1.0.0";
+export const LAUNCH_PLAN=Object.freeze({code:"base",label:"Habitación Llena",currency:"ARS",monthlyPrice:59900,roomLimit:15,trialDays:14,modules:Object.freeze(["core_pms","finance","housekeeping"])});
+export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","guests","housekeeping","finance","dailycash","receptionreports","rates","reports","audit","staff","settings","onboarding","help","support","subscription"]);
+export const LAUNCH_FINANCE_TABS=Object.freeze(["cash","dashboard","payments","expenses"]);
+export function isLaunchSubscription(subscription){return subscription?.plan_code===LAUNCH_PLAN.code;}
+export function launchSubscriptionActive(subscription,now=Date.now()){
+  if(subscription?.status==="active")return true;
+  const end=subscription?.status==="trialing"?subscription.trial_ends_at:subscription?.status==="grace"?subscription.grace_ends_at:null;
+  return Boolean(end)&&Number.isFinite(Date.parse(end))&&Date.parse(end)>now;
+}
+export function moduleAllowed(snapshot,code){
+  if(!snapshot||snapshot.error||snapshot.resolved_modules?.[code]!==true)return false;
+  return !isLaunchSubscription(snapshot.subscription)||(launchSubscriptionActive(snapshot.subscription)&&LAUNCH_PLAN.modules.includes(code));
+}
+export function resolveCommercial(snapshot){
+  if(!snapshot||snapshot.error||!snapshot.resolved_modules||typeof snapshot.resolved_modules!=="object"||Array.isArray(snapshot.resolved_modules))return null;
+  const launch=isLaunchSubscription(snapshot.subscription);
+  const modules=Object.fromEntries(Object.keys(snapshot.resolved_modules).map(code=>[code,moduleAllowed(snapshot,code)]));
+  return {launch,modules,subscription:snapshot.subscription||null};
+}
+export function launchViewAllowed(view,flags){
+  if(flags?.__commercialReady!==true)return false;
+  return (!flags.__launchProfile||LAUNCH_VIEWS.includes(view));
+}
