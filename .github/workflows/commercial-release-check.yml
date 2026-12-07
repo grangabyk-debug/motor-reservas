@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml']
+    paths: ['.github/workflows/commercial-release-check.yml', 'scripts/qa-commercial-db-*.sql', 'docs/release/phase1-*-review.sql']
 permissions:
   contents: read
 concurrency:
@@ -30,3 +30,36 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run test:release
       - run: npm run build
+
+  sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: 'qa-only-local'
+          POSTGRES_DB: commercial_qa
+        options: >-
+          --health-cmd "pg_isready -U postgres -d commercial_qa"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test draft SQL in disposable PostgreSQL
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test -n "$QA_CONTAINER"
+          {
+            cat scripts/qa-commercial-db-fixture.sql
+            for file in docs/release/phase1-db-review.sql docs/release/phase1-capacity-rpc-review.sql; do
+              test "$(grep -c '^rollback;$' "$file")" = 1
+              sed '/^begin;$/d; /^rollback;$/d' "$file"
+            done
+            cat scripts/qa-commercial-db-assertions.sql
+          } | docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d commercial_qa
