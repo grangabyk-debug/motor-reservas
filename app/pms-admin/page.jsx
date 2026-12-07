@@ -2,6 +2,7 @@
 
 import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../lib/supabase"
+import PlatformSupport from"./PlatformSupport"
 import{LAUNCH_PLAN}from"../pms-next/core/releaseProfile.mjs"
 
 const STATUS=["active","trialing","grace","past_due","inactive","canceled"]
@@ -45,5 +46,6 @@ export default function PlatformAdmin(){
       <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:10,alignItems:"end",marginTop:12}}><label style={{fontSize:12,fontWeight:800}}>Nota interna<input style={styles.input} value={row.notes||""} onChange={e=>patch(row.id,{notes:e.target.value})} placeholder="Onboarding, condición comercial, incidencia…"/></label><div style={{display:"flex",gap:7,flexWrap:"wrap"}}>{row.engine_slug&&<><a href={`/book/${row.engine_slug}`} target="_blank" rel="noreferrer" style={{...styles.button,textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Motor ↗</a><a href={`/hotel/${row.engine_slug}`} target="_blank" rel="noreferrer" style={{...styles.button,textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Web ↗</a></>}<button style={styles.button} onClick={()=>navigator.clipboard?.writeText(row.id)}>Copiar ID</button></div></div>
     </article>})}{!visible.length&&<div style={styles.card}>No hay hoteles que coincidan con la búsqueda.</div>}</section>
     <section style={{...styles.card,marginTop:16}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}><div><small style={{fontSize:11,fontWeight:900,color:"#6557d6"}}>AUDITORÍA INTERNA</small><h2 style={{fontSize:19,margin:"5px 0 0"}}>Últimos cambios desde el panel</h2></div><span style={{fontSize:12,color:"#746e80"}}>Queda registrado usuario, hotel y fecha</span></div><div style={{display:"grid",gap:7,marginTop:12}}>{activity.slice(0,12).map(item=>{const hotel=rows.find(row=>row.id===item.property_id);return <div key={item.id} style={{display:"grid",gridTemplateColumns:"minmax(140px,1fr) minmax(180px,1.5fr) auto",gap:10,padding:"9px 10px",borderRadius:10,background:"#f8f8fb",fontSize:12}}><b>{hotel?.name||"Plataforma"}</b><span>{ACTION_LABEL[item.action]||item.action}</span><small>{fmtDate(item.created_at)}</small></div>})}{!activity.length?<p style={{margin:0,color:"#746e80",fontSize:13}}>Todavía no hay cambios administrativos registrados.</p>:null}</div></section>
+    {!error&&<PlatformSupport properties={rows}/>}
   </div></main>
 }
