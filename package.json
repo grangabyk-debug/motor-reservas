@@ -14,7 +14,8 @@
     "build": "next build",
     "start": "next start",
     "check:release-environment": "node scripts/check-release-environment.mjs",
-    "test:release": "node --test scripts/test-commercial-release.mjs"
+    "test:release": "node --test scripts/test-commercial-release.mjs",
+    "predev": "npm run check:release-environment"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.5",
