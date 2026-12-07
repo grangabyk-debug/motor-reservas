@@ -26,15 +26,30 @@ race(){
  printf '%s\n' "begin;" "$auth" "$second" "commit;" | psqlq >"$tmp/$label-second" 2>&1 || second_status=$?
  wait "$pid" || { cat "$tmp/$label-first"; return 1; }
  if [ "$second_status" -eq 0 ]; then echo "FAIL: competing operation committed: $label"; return 1; fi
- grep -Ei 'ya está ocupada|tiene un bloqueo operativo|invade una reserva activa|exclusion constraint' "$tmp/$label-second"
+ grep -Ei 'ya está ocupada|tiene un bloqueo operativo|invade una reserva activa|ya tiene una reserva|otro bloqueo que se superpone|exclusion constraint' "$tmp/$label-second"
  echo "PASS: $label"
 }
 race single "$(create_res 1 1 2032-03-01 2032-03-03)" "$(create_res 1 1 2032-03-01 2032-03-03)"
 race secondary "$(create_res 2 2,3 2032-03-05 2032-03-07)" "$(create_res 4 4,3 2032-03-05 2032-03-07)"
 race reservation_first "$(create_res 5 5 2032-03-09 2032-03-11)" "select (public.hl_block_room_atomic(5,'2032-03-09','2032-03-11','QA','QA')).id;"
 race block_first "select (public.hl_block_room_atomic(6,'2032-03-13','2032-03-15','QA','QA')).id;" "$(create_res 6 6 2032-03-13 2032-03-15)"
-test "$(psqlq -c "select count(*) from public.reservas where nombre_huesped='QA concurrent'")" = 3
+direct_block(){
+ local room="$1" start="$2" end="$3"
+ echo "insert into public.bloqueos(property_id,user_id,habitacion_id,fecha_desde,fecha_hasta,motivo,detalle) values(md5('qa-hotel-1')::uuid,auth.uid(),$room,'$start','$end','QA','QA direct');"
+}
+race direct_reservation_first "$(create_res 7 7 2032-04-01 2032-04-03)" "$(direct_block 7 2032-04-01 2032-04-03)"
+race direct_block_first "$(direct_block 8 2032-04-05 2032-04-07)" "$(create_res 8 8 2032-04-05 2032-04-07)"
+race direct_block_overlap "$(direct_block 9 2032-04-09 2032-04-12)" "$(direct_block 9 2032-04-10 2032-04-13)"
+# End is exclusive; adjacent blocks must be accepted.
+printf '%s\n' 'begin;' "$auth" "$(direct_block 9 2032-04-12 2032-04-13)" 'commit;' | psqlq
+# An existing block cannot be moved onto another active block.
+status=0
+printf '%s\n' 'begin;' "$auth" "update public.bloqueos set fecha_desde='2032-04-11' where habitacion_id=9 and fecha_desde='2032-04-12';" 'commit;' | psqlq >"$tmp/block-update" 2>&1 || status=$?
+test "$status" -ne 0
+grep -i 'otro bloqueo que se superpone' "$tmp/block-update"
+test "$(psqlq -c "select count(*) from public.reservas where nombre_huesped='QA concurrent'")" = 4
 test "$(psqlq -c "select count(*) from public.bloqueos where detalle='QA'")" = 1
+test "$(psqlq -c "select count(*) from public.bloqueos where detalle='QA direct'")" = 3
 # Test the actual cash integrity migration in its isolated fixture.
 cash(){ docker exec -i "$QA_CONTAINER" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d cash_qa "$@"; }
 sql="insert into public.hotel_cash_sessions(property_id,status) values('00000000-0000-4000-8000-000000000099','open');"
