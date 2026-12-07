@@ -40,7 +40,7 @@ end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 select public.hl_platform_admin_set_control(md5('qa-hotel-1')::uuid,true,true,'QA maintenance');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
-do $ begin
+do $$ begin
  if (select count(*) from public.reservas)<>0 then raise exception 'Maintenance permits operations'; end if;
  begin perform public.hl_add_room_to_reservation_with_plan_atomic(1,'{}'::jsonb); raise exception 'Unauthorized RPC accepted: hl_add_room_to_reservation_with_plan_atomic'; exception when insufficient_privilege then null; end;
  begin perform public.hl_change_group_reservation_room_with_plan_atomic(1,1,2,false); raise exception 'Unauthorized RPC accepted: hl_change_group_reservation_room_with_plan_atomic'; exception when insufficient_privilege then null; end;
@@ -50,7 +50,7 @@ do $ begin
  begin perform public.hl_merge_reservations_atomic(1,2); raise exception 'Unauthorized RPC accepted: hl_merge_reservations_atomic'; exception when insufficient_privilege then null; end;
  begin perform public.hl_move_inhouse_group_room_segment_atomic(1,1,2,'2030-01-02',false); raise exception 'Unauthorized RPC accepted: hl_move_inhouse_group_room_segment_atomic'; exception when insufficient_privilege then null; end;
  begin perform public.hl_planning_move_reservation_with_plan_atomic(1,2,'2030-01-01','2030-01-03',false); raise exception 'Unauthorized RPC accepted: hl_planning_move_reservation_with_plan_atomic'; exception when insufficient_privilege then null; end;
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 select public.hl_platform_admin_set_control(md5('qa-hotel-1')::uuid,true,false,'QA maintenance ended');
 select public.hl_platform_admin_set_subscription(md5('qa-hotel-1')::uuid,'base','trialing','monthly','1-15',15,59900,'ARS',14,array['core_pms','finance','housekeeping'],null);
