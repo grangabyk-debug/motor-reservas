@@ -2,11 +2,12 @@
 
 import{useEffect,useState}from"react"
 import{supabase}from"../../lib/supabase"
+import{safePmsNext}from"../../lib/safePmsNext.mjs"
 import HospitalityShell from"../components/hospitality/HospitalityShell"
 import ui from"./login.module.css"
 
 const PMS_HOME="/pms-next"
-function safeNext(){if(typeof window==="undefined")return PMS_HOME;const value=new URL(window.location.href).searchParams.get("next");return value&&value.startsWith("/")&&!value.startsWith("//")?value:PMS_HOME}
+function safeNext(){return typeof window==="undefined"?PMS_HOME:safePmsNext(new URL(window.location.href).searchParams.get("next"))}
 
 export default function LoginPage(){
   const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[message,setMessage]=useState(""),[kind,setKind]=useState(""),[loading,setLoading]=useState(false),[recovering,setRecovering]=useState(false)
