@@ -5,7 +5,7 @@ on:
     branches: ['main', 'release/1.0']
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql', 'docs/release/qa-relational-keys.sql', 'docs/release/qa-operational-seed.sql', 'docs/release/qa-authorization.sql', 'docs/release/qa-check-constraints.sql', 'scripts/qa-tenant-authorization.sql', 'docs/release/qa-core-operations.sql', 'scripts/qa-core-operations-test.sql', 'docs/release/qa-platform-rpcs.sql', 'scripts/qa-platform-lifecycle.sql', 'docs/release/qa-operational-account-gate-review.sql', 'scripts/qa-account-gate-fixture.sql', 'scripts/qa-account-gate-test.sql', 'docs/release/qa-operational-rpc-gates-review.sql']
+    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql', 'docs/release/qa-relational-keys.sql', 'docs/release/qa-operational-seed.sql', 'docs/release/qa-authorization.sql', 'docs/release/qa-check-constraints.sql', 'scripts/qa-tenant-authorization.sql', 'docs/release/qa-core-operations.sql', 'scripts/qa-core-operations-test.sql', 'docs/release/qa-clone-tax-review.sql', 'scripts/qa-clone-tax-fixture.sql', 'scripts/qa-clone-tax-test.sql', 'docs/release/qa-platform-rpcs.sql', 'scripts/qa-platform-lifecycle.sql', 'docs/release/qa-operational-account-gate-review.sql', 'scripts/qa-account-gate-fixture.sql', 'scripts/qa-account-gate-test.sql', 'docs/release/qa-operational-rpc-gates-review.sql']
 permissions:
   contents: read
 concurrency:
@@ -232,6 +232,15 @@ jobs:
           set -euo pipefail
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-core-operations.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-core-operations-test.sql
+      - name: Test cloned reservation totals and taxes with actual create RPC
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-clone-tax-fixture.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-clone-tax-review.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-clone-tax-test.sql
 
       - name: Test platform onboarding and subscription lifecycle (no external services)
         env:
