@@ -8,6 +8,7 @@ import OperationalReportsPanel from"./OperationalReportsPanel"
 import s from"./reports.module.css"
 import useOccupancyReport from"./useOccupancyReport"
 import {summarizeOccupancy,convertReportAmount} from"./occupancyMetrics.mjs"
+import {fetchReportRows,reportCsvCell} from"./reportData.mjs"
 
 const DAY=86400000
 const dateKey=date=>date.toLocaleDateString("en-CA")
@@ -32,14 +33,14 @@ export default function ReportsWorkspace({propertyId,property}){
     if(!propertyId||!from||!to)return
     setLoading(true);setError("")
     try{
-      const[roomRes,resRes,payRes,setRes]=await Promise.all([
-        supabase.from("habitaciones").select("id,nombre,tipo,activa").eq("property_id",propertyId).eq("activa",true),
-        supabase.from("reservas").select("id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,estado,tarifa_noche,precio_total,moneda,canal_reserva,cantidad_huespedes,no_show").eq("property_id",propertyId).lt("fecha_entrada",dateKey(new Date(startOfDay(to).getTime()+DAY))).gt("fecha_salida",from).order("fecha_entrada"),
-        supabase.from("pagos").select("id,monto,moneda,metodo,estado,created_at,reserva_id,source,refunded_amount").eq("property_id",propertyId).gte("created_at",`${from}T00:00:00`).lt("created_at",`${dateKey(new Date(startOfDay(to).getTime()+DAY))}T00:00:00`).order("created_at",{ascending:false}),
+      const[roomRows,resRows,payRows,setRes]=await Promise.all([
+        fetchReportRows(()=>supabase.from("habitaciones").select("id,nombre,tipo,activa").eq("property_id",propertyId).eq("activa",true)),
+        fetchReportRows(()=>supabase.from("reservas").select("id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,estado,tarifa_noche,precio_total,moneda,canal_reserva,cantidad_huespedes,no_show").eq("property_id",propertyId).lte("fecha_entrada",to).gt("fecha_salida",from)),
+        fetchReportRows(()=>supabase.from("pagos").select("id,monto,moneda,metodo,estado,created_at,reserva_id,source,refunded_amount").eq("property_id",propertyId).gte("created_at",`${from}T00:00:00`).lt("created_at",`${dateKey(new Date(startOfDay(to).getTime()+DAY))}T00:00:00`)),
         supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
-      ])
-      for(const result of[roomRes,resRes,payRes,setRes])if(result.error)throw result.error
-      setRooms(roomRes.data||[]);setReservations(resRes.data||[]);setPayments(payRes.data||[]);setSettings(setRes.data?.settings||{})
+      ]);
+      if(setRes.error)throw setRes.error;
+      setRooms(roomRows);setReservations(resRows.sort((a,b)=>a.fecha_entrada.localeCompare(b.fecha_entrada)));setPayments(payRows);setSettings(setRes.data?.settings||{});
     }catch(err){setError(err?.message||"No se pudieron cargar los informes.")}
     finally{setLoading(false)}
   },[propertyId,from,to])
@@ -62,7 +63,7 @@ export default function ReportsWorkspace({propertyId,property}){
   },[reservations,payments,rooms,from,to,occupancyReport.rows,occupancyReport.reservationTotals,currency,settings])
 
   function setPreset(days){const range=preset(days);setFrom(range.from);setTo(range.to)}
-  function exportCsv(){const lines=[["Reserva","Huésped","Entrada","Salida","Noches en período","Canal","Estado","Ingreso alojamiento"],...report.rows.map(r=>[r.numero_reserva||r.id,r.nombre_huesped,r.fecha_entrada,r.fecha_salida,r.nights,r.canal_reserva||"Directo",r.estado,r.revenue])],csv=lines.map(row=>row.map(value=>`"${String(value??"").replaceAll('"','""')}"`).join(",")).join("\n"),blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`habitacion-llena-${from}-${to}.csv`;a.click();URL.revokeObjectURL(url)}
+  function exportCsv(){const lines=[["Reserva","Huésped","Entrada","Salida","Noches en período","Canal","Estado","Ingreso alojamiento"],...report.rows.map(r=>[r.numero_reserva||r.id,r.nombre_huesped,r.fecha_entrada,r.fecha_salida,r.nights,r.canal_reserva||"Directo",r.estado,r.revenue])],csv=lines.map(row=>row.map(reportCsvCell).join(",")).join("\n"),blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`habitacion-llena-${from}-${to}.csv`;a.click();URL.revokeObjectURL(url)}
 
   return <section className={s.page}>
     <header className={s.header}><div><small>INFORMES</small><h1>Rendimiento hotelero</h1><p>{property?.name||"Propiedad activa"} · métricas calculadas con reservas y pagos reales.</p></div><button className={s.export} onClick={exportCsv} disabled={loading||occupancyReport.loading||Boolean(error||occupancyReport.error)}>Exportar CSV</button></header>

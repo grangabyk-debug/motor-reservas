@@ -3,6 +3,7 @@
 import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{calculateOccupancy}from"./occupancyMetrics.mjs"
+import{fetchReportRows}from"./reportData.mjs"
 
 const money=(value,currency)=>{try{return new Intl.NumberFormat("es-AR",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value)||0)}catch{return`${currency} ${(Number(value)||0).toFixed(2)}`}}
 const pct=value=>`${(Number(value)||0).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})} %`
@@ -30,19 +31,21 @@ export default function useOccupancyReport({propertyId,startDate,endDate,enabled
     let alive=true
     if(!propertyId||!enabled||!startDate||!endDate||startDate>endDate){setRows([]);setReservationTotals({});return}
     ;(async()=>{
-      setLoading(true);setError("")
+      setLoading(true);setError("");setRows([]);setReservationTotals({})
       try{
-        const[roomRes,reservationRes,blockRes,settingRes]=await Promise.all([
-          supabase.from("habitaciones").select("id").eq("property_id",propertyId).eq("activa",true),
-          supabase.from("reservas").select("id,fecha_entrada,fecha_salida,estado,no_show,cantidad_huespedes,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,moneda,precio_total,subtotal,tarifa_noche").eq("property_id",propertyId).lte("fecha_entrada",endDate).gt("fecha_salida",startDate),
-          supabase.from("bloqueos").select("habitacion_id,fecha_desde,fecha_hasta").eq("property_id",propertyId).lte("fecha_desde",endDate).gte("fecha_hasta",startDate),
+        const[rooms,reservations,blocks,settingRes]=await Promise.all([
+          fetchReportRows(()=>supabase.from("habitaciones").select("id").eq("property_id",propertyId).eq("activa",true)),
+          fetchReportRows(()=>supabase.from("reservas").select("id,fecha_entrada,fecha_salida,estado,no_show,cantidad_huespedes,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,moneda,precio_total,subtotal,tarifa_noche").eq("property_id",propertyId).lte("fecha_entrada",endDate).gt("fecha_salida",startDate)),
+          fetchReportRows(()=>supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta").eq("property_id",propertyId).lte("fecha_desde",endDate).gt("fecha_hasta",startDate)),
           supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
-        ])
-        for(const result of[roomRes,reservationRes,blockRes,settingRes])if(result.error)throw result.error
-        const reservations=(reservationRes.data||[]),reservationIds=reservations.map(row=>row.id),itemRes=reservationIds.length?await supabase.from("hotel_folio_items").select("reservation_id,room_id,source_type,source_key,service_date,subtotal,tax,total,currency,status,metadata").eq("property_id",propertyId).eq("status","active").in("reservation_id",reservationIds):{data:[],error:null}
-        if(itemRes.error)throw itemRes.error
+        ]);
+        if(settingRes.error)throw settingRes.error;
+        const items=[],reservationIds=reservations.map(row=>row.id);
+        for(let offset=0;offset<reservationIds.length;offset+=100){
+          items.push(...await fetchReportRows(()=>supabase.from("hotel_folio_items").select("id,reservation_id,room_id,source_type,source_key,service_date,subtotal,tax,total,currency,status,metadata").eq("property_id",propertyId).eq("status","active").in("reservation_id",reservationIds.slice(offset,offset+100))));
+        }
         const settings=settingRes.data?.settings||{},pricing=settings.pricing||{},reportCurrency=String(pricing.rate_currency||settings.preferences?.currency||"ARS").toUpperCase(),fx=Math.max(0,Number(pricing.last_conversion_rate)||0);
-        const result=calculateOccupancy({start:startDate,end:endDate,rooms:roomRes.data||[],reservations,blocks:blockRes.data||[],items:itemRes.data||[],currency:reportCurrency,fx});
+        const result=calculateOccupancy({start:startDate,end:endDate,rooms,reservations,blocks,items,currency:reportCurrency,fx});
         const next=result.rows.map(row=>({...row,id:"occ-"+row.day,date:new Intl.DateTimeFormat("es-AR").format(new Date(row.day+"T12:00:00")),weekday:new Intl.DateTimeFormat("es-AR",{weekday:"long"}).format(new Date(row.day+"T12:00:00")),occupied:String(row.occupiedValue),adr:money(row.adrValue,reportCurrency),revpar:money(row.revparValue,reportCurrency),guests:String(row.guestsValue),occupancy:pct(row.occupancyValue),available:String(row.availableValue),subtotal:money(row.revenueValue,reportCurrency),currency:reportCurrency}));
         if(alive){setCurrency(reportCurrency);setRows(next);setReservationTotals(result.reservationTotals)}
       }catch(err){if(alive){setRows([]);setReservationTotals({});setError(err?.message||"No se pudo calcular el informe de ocupación.")}}
