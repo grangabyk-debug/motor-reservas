@@ -17,7 +17,7 @@ insert into public.hotel_cash_sessions(id,property_id,opened_by,closed_by,opened
 select md5('qa-session-'||i)::uuid,p.id,p.owner_id,case when i<=3 then p.owner_id end,now()-((6-i)*interval '1 day'),case when i<=3 then now()-((5-i)*interval '1 day') end,0,case when i<=3 then (select coalesce(sum(j*100),0) from generate_series(1,34) j where 1+((j-1)%5)=i) end,case when i<=3 then (select coalesce(sum(j*100),0) from generate_series(1,34) j where 1+((j-1)%5)=i) end,case when i<=3 then 'closed' else 'open' end,0
 from generate_series(1,5) i join public.properties p on p.id=md5('qa-hotel-'||(1+((i-1)%2)))::uuid;
 insert into public.hotel_cash_movements(id,property_id,session_id,movement_type,method,amount,currency,concept,created_by,created_at)
-select md5('qa-movement-'||i)::uuid,s.property_id,s.id,'income','cash',i*100,'Movimiento ficticio '||i,s.opened_by,now() from generate_series(1,34) i join public.hotel_cash_sessions s on s.id=md5('qa-session-'||(1+((i-1)%5)))::uuid;
+select md5('qa-movement-'||i)::uuid,s.property_id,s.id,'income','cash',i*100,'ARS','Movimiento ficticio '||i,s.opened_by,now() from generate_series(1,34) i join public.hotel_cash_sessions s on s.id=md5('qa-session-'||(1+((i-1)%5)))::uuid;
 do $$
 begin
  if (select count(*) from public.properties)<>2 or (select count(*) from public.habitaciones)<>41 or (select count(*) from public.reservas)<>187 or (select count(*) from public.hotel_cash_sessions)<>5 or (select count(*) from public.hotel_cash_movements)<>34 then raise exception 'QA fixture counts wrong'; end if;
