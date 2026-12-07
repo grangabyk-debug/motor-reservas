@@ -4,9 +4,14 @@ export const LAUNCH_PLAN=Object.freeze({code:"base",label:"Habitación Llena",cu
 export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","guests","housekeeping","finance","dailycash","receptionreports","rates","reports","audit","staff","settings","onboarding","help","support","subscription"]);
 export const LAUNCH_FINANCE_TABS=Object.freeze(["cash","dashboard","payments","expenses"]);
 export function isLaunchSubscription(subscription){return subscription?.plan_code===LAUNCH_PLAN.code;}
+export function launchSubscriptionActive(subscription,now=Date.now()){
+  if(subscription?.status==="active")return true;
+  const end=subscription?.status==="trialing"?subscription.trial_ends_at:subscription?.status==="grace"?subscription.grace_ends_at:null;
+  return Boolean(end)&&Number.isFinite(Date.parse(end))&&Date.parse(end)>now;
+}
 export function moduleAllowed(snapshot,code){
   if(!snapshot||snapshot.error||snapshot.resolved_modules?.[code]!==true)return false;
-  return !isLaunchSubscription(snapshot.subscription)||LAUNCH_PLAN.modules.includes(code);
+  return !isLaunchSubscription(snapshot.subscription)||(launchSubscriptionActive(snapshot.subscription)&&LAUNCH_PLAN.modules.includes(code));
 }
 export function resolveCommercial(snapshot){
   if(!snapshot||snapshot.error||!snapshot.resolved_modules||typeof snapshot.resolved_modules!=="object"||Array.isArray(snapshot.resolved_modules))return null;
