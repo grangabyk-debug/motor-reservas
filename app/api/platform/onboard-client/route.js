@@ -1,5 +1,6 @@
 import{NextResponse}from"next/server"
 import{createClient}from"@supabase/supabase-js"
+import{LAUNCH_PLAN}from"../../../pms-next/core/releaseProfile.mjs"
 
 const json=(body,status=200)=>NextResponse.json(body,{status})
 const emailRx=/^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -9,7 +10,8 @@ export async function POST(request){
   try{
     const body=await request.json()
     const propertyName=String(body?.propertyName||"").trim(),city=String(body?.city||"").trim(),ownerName=String(body?.ownerName||"").trim(),ownerEmail=String(body?.ownerEmail||"").trim().toLowerCase(),planCode=String(body?.planCode||"base").trim().toLowerCase(),billingCycle=String(body?.billingCycle||"monthly").trim().toLowerCase(),roomTier=String(body?.roomTier||"").trim()||null,priceCurrency=String(body?.priceCurrency||"ARS").trim().toUpperCase(),notes=String(body?.notes||"").trim()||null
-    const roomLimit=body?.roomLimit==null||body.roomLimit===""?null:Number(body.roomLimit),priceAmount=body?.priceAmount==null||body.priceAmount===""?null:Number(body.priceAmount),trialDays=Math.max(0,Math.min(90,Number(body?.trialDays||0))),modules=Array.isArray(body?.modules)?[...new Set(body.modules.map(value=>String(value).trim()).filter(Boolean))]:null
+    let roomLimit=body?.roomLimit==null||body.roomLimit===""?null:Number(body.roomLimit),priceAmount=body?.priceAmount==null||body.priceAmount===""?null:Number(body.priceAmount),trialDays=Math.max(0,Math.min(90,Number(body?.trialDays||0))),modules=Array.isArray(body?.modules)?[...new Set(body.modules.map(value=>String(value).trim()).filter(Boolean))]:null
+    if(planCode===LAUNCH_PLAN.code){roomLimit=LAUNCH_PLAN.roomLimit;modules=[...LAUNCH_PLAN.modules];priceAmount=priceAmount??LAUNCH_PLAN.monthlyPrice;}
     if(!propertyName||!ownerEmail)return json({error:"Nombre del alojamiento y email del propietario son obligatorios."},400)
     if(!emailRx.test(ownerEmail))return json({error:"El email del propietario no es válido."},400)
     if(!["monthly","annual"].includes(billingCycle))return json({error:"Ciclo de facturación inválido."},400)
