@@ -2,6 +2,7 @@
 
 import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import{roomIdsForNight,guestsForNight}from"./occupancySegments.mjs"
 
 const norm=value=>String(value||"").trim().toLowerCase()
 const inactiveReservation=row=>["cancelada","cancelled","anulada","anulado","fusionada","fusionado","merged"].includes(norm(row?.estado))||Boolean(row?.no_show)
@@ -16,40 +17,6 @@ function dateRange(start,end){
   const out=[];if(!start||!end||start>end)return out
   for(let value=start;value<=end;value=addDays(value,1))out.push(value)
   return out
-}
-
-function detailDates(detail,reservation){
-  return{
-    start:detail?.fecha_entrada||reservation?.fecha_entrada,
-    end:detail?.planned_fecha_salida||detail?.fecha_salida||reservation?.fecha_salida,
-  }
-}
-
-function roomIdsForNight(reservation,date){
-  const details=Array.isArray(reservation?.habitaciones_detalle)?reservation.habitaciones_detalle:[],ids=new Set()
-  for(const detail of details){
-    const id=Number(detail?.habitacion_id),role=norm(detail?.segment_role),span=detailDates(detail,reservation)
-    if(!id||role==="transient_room"||!inNight(date,span.start,span.end))continue
-    ids.add(id)
-  }
-  if(ids.size)return[...ids]
-  const released=reservation?.room_checkout_dates||{}
-  for(const raw of [reservation?.habitacion_id,...(reservation?.habitaciones_ids||[])]){
-    const id=Number(raw);if(!id)continue
-    const release=released[String(id)]
-    if(release&&date>=release)continue
-    ids.add(id)
-  }
-  return[...ids]
-}
-
-function guestsForNight(reservation,date){
-  const details=Array.isArray(reservation?.habitaciones_detalle)?reservation.habitaciones_detalle:[],active=details.filter(detail=>{
-    const span=detailDates(detail,reservation),role=norm(detail?.segment_role)
-    return role!=="transient_room"&&inNight(date,span.start,span.end)
-  })
-  const detailed=active.reduce((sum,detail)=>sum+Math.max(0,Number(detail?.huespedes)||0),0)
-  return detailed||Math.max(1,Number(reservation?.cantidad_huespedes)||1)
 }
 
 function convert(amount,from,to,fx){

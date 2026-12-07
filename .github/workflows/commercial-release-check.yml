@@ -31,6 +31,7 @@ jobs:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
       - run: npm run test:release
+      - run: node --test scripts/test-occupancy-segments.mjs
       - run: npm run build
       - name: Smoke-test closed and approved landing locally
         shell: bash
