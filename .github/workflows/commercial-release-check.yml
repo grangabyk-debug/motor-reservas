@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml', 'scripts/qa-commercial-db-*.sql', 'docs/release/phase1-*-review.sql']
+    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'docs/release/phase1-*-review.sql']
 permissions:
   contents: read
 concurrency:
