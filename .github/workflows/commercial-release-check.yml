@@ -5,7 +5,7 @@ on:
     branches: ['main', 'release/1.0']
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql', 'docs/release/qa-relational-keys.sql', 'docs/release/qa-operational-seed.sql', 'docs/release/qa-authorization.sql', 'docs/release/qa-check-constraints.sql', 'scripts/qa-tenant-authorization.sql', 'docs/release/qa-core-operations.sql', 'scripts/qa-core-operations-test.sql', 'docs/release/qa-platform-rpcs.sql', 'scripts/qa-platform-lifecycle.sql', 'docs/release/qa-operational-account-gate-review.sql', 'scripts/qa-account-gate-fixture.sql', 'scripts/qa-account-gate-test.sql']
+    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql', 'docs/release/qa-table-skeleton.sql', 'docs/release/qa-relational-keys.sql', 'docs/release/qa-operational-seed.sql', 'docs/release/qa-authorization.sql', 'docs/release/qa-check-constraints.sql', 'scripts/qa-tenant-authorization.sql', 'docs/release/qa-core-operations.sql', 'scripts/qa-core-operations-test.sql', 'docs/release/qa-platform-rpcs.sql', 'scripts/qa-platform-lifecycle.sql', 'docs/release/qa-operational-account-gate-review.sql', 'scripts/qa-account-gate-fixture.sql', 'scripts/qa-account-gate-test.sql', 'docs/release/qa-operational-rpc-gates-review.sql']
 permissions:
   contents: read
 concurrency:
@@ -243,4 +243,5 @@ jobs:
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-operational-account-gate-review.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-account-gate-fixture.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-platform-lifecycle.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-operational-rpc-gates-review.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-account-gate-test.sql
