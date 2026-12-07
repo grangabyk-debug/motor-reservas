@@ -1,6 +1,8 @@
 name: Commercial release checks
 on:
   workflow_dispatch:
+  pull_request:
+    branches: ['main', 'release/1.0']
   push:
     branches: ['release/1.0']
     paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'docs/release/phase1-*-review.sql']
@@ -86,3 +88,35 @@ jobs:
             done
             cat scripts/qa-commercial-db-assertions.sql
           } | docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d commercial_qa
+
+      - name: Restore synthetic database backup and verify isolation
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$QA_CONTAINER"
+          fingerprint() {
+            docker exec -i "$QA_CONTAINER" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d "$1" <<'SQL'
+          select 'subscriptions', count(*), md5(coalesce(string_agg(to_jsonb(t)::text, E'\n' order by to_jsonb(t)::text),'')) from public.hotel_subscriptions t;
+          select 'rooms', count(*), md5(coalesce(string_agg(to_jsonb(t)::text, E'\n' order by to_jsonb(t)::text),'')) from public.habitaciones t;
+          select 'plans', count(*), md5(coalesce(string_agg(to_jsonb(t)::text, E'\n' order by to_jsonb(t)::text),'')) from public.hotel_plan_modules t;
+          select 'catalog', count(*), md5(coalesce(string_agg(to_jsonb(t)::text, E'\n' order by to_jsonb(t)::text),'')) from public.hotel_module_catalog t;
+          select 'entitlements', count(*), md5(coalesce(string_agg(to_jsonb(t)::text, E'\n' order by to_jsonb(t)::text),'')) from public.hotel_feature_entitlements t;
+          select p.oid::regprocedure::text, has_function_privilege('anon',p.oid,'execute'),has_function_privilege('authenticated',p.oid,'execute'),has_function_privilege('service_role',p.oid,'execute') from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'hl_%atomic' order by p.oid::regprocedure::text;
+          SQL
+          }
+          fingerprint commercial_qa > /tmp/hl-qa-before.txt
+          test -s /tmp/hl-qa-before.txt
+          docker exec "$QA_CONTAINER" pg_dump -U postgres -Fc commercial_qa > /tmp/hl-qa-backup.dump
+          test -s /tmp/hl-qa-backup.dump
+          docker exec "$QA_CONTAINER" createdb -U postgres -T template0 commercial_restore
+          docker exec -i "$QA_CONTAINER" pg_restore -U postgres --exit-on-error -d commercial_restore < /tmp/hl-qa-backup.dump
+          fingerprint commercial_restore > /tmp/hl-qa-restored.txt
+          diff -u /tmp/hl-qa-before.txt /tmp/hl-qa-restored.txt
+          docker exec "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d commercial_restore -c 'create table public.qa_restore_isolation_probe(id integer primary key); insert into public.qa_restore_isolation_probe values (1);'
+          test "$(docker exec "$QA_CONTAINER" psql -X -qAt -U postgres -d commercial_qa -c "select to_regclass('public.qa_restore_isolation_probe') is null")" = t
+          fingerprint commercial_qa > /tmp/hl-qa-after.txt
+          diff -u /tmp/hl-qa-before.txt /tmp/hl-qa-after.txt
+          rm -f /tmp/hl-qa-backup.dump /tmp/hl-qa-{before,restored,after}.txt
+          echo 'PASS: synthetic database backup, restoration, ACL fingerprint and isolated writes'
