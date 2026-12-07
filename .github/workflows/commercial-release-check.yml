@@ -85,6 +85,7 @@ jobs:
             sleep 1
           done
           node scripts/qa-browser-auth.mjs
+          node scripts/qa-browser-admin.mjs
 
   sql:
     runs-on: ubuntu-latest
