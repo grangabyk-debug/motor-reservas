@@ -42,7 +42,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onN
       ])
       for(const result of[paymentRes,movementRes,documentRes,sessionRes])if(result.error)throw result.error
       const pay=paymentRes.data||[],mov=movementRes.data||[],docs=documentRes.data||[],active=sessionRes.data?.[0]||null
-      setPayments(pay);setManual(mov);setDocuments(docs);setSession(active);setSessionLedger({sessionId:active?.id||null,payments:[],movements:[]})
+      setPayments(pay);setManual(mov);setDocuments(docs);setSession(active);setSessionLedger({sessionId:null,payments:[],movements:[]})
 
       let ledgerPayments=[],ledgerMovements=[]
       if(active){const[ledgerPaymentRes,ledgerMovementRes]=await Promise.all([
@@ -91,7 +91,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onN
   function handleCashChanged(){const today=dateKey(new Date());if(day!==today)setDay(today);else load()}
 
   return <section className={s.page}>
-    <header className={s.header}><div><small>OPERACIÓN · RECEPCIÓN</small><h1>Caja diaria</h1><p>{property?.name||"Propiedad activa"} · ARS y USD separados, sin mezclar monedas en saldos ni arqueos.</p></div><div className={s.headerActions}><input type="date" value={day} onChange={event=>setDay(event.target.value)}/>{!isToday?<button type="button" onClick={()=>setDay(dateKey(new Date()))}>Hoy</button>:null}<button type="button" onClick={load}>↻ Actualizar</button><DailyCashActions propertyId={propertyId} session={session} expectedArs={sessionCash?.expected.ARS||0} expectedUsd={sessionCash?.expected.USD||0} focusReservationId={focusReservationId} onFocusHandled={onFocusHandled} onChanged={handleCashChanged} onNavigate={onNavigate}/></div></header>
+    <header className={s.header}><div><small>OPERACIÓN · RECEPCIÓN</small><h1>Caja diaria</h1><p>{property?.name||"Propiedad activa"} · ARS y USD separados, sin mezclar monedas en saldos ni arqueos.</p></div><div className={s.headerActions}><input type="date" value={day} onChange={event=>setDay(event.target.value)}/>{!isToday?<button type="button" onClick={()=>setDay(dateKey(new Date()))}>Hoy</button>:null}<button type="button" onClick={load}>↻ Actualizar</button><DailyCashActions propertyId={propertyId} session={session} ledgerReady={Boolean(ledgerMatches&&!loading&&!error)} expectedArs={sessionCash?.expected.ARS||0} expectedUsd={sessionCash?.expected.USD||0} focusReservationId={focusReservationId} onFocusHandled={onFocusHandled} onChanged={handleCashChanged} onNavigate={onNavigate}/></div></header>
     {error?<div className={s.alert}>{error}</div>:null}
     <div className={s.summary}>
       <article><span>{turnScope?"Ingresos del turno":"Ingresos"}</span><b>{dual(totals.income.ARS,totals.income.USD)}</b><small>{scopedPayments.length} pago{scopedPayments.length===1?"":"s"} de reservas</small></article>
