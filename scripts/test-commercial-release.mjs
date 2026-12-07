@@ -55,3 +55,13 @@ test("desarrollo local exige loopback o compilación ficticia",()=>{for(const ho
 test("producción rechaza HTTP y URLs con credenciales",()=>{for(const url of ["http://"+PROD_HOST,"https://user:pass@"+PROD_HOST])assert.ok(validateReleaseEnv({VERCEL_ENV:"production",VERCEL_GIT_COMMIT_REF:"main",NEXT_PUBLIC_SUPABASE_URL:url}))});
 
 test("alta comercial conserva la ruta al volver del login",()=>{assert.equal(safePmsNext("/pms-admin/nuevo"),"/pms-admin/nuevo");for(const x of ["/pms-admin/other","/pms-admin/nuevo/other","/pms-admin/nuevo%2Fother"])assert.equal(safePmsNext(x),"/pms-next");assert.equal(qaPathAllowed("/pms-admin/nuevo"),false)});
+
+import {platformAdminAccess} from "../lib/platformAdminAccess.mjs";
+test("panel privado no monta contenido sin usuario verificado y autorización explícita",async()=>{
+  const client=(user,result)=>({auth:{getUser:async()=>({data:{user}})},rpc:async name=>{assert.equal(name,"hl_is_platform_admin");return result}});
+  assert.equal(await platformAdminAccess(client(null,{data:true})),"login");
+  assert.equal(await platformAdminAccess(client({id:"qa"},{data:true,error:null})),"allowed");
+  for(const result of [{data:false},{data:"true"},{data:null},{data:true,error:{message:"denied"}}])assert.equal(await platformAdminAccess(client({id:"qa"},result)),"denied");
+  assert.equal(await platformAdminAccess({auth:{getUser:async()=>{throw Error("unavailable")}}}),"denied");
+  let called=false;assert.equal(await platformAdminAccess({auth:{getUser:async()=>({data:{user:null}})},rpc:async()=>{called=true}}),"login");assert.equal(called,false);
+});
