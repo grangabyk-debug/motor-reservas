@@ -5,7 +5,7 @@ on:
     branches: ['main', 'release/1.0']
   push:
     branches: ['release/1.0']
-    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'docs/release/phase1-*-review.sql']
+    paths: ['.github/workflows/commercial-release-check.yml', 'app/**', 'lib/**', 'proxy.js', 'package*.json', 'scripts/**', 'supabase/migrations/**', 'docs/release/phase1-*-review.sql']
 permissions:
   contents: read
 concurrency:
@@ -120,3 +120,63 @@ jobs:
           diff -u /tmp/hl-qa-before.txt /tmp/hl-qa-after.txt
           rm -f /tmp/hl-qa-backup.dump /tmp/hl-qa-{before,restored,after}.txt
           echo 'PASS: synthetic database backup, restoration, ACL fingerprint and isolated writes'
+
+      - name: Apply actual cash integrity migration to isolated cash fixture
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec "$QA_CONTAINER" createdb -U postgres -T template0 cash_qa
+          {
+            cat <<'SQL'
+          create table public.hotel_cash_sessions(
+            id uuid primary key default gen_random_uuid(),
+            property_id uuid not null,
+            status text not null check(status in ('open','closed','cancelled'))
+          );
+          create table public.hotel_cash_movements(
+            id uuid primary key default gen_random_uuid(),
+            property_id uuid not null,
+            session_id uuid references public.hotel_cash_sessions(id) on delete cascade,
+            movement_type text not null check(movement_type in ('income','expense','payment','refund','adjustment')),
+            amount numeric not null, currency text not null
+          );
+          SQL
+            cat supabase/migrations/20261207044139_hl_cash_session_integrity.sql
+            cat <<'SQL'
+          do $$
+          declare
+            a uuid := '00000000-0000-4000-8000-000000000001';
+            b uuid := '00000000-0000-4000-8000-000000000002';
+            sa uuid; sb uuid; next_session uuid;
+            rejected boolean;
+            changed integer;
+          begin
+            insert into public.hotel_cash_sessions(property_id,status) values(a,'open') returning id into sa;
+            insert into public.hotel_cash_sessions(property_id,status) values(b,'open') returning id into sb;
+            rejected:=false;
+            begin
+              insert into public.hotel_cash_sessions(property_id,status) values(a,'open');
+            exception when unique_violation then rejected:=true; end;
+            if not rejected then raise exception 'Duplicate open session accepted'; end if;
+            insert into public.hotel_cash_movements(property_id,session_id,movement_type,amount,currency) values(a,sa,'income',2500,'ARS'),(b,sb,'income',35,'USD');
+            rejected:=false;
+            begin
+              insert into public.hotel_cash_movements(property_id,session_id,movement_type,amount,currency) values(b,sa,'income',999,'ARS');
+            exception when foreign_key_violation then rejected:=true; end;
+            if not rejected then raise exception 'Cross-property cash movement accepted'; end if;
+            update public.hotel_cash_sessions set status='closed' where id=sa and status='open';
+            get diagnostics changed=row_count;
+            if changed<>1 then raise exception 'First closure failed'; end if;
+            update public.hotel_cash_sessions set status='closed' where id=sa and status='open';
+            get diagnostics changed=row_count;
+            if changed<>0 then raise exception 'Repeated closure changed session'; end if;
+            insert into public.hotel_cash_sessions(property_id,status) values(a,'open') returning id into next_session;
+            if next_session=sa then raise exception 'New session reused old ID'; end if;
+            if (select sum(amount) from public.hotel_cash_movements where property_id=a and currency='ARS')<>2500 then raise exception 'Hotel A balance changed'; end if;
+            if (select sum(amount) from public.hotel_cash_movements where property_id=b and currency='USD')<>35 then raise exception 'Hotel B balance changed'; end if;
+            raise notice 'PASS: actual migration on minimal fixture, single open session, cross-property FK, guarded repeated closure, new session, preserved amounts';
+          end $$;
+          SQL
+          } | docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d cash_qa
