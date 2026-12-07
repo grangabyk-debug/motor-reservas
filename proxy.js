@@ -1,6 +1,6 @@
 import{NextResponse}from"next/server"
 
-const ALLOWED_PATHS=new Set(["/","/login","/reset-password","/pms-next","/manifest.webmanifest","/sw.js","/favicon.ico"])
+const ALLOWED_PATHS=new Set(["/","/login","/reset-password","/pms-next","/pms-admin","/pms-admin/nuevo","/manifest.webmanifest","/sw.js","/favicon.ico"])
 
 function isHabitacionLlenaHost(hostname){
   const host=String(hostname||"").split(":")[0].toLowerCase()

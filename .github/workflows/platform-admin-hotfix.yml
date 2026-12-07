@@ -1,0 +1,48 @@
+name: Platform admin hotfix
+on:
+  push:
+    branches: ['hotfix/platform-admin-access']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: 'https://qa-build.invalid'
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'build-only-not-a-real-key'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/test-platform-admin-hotfix.mjs
+      - run: npm run build
+      - name: Verify public and private routes without accessing a real database
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 >/tmp/hl-hotfix.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 25); do
+            if curl -fsS --max-time 5 http://127.0.0.1:3010/ -o /tmp/hl-home.html; then break; fi
+            sleep 1
+          done
+          test -s /tmp/hl-home.html
+          for path in / /login /pms-next /pms-admin /pms-admin/nuevo; do
+            code=$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /tmp/hl-route.html -w '%{http_code}' "http://127.0.0.1:3010$path")
+            test "$code" = 200
+            if [[ "$path" == /pms-admin* ]]; then
+              grep -Fq 'Verificando acceso' /tmp/hl-route.html
+              ! grep -Fq 'class="hl-admin-fab"' /tmp/hl-route.html
+            fi
+          done
+          code=$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' http://127.0.0.1:3010/pms-admin/not-a-route)
+          test "$code" = 307
