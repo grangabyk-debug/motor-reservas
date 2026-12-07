@@ -11,7 +11,10 @@ try{
   page.on("pageerror",error=>errors.push(error.message));
   await context.route("**/*",route=>{const u=new URL(route.request().url());return ["127.0.0.1","images.pexels.com"].includes(u.hostname)?route.continue():route.abort()});
   await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
-  await page.getByRole("heading",{level:1,name:"Tu hotel, bien organizado."}).waitFor();
+  await page.getByRole("heading",{level:1,name:"Gestioná tu hotel desde un solo lugar"}).waitFor();
+  for(const label of ["Reservas y recepción","Finanzas y administración","Housekeeping"])await page.getByRole("heading",{name:label,exact:true}).waitFor();
+  assert.equal(await page.getByText("Habitaciones por plan",{exact:true}).count(),0);
+  assert.equal(await page.getByText(/^0[123] \/ /).count(),0);
   assert.equal(await page.locator('a[href^="mailto:"]').count(),0);
   assert.equal(await page.getByText("Contratación aún no habilitada",{exact:true}).count(),1);
   assert.equal(await page.getByRole("link",{name:"Ingresar al PMS"}).getAttribute("href"),"/login");

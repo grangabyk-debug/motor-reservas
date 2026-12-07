@@ -1,7 +1,7 @@
 name: Landing prelaunch QA
 on:
   push:
-    branches: ['hotfix/landing-prelaunch']
+    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,8 @@ jobs:
           done
           grep -Fq 'Estamos preparando el lanzamiento' /tmp/hl-landing.html
           grep -Fq '59.900' /tmp/hl-landing.html
+          ! grep -Fq 'Habitaciones por plan' /tmp/hl-landing.html
+          ! grep -Fq '01 / Reservas' /tmp/hl-landing.html
           grep -Fq 'Contratación aún no habilitada' /tmp/hl-landing.html
           ! grep -Fq 'mailto:' /tmp/hl-landing.html
           for path in /login /pms-next /pms-admin /pms-admin/nuevo; do
