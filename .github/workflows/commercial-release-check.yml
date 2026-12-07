@@ -30,6 +30,29 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run test:release
       - run: npm run build
+      - name: Smoke-test closed and approved landing locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HL_SALES_EMAIL=sales@qa-build.invalid
+          HL_PUBLIC_LAUNCH_ENABLED=0 ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 > /tmp/hl-closed.log 2>&1 &
+          CLOSED=$!
+          HL_PUBLIC_LAUNCH_ENABLED=1 ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3011 > /tmp/hl-open.log 2>&1 &
+          OPEN=$!
+          trap 'kill "$CLOSED" "$OPEN" 2>/dev/null || true' EXIT
+          for port in 3010 3011; do
+            for try in $(seq 1 20); do
+              if curl --max-time 5 -fsS "http://localhost:$port/" -o "/tmp/hl-$port.html"; then break; fi
+              sleep 1
+            done
+            test -s "/tmp/hl-$port.html"
+          done
+          grep -Fq 'Estamos preparando' /tmp/hl-3010.html
+          ! grep -Fq 'Solicitar una demostración' /tmp/hl-3010.html
+          grep -Fq 'Solicitar una demostración' /tmp/hl-3011.html
+          grep -Fq '59.900' /tmp/hl-3011.html
+          grep -Fq 'mailto:sales@qa-build.invalid' /tmp/hl-3011.html
+          echo 'PASS: public launch flag, price, and configured contact (local HTML smoke test)'
 
   sql:
     runs-on: ubuntu-latest
