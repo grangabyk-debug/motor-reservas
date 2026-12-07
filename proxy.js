@@ -1,7 +1,7 @@
 import{NextResponse}from"next/server"
 import{qaPathAllowed}from"./lib/internalQa.mjs"
 
-const ALLOWED_PATHS=new Set(["/","/login","/reset-password","/pms-next","/pms-admin","/manifest.webmanifest","/sw.js","/favicon.ico"])
+const ALLOWED_PATHS=new Set(["/","/login","/reset-password","/pms-next","/pms-admin","/pms-admin/nuevo","/manifest.webmanifest","/sw.js","/favicon.ico"])
 const ALLOWED_PREFIXES=["/book/"]
 
 function isHabitacionLlenaHost(hostname){
