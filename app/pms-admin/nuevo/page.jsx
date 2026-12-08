@@ -7,7 +7,7 @@ import{LAUNCH_PLAN}from"../../pms-next/core/releaseProfile.mjs"
 const box={border:"1px solid #e3e0ec",borderRadius:20,background:"rgba(255,255,255,.95)",padding:20,boxShadow:"0 14px 38px rgba(43,32,80,.055)"}
 const input={width:"100%",boxSizing:"border-box",border:"1px solid #d8d4e4",borderRadius:11,padding:"11px 12px",font:"inherit",fontSize:15,background:"#fff",color:"#231f2c",outline:"none"}
 const button={minHeight:42,border:"1px solid #d8d4e4",borderRadius:11,background:"#fff",color:"#4c4659",padding:"0 15px",fontWeight:850,fontSize:14,cursor:"pointer",textDecoration:"none",display:"inline-flex",alignItems:"center",justifyContent:"center"}
-const primary={...button,border:0,background:"#6252dc",color:"#fff"}
+const primary={...button,border:0,background:"#203f50",color:"#fff"}
 const LABEL={fontSize:12,fontWeight:850,color:"#504a59",display:"grid",gap:6}
 const TIER=[{id:"1-10",max:10},{id:"11-25",max:25},{id:"26-50",max:50},{id:"51-100",max:100},{id:"101-200",max:200},{id:"201+",max:Infinity}]
 const tierFor=count=>TIER.find(item=>count<=item.max)?.id||"201+"

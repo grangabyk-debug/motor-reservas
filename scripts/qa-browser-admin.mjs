@@ -7,7 +7,7 @@ const now=Math.floor(Date.now()/1000),encode=x=>Buffer.from(JSON.stringify(x)).t
 const plans=[{plan_code:"base",label:"Habitación Llena",active:true}];
 const modules=[{module_code:"core_pms",label:"PMS",base_required:true},{module_code:"finance",label:"Finanzas"},{module_code:"housekeeping",label:"Housekeeping"},{module_code:"ai",label:"IA"}];
 const planModules=modules.slice(0,3).map(m=>({plan_code:"base",module_code:m.module_code,enabled:true}));
-const payload={properties:[],plans,modules,plan_modules:planModules,recent_activity:[]};
+const payload={properties:[{id:"10000000-0000-4000-8000-000000000001",name:"Hotel QA Comercial",city:"Ciudad QA",account_enabled:true,maintenance_mode:false,rooms:8,members:2,subscription:{plan_code:"base",status:"active",price_amount:59900,price_currency:"ARS",billing_cycle:"monthly",room_limit:15},entitlements:[],pending_requests:[]},{id:"10000000-0000-4000-8000-000000000002",name:"Hostería QA Interna",account_enabled:true,maintenance_mode:false,rooms:4,subscription:null,entitlements:[],pending_requests:[]}],plans,modules,plan_modules:planModules,recent_activity:[]};
 async function scenario(admin){
  const context=await browser.newContext({viewport:{width:1366,height:768}});
  const user={id:admin?"00000000-0000-4000-8000-000000000003":"00000000-0000-4000-8000-000000000001",aud:"authenticated",role:"authenticated",email:"qa@example.invalid",email_confirmed_at:"2026-01-01T00:00:00Z",created_at:"2026-01-01T00:00:00Z",updated_at:"2026-01-01T00:00:00Z",app_metadata:{provider:"email",providers:["email"]},user_metadata:{},identities:[]};
@@ -61,11 +61,22 @@ async function scenario(admin){
    await back.click();
    await page.waitForURL(u=>u.pathname==="/pms-admin");
    await page.getByRole("heading",{name:"Administración central"}).waitFor();
-   await page.getByRole("heading",{name:"Soporte e ideas"}).waitFor();
+   await page.getByRole("link",{name:"Soporte y consultas",exact:true}).click();await page.getByRole("heading",{name:"Soporte e ideas"}).waitFor();
    await page.goto(base+"/login");await page.waitForURL(u=>u.pathname==="/pms-admin");
    await page.getByRole("heading",{name:"Administración central"}).waitFor();
    assert.equal(await page.getByRole("navigation").getByRole("link",{name:"Entornos internos"}).count(),1);
+   await page.getByRole("link",{name:"Clientes y suscripciones",exact:true}).click();
    await page.getByPlaceholder("Buscar hotel, ciudad, plan o nota…").fill("QA");
+   await page.getByRole("heading",{name:"Hotel QA Comercial",exact:true}).waitFor();
+   assert.equal(await page.getByRole("heading",{name:"Hostería QA Interna",exact:true}).count(),0);
+   await page.locator("details summary").click();await page.getByRole("button",{name:"Guardar plan y módulos",exact:true}).waitFor();
+   await page.getByLabel("Filtrar por estado").selectOption("past_due");assert.equal(await page.getByRole("heading",{name:"Hotel QA Comercial",exact:true}).count(),0);
+   await page.getByRole("link",{name:"Entornos internos",exact:true}).click();await page.getByRole("heading",{name:"Hostería QA Interna",exact:true}).waitFor();
+   await page.getByRole("link",{name:"Catálogo de módulos",exact:true}).click();await page.getByText("Fuera del plan Base",{exact:true}).waitFor();
+   await page.getByRole("link",{name:"Auditoría interna",exact:true}).click();await page.getByRole("heading",{name:"Últimos cambios desde el panel",exact:true}).waitFor();
+   await page.getByRole("link",{name:"Resumen general",exact:true}).click();await page.getByRole("heading",{name:"Administración central",exact:true}).waitFor();
+   await page.screenshot({path:"/tmp/hl-landing/admin-desktop.png",fullPage:true});
+   await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Menú de administración"}).click();await page.getByRole("link",{name:"Clientes y suscripciones",exact:true}).click();await page.getByRole("heading",{name:"Hotel QA Comercial",exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await page.screenshot({path:"/tmp/hl-landing/admin-mobile.png",fullPage:true});
    assert.ok(calls.includes("/rest/v1/rpc/hl_platform_admin_properties"));
   }
   assert.deepEqual(unexpectedWrites,[]);assert.deepEqual(errors,[]);

@@ -6,7 +6,7 @@ const threadLabels={open:"Abierta",waiting_support:"Pendiente de soporte",waitin
 const ideaLabels={received:"Recibida",reviewing:"Evaluando",planned:"Planificada",in_progress:"En desarrollo",shipped:"Publicada",declined:"No planificada"}
 const priorityLabels={low:"Baja",normal:"Normal",high:"Alta",urgent:"Urgente"}
 const btn={border:"1px solid #dedbe8",borderRadius:9,background:"#fff",padding:"10px 13px",color:"#39334f",fontWeight:750,cursor:"pointer"}
-const primary={...btn,background:"#6252dc",borderColor:"#6252dc",color:"#fff"}
+const primary={...btn,background:"#203f50",borderColor:"#203f50",color:"#fff"}
 const field={border:"1px solid #dedbe8",borderRadius:9,padding:10,width:"100%",boxSizing:"border-box",font:"inherit",background:"#fff",color:"#201d2b"}
 const panel={border:"1px solid #e4e2ec",borderRadius:14,padding:16,background:"#fff",minWidth:0}
 const fmt=v=>v?new Date(v).toLocaleString("es-AR"):"—"
