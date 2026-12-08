@@ -14,7 +14,7 @@ function NavButton({item,active,onClick,compact=false}){
   return <button type="button" className={`${compact?glass.mobileSheetItem:glass.mobileDockItem} ${active?glass.mobileDockActive:""}`} style={{"--mobile-icon":COLORS[item.id]||"var(--accent)"}} onClick={onClick} aria-current={active?"page":undefined}><span className={glass.mobileIcon}><PmsIcon name={item.icon} size={compact?17:18}/></span><span>{item.label}</span></button>
 }
 
-export default function PmsMobileNav({view,onView,allowedViews=[]}){
+export default function PmsMobileNav({view,onView,allowedViews=[],platformAdmin=false}){
   const[open,setOpen]=useState(false),allowed=useMemo(()=>new Set(allowedViews),[allowedViews])
   const menu=useMemo(()=>publicMenuGroups(allowedViews).flatMap(g=>g.items),[allowedViews])
   const dock=menu.filter(item=>DOCK_IDS.includes(item.id))
@@ -23,7 +23,7 @@ export default function PmsMobileNav({view,onView,allowedViews=[]}){
   function go(id){setOpen(false);const target=menuDestination(id,allowedViews);if(target)onView?.(target)}
   if(!dock.length)return null
   return <>
-    {open?<><button type="button" className={glass.mobileSheetBackdrop} aria-label="Cerrar menú" onClick={()=>setOpen(false)}/><section className={glass.mobileSheet} aria-label="Más secciones"><header><div><small>HABITACIÓN LLENA</small><b>Más secciones</b></div><button type="button" onClick={()=>setOpen(false)} aria-label="Cerrar">×</button></header><div className={glass.mobileSheetGrid}>{extras.map(item=><NavButton key={item.id} item={item} active={(PUBLIC_LAUNCH_ALIASES[view]||view)===item.id} compact onClick={()=>go(item.id)}/>)}</div></section></>:null}
-    <nav className={glass.mobileDock} aria-label="Navegación principal móvil">{dock.map(item=><NavButton key={item.id} item={item} active={view===item.id} onClick={()=>go(item.id)}/>)}{extras.length?<button type="button" className={`${glass.mobileDockItem} ${moreActive?glass.mobileDockActive:""}`} style={{"--mobile-icon":"#7a8497"}} onClick={()=>setOpen(value=>!value)} aria-expanded={open}><span className={glass.mobileIcon}><PmsIcon name="sliders" size={18}/></span><span>Más</span></button>:null}</nav>
+    {open?<><button type="button" className={glass.mobileSheetBackdrop} aria-label="Cerrar menú" onClick={()=>setOpen(false)}/><section className={glass.mobileSheet} aria-label="Más secciones"><header><div><small>HABITACIÓN LLENA</small><b>Más secciones</b></div><button type="button" onClick={()=>setOpen(false)} aria-label="Cerrar">×</button></header>{platformAdmin&&<a href="/pms-admin" className={`${glass.platformReturn} ${glass.platformReturnMobile}`} aria-label="Volver a administración central"><span aria-hidden="true">←</span><span>Volver a administración central</span></a>}<div className={glass.mobileSheetGrid}>{extras.map(item=><NavButton key={item.id} item={item} active={(PUBLIC_LAUNCH_ALIASES[view]||view)===item.id} compact onClick={()=>go(item.id)}/>)}</div></section></>:null}
+    <nav className={glass.mobileDock} aria-label="Navegación principal móvil">{dock.map(item=><NavButton key={item.id} item={item} active={view===item.id} onClick={()=>go(item.id)}/>)}{(extras.length||platformAdmin)?<button type="button" className={`${glass.mobileDockItem} ${moreActive?glass.mobileDockActive:""}`} style={{"--mobile-icon":"#7a8497"}} onClick={()=>setOpen(value=>!value)} aria-expanded={open}><span className={glass.mobileIcon}><PmsIcon name="sliders" size={18}/></span><span>Más</span></button>:null}</nav>
   </>
 }

@@ -8,7 +8,7 @@ const now=Math.floor(Date.now()/1000),enc=x=>Buffer.from(JSON.stringify(x)).toSt
 const modules=Object.fromEntries(["core_pms","finance","housekeeping","ai","guest_crm","revenue","channel_manager","website_booking","upselling","purchasing","automations","keys_access","maintenance","intelligence","groups"].map(x=>[x,true]));
 const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
 try{
- for(const [label,width,height] of [["desktop",1440,900],["mobile",390,844]]){
+ for(const [label,width,height,admin=false] of [["desktop",1440,900],["mobile",390,844],["admin-desktop",1024,768,true],["admin-mobile",390,844,true]]){
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"});
   await ctx.addInitScript(({token,user,now})=>{localStorage.setItem("sb-qa-build-auth-token",JSON.stringify({access_token:token,refresh_token:"synthetic-refresh",token_type:"bearer",expires_at:now+3600,expires_in:3600,user}));}, {token,user,now});
   const errors=[],writes=[];
@@ -26,7 +26,8 @@ try{
    else if(path==="/rest/v1/property_settings")data=single?{settings:{preferences:{currency:"ARS",timezone:"America/Argentina/Buenos_Aires"}}}:[{settings:{}}];
    else if(path.endsWith("/rpc/hl_property_subscription_snapshot"))data={resolved_modules:modules,subscription:null,plans:[],modules:[],entitlements:[],requests:[]};
    else if(path.endsWith("/rpc/hl_my_property_controls"))data=[{property_id:pid,account_enabled:true,maintenance_mode:false}];
-   else if(path.endsWith("/rpc/hl_is_platform_admin"))data=false;
+   else if(path.endsWith("/rpc/hl_is_platform_admin"))data=admin;
+   else if(path.endsWith("/rpc/hl_platform_admin_properties"))data=admin?{properties:[],plans:[],modules:[],plan_modules:[],recent_activity:[]}:{error:"forbidden"};
    else if(path.endsWith("/rpc/hl_can_property_action"))data=false;
    else if(request.method()!=="GET"&&request.method()!=="HEAD"&&!path.includes("/rpc/")){writes.push(path);return route.fulfill({status:403,headers,body:JSON.stringify({message:"Synthetic writes forbidden"})})}
    if(request.method()==="HEAD")return route.fulfill({status:200,headers});
@@ -35,7 +36,15 @@ try{
   const page=await ctx.newPage();page.on("pageerror",e=>{errors.push(e.message);console.error("BROWSER ERROR",e.message)});
   await page.goto(base+"/pms-next?view=dashboard",{waitUntil:"domcontentloaded"});
   await page.locator('[data-workspace="dashboard"]:visible').waitFor({timeout:30000});
-  assert.equal(await page.getByRole("button",{name:"Administración central",exact:true}).count(),0);
+  if(admin){
+   const link=()=>page.getByRole("link",{name:"Volver a administración central",exact:true});
+   if(label==="admin-mobile")await page.getByRole("navigation",{name:"Navegación principal móvil"}).getByRole("button",{name:"Más",exact:true}).click();
+   await link().waitFor({state:"visible"});assert.equal(await link().getAttribute("href"),"/pms-admin");await link().click();await page.waitForURL(u=>u.pathname==="/pms-admin");await page.getByRole("heading",{name:"Administración central",exact:true}).waitFor();
+   await page.getByRole("link",{name:"Abrir PMS",exact:true}).click();await page.waitForURL(u=>u.pathname==="/pms-next");await page.locator('[data-workspace="dashboard"]:visible').waitFor();
+   if(label==="admin-mobile")await page.getByRole("navigation",{name:"Navegación principal móvil"}).getByRole("button",{name:"Más",exact:true}).click();
+   await link().waitFor({state:"visible"});assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);console.log("PASS "+label+" authorized round trip between PMS and central admin");await ctx.close();continue;
+  }
+  assert.equal(await page.getByRole("link",{name:"Volver a administración central",exact:true}).count(),0);
   if(label==="desktop"){
    const menu=page.locator("aside nav").first();
    const buttons=menu.locator("button");assert.equal(await buttons.count(),12);
@@ -67,6 +76,7 @@ try{
    const more=page.locator('section[aria-label="Más secciones"]');
    for(const item of PUBLIC_LAUNCH_GROUPS.slice(1).flatMap(g=>g.items))await more.getByRole("button",{name:item.label,exact:true}).waitFor();
    assert.equal(await more.getByRole("button",{name:"Channel Manager",exact:true}).count(),0);
+   assert.equal(await more.getByRole("link",{name:"Volver a administración central",exact:true}).count(),0);
    await more.getByRole("button",{name:"Caja y finanzas",exact:true}).click();
    await page.locator('[data-workspace="dailycash"]:visible').waitFor();
   }
