@@ -55,7 +55,11 @@ async function scenario(admin){
    await page.getByLabel("Email",{exact:true}).fill("qa-owner@example.invalid");
    assert.equal(await page.getByLabel("Nombre del hotel").inputValue(),"Hotel QA");
    // Deliberately do not submit the onboarding form.
-   await page.getByRole("link",{name:"Volver a clientes"}).click();
+   const back=page.locator('a.hl-admin-fab[href="/pms-admin"]');
+   await back.waitFor({state:"visible"});
+   assert.equal(await back.getAttribute("href"),"/pms-admin");
+   await back.click();
+   await page.waitForURL(u=>u.pathname==="/pms-admin");
    await page.getByRole("heading",{name:"Clientes & Suscripciones"}).waitFor();
    await page.getByRole("heading",{name:"Soporte e ideas"}).waitFor();
    await page.getByPlaceholder("Buscar hotel, ciudad, plan o nota…").fill("QA");
