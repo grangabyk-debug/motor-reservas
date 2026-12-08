@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const source=await readFile(new URL("../app/pms-next/core/ratePlans.js",import.meta.url),"utf8");
+const {normalizeRatePlans,ratePlanByCode,ratePlanAmounts,convertRatePlans}=await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const config={plans:[{code:"RO",active:true,adjustment_per_person:12100},{code:"HB",active:true,adjustment_basis:"per_person",adjustment_per_person:24200},{code:"FB",active:true,adjustment_basis:"per_room",adjustment_per_person:36300}]};
+const taxes={enabled:true,vat_rate:21,price_tax_mode:"tax_included"};
+const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<0.000001,`${actual} vs ${expected}`);
+test("room-only reduction is per room, not per guest",()=>{const v=ratePlanAmounts(ratePlanByCode(config,"RO"),3,taxes,2);assert.equal(v.basis,"per_room");near(v.netPerNight,-20000);near(v.finalPerNight,-24200)});
+test("half board counts guests and full board honors configured per-room basis",()=>{const half=ratePlanAmounts(ratePlanByCode(config,"HB"),3,taxes,1);near(half.netPerNight,60000);near(half.finalPerNight,72600);const full=ratePlanAmounts(ratePlanByCode(config,"FB"),3,taxes,1);near(full.netPerNight,30000);near(full.finalPerNight,36300)});
+test("tax-exclusive and exempt rates",()=>{const plan=ratePlanByCode(config,"HB");near(ratePlanAmounts(plan,2,{...taxes,price_tax_mode:"tax_excluded"}).finalPerNight,58564);near(ratePlanAmounts(plan,2,{enabled:false,vat_rate:21}).finalPerNight,48400)});
+test("base breakfast remains included, and currency conversion preserves basis",()=>{const normalized=normalizeRatePlans({plans:[...config.plans,{code:"BB",active:false,adjustment_per_person:999}]});const bb=ratePlanByCode(normalized,"BB");assert.equal(bb.active,true);assert.equal(bb.adjustment_per_person,0);const converted=convertRatePlans(config,1/1210);near(ratePlanByCode(converted,"HB").adjustment_per_person,20);assert.equal(ratePlanByCode(converted,"HB").adjustment_basis,"per_person");near(ratePlanAmounts(ratePlanByCode(converted,"RO"),2,{enabled:false}).netPerNight,-10)});
