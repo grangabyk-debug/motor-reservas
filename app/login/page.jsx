@@ -3,24 +3,26 @@
 import {useEffect,useRef,useState} from "react"
 import {supabase} from "../../lib/supabase"
 import {safePmsNext} from "../../lib/safePmsNext.mjs"
+import {platformLoginDestination} from "../../lib/platformAdminAccess.mjs"
 import ui from "./login.module.css"
 
 const PMS_HOME="/pms-next"
 const qa=process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"
-function safeNext(){return typeof window==="undefined"?PMS_HOME:safePmsNext(new URL(window.location.href).searchParams.get("next"))}
+function safeNext(){return typeof window==="undefined"?"":safePmsNext(new URL(window.location.href).searchParams.get("next"),"")}
+const loginDestination=()=>platformLoginDestination(supabase,safeNext(),qa)
 function Brand(){return <a href="/" className={ui.brand} aria-label="Habitación Llena, inicio"><svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="7" fill="#183647"/><path d="M11 31V12h6v8h8v-8h6v19h-6v-6h-8v6z" fill="#F7F2E8"/><path d="M32 9h5v5h-5z" fill="#B9915C"/></svg><span>Habitación Llena<small>Gestión hotelera</small></span></a>}
 
 export default function LoginPage(){
  const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[visible,setVisible]=useState(false),[message,setMessage]=useState(""),[kind,setKind]=useState(""),[loading,setLoading]=useState(false),[recovering,setRecovering]=useState(false)
  const pending=useRef(false)
- useEffect(()=>{let active=true;supabase.auth.getUser().then(({data})=>{if(active&&data?.user)location.replace(safeNext())}).catch(()=>{});return()=>{active=false}},[])
+ useEffect(()=>{let active=true;supabase.auth.getUser().then(async({data})=>{if(active&&data?.user&&!pending.current){const destination=await loginDestination();if(active&&!pending.current)location.replace(destination)}}).catch(()=>{});return()=>{active=false}},[])
  async function login(e){
   e.preventDefault();if(pending.current)return;pending.current=true;setMessage("");setLoading(true)
   try{
    const{data,error}=await supabase.auth.signInWithPassword({email:email.trim(),password})
    if(error||!data?.user){setMessage(error?.message==="Invalid login credentials"?"Email o contraseña incorrectos.":"No pudimos iniciar sesión. Revisá tus datos o intentá nuevamente.");setKind("error");return}
    try{window.sessionStorage.removeItem("hl:pms:boot:"+data.user.id)}catch{}
-   location.replace(safeNext());return
+   location.replace(await loginDestination());return
   }catch{setMessage("No pudimos conectarnos. Revisá tu conexión e intentá nuevamente.");setKind("error")}
   finally{pending.current=false;setLoading(false)}
  }
@@ -28,7 +30,7 @@ export default function LoginPage(){
   if(pending.current||qa)return;setMessage("");const clean=email.trim()
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)){setMessage("Ingresá un email válido para recuperar tu acceso.");setKind("error");return}
   pending.current=true;setRecovering(true)
-  try{const resetUrl=new URL("/reset-password",location.origin),next=safeNext();if(next!==PMS_HOME)resetUrl.searchParams.set("next",next);const{error}=await supabase.auth.resetPasswordForEmail(clean,{redirectTo:resetUrl.toString()});if(error)throw error;setMessage("Si el email está registrado, recibirás las instrucciones para recuperar tu acceso. Revisá también spam.");setKind("success")}
+  try{const resetUrl=new URL("/reset-password",location.origin),next=safeNext();if(next&&next!==PMS_HOME)resetUrl.searchParams.set("next",next);const{error}=await supabase.auth.resetPasswordForEmail(clean,{redirectTo:resetUrl.toString()});if(error)throw error;setMessage("Si el email está registrado, recibirás las instrucciones para recuperar tu acceso. Revisá también spam.");setKind("success")}
   catch{setMessage("No pudimos solicitar la recuperación. Intentá nuevamente en unos minutos.");setKind("error")}
   finally{pending.current=false;setRecovering(false)}
  }

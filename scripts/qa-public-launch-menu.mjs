@@ -26,6 +26,7 @@ try{
    else if(path==="/rest/v1/property_settings")data=single?{settings:{preferences:{currency:"ARS",timezone:"America/Argentina/Buenos_Aires"}}}:[{settings:{}}];
    else if(path.endsWith("/rpc/hl_property_subscription_snapshot"))data={resolved_modules:modules,subscription:null,plans:[],modules:[],entitlements:[],requests:[]};
    else if(path.endsWith("/rpc/hl_my_property_controls"))data=[{property_id:pid,account_enabled:true,maintenance_mode:false}];
+   else if(path.endsWith("/rpc/hl_is_platform_admin"))data=false;
    else if(path.endsWith("/rpc/hl_can_property_action"))data=false;
    else if(request.method()!=="GET"&&request.method()!=="HEAD"&&!path.includes("/rpc/")){writes.push(path);return route.fulfill({status:403,headers,body:JSON.stringify({message:"Synthetic writes forbidden"})})}
    if(request.method()==="HEAD")return route.fulfill({status:200,headers});
@@ -34,6 +35,7 @@ try{
   const page=await ctx.newPage();page.on("pageerror",e=>{errors.push(e.message);console.error("BROWSER ERROR",e.message)});
   await page.goto(base+"/pms-next?view=dashboard",{waitUntil:"domcontentloaded"});
   await page.locator('[data-workspace="dashboard"]:visible').waitFor({timeout:30000});
+  assert.equal(await page.getByRole("button",{name:"Administración central",exact:true}).count(),0);
   if(label==="desktop"){
    const menu=page.locator("aside nav").first();
    const buttons=menu.locator("button");assert.equal(await buttons.count(),12);
