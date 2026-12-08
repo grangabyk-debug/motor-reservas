@@ -11,6 +11,7 @@ import ExpensesPanel from"./ExpensesPanel"
 import FiscalLatamPanel from"./FiscalLatamPanel"
 import s from"./finance.module.css"
 
+import{PUBLIC_FINANCE_TABS}from"../../core/publicLaunchMenu.mjs"
 const ALL_TABS=[
   ["dashboard","Resumen"],
   ["payments","Pagos"],
@@ -23,7 +24,7 @@ const ALL_TABS=[
 
 export default function FinanceWorkspace({propertyId,property}){
   const[tab,setTab]=useState("dashboard"),[automationAllowed,setAutomationAllowed]=useState(null)
-  const tabs=useMemo(()=>ALL_TABS.filter(([id])=>id!=="automation"||automationAllowed!==false),[automationAllowed])
+  const tabs=useMemo(()=>ALL_TABS.filter(([id])=>PUBLIC_FINANCE_TABS.includes(id)),[automationAllowed])
   const validTab=value=>tabs.some(([id])=>id===value)
   useEffect(()=>{let alive=true;if(!propertyId)return;Promise.all([supabase.rpc("hl_can_property_action",{p_property_id:propertyId,p_action:"payments.create_request"}),supabase.rpc("hl_can_property_action",{p_property_id:propertyId,p_action:"payments.verify_request"})]).then(results=>{if(alive)setAutomationAllowed(results.some(result=>!result.error&&result.data===true))}).catch(()=>alive&&setAutomationAllowed(false));return()=>{alive=false}},[propertyId])
   useEffect(()=>{if(automationAllowed===false&&tab==="automation")setTab("dashboard")},[automationAllowed,tab])

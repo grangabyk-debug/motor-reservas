@@ -298,7 +298,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
       <div className={s.headerActions}>
         <button type="button" onClick={()=>setNewOpen(true)}>＋ Folio</button>
         <button type="button" onClick={printFolio} disabled={!selected}>Imprimir</button>
-        <button type="button" className={s.primary} onClick={()=>openInvoice("folio")} disabled={!selected}>＋ Factura</button>
+
       </div>
     </header>
     {error?<div className={s.error}>{error}</div>:null}
