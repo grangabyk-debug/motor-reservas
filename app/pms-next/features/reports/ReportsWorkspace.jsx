@@ -7,7 +7,8 @@ import DailyReportSettings from"./DailyReportSettings"
 import OperationalReportsPanel from"./OperationalReportsPanel"
 import s from"./reports.module.css"
 import useOccupancyReport from"./useOccupancyReport"
-import {summarizeOccupancy,convertReportAmount} from"./occupancyMetrics.mjs"
+import {summarizeOccupancy} from"./occupancyMetrics.mjs"
+import {collectedByCurrency} from"./paymentCurrencyTotals.mjs"
 import {fetchReportRows,reportCsvCell} from"./reportData.mjs"
 
 const DAY=86400000
@@ -36,7 +37,7 @@ export default function ReportsWorkspace({propertyId,property}){
       const[roomRows,resRows,payRows,setRes]=await Promise.all([
         fetchReportRows(()=>supabase.from("habitaciones").select("id,nombre,tipo,activa").eq("property_id",propertyId).eq("activa",true)),
         fetchReportRows(()=>supabase.from("reservas").select("id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,estado,tarifa_noche,precio_total,moneda,canal_reserva,cantidad_huespedes,no_show").eq("property_id",propertyId).lte("fecha_entrada",to).gt("fecha_salida",from)),
-        fetchReportRows(()=>supabase.from("pagos").select("id,monto,moneda,metodo,estado,created_at,reserva_id,source,refunded_amount").eq("property_id",propertyId).gte("created_at",`${from}T00:00:00`).lt("created_at",`${dateKey(new Date(startOfDay(to).getTime()+DAY))}T00:00:00`)),
+        fetchReportRows(()=>supabase.from("pagos").select("id,monto,moneda,payment_currency,payment_amount,metodo,estado,created_at,reserva_id,source,refunded_amount").eq("property_id",propertyId).gte("created_at",`${from}T00:00:00`).lt("created_at",`${dateKey(new Date(startOfDay(to).getTime()+DAY))}T00:00:00`)),
         supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
       ]);
       if(setRes.error)throw setRes.error;
@@ -54,10 +55,10 @@ export default function ReportsWorkspace({propertyId,property}){
     const days=Math.max(1,Math.round((startOfDay(to)-startOfDay(from))/DAY)+1)
     const valid=reservations.filter(r=>!r.no_show&&!["cancelada","cancelled","anulada","anulado","fusionada","fusionado","merged"].includes(String(r.estado||"").toLowerCase()))
     const {soldNights,available,roomRevenue,occupancy,adr,revpar}=summarizeOccupancy(occupancyReport.rows);
-    let arrivals=0,departures=0,guests=0,collected=0,paymentError="";
+    let arrivals=0,departures=0,guests=0,collected=null,paymentError="";
     const channels={};
     const rows=valid.map(r=>{const detail=occupancyReport.reservationTotals[r.id]||{nights:0,revenue:0};if(r.fecha_entrada>=from&&r.fecha_entrada<=to)arrivals++;if(r.fecha_salida>=from&&r.fecha_salida<=to)departures++;guests+=Number(r.cantidad_huespedes)||0;const channel=r.canal_reserva||"Directo";channels[channel]=(channels[channel]||0)+1;return{...r,...detail}});
-    try{collected=payments.filter(p=>!["anulado","cancelado","refunded","void","rechazado","cancelled"].includes(String(p.estado||"").toLowerCase())&&String(p.source||"").toLowerCase()!=="accounts_receivable"&&String(p.metodo||"").toLowerCase()!=="cuenta corriente").reduce((sum,p)=>sum+convertReportAmount(Math.max(0,Number(p.monto||0)-Number(p.refunded_amount||0)),p.moneda,currency,Number(settings?.pricing?.last_conversion_rate)||0),0);}catch(err){paymentError=err.message;collected=null;}
+    try{collected=collectedByCurrency(payments)}catch(err){paymentError=err.message;collected=null;}
     const channelRows=Object.entries(channels).sort((a,b)=>b[1]-a[1]).map(([name,count])=>({name,count,pct:valid.length?count/valid.length*100:0}))
     return{days,soldNights,roomRevenue,available,occupancy,adr,revpar,arrivals,departures,guests,collected,paymentError,bookings:valid.length,channelRows,rows}
   },[reservations,payments,rooms,from,to,occupancyReport.rows,occupancyReport.reservationTotals,currency,settings])
@@ -69,7 +70,7 @@ export default function ReportsWorkspace({propertyId,property}){
     <header className={s.header}><div><small>INFORMES</small><h1>Rendimiento hotelero</h1><p>{property?.name||"Propiedad activa"} · métricas calculadas con reservas y pagos reales.</p></div><button className={s.export} onClick={exportCsv} disabled={loading||occupancyReport.loading||Boolean(error||occupancyReport.error)}>Exportar CSV</button></header>
     <div className={s.filters}><div className={s.presets}><button onClick={()=>setPreset(1)}>Hoy</button><button onClick={()=>setPreset(7)}>7 días</button><button onClick={()=>setPreset(30)}>30 días</button><button onClick={()=>setPreset(90)}>90 días</button></div><label>Desde<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>Hasta<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label></div>
     {(error||occupancyReport.error||report.paymentError)&&<div className={s.notice}>{error||occupancyReport.error||report.paymentError}</div>}{(loading||occupancyReport.loading)&&<div className={s.notice}>Actualizando métricas…</div>}
-    <div className={s.metrics}><Metric label="Ocupación" value={occupancyReport.error?"—":`${clamp(report.occupancy,0,999).toFixed(1)}%`} note={`${report.soldNights} noches vendidas`}/><Metric label="ADR" value={occupancyReport.error?"—":fmtMoney(report.adr,currency)} note="Promedio por noche vendida"/><Metric label="RevPAR" value={occupancyReport.error?"—":fmtMoney(report.revpar,currency)} note="Ingreso por habitación disponible"/><Metric label="Ingresos alojamiento" value={occupancyReport.error?"—":fmtMoney(report.roomRevenue,currency)} note="Alojamiento neto de IVA"/><Metric label="Cobrado" value={report.collected===null?"—":fmtMoney(report.collected,currency)} note="Pagos registrados en el período"/><Metric label="Reservas" value={report.bookings} note={`${report.arrivals} entradas · ${report.departures} salidas`}/></div>
+    <div className={s.metrics}><Metric label="Ocupación" value={occupancyReport.error?"—":`${clamp(report.occupancy,0,999).toFixed(1)}%`} note={`${report.soldNights} noches vendidas`}/><Metric label="ADR" value={occupancyReport.error?"—":fmtMoney(report.adr,currency)} note="Promedio por noche vendida"/><Metric label="RevPAR" value={occupancyReport.error?"—":fmtMoney(report.revpar,currency)} note="Ingreso por habitación disponible"/><Metric label="Ingresos alojamiento" value={occupancyReport.error?"—":fmtMoney(report.roomRevenue,currency)} note="Alojamiento neto de IVA"/><Metric label="Cobrado" value={report.collected===null?"—":[`ARS ${report.collected.ARS.toLocaleString("es-AR",{maximumFractionDigits:2})}`,`USD ${report.collected.USD.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2})}`].join(" · ")} note="Moneda recibida; sin revaluar cobros históricos"/><Metric label="Reservas" value={report.bookings} note={`${report.arrivals} entradas · ${report.departures} salidas`}/></div>
     <div className={s.columns}><article className={s.panel}><header><div><small>ORIGEN</small><h2>Reservas por canal</h2></div></header>{report.channelRows.length?<div className={s.channels}>{report.channelRows.map(row=><div key={row.name}><span><b>{row.name}</b><em>{row.count}</em></span><div><i style={{width:`${clamp(row.pct,0,100)}%`}}/></div></div>)}</div>:<p className={s.empty}>No hay reservas en el período.</p>}</article><article className={s.panel}><header><div><small>OPERACIÓN</small><h2>Resumen del período</h2></div></header><div className={s.snapshot}><div><span>Habitaciones activas</span><b>{rooms.length}</b></div><div><span>Noches disponibles</span><b>{report.available}</b></div><div><span>Huéspedes en reservas</span><b>{report.guests}</b></div><div><span>Entradas</span><b>{report.arrivals}</b></div><div><span>Salidas</span><b>{report.departures}</b></div></div></article></div>
     <DailyReportSettings propertyId={propertyId} property={property}/>
     <OperationalReportsPanel key={`${propertyId}-${from}-${to}-${liveGeneration}`} propertyId={propertyId} from={from} to={to} currency={currency}/>

@@ -31,7 +31,7 @@ jobs:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
       - run: npm run test:release
-      - run: node --test scripts/test-occupancy-segments.mjs scripts/test-occupancy-metrics.mjs scripts/test-report-data.mjs scripts/test-support-interaction.mjs scripts/test-onboard-validation.mjs scripts/test-fx-quote.mjs
+      - run: node --test scripts/test-occupancy-segments.mjs scripts/test-occupancy-metrics.mjs scripts/test-report-data.mjs scripts/test-support-interaction.mjs scripts/test-onboard-validation.mjs scripts/test-fx-quote.mjs scripts/test-payment-currency-totals.mjs
       - run: npm run build
       - name: Smoke-test closed and approved landing locally
         shell: bash
