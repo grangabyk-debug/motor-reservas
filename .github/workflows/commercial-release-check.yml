@@ -84,6 +84,8 @@ jobs:
             if curl -fsS --max-time 5 http://127.0.0.1:3010/login -o /dev/null; then break; fi
             sleep 1
           done
+          mkdir -p /tmp/hl-landing
+          node scripts/qa-login-visual.mjs
           node scripts/qa-browser-auth.mjs
           node scripts/qa-browser-admin.mjs
 

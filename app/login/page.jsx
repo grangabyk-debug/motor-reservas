@@ -1,21 +1,47 @@
 "use client"
 
-import{useEffect,useState}from"react"
-import{supabase}from"../../lib/supabase"
-import{safePmsNext}from"../../lib/safePmsNext.mjs"
-import HospitalityShell from"../components/hospitality/HospitalityShell"
-import ui from"./login.module.css"
+import {useEffect,useRef,useState} from "react"
+import {supabase} from "../../lib/supabase"
+import {safePmsNext} from "../../lib/safePmsNext.mjs"
+import ui from "./login.module.css"
 
 const PMS_HOME="/pms-next"
+const qa=process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"
 function safeNext(){return typeof window==="undefined"?PMS_HOME:safePmsNext(new URL(window.location.href).searchParams.get("next"))}
+function Brand(){return <a href="/" className={ui.brand} aria-label="Habitación Llena, inicio"><svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="7" fill="#183647"/><path d="M11 31V12h6v8h8v-8h6v19h-6v-6h-8v6z" fill="#F7F2E8"/><path d="M32 9h5v5h-5z" fill="#B9915C"/></svg><span>Habitación Llena<small>Gestión hotelera</small></span></a>}
 
 export default function LoginPage(){
-  const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[message,setMessage]=useState(""),[kind,setKind]=useState(""),[loading,setLoading]=useState(false),[recovering,setRecovering]=useState(false)
-  useEffect(()=>{let active=true;const blockContextMenu=(event)=>event.preventDefault();document.addEventListener("contextmenu",blockContextMenu);(async()=>{const{data}=await supabase.auth.getUser();if(active&&data?.user)location.replace(safeNext())})();return()=>{active=false;document.removeEventListener("contextmenu",blockContextMenu)}},[])
-  async function login(e){e.preventDefault();setMessage("");setLoading(true);const{error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error){setMessage(error.message==="Invalid login credentials"?"Email o contraseña incorrectos.":error.message);setKind("error");setLoading(false);return}location.replace(safeNext())}
-  async function recover(){setMessage("");const clean=email.trim();if(!clean){setMessage("Primero ingresá tu email.");setKind("error");return}setRecovering(true);const resetUrl=new URL("/reset-password",location.origin),next=safeNext();if(next!==PMS_HOME)resetUrl.searchParams.set("next",next);const{error}=await supabase.auth.resetPasswordForEmail(clean,{redirectTo:resetUrl.toString()});setRecovering(false);if(error){setMessage(error.message);setKind("error");return}setMessage("Te enviamos un email para recuperar tu acceso. Revisá también spam.");setKind("success")}
-  const busy=loading||recovering
-  return <HospitalityShell eyebrow="ACCESO SEGURO" title="Entrá a tu hotel." copy={process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"?"Entorno interno de pruebas. Los cambios se guardan en los hoteles de prueba compartidos.":"Acceso exclusivo para clientes habilitados de Habitación Llena."} productLabel="PMS Hotelero" sceneEyebrow="HABITACIÓN LLENA · PMS">
-    <form onSubmit={login} className={ui.form}><label className={ui.field}>Email<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="recepcion@hotel.com"/></label><label className={ui.field}>Contraseña<input type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Tu contraseña"/></label>{message&&<div className={`${ui.message} ${kind==="success"?ui.success:ui.error}`}>{message}</div>}<button className={ui.submit} disabled={busy}>{loading?"Preparando tu hotel…":"Ingresar al PMS"}</button>{process.env.NEXT_PUBLIC_HL_INTERNAL_QA!=="1"&&<button type="button" className={ui.forgot} onClick={recover} disabled={busy}>{recovering?"Enviando…":"¿Olvidaste tu contraseña?"}</button>}</form><div className={ui.trust}><span><b>Aislado</b> por propiedad</span><span><b>Seguro</b> por roles</span><span><b>Actualizado</b> en la nube</span></div>
-  </HospitalityShell>
+ const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[visible,setVisible]=useState(false),[message,setMessage]=useState(""),[kind,setKind]=useState(""),[loading,setLoading]=useState(false),[recovering,setRecovering]=useState(false)
+ const pending=useRef(false)
+ useEffect(()=>{let active=true;supabase.auth.getUser().then(({data})=>{if(active&&data?.user)location.replace(safeNext())}).catch(()=>{});return()=>{active=false}},[])
+ async function login(e){
+  e.preventDefault();if(pending.current)return;pending.current=true;setMessage("");setLoading(true)
+  try{
+   const{data,error}=await supabase.auth.signInWithPassword({email:email.trim(),password})
+   if(error||!data?.user){setMessage(error?.message==="Invalid login credentials"?"Email o contraseña incorrectos.":"No pudimos iniciar sesión. Revisá tus datos o intentá nuevamente.");setKind("error");return}
+   try{window.sessionStorage.removeItem("hl:pms:boot:"+data.user.id)}catch{}
+   location.replace(safeNext());return
+  }catch{setMessage("No pudimos conectarnos. Revisá tu conexión e intentá nuevamente.");setKind("error")}
+  finally{pending.current=false;setLoading(false)}
+ }
+ async function recover(){
+  if(pending.current||qa)return;setMessage("");const clean=email.trim()
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)){setMessage("Ingresá un email válido para recuperar tu acceso.");setKind("error");return}
+  pending.current=true;setRecovering(true)
+  try{const resetUrl=new URL("/reset-password",location.origin),next=safeNext();if(next!==PMS_HOME)resetUrl.searchParams.set("next",next);const{error}=await supabase.auth.resetPasswordForEmail(clean,{redirectTo:resetUrl.toString()});if(error)throw error;setMessage("Si el email está registrado, recibirás las instrucciones para recuperar tu acceso. Revisá también spam.");setKind("success")}
+  catch{setMessage("No pudimos solicitar la recuperación. Intentá nuevamente en unos minutos.");setKind("error")}
+  finally{pending.current=false;setRecovering(false)}
+ }
+ const busy=loading||recovering
+ return <main className={ui.page}>
+  <section className={ui.access}><div className={ui.content}><Brand/><header className={ui.heading}><h1>Entrá a tu hotel</h1><p>{qa?"Entorno interno de pruebas.":"Ingresá con tu cuenta de Habitación Llena."}</p></header>
+   <form onSubmit={login} className={ui.form} aria-busy={busy}><label className={ui.field}>Email<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="recepcion@hotel.com" disabled={busy}/></label>
+   <div className={ui.field}><label htmlFor="hl-password">Contraseña</label><div className={ui.password}><input id="hl-password" type={visible?"text":"password"} required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Tu contraseña" disabled={busy}/><button type="button" className={ui.reveal} onClick={()=>setVisible(v=>!v)} aria-pressed={visible} disabled={busy}>{visible?"Ocultar":"Mostrar"}</button></div></div>
+   {message&&<div role={kind==="error"?"alert":"status"} className={ui.message+" "+(kind==="error"?ui.error:ui.success)}>{message}</div>}
+   <button className={ui.submit} disabled={busy}>{loading?"Preparando tu hotel…":"Ingresar al PMS"}</button>
+   {!qa&&<button type="button" className={ui.forgot} onClick={recover} disabled={busy}>{recovering?"Enviando…":"¿Olvidaste tu contraseña?"}</button>}</form>
+   <footer className={ui.footer}><a href="/">Volver a la web</a><span>Habitación Llena · PMS</span></footer>
+  </div></section>
+  <aside className={ui.photo} aria-label="Fotografía ilustrativa de recepción hotelera"><div className={ui.photoCopy}><h2>Tu hotel, en orden.</h2><p>Reservas, recepción y gestión diaria.</p><small>Fotografía ilustrativa · Pexels</small></div></aside>
+ </main>
 }
