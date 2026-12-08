@@ -13,11 +13,11 @@ export async function POST(request){
     if(!propertyId||!threadId||!messageId)return NextResponse.json({error:"Faltan datos del mensaje."},{status:400})
     const[{data:thread,error:threadError},{data:message,error:messageError},{data:property,error:propertyError}]=await Promise.all([
       client.from("hotel_support_threads").select("id,property_id,subject,priority").eq("id",threadId).eq("property_id",propertyId).single(),
-      client.from("hotel_support_messages").select("id,thread_id,property_id,body,sender_kind,created_at").eq("id",messageId).eq("thread_id",threadId).eq("property_id",propertyId).single(),
+      client.from("hotel_support_messages").select("id,thread_id,property_id,body,sender_kind,sender_user_id,created_at").eq("id",messageId).eq("thread_id",threadId).eq("property_id",propertyId).single(),
       client.from("properties").select("id,name,city").eq("id",propertyId).single(),
     ])
     if(threadError||messageError||propertyError||!thread||!message||!property)return NextResponse.json({error:"No pudimos validar la consulta."},{status:404})
-    if(message.sender_kind!=="hotel")return NextResponse.json({error:"Tipo de mensaje inválido."},{status:400})
+    if(message.sender_kind!=="hotel"||message.sender_user_id!==user.id)return NextResponse.json({error:"Tipo de mensaje inválido."},{status:400})
     const supportEmail=process.env.HOTEL_SUPPORT_EMAIL
     if(!supportEmail||!process.env.RESEND_API_KEY||!process.env.HOTEL_EMAIL_FROM)return NextResponse.json({ok:true,emailConfigured:false})
     const subject=`Habitación Llena · ${property.name} · ${thread.subject}`
