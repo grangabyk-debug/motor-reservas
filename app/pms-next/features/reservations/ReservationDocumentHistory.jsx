@@ -82,7 +82,7 @@ export default function ReservationDocumentHistory({documents,selected,reservati
           <span style={{minWidth:0}}><span style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}><b>{docNumber(doc)}</b><em style={tag}>{docLabel(doc)}</em></span><small>{doc.billing_mode==="payment"?"Sobre pago":doc.billing_mode==="partial_items"?"Parcial":doc.billing_mode==="adjustment_partial"?"Ajuste parcial":doc.billing_mode==="adjustment_total"?"Ajuste total":"Sobre folio"} · {fmtDateTime(doc.issued_at||doc.created_at)}{original?` · Vinculada a ${docLabel(original)} ${docNumber(original)}`:""}</small></span>
           <strong>{money(doc.total,doc.currency)}</strong>
           <em data-status={doc.status}>{STATUS_LABELS[doc.status]||doc.status}</em>
-          {type&&doc.status!=="draft"&&doc.status!=="void"&&remaining>.009?<button type="button" style={actionButton} onClick={event=>{event.stopPropagation();openAdjustment(doc)}}>{type==="credit_note"?"＋ Nota de crédito":"＋ Nota de débito"}</button>:<span/>}
+          {false&&type&&doc.status!=="draft"&&doc.status!=="void"&&remaining>.009?<button type="button" style={actionButton} onClick={event=>{event.stopPropagation();openAdjustment(doc)}}>{type==="credit_note"?"＋ Nota de crédito":"＋ Nota de débito"}</button>:<span/>}
         </div>
       }):<div className={s.emptySmall}>Todavía no hay facturas ni notas para este folio.</div>}
     </div>

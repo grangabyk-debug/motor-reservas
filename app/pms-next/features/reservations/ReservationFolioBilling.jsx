@@ -294,7 +294,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
 
   return <section className={s.card}>
     <header className={s.header}>
-      <div><small>CUENTA DE LA ESTADÍA</small><h3>Folios y facturas</h3></div>
+      <div><small>CUENTA DE LA ESTADÍA</small><h3>Folios y cuenta de la estadía</h3></div>
       <div className={s.headerActions}>
         <button type="button" onClick={()=>setNewOpen(true)}>＋ Folio</button>
         <button type="button" onClick={printFolio} disabled={!selected}>Imprimir</button>
@@ -325,7 +325,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
         <span><b>{selected.label}</b> · {payerLabels[selected.payer_type]||selected.payer_type}{selected.payer_name?` · ${selected.payer_name}`:""}</span>
         <div>
           {selected.folio_type==="master"&&folios.length>2?<button type="button" onClick={consolidate} disabled={saving}>Consolidar grupo</button>:null}
-          <small>{selectedItems.size?`${selectedItems.size} consumo${selectedItems.size===1?"":"s"} seleccionado${selectedItems.size===1?"":"s"} para facturar parcialmente`:"Seleccioná consumos si querés facturar sólo una parte."}</small>
+          <small>Detalle de consumos y movimientos del folio.</small>
         </div>
       </div>
 
@@ -333,7 +333,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
         {folioItems.length?folioItems.map(row=>{
           const invoiceable=!row.invoice_document_id&&!draftReservedIds.has(row.id)
           return <div className={s.itemRow} key={row.id}>
-            <label className={s.check}><input type="checkbox" checked={selectedItems.has(row.id)} disabled={!invoiceable} onChange={()=>toggleItem(row.id)}/></label>
+            <span/>
             <div className={s.itemMain}><b>{row.description}</b><small>{fmtDate(row.service_date)} · {typeLabels[row.source_type]||row.source_type}{row.detail?` · ${row.detail}`:""}</small></div>
             <strong>{money(row.total,row.currency)}</strong>
             <span className={`${s.itemStatus} ${row.invoice_document_id?s.invoiced:draftReservedIds.has(row.id)?s.draft:""}`}>{row.invoice_document_id?"Facturado":draftReservedIds.has(row.id)?"En borrador":"Pendiente"}</span>

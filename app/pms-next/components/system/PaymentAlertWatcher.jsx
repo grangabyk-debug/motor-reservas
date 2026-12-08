@@ -39,7 +39,7 @@ function operationalMessage(table,row={}){
   return`${row.detail||row.description||"Requiere atención"}${priority}`
 }
 
-export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChange}){
+export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChange,allowedViews=[]}){
   const knownPayments=useRef(new Set()),paymentsPrimed=useRef(false),syncTimer=useRef(null),pendingTables=useRef(new Set()),allowedAreasRef=useRef(new Set()),inboxKnown=useRef(new Map()),inboxPrimed=useRef(false)
 
   function openConversation(id){
@@ -50,7 +50,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
     if(!row?.id)return
     const url=new URL(window.location.href);url.searchParams.set("guest_request",String(row.id));url.searchParams.delete("request_reservation");window.history.replaceState(window.history.state||{},"",url);window.dispatchEvent(new CustomEvent("hl:guest-request-focus",{detail:{id:row.id,reservationId:""}}));onNavigate?.("requests",{restoreScroll:false})
   }
-  function openReservation(id){if(id!=null)onNavigate?.("reservations",{reservationId:Number(id),restoreScroll:false})}
+  function openReservation(id){if(id!=null&&allowedViews.includes("reservations"))onNavigate?.("reservations",{reservationId:Number(id),restoreScroll:false})}
 
   function pushAlert({tone="info",title,message,duration=8500,actionLabel,onAction,tag,kind="info"}){
     playNotificationSound(propertyId,{kind});emit({tone,title,message,duration,actionLabel,onAction});browserAlert(title,message,tag||`hl-${Date.now()}`)
@@ -81,6 +81,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
     refreshUnread(rows)
   }
   function notifyOperational(table,row){
+    if(table!=="hotel_housekeeping_tasks"||!allowedViews.includes("housekeeping"))return
     const area=operationalArea(table,row)
     if(!area||!allowedAreasRef.current.has(area)||!operationalNotificationsEnabled(area))return
     if(table==="hotel_guest_requests"&&area==="reception"&&row.created_by==null&&row.title==="Solicitud del huésped")return
@@ -88,7 +89,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
     pushAlert({tone:urgent?"danger":row.priority==="high"?"warning":"info",title,message,duration:urgent?11000:8500,actionLabel:table==="hotel_guest_requests"?"Abrir petición":null,onAction:table==="hotel_guest_requests"?()=>openRequest(row):null,tag:`hl-${table}-${row.id||Date.now()}`,kind:urgent?"urgent":"info"})
   }
   function notifyOperationalReminder(row){
-    if(row?.event_type!=="olivia_reminder")return
+    if(row?.event_type!=="olivia_reminder"||row?.metadata?.assigned_area!=="housekeeping"||!allowedViews.includes("housekeeping"))return
     const meta=row?.metadata||{},area=String(meta.assigned_area||"")
     if(!area||!allowedAreasRef.current.has(area)||!operationalNotificationsEnabled(area))return
     const label=area==="housekeeping"?"Housekeeping":area==="maintenance"?"Mantenimiento":"Recepción",room=meta.room_id?` · Hab. ${meta.room_id}`:""
@@ -104,7 +105,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
     knownPayments.current.add(String(row.id))
     const{data:reservation}=row.reserva_id!=null?await supabase.from("reservas").select("id,nombre_huesped,numero_reserva,precio_total,moneda").eq("property_id",propertyId).eq("id",row.reserva_id).maybeSingle():{data:null}
     const currency=reservation?.moneda||row.moneda||"ARS",label=reservation?.nombre_huesped||reservation?.numero_reserva||"Reserva"
-    pushAlert({tone:"success",title:"Pago recibido",message:`${label} · ${money(row.monto,row.moneda||currency)}${row.metodo?` · ${row.metodo}`:""}`,duration:8500,actionLabel:row.reserva_id?"Ver reserva":null,onAction:row.reserva_id?()=>openReservation(row.reserva_id):null,tag:`hl-payment-${row.id}`,kind:"success"})
+    pushAlert({tone:"success",title:"Pago recibido",message:`${label} · ${money(row.monto,row.moneda||currency)}${row.metodo?` · ${row.metodo}`:""}`,duration:8500,actionLabel:row.reserva_id&&allowedViews.includes("reservations")?"Ver reserva":null,onAction:row.reserva_id?()=>openReservation(row.reserva_id):null,tag:`hl-payment-${row.id}`,kind:"success"})
   }
 
   useEffect(()=>{
@@ -121,7 +122,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
   },[propertyId])
 
   useEffect(()=>{
-    inboxKnown.current=new Map();inboxPrimed.current=false;if(!propertyId)return
+    inboxKnown.current=new Map();inboxPrimed.current=false;if(!propertyId||!allowedViews.includes("messages")){onUnreadChange?.(0);return}
     let cancelled=false,timer=null
     const run=async()=>{if(!cancelled)await pollInbox()}
     run();timer=window.setInterval(run,5000)
@@ -139,7 +140,7 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
       if(!paymentsPrimed.current){knownPayments.current=ids;paymentsPrimed.current=true;return}
       const fresh=rows.filter(row=>!knownPayments.current.has(String(row.id)));knownPayments.current=ids;if(!fresh.length)return
       const latest=fresh[0],reservation=Array.isArray(latest.reservas)?latest.reservas[0]:latest.reservas,currency=reservation?.moneda||latest.moneda||"ARS"
-      playNotificationSound(propertyId,{kind:"success"});emit({tone:"success",title:fresh.length>1?`${fresh.length} pagos recibidos`:"Pago recibido",message:`${reservation?.nombre_huesped||reservation?.numero_reserva||"Reserva"} · ${money(latest.monto,latest.moneda||currency)}${latest.metodo?` · ${latest.metodo}`:""}.`,duration:7000,actionLabel:latest.reserva_id?"Ver reserva":null,onAction:latest.reserva_id?()=>openReservation(latest.reserva_id):null})
+      playNotificationSound(propertyId,{kind:"success"});emit({tone:"success",title:fresh.length>1?`${fresh.length} pagos recibidos`:"Pago recibido",message:`${reservation?.nombre_huesped||reservation?.numero_reserva||"Reserva"} · ${money(latest.monto,latest.moneda||currency)}${latest.metodo?` · ${latest.metodo}`:""}.`,duration:7000,actionLabel:latest.reserva_id&&allowedViews.includes("reservations")?"Ver reserva":null,onAction:latest.reserva_id?()=>openReservation(latest.reserva_id):null})
     }
     check();timer=window.setInterval(check,20000);return()=>{cancelled=true;if(timer)window.clearInterval(timer)}
   },[propertyId])
@@ -155,13 +156,13 @@ export default function PaymentAlertWatcher({propertyId,onNavigate,onUnreadChang
       if(table==="hotel_cancellation_policies")window.dispatchEvent(new CustomEvent("hl:pms-cancellation-policies-updated",{detail}))
       if(OPS_TABLES.has(table)&&payload?.eventType==="INSERT")notifyOperational(table,row)
       if(table==="hotel_operational_events"&&payload?.eventType==="INSERT")notifyOperationalReminder(row)
-      if(table==="inbox_conversations"){notifyInbox(row,payload?.old||null);refreshUnread()}
+      if(table==="inbox_conversations"&&allowedViews.includes("messages")){notifyInbox(row,payload?.old||null);refreshUnread()}
     }
     let channel=supabase.channel(`hl-pms-sync-${propertyId}`)
     for(const table of LIVE_TABLES)channel=channel.on("postgres_changes",{event:"*",schema:"public",table,filter:`property_id=eq.${propertyId}`},payload=>changed(table,payload))
     channel.subscribe(status=>{if(status==="SUBSCRIBED")queue("reconnected")})
     const resume=()=>queue("resume"),visible=()=>{if(document.visibilityState==="visible")resume()};window.addEventListener("focus",resume);document.addEventListener("visibilitychange",visible)
     return()=>{if(syncTimer.current)clearTimeout(syncTimer.current);pendingTables.current.clear();window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",visible);supabase.removeChannel(channel)}
-  },[propertyId,onNavigate,onUnreadChange])
+  },[propertyId,onNavigate,onUnreadChange,allowedViews])
   return null
 }

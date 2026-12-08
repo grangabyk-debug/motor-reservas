@@ -128,7 +128,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const [oliviaHidden, setOliviaHidden] = useState(false)
   const [welcomeVisible, setWelcomeVisible] = useState(true)
   const allowed = useMemo(() => new Set(allowedViews), [allowedViews])
-  const can = (id) => allowed.size === 0 || allowed.has(id)
+  const can = (id) => allowed.has(id)
 
 
   useEffect(() => {
@@ -296,7 +296,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
           <button type="button" className="hl-dash-greeting-close" onClick={() => setWelcomeVisible(false)} aria-label="Cerrar bienvenida">×</button>
         </div> : null}
         <div className={u.compactTools}>
-          {oliviaHidden ? <button type="button" onClick={() => setOliviaVisibility(false)}>Mostrar OlivIA</button> : null}
           <button type="button" onClick={() => saveOrder(DEFAULT_WIDGETS)}>Restablecer widgets</button>
           <button type="button" data-live="true" onClick={data.load}>{data.loading ? "Actualizando…" : "Datos en vivo"}</button>
         </div>
@@ -440,7 +439,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         </section>
       ) : null}
 
-      {!oliviaHidden ? <OliviaAssistant propertyId={propertyId} propertyName={property?.name} context={assistantContext} onHide={() => setOliviaVisibility(true)}/> : null}
     </section>
   )
 }

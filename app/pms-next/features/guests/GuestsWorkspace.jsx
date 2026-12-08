@@ -50,24 +50,24 @@ export default function GuestsWorkspace({propertyId}){
   const marketing=selected?marketingState(selected):{email:false,whatsapp:false},suggestion=selected?loyaltySuggestion(selected):null
   const dock=[
     {id:"all",icon:"users",label:"Directorio",value:data.guests.length,detail:"Todos los perfiles",action:()=>setActiveSegment("")},
-    {id:"loyal",icon:"heart",label:"Fidelización",value:counts.loyal||0,detail:"Huéspedes frecuentes",action:()=>setActiveSegment("loyal")},
+    {id:"loyal",icon:"heart",label:"Frecuentes",value:counts.loyal||0,detail:"Huéspedes frecuentes",action:()=>setActiveSegment("loyal")},
     {id:"signals",icon:"spark",label:"Oportunidades",value:signalCount,detail:"Señales para actuar",action:()=>setOverlay("segments")},
     {id:"upcoming",icon:"calendar",label:"Próximas",value:counts.upcoming||0,detail:"Con reserva futura",action:()=>setActiveSegment("upcoming")},
   ]
 
   return <section className={s.page}>
     <header className={s.heading}>
-      <div><small>CRM DE HUÉSPEDES</small><h1>Huéspedes</h1></div>
+      <div><small>DIRECTORIO DE HUÉSPEDES</small><h1>Huéspedes</h1></div>
       <div className={s.headerActions}>
-        <button type="button" className={s.softButton} onClick={()=>setOverlay("segments")}><Icon name="filter"/>Segmentos</button>
-        <button type="button" className={s.softButton} onClick={()=>setOverlay("journey")}><Icon name="check"/>Pre check-in</button>
+        
+        
         <button type="button" className={s.primary} onClick={openNew}><Icon name="plus"/>Agregar huésped</button>
       </div>
     </header>
 
     {data.error&&<div className={s.errorBanner}>{data.error}</div>}
 
-    <nav className={s.dock} aria-label="Accesos del CRM">{dock.map(item=><button type="button" key={item.id} onClick={item.action} className={(item.id===activeSegment||item.id==="all"&&!activeSegment)?s.dockActive:""}><span className={s.dockIcon}><Icon name={item.icon}/></span><span className={s.dockText}><b>{item.label}</b><small>{item.detail}</small></span><strong>{item.value}</strong><Icon name="arrow"/></button>)}</nav>
+    <nav className={s.dock} aria-label="Accesos de huéspedes">{dock.filter(item=>["all","loyal","upcoming"].includes(item.id)).map(item=><button type="button" key={item.id} onClick={item.action} className={(item.id===activeSegment||item.id==="all"&&!activeSegment)?s.dockActive:""}><span className={s.dockIcon}><Icon name={item.icon}/></span><span className={s.dockText}><b>{item.label}</b><small>{item.detail}</small></span><strong>{item.value}</strong><Icon name="arrow"/></button>)}</nav>
 
     <section className={s.directory}>
       <div className={s.directoryHead}>
@@ -91,7 +91,7 @@ export default function GuestsWorkspace({propertyId}){
     {selected&&<div className={s.drawerShade} onMouseDown={e=>e.target===e.currentTarget&&closeProfile()}><aside className={s.drawer}>
       <header className={s.profileHead}><div className={s.profileIdentity}><span className={s.avatar}>{initials(selected.full_name)}</span><div><small>PERFIL 360°</small><h2>{selected.full_name}</h2><p>{selected.country||selected.nationality||"Sin país"} · {vipLabel(selected.vip_level)}</p></div></div><button className={s.close} onClick={closeProfile}><Icon name="close"/></button></header>
       <div className={s.profileMetrics}><div><small>Estadías</small><b>{selected.stays||0}</b></div><div><small>Noches</small><b>{selected.nights||0}</b></div><div><small>Próxima</small><b>{fmtDate(selected.nextStay)}</b></div><div><small>Valor</small><b>{spendLabel(selected.spentByCurrency)}</b></div></div>
-      <nav className={s.profileTabs}>{[["summary","Resumen"],["contact","Contacto"],["loyalty","Fidelización"]].map(([id,label])=><button type="button" key={id} className={profileTab===id?s.profileTabActive:""} onClick={()=>setProfileTab(id)}>{label}</button>)}</nav>
+      <nav className={s.profileTabs}>{[["summary","Resumen"],["contact","Contacto"]].map(([id,label])=><button type="button" key={id} className={profileTab===id?s.profileTabActive:""} onClick={()=>setProfileTab(id)}>{label}</button>)}</nav>
       <div className={s.profileBody}>
         {profileTab==="summary"&&<><section className={s.section}><small>RELACIÓN</small><h3>Contexto del huésped</h3><div className={s.meta}><div><span>Canal habitual</span><b>{selected.dominantChannel||"Sin historial"}</b></div><div><span>Última estadía</span><b>{fmtDate(selected.lastStay||selected.last_stay_at)}</b></div><div><span>Cumpleaños</span><b>{selected.birth_date?`${fmtDate(selected.birth_date)} · ${birthdayLabel(selected.birth_date)}`:"Sin fecha"}</b></div><div><span>Último canal</span><b>{selected.lastChannel||"—"}</b></div></div></section><section className={s.section}><small>PREFERENCIAS</small><h3>Notas para reconocerlo</h3><div className={s.notes}>{selected.notes||"Todavía no hay notas operativas."}</div>{(selected.tags||[]).length>0&&<div className={s.tagRow}>{selected.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}</section></>}
         {profileTab==="contact"&&<section className={s.section}><small>DATOS DEL HUÉSPED</small><h3>Contacto e identidad</h3><div className={s.meta}><div><span>Email</span><b>{selected.email||"—"}</b></div><div><span>Teléfono</span><b>{selected.phone||"—"}</b></div><div><span>Documento</span><b>{selected.document_number?`${selected.document_type||"Doc."} ${selected.document_number}`:"—"}</b></div><div><span>País</span><b>{selected.country||"—"}</b></div><div><span>Nacionalidad</span><b>{selected.nationality||"—"}</b></div><div><span>Idioma</span><b>{selected.language||"—"}</b></div></div></section>}
