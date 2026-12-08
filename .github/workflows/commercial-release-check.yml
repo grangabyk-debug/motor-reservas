@@ -299,6 +299,9 @@ jobs:
           set -euo pipefail
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-day-use-room-integrity-review.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-day-use-room-integrity.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-merge-room-handoff-review.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-merge-room-handoff.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-day-use-room-integrity.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-cash-movement-guard-review.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-cash-movement-guard.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-core-operations-test.sql
