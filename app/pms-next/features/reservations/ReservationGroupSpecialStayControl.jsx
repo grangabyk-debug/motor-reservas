@@ -4,6 +4,7 @@ import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{activeReservationRoomIds,roundMoney}from"./reservationEditUtils"
 import{roomSpecialStayEnabled}from"./reservationSpecialStayState"
+import{stayFeePercent}from"./stayFeePercent.mjs"
 
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(Number(value)||0)
 const roomKey=svc=>Number(svc?.habitacion_id??svc?.room_id)
@@ -38,7 +39,7 @@ export default function ReservationGroupSpecialStayControl({item,allRooms=[],sta
   if(ids.length<2||!selectedId)return null
 
   const vat=Boolean(current?.impuestos_desglosados)?Math.max(0,Number(current?.iva_porcentaje)||0):0
-  const earlyPct=Math.max(0,Math.min(100,Number(stayFees?.early_checkin_percent)||35)),latePct=Math.max(0,Math.min(100,Number(stayFees?.late_checkout_percent)||35))
+  const earlyPct=stayFeePercent(stayFees?.early_checkin_percent),latePct=stayFeePercent(stayFees?.late_checkout_percent)
   const earlyTime=stayFees?.early_checkin_time||"08:00",lateTime=stayFees?.late_checkout_time||"18:00"
   const earlyRate=rateFor(current,room,selectedId,"early"),lateRate=rateFor(current,room,selectedId,"late")
   const expectedEarlyNet=roundMoney(earlyRate*earlyPct/100),expectedLateNet=roundMoney(lateRate*latePct/100)
