@@ -1,7 +1,7 @@
 name: Landing prelaunch QA
 on:
   push:
-    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand']
+    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
-      - run: node --test scripts/test-topbar-tooltip.mjs
+      - run: node --test scripts/test-topbar-tooltip.mjs scripts/test-public-launch-menu.mjs
       - run: npm run build
       - name: Verify closed launch and existing PMS routes
         run: |
@@ -47,6 +47,7 @@ jobs:
           ./node_modules/.bin/playwright install --with-deps chromium
           node scripts/qa-landing-visual.mjs
           node scripts/qa-login-visual.mjs
+          node scripts/qa-public-launch-menu.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: landing-preview
