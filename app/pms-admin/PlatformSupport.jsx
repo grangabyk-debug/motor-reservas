@@ -16,7 +16,7 @@ export default function PlatformSupport({properties=[]}){
  const propertyName=id=>properties.find(p=>String(p.id)===String(id))?.name||id
  async function load(){
   setError("")
-  const{data:admin,error:authError}=await supabase.rpc("hl_is_platform_admin");if(authError||admin!==true){setAllowed(false);setThreads([]);setIdeas([]);return}
+  const{data:admin,error:authError}=await supabase.rpc("hl_is_platform_admin");if(authError||admin!==true){setAllowed(false);setThreads([]);setIdeas([]);setError("No se pudo verificar el acceso a soporte.");return}
   setAllowed(true)
   const[t,i]=await Promise.all([supabase.from("hotel_support_threads").select("*").order("last_message_at",{ascending:false}).limit(500),supabase.from("hotel_product_feedback").select("*").order("created_at",{ascending:false}).limit(500)])
   if(t.error||i.error){setError("No se pudo cargar soporte. Volvé a intentar.");return}setThreads(t.data||[]);setIdeas(i.data||[])
@@ -35,10 +35,10 @@ export default function PlatformSupport({properties=[]}){
   if(!selected||busy)return;setBusy(true);setError("")
   try{const patch={status,updated_at:new Date().toISOString()};if(tab==="ideas")patch.support_note=note.trim()||null;const{data,error:e}=await supabase.from(tab==="threads"?"hotel_support_threads":"hotel_product_feedback").update(patch).eq("id",selected.id).eq("property_id",selected.property_id).select("*").single();if(e)throw e;await load();await choose(data);setNotice("Estado actualizado.")}catch{setError("No se pudo guardar el cambio.")}finally{setBusy(false)}
  }
- if(!allowed)return null
+ if(!allowed)return error?<p role="alert">{error}</p>:<p role="status">Cargando soporte…</p>
  const open=threads.filter(t=>!["closed","resolved"].includes(t.status)).length,pending=ideas.filter(i=>["received","reviewing"].includes(i.status)).length,labels=tab==="threads"?threadLabels:ideaLabels
  const rows=(tab==="threads"?threads:ideas).filter(x=>(!onlyOpen||(tab==="threads"?!["closed","resolved"].includes(x.status):!["shipped","declined"].includes(x.status)))&&[propertyName(x.property_id),x.subject,x.title,x.status].join(" ").toLowerCase().includes(q.trim().toLowerCase()))
- return <section style={{...panel,marginTop:20}}><header style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}}><div><small style={{fontWeight:900,color:"#6252dc",letterSpacing:1}}>ATENCIÓN A CLIENTES</small><h2 style={{margin:"5px 0"}}>Soporte e ideas</h2><p style={{margin:0,color:"#706b80",fontSize:13}}>Consultas y propuestas de todos los hoteles.</p></div><button style={btn} disabled={busy} onClick={async()=>{await load();if(selected)await choose(selected)}}>Actualizar</button></header>
+ return <section style={{...panel,marginTop:20}}><header style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}}><div><small style={{fontWeight:900,color:"#6252dc",letterSpacing:1}}>ATENCIÓN A CLIENTES</small><h2 style={{margin:"5px 0"}}>Soporte e ideas</h2><p style={{margin:0,color:"#706b80",fontSize:13}}>Consultas y propuestas de todos los hoteles.</p></div><button style={btn} disabled={busy} onClick={async()=>{await load();if(selected)await choose(selected)}}>Actualizar soporte</button></header>
  <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"15px 0"}}><button style={tab==="threads"?primary:btn} disabled={busy} onClick={()=>changeTab("threads")}>Consultas · {open} abiertas</button><button style={tab==="ideas"?primary:btn} disabled={busy} onClick={()=>changeTab("ideas")}>Ideas · {pending} por evaluar</button></div>
  {error&&<p role="alert" style={{color:"#b42343"}}>{error}</p>}{notice&&<p role="status" style={{color:"#176b3a"}}>{notice}</p>}
  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,360px),1fr))",gap:12}}>

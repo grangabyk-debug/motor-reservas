@@ -1,7 +1,7 @@
 name: Landing prelaunch QA
 on:
   push:
-    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics']
+    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics', 'hotfix/admin-navigation-audit']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
-      - run: node --test scripts/test-topbar-tooltip.mjs scripts/test-public-launch-menu.mjs scripts/test-admin-metrics.mjs
+      - run: node --test scripts/test-topbar-tooltip.mjs scripts/test-public-launch-menu.mjs scripts/test-admin-metrics.mjs scripts/test-admin-navigation.mjs
       - run: npm run build
       - name: Verify closed launch and existing PMS routes
         run: |
