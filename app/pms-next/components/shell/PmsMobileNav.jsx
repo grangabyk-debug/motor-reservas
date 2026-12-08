@@ -1,7 +1,7 @@
 "use client"
 
 import{useMemo,useState}from"react"
-import{HOUSEKEEPING_NAV,MANAGEMENT_NAV,OPERATIONS_NAV,PRIMARY_NAV,RECEPTION_NAV}from"../../core/navigation"
+import{getLaunchNavGroups,HOUSEKEEPING_NAV,MANAGEMENT_NAV,OPERATIONS_NAV,PRIMARY_NAV,RECEPTION_NAV}from"../../core/navigation"
 import PmsIcon from"./PmsIcons"
 import glass from"./pmsGlassShell.module.css"
 
@@ -13,10 +13,11 @@ function NavButton({item,active,onClick,compact=false}){
   return <button type="button" className={`${compact?glass.mobileSheetItem:glass.mobileDockItem} ${active?glass.mobileDockActive:""}`} style={{"--mobile-icon":COLORS[item.id]||"var(--accent)"}} onClick={onClick} aria-current={active?"page":undefined}><span className={glass.mobileIcon}><PmsIcon name={item.icon} size={compact?17:18}/></span><span>{item.label}</span></button>
 }
 
-export default function PmsMobileNav({view,onView,allowedViews=[]}){
+export default function PmsMobileNav({view,onView,allowedViews=[],launchProfile=false}){
   const[open,setOpen]=useState(false),allowed=useMemo(()=>new Set(allowedViews),[allowedViews])
-  const dock=useMemo(()=>DOCK_IDS.map(id=>ALL.find(item=>item.id===id)).filter(item=>item&&allowed.has(item.id)),[allowed])
-  const extras=useMemo(()=>ALL.filter(item=>allowed.has(item.id)&&!DOCK_IDS.includes(item.id)),[allowed])
+  const menu=useMemo(()=>launchProfile?getLaunchNavGroups(allowedViews).flatMap(group=>group.items):ALL,[launchProfile,allowedViews]);
+  const dock=useMemo(()=>DOCK_IDS.map(id=>menu.find(item=>item.id===id)).filter(item=>item&&allowed.has(item.id)),[allowed,menu])
+  const extras=useMemo(()=>menu.filter(item=>allowed.has(item.id)&&!DOCK_IDS.includes(item.id)),[allowed,menu])
   const moreActive=!DOCK_IDS.includes(view)
   function go(id){setOpen(false);onView?.(id)}
   if(!dock.length)return null

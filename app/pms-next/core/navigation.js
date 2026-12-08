@@ -100,3 +100,12 @@ export const ROLE_VIEWS={
 export function getAllowedViews(role,featureFlags={},rolePermissions={}){const normalized=role||"member";let allowed;if(normalized==="owner"||normalized==="manager"||normalized==="admin")allowed=ALL_VIEWS;else if(Array.isArray(rolePermissions?.[normalized]))allowed=["dashboard",...rolePermissions[normalized],"help","support"];else allowed=ROLE_VIEWS[normalized]||ROLE_VIEWS.member;const unique=[...new Set(allowed.filter(view=>Object.prototype.hasOwnProperty.call(NAV_LABELS,view)))];return unique.filter(view=>(view!=="requests"||featureFlags.guest_requests===true)&&commercialViewAllowed(view,featureFlags))}
 export function canOpenView(role,view,featureFlags={},rolePermissions={}){if(!Object.prototype.hasOwnProperty.call(NAV_LABELS,view))return false;return getAllowedViews(role,featureFlags,rolePermissions).includes(view)}
 export function filterNavForRole(items,role,featureFlags={},rolePermissions={}){const allowed=new Set(getAllowedViews(role,featureFlags,rolePermissions));return items.filter(item=>allowed.has(item.id))}
+
+export function getLaunchNavGroups(allowedViews=[]){
+  const allowed=new Set(allowedViews),pick=(id,label,icon)=>allowed.has(id)?{id,label:label||NAV_LABELS[id],icon}:null;
+  return [
+    {title:"Principal",items:[pick("dashboard",null,"grid"),pick("planning",null,"calendar"),pick("reservations",null,"booking"),pick("guests",null,"guest")].filter(Boolean)},
+    {title:"Operación",items:[pick("finance","Caja y finanzas","cash")||pick("dailycash","Caja diaria","cash"),pick("housekeeping",null,"clean"),pick("rates",null,"rates"),pick("reports","Informes","report")||pick("receptionreports","Informes","report")].filter(Boolean)},
+    {title:"Administración",items:[pick("staff",null,"team"),pick("settings",null,"settings"),pick("help","Ayuda y soporte","help")||pick("support","Ayuda y soporte","help"),pick("subscription","Mi suscripción","cash")].filter(Boolean)}
+  ].filter(group=>group.items.length);
+}

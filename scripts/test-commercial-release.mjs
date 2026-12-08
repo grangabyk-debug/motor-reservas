@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {LAUNCH_PLAN,LAUNCH_VIEWS,LAUNCH_FINANCE_TABS,resolveCommercial,moduleAllowed,launchSubscriptionActive} from "../app/pms-next/core/releaseProfile.mjs";
-import {getAllowedViews,canOpenView,ALL_VIEWS,VIEW_MODULES} from "../app/pms-next/core/navigation.js";
+import {getAllowedViews,canOpenView,ALL_VIEWS,VIEW_MODULES,getLaunchNavGroups} from "../app/pms-next/core/navigation.js";
 import {validateReleaseEnv,PROD_HOST} from "./release-environment.mjs";
 
 const all=Object.fromEntries([...new Set([...Object.values(VIEW_MODULES),"ai","groups"])].map(k=>[k,true]));
@@ -65,3 +65,5 @@ test("panel privado no monta contenido sin usuario verificado y autorización ex
   assert.equal(await platformAdminAccess({auth:{getUser:async()=>{throw Error("unavailable")}}}),"denied");
   let called=false;assert.equal(await platformAdminAccess({auth:{getUser:async()=>({data:{user:null}})},rpc:async()=>{called=true}}),"login");assert.equal(called,false);
 });
+
+test("menú Base plano sin módulos futuros; perfil completo conserva navegación",()=>{const ids=getLaunchNavGroups(getAllowedViews("owner",flags(snap(launch)))).flatMap(g=>g.items.map(i=>i.id));assert.deepEqual(ids,["dashboard","planning","reservations","guests","finance","housekeeping","rates","reports","staff","settings","help","subscription"]);assert.ok(canOpenView("owner","channelmanager",flags(snap(null))));assert.ok(!getLaunchNavGroups(getAllowedViews("housekeeping",flags(snap(launch)))).flatMap(g=>g.items).some(i=>i.id==="finance"));});
