@@ -11,9 +11,9 @@ Habitación Llena permite que cada propiedad trabaje sus tarifas maestras en ARS
 - Las reservas directas nuevas adoptan la moneda base vigente.
 
 ## Cotización USD / ARS
-- `automatic`: consulta la API pública de Estadísticas Cambiarias del BCRA mediante `/api/hotel/exchange-rate`.
+- `automatic`: consulta el dólar billete vendedor del Banco Nación mediante `/api/hotel/exchange-rate`.
 - `manual`: el propietario fija el valor `1 USD = X ARS`.
-- La UI siempre muestra fuente y fecha cuando están disponibles.
+- La UI de cobros muestra fuente y fecha, distingue última publicación de cotización del día y vuelve a consultar cada cinco minutos y al recuperar foco. Si falta una fecha válida o tiene más de siete días corridos no permite cobros cruzados automáticos. El modo manual sigue disponible; el umbral de siete días es una decisión operativa conservadora, no una garantía de actualización bancaria.
 - La cotización modifica equivalencias, no la tarifa maestra USD.
 
 ## Precios e IVA

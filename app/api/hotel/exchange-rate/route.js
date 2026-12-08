@@ -1,4 +1,5 @@
 import{NextResponse}from"next/server"
+import{quoteStatus}from"../../../pms-next/core/fxQuote.mjs"
 
 export const runtime="nodejs"
 
@@ -32,10 +33,12 @@ export async function GET(){
   let lastError=null
   for(const url of BNA_URLS){
     try{
-      const response=await fetch(url,{headers:{accept:"text/html,application/xhtml+xml","user-agent":"Mozilla/5.0 HabitacionLlena/1.0"},next:{revalidate:300}})
+      const response=await fetch(url,{headers:{accept:"text/html,application/xhtml+xml","user-agent":"Mozilla/5.0 HabitacionLlena/1.0"},next:{revalidate:300},signal:AbortSignal.timeout(8000)})
       if(!response.ok)throw new Error(`Banco Nación ${response.status}`)
       const quote=parseBna(await response.text())
-      return NextResponse.json({pair:"USDARS",base:"USD",quote:"ARS",...quote,source:"Banco Nación · dólar billete venta",sourceUrl:"https://www.bna.com.ar/Personas",fetchedAt:new Date().toISOString()},{headers:{"Cache-Control":"public, s-maxage=300, stale-while-revalidate=1800"}})
+      const status=quoteStatus(quote)
+      if(!status.usable)throw new Error(status.reason)
+      return NextResponse.json({pair:"USDARS",base:"USD",quote:"ARS",...quote,previousPublication:status.previous,source:"Banco Nación · dólar billete venta",sourceUrl:"https://www.bna.com.ar/Personas",fetchedAt:new Date().toISOString()},{headers:{"Cache-Control":"public, s-maxage=300, stale-while-revalidate=1800"}})
     }catch(error){lastError=error}
   }
   return NextResponse.json({error:"No se pudo obtener la cotización del dólar venta del Banco Nación.",detail:lastError?.message||"Banco Nación no disponible"},{status:502,headers:{"Cache-Control":"no-store"}})

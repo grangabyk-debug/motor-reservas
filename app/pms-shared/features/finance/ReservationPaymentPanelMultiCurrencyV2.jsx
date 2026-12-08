@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import { convertCurrency, pricingFromSettings } from "../../core/currency"
+import {argentinaDate,quoteStatus} from "../../../pms-next/core/fxQuote.mjs"
 import ReservationPaymentChargeSelector from "./ReservationPaymentChargeSelector"
 import QuickPartnerAccountCreator from "./QuickPartnerAccountCreator"
 import { allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment } from "./paymentChargeUtils"
@@ -109,9 +110,10 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const [accountCreatorOpen, setAccountCreatorOpen] = useState(false)
 
   const pricing = pricingFromSettings(propertySettings)
-  const fxRate = pricing.fxMode === "manual" ? Number(pricing.manualUsdArs || 0) : Number(automaticFx?.rate || 0)
-  const fxSource = pricing.fxMode === "manual" ? "Manual" : automaticFx?.source || "BCRA"
-  const fxAsOf = pricing.fxMode === "manual" ? new Date().toISOString().slice(0, 10) : automaticFx?.asOf || new Date().toISOString().slice(0, 10)
+  const quote = quoteStatus(automaticFx)
+  const fxRate = pricing.fxMode === "manual" ? Number(pricing.manualUsdArs || 0) : quote.rate
+  const fxSource = pricing.fxMode === "manual" ? "Manual" : automaticFx?.source || "Banco Nación · dólar billete venta"
+  const fxAsOf = pricing.fxMode === "manual" ? argentinaDate() : quote.asOf
   const reservationCurrency = normalizeCurrency(reservation?.moneda)
 
   useEffect(() => {
@@ -127,15 +129,33 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
         if (!cancelled && !settingsRes.error) setPropertySettings(settingsRes.data?.settings || {})
         if (!cancelled && !partnerRes.error) setPartners(partnerRes.data || [])
         if (!cancelled && !receivableRes.error) setReceivables(receivableRes.data || [])
-        const response = await fetch("/api/hotel/exchange-rate", { cache: "no-store" })
-        const json = await response.json()
-        if (!cancelled && response.ok) setAutomaticFx(json)
+
       } catch {
         if (!cancelled) setAutomaticFx(null)
       }
     })()
     return () => { cancelled = true }
   }, [propertyId])
+
+  useEffect(() => {
+    if(!propertyId || pricing.fxMode==="manual")return;
+    let cancelled=false,inFlight=false;
+    setAutomaticFx(null);
+    async function refresh(){
+      if(cancelled||inFlight)return;
+      inFlight=true;
+      try{
+        const response=await fetch("/api/hotel/exchange-rate",{cache:"no-store",signal:AbortSignal.timeout(20000)});
+        const json=await response.json();
+        if(!cancelled)setAutomaticFx(response.ok&&quoteStatus(json).usable?json:null);
+      }catch{if(!cancelled)setAutomaticFx(null)}
+      finally{inFlight=false}
+    }
+    refresh();
+    const timer=window.setInterval(refresh,300000);
+    window.addEventListener("focus",refresh);
+    return()=>{cancelled=true;window.clearInterval(timer);window.removeEventListener("focus",refresh)};
+  },[propertyId,pricing.fxMode]);
 
   const toReservation = useCallback((value, fromCurrency) => {
     const from = normalizeCurrency(fromCurrency)
@@ -409,7 +429,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     }
   }
 
-  const fxCaption = fxRate > 0 ? `1 USD = ${money(fxRate, "ARS")} · ${fxSource}${fxAsOf ? ` · ${fxAsOf}` : ""}` : "Cotización USD/ARS no disponible"
+  const fxCaption = fxRate > 0 ? `1 USD = ${money(fxRate, "ARS")} · ${fxSource}${fxAsOf ? ` · ${fxAsOf}` : ""}${pricing.fxMode==="automatic"&&quote.previous?" · Última publicación, no es del día":""}` : "Cotización USD/ARS no disponible. Revisá la configuración o reintentá."
 
   return <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Cobrar reserva">
     <section className={`${s.panel} ${s.panelWide}`}>
