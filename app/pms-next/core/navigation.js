@@ -1,3 +1,4 @@
+import{isPublicLaunchView}from"./publicLaunchMenu.mjs"
 export const PRIMARY_NAV=[
   {id:"dashboard",label:"Dashboard",icon:"grid"},
   {id:"portfolio",label:"Cartera",icon:"portfolio"},
@@ -71,7 +72,7 @@ export const VIEW_DESCRIPTIONS={
 }
 export const ALL_VIEWS=Object.keys(NAV_LABELS)
 
-function commercialViewAllowed(view,featureFlags={}){const modules=featureFlags?.__modules;if(!modules||typeof modules!=="object"||Array.isArray(modules))return true;const moduleCode=VIEW_MODULES[view]||"core_pms";return modules[moduleCode]!==false}
+function commercialViewAllowed(view,featureFlags={}){const modules=featureFlags?.__modules;if(!isPublicLaunchView(view)||!modules||typeof modules!=="object"||Array.isArray(modules))return false;const moduleCode=VIEW_MODULES[view]||"core_pms";return modules[moduleCode]===true}
 
 export const ROLE_VIEWS={
   owner:ALL_VIEWS,manager:ALL_VIEWS,admin:ALL_VIEWS,

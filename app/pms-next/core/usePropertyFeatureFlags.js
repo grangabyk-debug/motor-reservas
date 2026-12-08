@@ -1,47 +1,43 @@
 "use client"
-
-import{useCallback,useEffect,useState}from"react"
+import{useEffect,useState}from"react"
 import{supabase}from"../../../lib/supabase"
 import{FEATURE_DEFAULTS,resolveFeatureFlags}from"./featureFlags"
+import{resolveCommercial,LAUNCH_PLAN}from"./releaseProfile.mjs"
 
+const locked={...FEATURE_DEFAULTS,guest_requests:false,__commercialReady:false,__modules:{}};
+const empty={propertyId:null,flags:locked,settings:{},commercial:null,status:"loading"};
 export default function usePropertyFeatureFlags(propertyId){
-  const[flags,setFlags]=useState({...FEATURE_DEFAULTS})
-  const[settings,setSettings]=useState({})
-  const[commercial,setCommercial]=useState(null)
-  const[status,setStatus]=useState("loading")
-
-  const apply=useCallback((value,snapshot)=>{
-    const next=value||{}
-    const modules=snapshot?.resolved_modules&&typeof snapshot.resolved_modules==="object"?snapshot.resolved_modules:null
-    setSettings(next)
-    setCommercial(snapshot||null)
-    setFlags({...resolveFeatureFlags(next),__modules:modules,__subscription:snapshot?.subscription||null})
-    setStatus("ready")
-  },[])
-
+  const[state,setState]=useState(empty);
   useEffect(()=>{
-    let cancelled=false
+    if(!propertyId)return;
+    let cancelled=false,sequence=0;
     async function load(){
-      if(!propertyId){setFlags({...FEATURE_DEFAULTS});setSettings({});setCommercial(null);setStatus("idle");return}
-      setStatus("loading")
-      const[settingsResult,commercialResult]=await Promise.all([
-        supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
-        supabase.rpc("hl_property_subscription_snapshot",{p_property_id:propertyId})
-      ])
-      if(cancelled)return
-      if(settingsResult.error){setFlags({...FEATURE_DEFAULTS});setSettings({});setCommercial(null);setStatus("error");return}
-      const snapshot=commercialResult.error||commercialResult.data?.error?null:commercialResult.data
-      apply(settingsResult.data?.settings||{},snapshot)
+      const request=++sequence;
+      try{
+        const[settingsResult,commercialResult]=await Promise.all([
+          supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
+          supabase.rpc("hl_property_subscription_snapshot",{p_property_id:propertyId})
+        ]);
+        if(cancelled||request!==sequence)return;
+        const access=resolveCommercial(commercialResult.data);
+        if(settingsResult.error||commercialResult.error||!access||access.modules.core_pms!==true)throw Error("No se pudieron verificar los permisos de esta propiedad.");
+        const settings=settingsResult.data?.settings||{};
+        const flags={...resolveFeatureFlags(settings),__commercialReady:true,__launchProfile:access.launch,__modules:access.modules,__subscription:access.subscription};
+        if(process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"){flags.__launchProfile=true;flags.__modules=Object.fromEntries(Object.keys(access.modules).map(key=>[key,LAUNCH_PLAN.modules.includes(key)&&access.modules[key]===true]));}
+        for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=false;
+        setState({propertyId,flags,settings,commercial:commercialResult.data,status:"ready"});
+      }catch{
+        if(!cancelled&&request===sequence)setState({...empty,propertyId,status:"error"});
+      }
     }
-    const refresh=()=>load()
-    const onVisibility=()=>{if(document.visibilityState==="visible")load()}
-    load()
-    window.addEventListener("hl:property-settings-updated",refresh)
-    window.addEventListener("hl:subscription-updated",refresh)
-    window.addEventListener("focus",refresh)
-    document.addEventListener("visibilitychange",onVisibility)
-    return()=>{cancelled=true;window.removeEventListener("hl:property-settings-updated",refresh);window.removeEventListener("hl:subscription-updated",refresh);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisibility)}
-  },[propertyId,apply])
-
-  return{flags,settings,commercial,status,enabled:key=>Boolean(flags[key]),hasModule:key=>commercial?.resolved_modules?.[key]!==false}
+    const refresh=()=>load(),visible=()=>{if(document.visibilityState==="visible")load()};
+    load();
+    window.addEventListener("hl:property-settings-updated",refresh);
+    window.addEventListener("hl:subscription-updated",refresh);
+    window.addEventListener("focus",refresh);
+    document.addEventListener("visibilitychange",visible);
+    return()=>{cancelled=true;window.removeEventListener("hl:property-settings-updated",refresh);window.removeEventListener("hl:subscription-updated",refresh);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",visible)};
+  },[propertyId]);
+  const current=state.propertyId===propertyId?state:{...empty,status:propertyId?"loading":"idle"};
+  return {...current,enabled:key=>current.flags[key]===true,hasModule:key=>current.flags.__modules[key]===true};
 }
