@@ -291,3 +291,15 @@ jobs:
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-room-block-lock-review.sql
           docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-direct-block-fixture.sql
           bash scripts/qa-concurrency.sh
+      - name: Regression candidates for Day Use and cash session integrity
+        env:
+          QA_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-day-use-room-integrity-review.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-day-use-room-integrity.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < docs/release/qa-cash-movement-guard-review.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-cash-movement-guard.sql
+          docker exec -i "$QA_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d structure_qa < scripts/qa-core-operations-test.sql
+
