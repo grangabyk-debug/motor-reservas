@@ -21,11 +21,11 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
   const[hub,setHub]=useState(null),[channelStates,setChannelStates]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("")
   const[freshIds,setFreshIds]=useState(()=>new Set()),[resolvedSignal,setResolvedSignal]=useState(null),[updatedNow,setUpdatedNow]=useState(false),[contextInsight,setContextInsight]=useState(null)
   const previousSignalsRef=useRef(null),insightSignatureRef=useRef(""),startupQuietUntilRef=useRef(0)
-  const allowed=useMemo(()=>new Set(allowedViews),[allowedViews]),can=id=>!allowed.size||allowed.has(id)
-  const load=useCallback(async()=>{if(!propertyId)return;setLoading(true);setError("");try{const[hubRes,stateRes]=await Promise.all([
+  const allowed=useMemo(()=>new Set(allowedViews),[allowedViews]),can=id=>allowed.has(id)
+  const load=useCallback(async()=>{if(!propertyId)return;if(!allowedViews.includes("channelmanager")){setHub(null);setChannelStates([]);setLoading(false);setError("");return}setLoading(true);setError("");try{const[hubRes,stateRes]=await Promise.all([
     supabase.from("hotel_channel_hubs").select("id,status,last_sync_at,last_error,updated_at").eq("property_id",propertyId).eq("provider","channex").maybeSingle(),
     supabase.from("hotel_channel_booking_state").select("id,reservation_id,ota_reservation_code,channel_code,ota_name,assignment_status,overbooked,conflict_state,last_revision_status,updated_at").eq("property_id",propertyId).in("assignment_status",["overbooked","partial","unassigned"]).order("updated_at",{ascending:false}).limit(40),
-  ]);if(hubRes.error)throw hubRes.error;if(stateRes.error)throw stateRes.error;setHub(hubRes.data||null);setChannelStates(stateRes.data||[])}catch(err){setError(err?.message||"No pudimos comprobar las integraciones.")}finally{setLoading(false)}},[propertyId])
+  ]);if(hubRes.error)throw hubRes.error;if(stateRes.error)throw stateRes.error;setHub(hubRes.data||null);setChannelStates(stateRes.data||[])}catch(err){setError(err?.message||"No pudimos comprobar las integraciones.")}finally{setLoading(false)}},[propertyId,allowedViews])
   useEffect(()=>{startupQuietUntilRef.current=Date.now()+8000;insightSignatureRef.current="";setContextInsight(null)},[propertyId])
   useEffect(()=>{load()},[load])
   usePmsAutoRefresh(propertyId,load,["hotel_channel_hubs","hotel_channel_booking_state"])
@@ -42,8 +42,8 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
     current.arrivals.filter(item=>!item.roomNames?.length).forEach(item=>list.push({id:`room-${item.id}`,tone:"yellow",icon:"booking",title:"Llegada sin habitación",detail:guestName(item),target:"planning"}))
     if(mappingIssues.length)list.push({id:"mapping",tone:"yellow",icon:"link",title:"Mapeo de canal",detail:`${mappingIssues.length} pendiente${mappingIssues.length===1?"":"s"} de revisar`,target:"channelmanager"})
     if(Number(m.urgent)>0)list.push({id:"urgent",tone:"red",icon:"wrench",title:"Mantenimiento urgente",detail:`${m.urgent} orden${m.urgent===1?"":"es"} prioritaria${m.urgent===1?"":"s"}`,target:"maintenance"})
-    return list.sort((a,b)=>toneRank(a.tone)-toneRank(b.tone)).slice(0,3)
-  },[realOverbookings,mappingIssues,current,m.urgent])
+    return list.filter(item=>allowed.has(item.target)).sort((a,b)=>toneRank(a.tone)-toneRank(b.tone)).slice(0,3)
+  },[realOverbookings,mappingIssues,current,m.urgent,allowed])
   const signalSignature=signals.map(item=>`${item.id}:${item.tone}`).join("|")
 
   const critical=signals.filter(item=>item.tone==="red").length,warning=signals.filter(item=>item.tone==="yellow").length
@@ -87,9 +87,8 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
     <article className={u.operationCard} data-tone={tone} data-live-state={loading?"loading":"ready"}>
       <header className={u.operationHead}><div><Status tone={tone} label="OPERACIÓN AHORA"/><strong>{headline}</strong></div>{can("tasks")?<button type="button" onClick={()=>onNavigate?.("tasks")}>Ver detalle</button>:null}</header>
       <div className={u.operationSignals}>{loading?<div className={u.operationLoading}><i/><span>Revisando señales…</span></div>:signals.length?<>{signals.map(item=><button type="button" key={item.id} data-tone={item.tone} data-fresh={freshIds.has(item.id)?"true":undefined} style={{position:"relative",boxShadow:"none"}} onClick={()=>navigate(item)} disabled={!can(item.target)}>{item.tone==="red"?<i aria-hidden="true" style={{position:"absolute",left:-12,top:6,bottom:6,width:3,borderRadius:"0 3px 3px 0",background:"#ef5b64",boxShadow:"0 0 12px rgba(239,91,100,.18)",pointerEvents:"none"}}/>:null}<span><PmsIcon name={item.icon} size={15}/></span><div><b>{item.title}</b><small>{item.detail}</small></div><em>›</em></button>)}{resolvedSignal?<div data-operation-resolved="true"><span>✓</span><div><b>Resuelto</b><small>{resolvedSignal.title}</small></div></div>:null}</>:<div className={u.operationClear}><span>✓</span><div><b>Sin excepciones críticas</b><small>No vemos nada urgente en la operación actual.</small></div></div>}</div>
-      <footer className={u.operationFoot}><span><i data-tone={hubState.tone}/><b>Channel Manager</b><small>{hubState.label}</small></span><span><i data-tone={data?.loading?"yellow":"green"}/><b>Datos PMS</b><small>{data?.loading?"Actualizando":updatedNow?"Actualizado ahora":"En vivo"}</small></span><button type="button" onClick={openHealthCenter} style={{gridColumn:"1 / -1",minHeight:34,padding:"0 11px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,border:0,borderTop:"1px solid color-mix(in srgb,var(--line) 72%,transparent)",background:"color-mix(in srgb,var(--panelSolid) 35%,transparent)",color:"var(--muted)",font:"800 10.5px inherit",cursor:"pointer"}}><span>Health Center · Ver diagnóstico</span><em style={{fontStyle:"normal",fontSize:15}}>›</em></button></footer>
+      <footer className={u.operationFoot}><span><i data-tone={data?.loading?"yellow":"green"}/><b>Datos PMS</b><small>{data?.loading?"Actualizando":updatedNow?"Actualizado ahora":"En vivo"}</small></span></footer>
     </article>
-    {contextInsight?<aside data-olivia-context-insight="true" role="status"><span data-olivia-context-avatar aria-hidden="true"/><div><b>OlivIA detectó algo</b><small>{contextInsight.message}</small>{can(contextInsight.item.target)?<button type="button" onClick={()=>{navigate(contextInsight.item);setContextInsight(null)}}>Ver ahora</button>:null}</div><button type="button" aria-label="Cerrar sugerencia de OlivIA" onClick={()=>setContextInsight(null)}>×</button></aside>:null}
     {allowedViews.includes("channelmanager")&&<HealthCenterPanel propertyId={propertyId} onNavigate={onNavigate} allowedViews={allowedViews}/>}
   </>
 }

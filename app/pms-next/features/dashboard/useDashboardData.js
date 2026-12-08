@@ -51,7 +51,7 @@ export default function useDashboardData(propertyId) {
         supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id", propertyId).eq("activa", true),
         supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,cantidad_huespedes,canal_reserva,hora_llegada_estimada,hora_salida_estimada,notas,guest_profile_id").eq("property_id", propertyId).lte("fecha_entrada", dayAfter).gte("fecha_salida", yesterday).neq("estado", "cancelada"),
         supabase.from("reservas").select("id,created_at,estado,no_show,canal_reserva").eq("property_id", propertyId).gte("created_at", pickupStart).lt("created_at", pickupEnd),
-        supabase.from("hotel_maintenance_tickets").select("id,status,priority,due_at").eq("property_id", propertyId).not("status", "in", "(resolved,cancelled)"),
+        Promise.resolve({data:[],error:null}),
         supabase.from("hotel_housekeeping_tasks").select("id,status,checklist,scheduled_for").eq("property_id", propertyId).gte("scheduled_for", `${today}T00:00:00`).lt("scheduled_for", `${tomorrow}T00:00:00`),
         supabase.from("pagos").select("id,reserva_id,monto,refunded_amount,estado,moneda,created_at").eq("property_id", propertyId).gte("created_at", `${today}T00:00:00`).lt("created_at", `${tomorrow}T00:00:00`),
       ])

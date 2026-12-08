@@ -6,7 +6,7 @@ import s from"./role-permissions.module.css"
 import{PUBLIC_LAUNCH_GROUPS,PUBLIC_LAUNCH_ALIASES,isPublicLaunchView}from"../../core/publicLaunchMenu.mjs"
 
 const ROLE_LABELS={admin:"Administrador",reception:"Recepción",night_audit:"Auditoría nocturna",housekeeping:"Housekeeping",maintenance:"Mantenimiento",revenue:"Revenue",member:"Equipo"}
-const EDITABLE_ROLES=Object.keys(ROLE_LABELS)
+const EDITABLE_ROLES=Object.keys(ROLE_LABELS).filter(role=>!["maintenance","revenue"].includes(role))
 const GROUPS=PUBLIC_LAUNCH_GROUPS.map(g=>({...g,items:g.items.flatMap(item=>[item,...Object.keys(PUBLIC_LAUNCH_ALIASES).filter(id=>PUBLIC_LAUNCH_ALIASES[id]===item.id).map(id=>({id,label:({finance:"Resumen y cobros",receptionreports:"Informes de recepción",audit:"Actividad",help:"Guías"})[id]}))])}))
 const LOCKED=new Set(["dashboard"])
 const ACTION_GROUPS=[
@@ -28,7 +28,7 @@ export default function RolePermissionsPanel({value,onSave,saving=false,canManag
   const selectGroup=items=>setMatrix(prev=>({...prev,[activeRole]:[...new Set([...(prev[activeRole]||[]),...items.map(item=>item.id),...LOCKED])]}))
   const clearRole=()=>setMatrix(prev=>({...prev,[activeRole]:[...LOCKED,"support"]}))
   const chooseMode=next=>{setMode(next);if(typeof window!=="undefined"){const url=new URL(window.location.href);if(next==="actions")url.searchParams.set("permissions_mode","actions");else url.searchParams.delete("permissions_mode");window.history.replaceState(window.history.state,"",url)}}
-  const save=()=>onSave?.({...Object.fromEntries(Object.entries(matrix).map(([role,views])=>[role,[...new Set(views)].filter(id=>id!=="dashboard")])),__actions:actions})
+  const save=()=>onSave?.({...value,...Object.fromEntries(Object.entries(matrix).map(([role,views])=>[role,[...new Set([...views.filter(isPublicLaunchView),...(Array.isArray(value?.[role])?value[role].filter(id=>!isPublicLaunchView(id)):[])])].filter(id=>id!=="dashboard")])),__actions:{...(value?.__actions||{}),...Object.fromEntries(Object.entries(actions).map(([role,entries])=>[role,{...(value?.__actions?.[role]||{}),"staff.invite":entries["staff.invite"]}]))}})
 
   return <div className={s.layout}>
     <aside className={s.roles}><header><small>ROLES</small><h2>Acceso por perfil</h2><p>Elegí un perfil y definí sólo lo necesario.</p></header><div className={s.roleList}>{EDITABLE_ROLES.map(role=><button type="button" key={role} className={activeRole===role?s.active:""} onClick={()=>setActiveRole(role)}><b>{ROLE_LABELS[role]}</b><small>{(matrix[role]||[]).length} módulos</small></button>)}</div><div className={s.locked}><b>Propietario y Gerencia</b><span>Acceso completo.</span></div></aside>
