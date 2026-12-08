@@ -22,7 +22,7 @@ try{
    const path=u.pathname;let data=single?null:[];
    if(path==="/auth/v1/user")data=user;
    else if(path==="/rest/v1/properties")data=[{id:pid,name:"Hotel QA",city:"Ciudad QA",owner_id:uid,created_at:"2025-01-01T00:00:00Z"}];
-   else if(path==="/rest/v1/property_members")data=single?{role:"owner"}:[{property_id:pid,role:"owner"}];
+   else if(path==="/rest/v1/property_members")data=single?{role:"owner",user_id:uid,created_at:"2025-01-01T00:00:00Z"}:[{property_id:pid,user_id:uid,role:"owner",created_at:"2025-01-01T00:00:00Z"}];
    else if(path==="/rest/v1/property_settings")data=single?{settings:{preferences:{currency:"ARS",timezone:"America/Argentina/Buenos_Aires"}}}:[{settings:{}}];
    else if(path.endsWith("/rpc/hl_property_subscription_snapshot"))data={resolved_modules:modules,subscription:null,plans:[],modules:[],entitlements:[],requests:[]};
    else if(path.endsWith("/rpc/hl_my_property_controls"))data=[{property_id:pid,account_enabled:true,maintenance_mode:false}];
@@ -31,7 +31,7 @@ try{
    if(request.method()==="HEAD")return route.fulfill({status:200,headers});
    return route.fulfill({status:200,headers,body:JSON.stringify(data)});
   });
-  const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.message));
+  const page=await ctx.newPage();page.on("pageerror",e=>{errors.push(e.message);console.error("BROWSER ERROR",e.message)});
   await page.goto(base+"/pms-next?view=dashboard",{waitUntil:"domcontentloaded"});
   await page.locator('[data-workspace="dashboard"]:visible').waitFor({timeout:30000});
   if(label==="desktop"){
@@ -39,7 +39,7 @@ try{
    const buttons=menu.locator("button");assert.equal(await buttons.count(),12);
    for(const item of PUBLIC_LAUNCH_GROUPS.flatMap(g=>g.items)){
     await menu.getByRole("button",{name:item.label,exact:true}).click();
-    await page.locator('[data-workspace="'+item.id+'"]:visible').waitFor();
+    await page.locator('[data-workspace="'+item.id+'"]:visible').waitFor();console.log('PASS opened '+item.id);
    }
    await menu.getByRole("button",{name:"Caja y finanzas",exact:true}).click();
    await page.getByRole("button",{name:"Resumen, cobros y gastos",exact:true}).click();
@@ -53,6 +53,8 @@ try{
    await page.locator('[data-workspace="audit"]:visible').waitFor();
    await menu.getByRole("button",{name:"Configuración",exact:true}).click();
    assert.equal(await page.getByRole("button",{name:"Portal del huésped",exact:true}).count(),0);
+   await page.locator('[data-workspace="settings"]:visible').getByRole("button",{name:"Habitaciones",exact:true}).click();
+   assert.equal(await page.getByText("Venta online",{exact:true}).count(),0);
    await page.goto(base+"/pms-next?view=channelmanager");
    await page.locator('[data-workspace="dashboard"]:visible').waitFor();
    assert.equal(new URL(page.url()).searchParams.get("view"),"dashboard");
