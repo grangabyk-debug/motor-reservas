@@ -55,13 +55,16 @@ async function scenario(admin){
    await page.getByLabel("Email",{exact:true}).fill("qa-owner@example.invalid");
    assert.equal(await page.getByLabel("Nombre del hotel").inputValue(),"Hotel QA");
    // Deliberately do not submit the onboarding form.
-   const back=page.locator('a.hl-admin-fab[href="/pms-admin"]');
+   const back=page.locator('a.hl-admin-brand[href="/pms-admin"]');
    await back.waitFor({state:"visible"});
    assert.equal(await back.getAttribute("href"),"/pms-admin");
    await back.click();
    await page.waitForURL(u=>u.pathname==="/pms-admin");
-   await page.getByRole("heading",{name:"Clientes & Suscripciones"}).waitFor();
+   await page.getByRole("heading",{name:"Administración central"}).waitFor();
    await page.getByRole("heading",{name:"Soporte e ideas"}).waitFor();
+   await page.goto(base+"/login");await page.waitForURL(u=>u.pathname==="/pms-admin");
+   await page.getByRole("heading",{name:"Administración central"}).waitFor();
+   assert.equal(await page.getByRole("navigation").getByRole("link",{name:"Entornos internos"}).count(),1);
    await page.getByPlaceholder("Buscar hotel, ciudad, plan o nota…").fill("QA");
    assert.ok(calls.includes("/rest/v1/rpc/hl_platform_admin_properties"));
   }
