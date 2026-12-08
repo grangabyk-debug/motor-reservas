@@ -17,10 +17,11 @@ export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservati
   const[tip,setTip]=useState(null)
   const showTip=event=>{
     const button=event.target.closest?.("button[data-tooltip]")
-    if(!button||!event.currentTarget.contains(button)||window.matchMedia("(max-width:900px)").matches)return
+    if(!button||!event.currentTarget.contains(button)||window.matchMedia("(max-width:900px)").matches){setTip(null);return}
     setTip({anchor:button,label:button.dataset.tooltip})
   }
   const hideTip=()=>setTip(null)
+  const leaveTip=event=>{const from=event.target.closest?.("button[data-tooltip]"),to=event.relatedTarget?.closest?.("button[data-tooltip]");if(from&&from!==to)hideTip()}
   useEffect(()=>{
     if(!tip)return
     const hide=()=>setTip(null),key=event=>{if(event.key==="Escape")hide()}
@@ -45,7 +46,7 @@ export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservati
     <button className={`${s.globalSearch} ${glass.searchGlass}`} type="button" onClick={onOpenSearch}><span style={{display:"grid",placeItems:"center"}}><PmsIcon name="search" size={15}/></span><span>Buscar huésped, reserva o habitación…</span><kbd>Ctrl K</kbd></button>
     <div className={s.topbarActions}>
       <time title={timeZone||"Zona horaria del dispositivo"} style={{display:"grid",textAlign:"right",lineHeight:1.08,minWidth:76}}><b>{clock.time}</b><small style={{opacity:.6,textTransform:"capitalize"}}>{clock.date}</small></time>
-      <div className={c.hotelToolGroup} aria-label="Acciones rápidas del hotel" onMouseOver={showTip} onMouseLeave={hideTip} onFocus={showTip} onBlur={hideTip} onClickCapture={hideTip}>
+      <div className={c.hotelToolGroup} aria-label="Acciones rápidas del hotel" onMouseOver={showTip} onMouseOut={leaveTip} onMouseLeave={hideTip} onFocus={showTip} onBlur={hideTip} onClickCapture={hideTip}>
         <button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="theme" data-tooltip={theme==="dark"?"Modo día":"Modo noche"} type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Activar modo día":"Activar modo noche"}><PmsIcon name={theme==="dark"?"sun":"moon"}/></button>
         {onOpenSupport&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="support" data-tooltip="Ayuda y soporte" type="button" onClick={onOpenSupport} aria-label="Abrir ayuda y soporte" style={{color:"#20a18f"}}><PmsIcon name="help"/></button>}
         {alertHandler&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass} ${notificationCount>0?c.alerting:""}`} data-kind="activity" data-tooltip={alertTooltip} type="button" onClick={openAlerts} aria-label={alertLabel} aria-haspopup="dialog" style={{color:notificationCount>0?"#d94149":"#596f9d",position:"relative"}}><PmsIcon name="bell"/>{notificationCount>0?<span className={c.notificationBadge}>{notificationCount>99?"99+":notificationCount}</span>:null}</button>}
