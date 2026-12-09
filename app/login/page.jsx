@@ -42,7 +42,7 @@ export default function LoginPage(){
    {message&&<div role={kind==="error"?"alert":"status"} className={ui.message+" "+(kind==="error"?ui.error:ui.success)}>{message}</div>}
    <button className={ui.submit} disabled={busy}>{loading?"Preparando tu hotel…":"Ingresar al PMS"}</button>
    {!qa&&<button type="button" className={ui.forgot} onClick={recover} disabled={busy}>{recovering?"Enviando…":"¿Olvidaste tu contraseña?"}</button>}</form>
-   <footer className={ui.footer}><a href="/">Volver a la web</a><span>Habitación Llena · Gestión hotelera</span></footer>
+   <p className={ui.bottom}>¿Todavía no tenés cuenta? <a href="/registro">Solicitar acceso</a></p><footer className={ui.footer}><a href="/">Volver a la web</a><span>Habitación Llena · Gestión hotelera</span></footer>
   </div></section>
   <aside className={ui.photo} aria-label="Fotografía ilustrativa de recepción hotelera"><div className={ui.photoCopy}><h2>El escritorio de tu hotel.</h2><p>Ingresá a la plataforma de gestión de Habitación Llena.</p><small>Fotografía ilustrativa · Pexels</small></div></aside>
  </main>

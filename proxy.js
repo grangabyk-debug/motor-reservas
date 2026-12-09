@@ -1,6 +1,6 @@
 import{NextResponse}from"next/server"
 
-const ALLOWED_PATHS=new Set(["/","/login","/reset-password","/pms-next","/pms-admin","/pms-admin/nuevo","/manifest.webmanifest","/sw.js","/favicon.ico","/logo-habitacion-llena.png","/marketing/founder-gabriel-color.webp","/marketing/founder-vanina-color.webp","/marketing/founder-gabriel.webp","/marketing/founder-vanina.webp","/marketing/cabins-illustration.webp","/marketing/dashboard.webp","/marketing/planning.webp","/marketing/reservations.webp","/marketing/reception.webp","/marketing/finance.webp","/marketing/housekeeping.webp","/marketing/rates.webp","/marketing/reports.webp","/marketing/product-tour.webm","/marketing/product-tour.mp4","/terminos","/privacidad","/seguridad","/cookies"])
+const ALLOWED_PATHS=new Set(["/","/registro","/login","/reset-password","/pms-next","/pms-admin","/pms-admin/nuevo","/manifest.webmanifest","/sw.js","/favicon.ico","/logo-habitacion-llena.png","/marketing/founder-gabriel-color.webp","/marketing/founder-vanina-color.webp","/marketing/founder-gabriel.webp","/marketing/founder-vanina.webp","/marketing/cabins-illustration.webp","/marketing/dashboard.webp","/marketing/planning.webp","/marketing/reservations.webp","/marketing/reception.webp","/marketing/finance.webp","/marketing/housekeeping.webp","/marketing/rates.webp","/marketing/reports.webp","/marketing/product-tour.webm","/marketing/product-tour.mp4","/terminos","/privacidad","/seguridad","/cookies"])
 
 function isHabitacionLlenaHost(hostname){
   const host=String(hostname||"").split(":")[0].toLowerCase()
