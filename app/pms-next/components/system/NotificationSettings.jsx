@@ -4,7 +4,7 @@ import {SOUND_CHOICES,REMINDER_CHOICES} from "./notificationSound"
 
 export default function NotificationSettings({sound,soundReady,soundSaving,soundTest,realtimeStatus,realtimeLabel,updateSound,testSound,Icon,onBack}){
  return <section className={s.settingsBody} aria-label="Ajustes de notificaciones">
-  <button type="button" className={s.settingsBack} onClick={onBack}>← Volver a notificaciones</button>
+  <button data-pms-back type="button" className={s.settingsBack} onClick={onBack}>← Volver a notificaciones</button>
   <h3>Configuración de notificaciones</h3>
   <div className={s.settingsCard}>
    <div className={s.settingsRow}><div><b>Sonido de alertas</b><small>Activá o desactivá las alertas sonoras.</small></div><button type="button" aria-pressed={sound.enabled} disabled={!soundReady||soundSaving} onClick={()=>updateSound({enabled:!sound.enabled})}><Icon name={sound.enabled?"volume":"volumeOff"} size={16}/>{sound.enabled?"Activado":"Desactivado"}</button></div>
