@@ -208,3 +208,5 @@
   .paceTrack i,
   .channelTrack i { transition: none; }
 }
+
+.vizGrid{gap:10px;margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.vizCard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panelSolid);box-shadow:none}.vizHeader{margin-bottom:10px}.paceChart{min-height:120px}.paceDay{grid-template-rows:16px 75px 17px}.paceTrack{height:75px;border-radius:4px}.paceTrack i,.channelTrack i{background:var(--accent);box-shadow:none;min-height:0}.paceDay[data-today="1"] .paceTrack{outline-color:var(--accent)}.emptyViz{min-height:100px;border-radius:9px}.dataNote{margin-top:9px;padding-top:9px}@media(max-width:760px){.vizGrid{grid-template-columns:1fr}.paceChart{grid-template-columns:repeat(7,minmax(0,1fr))}}

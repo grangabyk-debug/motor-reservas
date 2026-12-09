@@ -9,6 +9,7 @@ import s from "./dashboard.module.css"
 import d from "./frontDesk.module.css"
 import v from "./dashboardViz.module.css"
 import u from "./dashboardUnified.module.css"
+import {deskRows,deskStatus,isStaying,occupiedCount} from "./receptionView.mjs"
 
 const shortcuts = [
   { id: "planning", label: "Planning", icon: "▦" },
@@ -52,18 +53,19 @@ function MetricIcon({ type }) {
   return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="M16 8.5c-.8-.7-2-1.1-3.2-1.1-1.8 0-3 .8-3 2s1 1.8 3.2 2.3c2.1.5 3.2 1.2 3.2 2.5 0 1.4-1.4 2.4-3.4 2.4-1.4 0-2.8-.5-3.8-1.3M12.8 5.6v12.8"/></svg>
 }
 
-function GuestRow({ item, kind, onOpen }) {
+function GuestRow({ item, kind, offset, onOpen }) {
   const time = kind === "arrival" ? item.hora_llegada_estimada : kind === "departure" ? item.hora_salida_estimada : null
   const roomLabel = item.roomNames?.length ? item.roomNames.join(", ") : "Sin habitación"
+  const status = deskStatus(item,kind,offset)
   const vip = actualVip(item.vipLevel)
   const tags = (item.guestTags || []).slice(0, 2)
   return (
-    <button type="button" className={d.guestRow} onClick={onOpen} title={item.guestProfileNotes || undefined}>
+    <button type="button" className={d.guestRow} data-alert={item.roomMaintenance||item.roomDirty&&kind==="arrival"?"room":item.balance>0?"balance":undefined} onClick={onOpen} title={item.guestProfileNotes || undefined}>
       <span className={d.guestAvatar}>{initials(item.nombre_huesped)}</span>
       <span className={d.guestMain}>
         <b>{item.nombre_huesped}</b>
         <small>{roomLabel} · {item.canal_reserva || "Directa"}{time ? ` · ${time}` : ""}</small>
-        <span className={d.guestFlags}>
+        <span className={d.guestFlags}><em data-kind={status.tone==="done"?"ok":status.tone==="pending"?"warn":"info"}>{status.label}</em>
           {vip ? <em data-kind="vip">VIP {vip}</em> : null}
           {item.guestLanguage ? <em data-kind="info">{item.guestLanguage}</em> : null}
           {tags.map((tag) => <em data-kind="info" key={tag}>{tag}</em>)}
@@ -71,7 +73,7 @@ function GuestRow({ item, kind, onOpen }) {
           {item.balance > 0 ? <em data-kind="money">Saldo {money(item.balance, item.moneda)}</em> : <em data-kind="ok">Pago cubierto</em>}
         </span>
       </span>
-      <span className={d.guestPax}>{item.cantidad_huespedes || 1} pax<br/><small>›</small></span>
+      <span className={d.guestPax}>{item.cantidad_huespedes || 1} pax <small aria-hidden="true">›</small></span>
     </button>
   )
 }
@@ -123,6 +125,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const m = data.metrics
   const [opsDay, setOpsDay] = useState(0)
   const [opsQuery, setOpsQuery] = useState("")
+  const [pendingOnly,setPendingOnly] = useState(false)
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGETS)
   const [dragging, setDragging] = useState("")
   const [oliviaHidden, setOliviaHidden] = useState(false)
@@ -225,16 +228,16 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
 
   const columns = [
     { key: "arrivals", title: "Llegadas", kind: "arrival" },
-    { key: "inhouse", title: "En casa", kind: "inhouse" },
+    { key: "inhouse", title: opsDay===0?"En casa":"Estadías previstas", kind: "inhouse" },
     { key: "departures", title: "Salidas", kind: "departure" },
   ]
   const openReservation = (item) => onNavigate?.("reservations", { reservationId: item.id })
 
   const widgets = {
-    occupancy: { label: "Ocupación hoy", value: `${m.occupancy.toFixed(0)}%`, note: `${m.inhouse} / ${m.totalRooms} habitaciones`, view: "planning", tone: "violet", icon: "occupancy" },
+    occupancy: { label: "Ocupación prevista", value: `${m.occupancy.toFixed(0)}%`, note: `${m.inhouse} / ${m.totalRooms} hab. reservadas`, view: "planning", tone: "violet", icon: "occupancy" },
     arrivals: { label: "Llegadas hoy", value: m.arrivals, note: "check-in programados", view: "reservations", tone: "green", icon: "arrivals" },
     departures: { label: "Salidas hoy", value: m.departures, note: "check-out programados", view: "reservations", tone: "rose", icon: "departures" },
-    inhouse: { label: "Huéspedes", value: m.inhouse, note: "habitaciones ocupadas", view: "guests", tone: "blue", icon: "inhouse" },
+    inhouse: { label: "En casa", value: (data.operationsByOffset?.[0]?.inhouse||[]).filter(isStaying).length, note: "estadías con ingreso", view: "reservations", tone: "blue", icon: "inhouse" },
     ready: { label: "Habitaciones listas", value: m.ready, note: `${m.dirty} requieren limpieza`, view: "housekeeping", tone: "cyan", icon: "ready" },
     collected: { label: "Cobros del día", value: money(m.collected), note: "pagos registrados hoy", view: "finance", tone: "emerald", icon: "collected" },
   }
@@ -243,7 +246,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const occupancyBars = [-1, 0, 1].map((offset) => {
     const item = data.operationsByOffset?.[offset] || { inhouse: [] }
     const labels = { [-1]: "Ayer", [0]: "Hoy", [1]: "Mañana" }
-    const rooms = item.inhouse?.length || 0
+    const rooms = occupiedCount(item.inhouse || [])
     return {
       offset,
       label: labels[offset],
@@ -265,7 +268,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   })()
 
   return (
-    <section className={s.page}>
+    <section className={s.page} data-dashboard-layout="reception-v2">
       <style>{`
         [data-workspace="dashboard"] .hl-dash-greeting-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}
         [data-workspace="dashboard"] .hl-dash-greeting-row>[class*="compactTools"]{margin:0 0 0 auto;flex:0 1 auto;justify-content:flex-end}
@@ -296,8 +299,8 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
           <button type="button" className="hl-dash-greeting-close" onClick={() => setWelcomeVisible(false)} aria-label="Cerrar bienvenida">×</button>
         </div> : null}
         <div className={u.compactTools}>
-          <button type="button" onClick={() => saveOrder(DEFAULT_WIDGETS)}>Restablecer widgets</button>
-          <button type="button" data-live="true" onClick={data.load}>{data.loading ? "Actualizando…" : "Datos en vivo"}</button>
+          <button type="button" onClick={() => saveOrder(DEFAULT_WIDGETS)}>Restablecer orden</button>
+          <button type="button" data-live="true" onClick={data.load} disabled={data.loading}>{data.loading ? "Actualizando…" : "Actualizar"}</button>
         </div>
       </div>
 
@@ -317,12 +320,12 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
               onDrop={() => dropOn(id)}
               data-tone={widget.tone}
               className={`${s.metricCard} ${dragging === id ? s.dragging : ""}`}
-              onClick={() => onNavigate?.(widget.view)}
+              onClick={() => {if(["arrivals","departures","inhouse"].includes(id)){setOpsDay(0);setOpsQuery("");setPendingOnly(false);document.getElementById("hl-desk-"+id)?.scrollIntoView({block:"nearest"});document.getElementById("hl-desk-"+id)?.focus({preventScroll:true})}else onNavigate?.(widget.view)}}
             >
               <span className={s.metricIcon}><MetricIcon type={widget.icon}/></span>
               <span className={s.metricBody}>
                 <small>{widget.label}</small>
-                <strong className={id === "collected" ? s.moneyValue : ""}>{widget.value}</strong>
+                <strong className={id === "collected" ? s.moneyValue : ""}>{data.loading||data.error?"—":widget.value}</strong>
                 <em>{widget.note}</em>
               </span>
               <i className={s.dragHandle}>⋮⋮</i>
@@ -332,40 +335,34 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       </div>
 
       <div className={s.insightGrid}>
-        <article className={`${s.panelCard} ${s.occupancyCard}`}>
-          <header className={s.panelHeader}>
-            <div><strong>Ocupación</strong><small>Ayer, hoy y mañana</small></div>
-            <button type="button" onClick={() => onNavigate?.("planning")}>Ver planning</button>
-          </header>
-          <div className={s.occupancyChart}>
-            <div className={s.chartScale}><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
-            <div className={s.barPlot}>
-              {occupancyBars.map((item) => (
-                <div className={s.barColumn} key={item.offset} data-today={item.today ? "1" : "0"}>
-                  <span className={s.barValue}>{item.pct}%</span>
-                  <div className={s.barTrack}><i style={{ height: `${Math.max(item.pct, 4)}%` }}/></div>
-                  <b>{item.label}</b>
-                  <small>{item.rooms} hab.</small>
-                </div>
-              ))}
-            </div>
-          </div>
-        </article>
-
-        <article className={s.panelCard}>
-          <header className={s.panelHeader}>
-            <div><strong>Reservas próximas</strong><small>Lo que viene ahora</small></div>
-            <button type="button" onClick={() => onNavigate?.("reservations")}>Ver todas</button>
-          </header>
-          <div className={s.reservationList}>
-            {reservationPreviewRows.length ? reservationPreviewRows.map((item) => (
-              <ReservationPreview key={item.id} item={item} onOpen={() => openReservation(item)}/>
-            )) : <div className={s.emptyPanel}>No hay reservas próximas para mostrar.</div>}
-          </div>
-        </article>
-
+        {can("planning")&&<article className={s.panelCard+" "+s.occupancyCard}>
+          <header className={s.panelHeader}><div><strong>Ocupación prevista</strong><small>Habitaciones reservadas · ayer, hoy y mañana</small></div><button type="button" onClick={()=>onNavigate?.("planning")}>Ver planning ›</button></header>
+          {data.loading||data.error?<div className={s.emptyPanel}>{data.error?"No se pudo actualizar":"Cargando ocupación…"}</div>:<div className={s.trendChart}>
+            <div className={s.trendScale}><span>100%</span><span>50%</span><span>0%</span></div><div className={s.trendPlot}><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300 M0 50H300 M0 100H300" fill="none" stroke="var(--line)" vectorEffect="non-scaling-stroke"/><polygon points={"25,100 "+occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")+" 275,100"} fill="color-mix(in srgb,var(--accent) 13%,transparent)"/><polyline points={occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>{occupancyBars.map((item,i)=><circle key={item.offset} cx={25+i*125} cy={100-item.pct} r="3" fill="var(--accent)"/>)}</svg><div className={s.trendLabels}>{occupancyBars.map(item=><div key={item.offset} data-today={item.today?"1":"0"}><b>{item.pct}%</b><small>{item.label} · {item.rooms} hab.</small></div>)}</div></div>
+          </div>}
+        </article>}
         <DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/>
       </div>
+
+      {can("reservations") ? (
+        <section className={d.frontDesk+" "+s.frontDeskWrap} aria-label="Recepción diaria">
+          <header className={d.frontDeskHead}>
+            <div><h2>Recepción diaria</h2><p>{ops.day?new Intl.DateTimeFormat("es-AR",{weekday:"long",day:"numeric",month:"long"}).format(new Date(ops.day+"T12:00:00")):"Movimiento del alojamiento"}</p></div>
+            <div className={d.frontDeskTools}>
+              <div className={d.dayTabs} aria-label="Fecha de recepción">{[[-1,"Ayer"],[0,"Hoy"],[1,"Mañana"]].map(([value,label])=><button type="button" key={value} aria-pressed={opsDay===value} className={opsDay===value?d.dayActive:""} onClick={()=>{setOpsDay(value);setPendingOnly(false)}}>{label}</button>)}</div>
+              <button type="button" className={d.pendingFilter} aria-pressed={pendingOnly} disabled={opsDay<0} onClick={()=>setPendingOnly(p=>!p)}>Pendientes</button>
+              <label className={d.deskSearch}><span aria-hidden="true">⌕</span><input aria-label="Buscar en recepción" value={opsQuery} onChange={e=>setOpsQuery(e.target.value)} placeholder="Huésped, habitación o reserva"/>{opsQuery&&<button type="button" aria-label="Limpiar búsqueda" onClick={()=>setOpsQuery("")}>×</button>}</label>
+            </div>
+          </header>
+          <div className={d.frontDeskGrid}>{columns.map(column=>{
+            const all=deskRows(ops,column.key,opsDay),rows=deskRows(ops,column.key,opsDay,opsQuery,pendingOnly);
+            return <article tabIndex={-1} id={"hl-desk-"+column.key} data-desk-column={column.key} data-kind={column.kind} className={d.deskColumn} key={column.key}>
+              <header><div><b>{column.title}</b><small>{column.kind==="arrival"?"Check-in":column.kind==="departure"?"Check-out":opsDay===0?"Ingresos registrados":"Según reservas"}</small></div><span>{rows.length}{rows.length!==all.length?" / "+all.length:""}</span></header>
+              <div className={d.guestList}>{data.error?<div className={d.emptyOps}>No se pudieron actualizar los datos.</div>:data.loading?<div className={d.emptyOps}>Cargando recepción…</div>:rows.length?rows.map(item=><GuestRow key={column.key+"-"+item.id} item={item} kind={column.kind} offset={opsDay} onOpen={()=>openReservation(item)}/>):<div className={d.emptyOps}>{opsQuery||pendingOnly?"Sin coincidencias":"Sin movimientos"}<small>{opsQuery||pendingOnly?"Probá cambiar los filtros.":column.kind==="arrival"?"No hay llegadas para este día.":column.kind==="departure"?"No hay salidas para este día.":"No hay estadías para esta vista."}</small></div>}</div>
+            </article>
+          })}</div>
+        </section>
+      ) : null}
 
       {can("reservations") ? (
         <section className={v.vizGrid} aria-label="Rendimiento comercial reciente">
@@ -413,22 +410,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
             ) : <div className={v.emptyViz}>Sin actividad suficiente para comparar canales.</div>}
             <div className={v.dataNote}>Se cuentan reservas creadas realmente en el PMS; canceladas y no-show quedan fuera.</div>
           </article>
-        </section>
-      ) : null}
-
-      {can("reservations") ? (
-        <section className={`${d.frontDesk} ${s.frontDeskWrap}`}>
-          <header className={d.frontDeskHead}>
-            <div><small>RECEPCIÓN</small><h2>Movimiento del hotel</h2><p>Entradas, huéspedes alojados y salidas con alertas operativas.</p></div>
-            <div className={d.frontDeskTools}>
-              <div className={d.dayTabs}>{[[-1, "Ayer"], [0, "Hoy"], [1, "Mañana"]].map(([value, label]) => <button type="button" key={value} className={opsDay === value ? d.dayActive : ""} onClick={() => setOpsDay(value)}>{label}</button>)}</div>
-              <label className={d.deskSearch}>⌕<input value={opsQuery} onChange={(event) => setOpsQuery(event.target.value)} placeholder="Huésped, habitación o reserva"/></label>
-            </div>
-          </header>
-          <div className={d.frontDeskGrid}>{columns.map((column) => {
-            const rows = filterRows(ops[column.key] || [])
-            return <article className={d.deskColumn} key={column.key}><header><b>{column.title}</b><span>{rows.length}</span></header><div className={d.guestList}>{rows.length ? rows.map((item) => <GuestRow key={`${column.key}-${item.id}`} item={item} kind={column.kind} onOpen={() => openReservation(item)}/>) : <div className={d.emptyOps}>Sin movimientos para esta vista.</div>}</div></article>
-          })}</div>
         </section>
       ) : null}
 
