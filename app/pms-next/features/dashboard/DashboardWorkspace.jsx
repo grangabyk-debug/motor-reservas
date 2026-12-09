@@ -241,6 +241,18 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         @container(max-width:820px){[data-workspace="dashboard"] [data-dashboard-metrics]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
         @container(max-width:580px){[data-workspace="dashboard"] [data-dashboard-metrics]{grid-template-columns:repeat(2,minmax(0,1fr))!important}[data-workspace="dashboard"] [data-dashboard-insights],[data-workspace="dashboard"] [data-dashboard-layout] [class*="frontDeskGrid"]{grid-template-columns:1fr!important}}
         @media(max-width:680px){[data-workspace="dashboard"] [data-dashboard-metrics]{grid-template-columns:repeat(2,minmax(0,1fr))!important}[data-workspace="dashboard"] [data-dashboard-insights],[data-workspace="dashboard"] [data-dashboard-layout] [class*="frontDeskGrid"]{grid-template-columns:1fr!important}}
+        .hl-frontoffice-kpi{display:block;position:relative;text-align:left;min-width:0;min-height:80px;padding:10px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panelSolid);color:var(--text);cursor:pointer}
+        .hl-frontoffice-kpi:hover{border-color:var(--accent)}
+        .hl-frontoffice-kpi[data-tone="violet"]{border-top:3px solid var(--accent)}
+        .hl-frontoffice-kpi [class*="metricIcon"]{display:none}
+        .hl-frontoffice-kpi [class*="metricBody"]{display:block;min-width:0}
+        .hl-frontoffice-kpi [class*="metricBody"] small{display:block;white-space:normal;font-size:11px;line-height:1.25;color:var(--muted)}
+        .hl-frontoffice-kpi [class*="metricBody"] strong{display:block;font-size:23px;line-height:1.1;margin:5px 0 3px;color:var(--text);overflow-wrap:anywhere}
+        .hl-frontoffice-kpi [class*="metricBody"] em{display:block;white-space:normal;font-style:normal;font-size:10px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
+        .hl-frontoffice-kpi [class*="moneyValue"]{font-size:18px}
+        .hl-frontoffice-kpi[data-tone="green"] strong,.hl-frontoffice-kpi[data-tone="emerald"] strong{color:var(--green)}
+        .hl-frontoffice-kpi [class*="dragHandle"]{position:absolute;top:5px;right:5px}
+        .hl-frontoffice-insights>article{grid-column:auto!important;min-width:0}
       `}</style>
       <div className="hl-dash-greeting-row">
         {welcomeVisible ? <div className="hl-dash-greeting">
@@ -262,7 +274,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
 
       {data.error ? <div className={s.notice}>{data.error}</div> : null}
 
-      <div className={s.metricGrid} data-dashboard-metrics>
+      <div className="hl-frontoffice-kpis" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,145px),1fr))",gap:8}}>
         {visibleWidgets.map((id) => {
           const widget = widgets[id]
           return (
@@ -274,8 +286,8 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
               onDragEnd={() => setDragging("")}
               onDragOver={(event) => event.preventDefault()}
               onDrop={() => dropOn(id)}
-              data-tone={widget.tone} data-dashboard-metric
-              className={`${s.metricCard} ${dragging === id ? s.dragging : ""}`}
+              data-tone={widget.tone}
+              className={`hl-frontoffice-kpi ${dragging === id ? s.dragging : ""}`}
               onClick={() => {if(["arrivals","departures","inhouse"].includes(id)){setOpsDay(0);setOpsQuery("");setPendingOnly(false);document.getElementById("hl-desk-"+id)?.scrollIntoView({block:"nearest"});document.getElementById("hl-desk-"+id)?.focus({preventScroll:true})}else onNavigate?.(widget.view)}}
             >
               <span className={s.metricIcon}><MetricIcon type={widget.icon}/></span>
@@ -290,14 +302,14 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         })}
       </div>
 
-      <div className={s.insightGrid} data-dashboard-insights>
+      <div className="hl-frontoffice-insights" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,310px),1fr))",gap:10,marginTop:10,alignItems:"stretch"}}>
         {can("planning")&&<article className={s.panelCard+" "+s.occupancyCard}>
           <header className={s.panelHeader}><div><strong>Ocupación prevista</strong><small>Habitaciones reservadas · ayer, hoy y mañana</small></div><button type="button" onClick={()=>onNavigate?.("planning")}>Ver planning ›</button></header>
           {data.loading||data.error?<div className={s.emptyPanel}>{data.error?"No se pudo actualizar":"Cargando ocupación…"}</div>:<div className={s.trendChart}>
             <div className={s.trendScale}><span>100%</span><span>50%</span><span>0%</span></div><div className={s.trendPlot}><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300 M0 50H300 M0 100H300" fill="none" stroke="var(--line)" vectorEffect="non-scaling-stroke"/><polygon points={"25,100 "+occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")+" 275,100"} fill="color-mix(in srgb,var(--accent) 13%,transparent)"/><polyline points={occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>{occupancyBars.map((item,i)=><circle key={item.offset} cx={25+i*125} cy={100-item.pct} r="3" fill="var(--accent)"/>)}</svg><div className={s.trendLabels}>{occupancyBars.map(item=><div key={item.offset} data-today={item.today?"1":"0"}><b>{item.pct}%</b><small>{item.label} · {item.rooms} hab.</small></div>)}</div></div>
           </div>}
         </article>}
-        <DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/>
+        <div style={{minWidth:0,display:"grid",gap:8}}><DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/></div>
       </div>
 
       {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} onOpenReservation={openReservation}/>}
