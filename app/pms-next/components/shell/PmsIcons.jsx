@@ -27,6 +27,7 @@ export default function PmsIcon({name,size=17,className=""}){
     growth:<><path d="M4 18 9 13l3 3 8-9"/><path d="M15 7h5v5"/></>,
     report:<><path d="M5 20V10M10 20V4M15 20v-7M20 20V7"/></>,
     team:<><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3.5 20c.6-4 2.5-6 5.5-6s4.9 2 5.5 6M14 15c3.5-.4 5.7 1.2 6.5 4.5"/></>,
+    subscription:<><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4M15 15h2"/></>,
     settings:<><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a7 7 0 0 0-1.8-1L14.4 3h-4.8l-.4 3.1a7 7 0 0 0-1.8 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a7 7 0 0 0 1.8 1l.4 3.1h4.8l.4-3.1a7 7 0 0 0 1.8-1l2.4 1 2-3.4L19 13a7 7 0 0 0 0-1Z"/></>,
     help:<><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.4 2.4 0 1 1 3.6 2.1c-1 .6-1.4 1.1-1.4 2.2M12 17h.01"/></>,
   }

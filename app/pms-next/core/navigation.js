@@ -52,7 +52,7 @@ export const INTEGRATIONS_NAV=[
 export const HIDDEN_NAV=[
   {id:"tasks",label:"Control de Operación",icon:"activity"},
   {id:"requests",label:"Solicitudes",icon:"request"},
-  {id:"subscription",label:"Mi suscripción",icon:"settings"},
+  {id:"subscription",label:"Mi suscripción",icon:"subscription"},
 ]
 
 export const NAV_LABELS=[...PRIMARY_NAV,...RECEPTION_NAV,...HOUSEKEEPING_NAV,...OPERATIONS_NAV,...MANAGEMENT_NAV,...INTEGRATIONS_NAV,...HIDDEN_NAV].reduce((acc,item)=>{acc[item.id]=item.label;return acc},{})

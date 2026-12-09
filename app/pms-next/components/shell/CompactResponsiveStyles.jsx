@@ -21,6 +21,50 @@ export default function CompactResponsiveStyles(){
     [data-theme][data-sidebar]>aside [class*="navScroll"]::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
     [data-theme][data-sidebar]>aside [class*="brandBlockCompact"]{flex-shrink:0}
     [data-theme][data-sidebar]>aside [class*="sidebarFooterCompact"]{flex-shrink:0}
+    /* Distribute the actual available nav height across visible, permitted items.
+       Container units track the nav content box, not the whole browser window. */
+    [data-theme][data-sidebar]>aside>nav[data-adaptive-nav]{
+      flex:1 1 0%;min-height:0;container-type:size;
+      display:flex;flex-direction:column;justify-content:flex-start;
+      padding:5px 9px 6px!important;--nav-label-space:0px;
+      --nav-row:clamp(30px,calc((100cqh - (var(--nav-items) - var(--nav-groups))*2px - (var(--nav-groups) - 1)*8px - var(--nav-label-space))/var(--nav-items)),44px);
+    }
+    [data-theme][data-sidebar="expanded"]>aside>nav[data-adaptive-nav]{
+      --nav-label-space:calc(var(--nav-groups)*18px);
+      --nav-row:clamp(28px,calc((100cqh - (var(--nav-items) - var(--nav-groups))*2px - (var(--nav-groups) - 1)*8px - var(--nav-label-space))/var(--nav-items)),40px);
+    }
+    [data-theme][data-sidebar]>aside>nav[data-adaptive-nav]>section{
+      display:flex!important;flex-direction:column;flex:0 0 auto;gap:2px!important;
+      margin:0!important;padding:0!important;border:0!important;
+    }
+    [data-theme][data-sidebar]>aside>nav[data-adaptive-nav]>section:not(:last-child){
+      margin-bottom:3px!important;padding-bottom:4px!important;border-bottom:1px solid #dce6fa20!important;
+    }
+    [data-theme][data-sidebar]>aside>nav[data-adaptive-nav]>section>small{
+      flex:none;height:16px;line-height:16px;padding:0 6px!important;font-size:10px!important;
+    }
+    [data-theme][data-sidebar]>aside>nav[data-adaptive-nav]>section>button{
+      flex:0 0 auto;height:var(--nav-row)!important;min-height:var(--nav-row)!important;
+      max-height:var(--nav-row)!important;border-radius:9px!important;
+    }
+    [data-theme][data-sidebar]>aside>nav[data-adaptive-nav]>section>button>[class*="navIcon"]{
+      width:calc(var(--nav-row) - 6px)!important;height:calc(var(--nav-row) - 6px)!important;
+      max-width:32px;max-height:32px;flex:0 0 auto!important;
+    }
+    [data-theme][data-sidebar]>aside>nav[data-adaptive-nav]>section>button>[class*="navIcon"] svg{
+      width:clamp(16px,calc(var(--nav-row) - 14px),20px)!important;height:clamp(16px,calc(var(--nav-row) - 14px),20px)!important;
+    }
+    [data-theme][data-sidebar="collapsed"]>aside [class*="brandBlockCompact"]{padding:8px 9px!important;min-height:0!important}
+    [data-theme][data-sidebar="collapsed"]>aside [class*="brandTop"]{gap:4px!important}
+    [data-theme][data-sidebar="collapsed"]>aside [class*="sidebarCollapse"]{height:24px!important}
+    [data-theme][data-sidebar]>aside>[data-sidebar-account]{flex:none;min-height:36px!important;padding:6px 10px!important;overflow:hidden}
+    [data-theme][data-sidebar]>aside>[data-sidebar-account]>span{min-width:0}
+    [data-theme][data-sidebar]>aside>[data-sidebar-account] b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    @media(max-height:700px) and (min-width:641px){
+      [data-theme][data-sidebar="expanded"]>aside [class*="brandBlock"]{padding:8px 10px!important;flex-shrink:0}
+      [data-theme][data-sidebar="expanded"]>aside [class*="propertyCard"]{margin-top:6px!important;padding:5px!important;gap:4px!important}
+      [data-theme][data-sidebar="expanded"]>aside [class*="platformReturn"]{margin-top:5px!important;padding:6px 8px!important;min-height:30px!important}
+    }
     @media(min-width:641px) and (max-width:900px){
       [data-theme][data-sidebar]>main>header{grid-template-columns:minmax(0,1fr) 40px auto!important;padding-inline:10px;gap:7px}
       [data-theme][data-sidebar]>main>header [class*="globalSearch"]{display:grid!important;place-items:center;padding:0;width:40px;cursor:pointer}
