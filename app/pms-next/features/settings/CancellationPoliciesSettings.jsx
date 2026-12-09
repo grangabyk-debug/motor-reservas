@@ -233,10 +233,10 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
     <div className={ui.layout}>
       <aside className={ui.sidePanel}>
         <div className={ui.sideHeader}>
-          <div><small className={ui.eyebrow}>POLÍTICAS</small><h2>Cancelación</h2></div>
+          <div><h2>Políticas de reserva</h2></div>
           {canEdit ? <button type="button" className={ui.newButton} onClick={newPolicy}>+ Nueva</button> : null}
         </div>
-        <p className={ui.sideIntro}>Flexible queda predeterminada. Podés definir políticas públicas para el motor o sólo internas para el PMS.</p>
+        <p className={ui.sideIntro}>Seleccioná una política para consultar o editar sus condiciones.</p>
         <div className={ui.policyList}>
           {policies.map(row => (
             <button type="button" key={row.id} onClick={() => choose(row)} className={`${ui.policyButton} ${String(row.id) === String(selectedId) ? ui.policySelected : ""}`}>
@@ -255,7 +255,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
       <section className={ui.editorPanel}>
         {!form ? <div className={ui.empty}>Elegí una política para verla.</div> : <>
           <div className={ui.editorHeader}>
-            <div><small className={ui.eyebrow}>CONFIGURACIÓN COMERCIAL</small><h2>{form.name}</h2></div>
+            <div><small className={ui.eyebrow}>EDITAR POLÍTICA</small><h2>{form.name}</h2></div>
             <label className={ui.defaultToggle}>
               <input type="checkbox" disabled={!canEdit || form.visible_in_booking_engine === false} checked={Boolean(form.is_default) && form.visible_in_booking_engine !== false} onChange={e => setForm({ ...form, is_default: e.target.checked })} />
               Predeterminada
@@ -265,9 +265,9 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
           {error ? <div className={`${ui.message} ${ui.error}`}>{error}</div> : null}
           {notice ? <div className={`${ui.message} ${ui.notice}`}>{notice}</div> : null}
 
-          <div className={ui.formGrid}>
-            <label className={ui.field}>Nombre visible<input disabled={!canEdit} value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
-            <label className={ui.field}>Código<input disabled={!canEdit} value={form.code || ""} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
+          <h3 className={ui.blockTitle}>Datos de la política</h3><div className={ui.formGrid}>
+            <label className={ui.field}>Nombre visible *<input required disabled={!canEdit} value={form.name || ""} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+            <label className={ui.field}>Código *<input required disabled={!canEdit} value={form.code || ""} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
             <label className={ui.field}>Tipo<select disabled={!canEdit} value={form.policy_type || "custom"} onChange={e => setForm({ ...form, policy_type: e.target.value })}>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
             <label className={ui.field}>Moneda<select disabled={!canEdit} value={form.currency || currency} onChange={e => setForm({ ...form, currency: e.target.value })}>{["ARS", "USD", "EUR", "BRL", "CLP", "UYU"].map(v => <option key={v}>{v}</option>)}</select></label>
             <label className={`${ui.field} ${ui.wide}`}>Descripción visible para el huésped<textarea disabled={!canEdit} rows="3" value={form.description || ""} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
@@ -298,12 +298,12 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
             </div>
           </div>
 
-          <div className={ui.chargeGrid}>
+          <h3 className={ui.blockTitle}>Penalidades especiales</h3><div className={ui.chargeGrid}>
             <ChargeEditor title="Penalidad por No Show" icon="⊘" value={form.no_show_rule} onChange={value => setForm({ ...form, no_show_rule: value })} currency={form.currency} disabled={!canEdit} />
             <ChargeEditor title="Checkout anticipado" icon="↪" value={form.early_checkout_rule} onChange={value => setForm({ ...form, early_checkout_rule: value })} currency={form.currency} disabled={!canEdit} />
           </div>
 
-          <div className={ui.prepayCard}>
+          <h3 className={ui.blockTitle}>Señas y vigencia</h3><div className={ui.prepayCard}>
             <div className={ui.prepayInline}>
               <label className={ui.toggleRow}>
                 <input type="checkbox" disabled={!canEdit} checked={Boolean(form.prepayment_required)} onChange={e => setForm({ ...form, prepayment_required: e.target.checked })} />
@@ -318,7 +318,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
 
           {canEdit ? <div className={ui.actions}>
             {form.id && !form.is_default ? <button type="button" className={ui.deleteButton} onClick={remove} disabled={saving}>Eliminar</button> : null}
-            <button type="button" className={ui.saveButton} onClick={save} disabled={saving}>{saving ? "Guardando…" : "Guardar política"}</button>
+            <button type="button" className={ui.saveButton} onClick={save} disabled={saving||!String(form.name||"").trim()||!String(form.code||"").trim()}>{saving ? "Guardando…" : "Guardar política"}</button>
           </div> : null}
         </>}
       </section>
