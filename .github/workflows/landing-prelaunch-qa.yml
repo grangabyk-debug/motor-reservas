@@ -1,7 +1,7 @@
 name: Landing prelaunch QA
 on:
   push:
-    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics', 'hotfix/admin-navigation-audit', 'hotfix/housekeeping-lifecycle', 'hotfix/landing-editorial-v2', 'hotfix/landing-studio-v3']
+    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics', 'hotfix/admin-navigation-audit', 'hotfix/housekeeping-lifecycle', 'hotfix/landing-editorial-v2', 'hotfix/landing-studio-v3', 'hotfix/landing-public-media']
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +43,11 @@ jobs:
           for path in /login /pms-next /pms-admin /pms-admin/nuevo; do
             test "$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://127.0.0.1:3010$path")" = 200
           done
+          for path in /logo-habitacion-llena.png /marketing/dashboard.webp /marketing/planning.webp /marketing/reservations.webp /marketing/reception.webp /marketing/finance.webp /marketing/housekeeping.webp /marketing/rates.webp /marketing/reports.webp /marketing/product-tour.webm /marketing/product-tour.mp4 /terminos /privacidad /seguridad /cookies; do
+            test "$(curl --max-time 15 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://127.0.0.1:3010$path")" = 200
+          done
+          test "$(curl -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' http://127.0.0.1:3010/registro)" = 307
+          test "$(curl -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' http://127.0.0.1:3010/preview/pms-next)" = 307
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
           ./node_modules/.bin/playwright install --with-deps chromium
           node scripts/qa-landing-visual.mjs
