@@ -11,8 +11,8 @@ try{
   page.on("pageerror",error=>errors.push(error.message));
   await context.route("**/*",route=>{const u=new URL(route.request().url());return ["127.0.0.1","images.pexels.com"].includes(u.hostname)?route.continue():route.abort()});
   await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
-  await page.getByRole("heading",{level:1,name:"Gestioná tu hotel desde un solo lugar"}).waitFor();
-  for(const label of ["Reservas y recepción","Finanzas y administración","Housekeeping"])await page.getByRole("heading",{name:label,exact:true}).waitFor();
+  await page.getByRole("heading",{level:1,name:"Tu hotel, mejor organizado."}).waitFor();
+  for(const name of ["Planning","Reservas","Recepción","Caja y finanzas","Housekeeping","Tarifas","Informes"]){const tab=page.getByRole("button",{name,exact:true});await tab.click();assert.equal(await tab.getAttribute("aria-pressed"),"true");}
   assert.equal(await page.getByText("Habitaciones por plan",{exact:true}).count(),0);
   assert.equal(await page.getByText(/^0[123] \/ /).count(),0);
   assert.equal(await page.locator('a[href^="mailto:"]').count(),0);
@@ -21,8 +21,8 @@ try{
   await page.getByRole("link",{name:"Ver el plan"}).click();
   assert.equal(new URL(page.url()).hash,"#plan");
   const first=page.locator("#preguntas details").first();await first.locator("summary").click();assert.equal(await first.getAttribute("open"),"");
-  const images=page.locator("img");assert.equal(await images.count(),3);
-  for(let i=0;i<3;i++){const img=images.nth(i);await img.scrollIntoViewIfNeeded();await img.evaluate(el=>{el.loading="eager"});}
+  const images=page.locator("img");assert.equal(await images.count(),5);
+  for(let i=0;i<5;i++){const img=images.nth(i);await img.scrollIntoViewIfNeeded();await img.evaluate(el=>{el.loading="eager"});}
   await page.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0),{},{timeout:20000});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"Horizontal overflow: "+label);
   assert.equal(errors.length,0,errors.join("\n"));
