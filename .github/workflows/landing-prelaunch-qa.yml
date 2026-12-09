@@ -22,9 +22,9 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
-      - run: node --test scripts/test-topbar-tooltip.mjs scripts/test-public-launch-menu.mjs scripts/test-admin-metrics.mjs scripts/test-admin-navigation.mjs
+      - run: node --test scripts/test-topbar-tooltip.mjs scripts/test-public-launch-menu.mjs scripts/test-admin-metrics.mjs scripts/test-admin-navigation.mjs scripts/test-commercial-requests.mjs
       - run: npm run build
-      - name: Verify closed launch and existing PMS routes
+      - name: Verify assisted registration and existing PMS routes
         run: |
           set -euo pipefail
           ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 >/tmp/hl-landing.log 2>&1 &
@@ -34,11 +34,11 @@ jobs:
             if curl -fsS --max-time 5 http://127.0.0.1:3010/ -o /tmp/hl-landing.html; then break; fi
             sleep 1
           done
-          grep -Fq 'Estamos preparando el lanzamiento' /tmp/hl-landing.html
+          grep -Fq 'Solicitá una prueba de 14 días' /tmp/hl-landing.html
           grep -Fq '59.900' /tmp/hl-landing.html
           ! grep -Fq 'Habitaciones por plan' /tmp/hl-landing.html
           ! grep -Fq '01 / Reservas' /tmp/hl-landing.html
-          grep -Fq 'Contratación aún no habilitada' /tmp/hl-landing.html
+          grep -Fq 'Solicitar prueba de 14 días' /tmp/hl-landing.html
           ! grep -Fq 'mailto:' /tmp/hl-landing.html
           for path in /login /pms-next /pms-admin /pms-admin/nuevo; do
             test "$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://127.0.0.1:3010$path")" = 200
@@ -46,7 +46,7 @@ jobs:
           for path in /logo-habitacion-llena.png /marketing/founder-gabriel-color.webp /marketing/founder-vanina-color.webp /marketing/founder-gabriel.webp /marketing/founder-vanina.webp /marketing/cabins-illustration.webp /marketing/dashboard.webp /marketing/planning.webp /marketing/reservations.webp /marketing/reception.webp /marketing/finance.webp /marketing/housekeeping.webp /marketing/rates.webp /marketing/reports.webp /marketing/product-tour.webm /marketing/product-tour.mp4 /terminos /privacidad /seguridad /cookies; do
             test "$(curl --max-time 15 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://127.0.0.1:3010$path")" = 200
           done
-          test "$(curl -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' http://127.0.0.1:3010/registro)" = 307
+          test "$(curl -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' http://127.0.0.1:3010/registro)" = 200
           test "$(curl -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' http://127.0.0.1:3010/preview/pms-next)" = 307
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
           ./node_modules/.bin/playwright install --with-deps chromium

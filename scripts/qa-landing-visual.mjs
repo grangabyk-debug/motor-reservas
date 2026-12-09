@@ -24,7 +24,7 @@ try{
   assert.equal(await page.getByText("Habitaciones por plan",{exact:true}).count(),0);
   assert.equal(await page.getByText(/^0[123] \/ /).count(),0);
   assert.equal(await page.locator('a[href^="mailto:"]').count(),0);
-  assert.equal(await page.getByText("Contratación aún no habilitada",{exact:true}).count(),1);
+  assert.equal(await page.getByRole("link",{name:"Solicitar prueba de 14 días"}).getAttribute("href"),"/registro");assert.equal(await page.getByRole("link",{name:"Consultar por gestión hotelera"}).getAttribute("href"),"/registro?interes=gestion");
   assert.equal(await page.getByRole("link",{name:"Ingresar al PMS"}).getAttribute("href"),"/login");
   await page.getByRole("button",{name:"Ver recorrido del PMS",exact:true}).click();
   await page.locator("video").waitFor();
@@ -42,6 +42,6 @@ try{
   assert.equal(errors.length,0,errors.join("\n"));
   await page.locator("#preguntas details").first().locator("summary").click();
   await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:"/tmp/hl-landing/"+label+".png",fullPage:true,animations:"disabled"});
-  await context.close();console.log("PASS: "+label+" layout, photographs, FAQ, navigation and closed sales");
+  await context.close();console.log("PASS: "+label+" layout, photographs, FAQ, navigation and assisted sales");
  }
 }finally{await browser.close();}
