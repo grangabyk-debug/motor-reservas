@@ -11,19 +11,24 @@ try{
   page.on("pageerror",error=>errors.push(error.message));
   await context.route("**/*",route=>{const u=new URL(route.request().url());return ["127.0.0.1","images.pexels.com"].includes(u.hostname)?route.continue():route.abort()});
   await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
-  await page.getByRole("heading",{level:1,name:"Tu hotel, mejor organizado."}).waitFor();
-  for(const name of ["Planning","Reservas","Recepción","Caja y finanzas","Housekeeping","Tarifas","Informes"]){const tab=page.getByRole("button",{name,exact:true});await tab.click();assert.equal(await tab.getAttribute("aria-pressed"),"true");}
+  await page.getByRole("heading",{level:1,name:"Tu hotel. En buenas manos."}).waitFor();
+  for(const name of ["Planning","Reservas","Recepción","Caja y finanzas","Housekeeping","Tarifas","Informes"]){const tab=page.getByRole("button",{name,exact:true});await tab.click();assert.equal(await tab.getAttribute("aria-pressed"),"true");await page.locator("#funciones figure img").evaluate(el=>{el.loading="eager"});await page.waitForFunction(()=>{const i=document.querySelector("#funciones figure img");return i?.complete&&i.naturalWidth===1440});}
   assert.equal(await page.getByText("Habitaciones por plan",{exact:true}).count(),0);
   assert.equal(await page.getByText(/^0[123] \/ /).count(),0);
   assert.equal(await page.locator('a[href^="mailto:"]').count(),0);
   assert.equal(await page.getByText("Contratación aún no habilitada",{exact:true}).count(),1);
   assert.equal(await page.getByRole("link",{name:"Ingresar al PMS"}).getAttribute("href"),"/login");
-  await page.getByRole("link",{name:"Ver el plan",exact:true}).click();
+  await page.getByRole("button",{name:"Ver recorrido del PMS",exact:true}).click();
+  await page.locator("video").waitFor();
+  await page.waitForFunction(()=>{const v=document.querySelector("video");return v?.readyState>=1&&v.duration>0},{},{timeout:20000});
+  await page.getByRole("button",{name:"Volver a la captura",exact:true}).click();
+  assert.equal(await page.locator("video").count(),0);
+  if(width<761){await page.getByRole("button",{name:"Menú",exact:true}).click();await page.getByRole("navigation",{name:"Navegación principal"}).getByRole("link",{name:"Precios",exact:true}).click();}else await page.getByRole("navigation",{name:"Navegación principal"}).getByRole("link",{name:"Precios",exact:true}).click();
   assert.equal(new URL(page.url()).hash,"#plan");
   for(const link of await page.locator("main a[href^=\'#\']").all()){const hash=await link.getAttribute("href");assert.ok(await page.locator(hash).count(), "Missing destination "+hash);}
   const first=page.locator("#preguntas details").first();await first.locator("summary").click();assert.equal(await first.getAttribute("open"),"");
-  const images=page.locator("img");assert.equal(await images.count(),5);
-  for(let i=0;i<5;i++){const img=images.nth(i);await img.scrollIntoViewIfNeeded();await img.evaluate(el=>{el.loading="eager"});}
+  const images=page.locator("img");assert.ok(await images.count()>=5);
+  for(let i=0;i<await images.count();i++){const img=images.nth(i);await img.scrollIntoViewIfNeeded();await img.evaluate(el=>{el.loading="eager"});}
   await page.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0),{},{timeout:20000});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"Horizontal overflow: "+label);
   assert.equal(errors.length,0,errors.join("\n"));
