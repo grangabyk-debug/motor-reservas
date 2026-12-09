@@ -11,7 +11,7 @@ const modules=Object.fromEntries(["core_pms","finance","housekeeping","ai","gues
 const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
 try{
  for(const [label,width,height,admin=false] of [["desktop",1440,900]]){
-  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce"});
+  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:"reduce",recordVideo:{dir:"/tmp/hl-demo-recording",size:{width:1440,height:900}}});
   await ctx.addInitScript(({token,user,now})=>{localStorage.setItem("sb-qa-build-auth-token",JSON.stringify({access_token:token,refresh_token:"synthetic-refresh",token_type:"bearer",expires_at:now+3600,expires_in:3600,user}));}, {token,user,now});
   const errors=[],writes=[],supportOps=[],checkins=[];let thread=null,feedback=null,messages=[],roomState="sucia";const day=offset=>{const d=new Date();d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10)};let reservation={id:9001,property_id:pid,numero_reserva:"QA-9001",nombre_huesped:"QA limpieza",habitacion_id:101,habitaciones_ids:[101],habitaciones_detalle:[{habitacion_id:101,fecha_entrada:day(0),fecha_salida:day(2),huespedes:1,tarifa_noche:0}],fecha_entrada:day(0),fecha_salida:day(2),estado:"confirmada",cantidad_huespedes:1,precio_total:0,moneda:"ARS",no_show:false,created_at:new Date().toISOString(),room_checkout_dates:{}};
   await ctx.route("**/*",async route=>{
@@ -50,7 +50,7 @@ try{
    await page.locator('[data-workspace="'+view+'"]:visible').waitFor({timeout:30000});
    await page.waitForTimeout(850);await page.mouse.move(1400,880);
    await page.screenshot({path:"public/marketing/"+file+".png",type:"png",animations:"disabled"});
-   console.log("CAPTURE "+file);
+   console.log("CAPTURE "+file);await page.waitForTimeout(1500);
   }
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);await ctx.close();
  }
