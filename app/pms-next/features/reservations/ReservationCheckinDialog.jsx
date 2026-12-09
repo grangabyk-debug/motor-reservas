@@ -11,7 +11,7 @@ function StateIcon({tone}){const stroke=tone==="ok"?"#268357":tone==="block"?"#c
 
 export default function ReservationCheckinDialog({item,onClose,onConfirm,onHousekeeping,saving,error}){
   const[guests,setGuests]=useState([]),[payments,setPayments]=useState([]),[policy,setPolicy]=useState("allow"),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(""),[freshRooms,setFreshRooms]=useState(null),[confirmedDirty,setConfirmedDirty]=useState(false)
-  const assigned=freshRooms??(item?.rooms?.length?item.rooms:[item?.room].filter(Boolean)),dirty=assigned.filter(room=>String(room.estado||"").toLowerCase()==="sucia"),blocked=assigned.filter(room=>room.activa===false||!["libre","limpia","inspeccionada","sucia"].includes(String(room.estado||"").toLowerCase()))
+  const candidates=freshRooms??(item?.rooms?.length?item.rooms:[item?.room].filter(Boolean)),assigned=candidates.filter(room=>!item?.room_checkout_dates?.[String(room.id)]&&!(item?.habitaciones_detalle||[]).some(d=>String(d.habitacion_id)===String(room.id)&&(["previous_room","transient_room"].includes(d.segment_role)||d.checked_in_at))),dirty=assigned.filter(room=>String(room.estado||"").toLowerCase()==="sucia"),blocked=assigned.filter(room=>room.activa===false||!["libre","limpia","inspeccionada","sucia"].includes(String(room.estado||"").toLowerCase()))
   useEffect(()=>{
     if(!item?.id||!item?.property_id){setGuests([]);setPayments([]);setPolicy("allow");setLoading(false);setLoadError("");return}
     let cancelled=false;setLoading(true);setLoadError("");setFreshRooms(null);setConfirmedDirty(false)
