@@ -11,3 +11,4 @@
 .tool:hover:after,.tool:focus-visible:after{opacity:1;transform:translateY(0)}
 .settingsHost{position:relative}
 @media(max-width:760px){.planningToolGroup{gap:2px;padding:3px}.tool{width:32px!important;height:32px!important}.tool:after{display:none}}
+.planningToolGroup{flex:none;gap:2px;padding:1px 3px;border-radius:8px;box-shadow:none;background:var(--panelSolid);backdrop-filter:none;-webkit-backdrop-filter:none}.tool{width:30px!important;height:30px!important;border-radius:7px!important}.tool.filterTool{width:auto!important;min-width:70px;padding:0 7px!important;display:flex!important;justify-content:center;align-items:center;gap:5px;white-space:nowrap}.filterTool span{font-size:12px!important;font-weight:700}.filterTool:after{display:none}.filterCount{display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:99px;background:#2797ff;color:#fff;font-size:10px!important;line-height:1}.tool svg{flex-shrink:0}
