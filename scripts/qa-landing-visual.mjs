@@ -13,6 +13,8 @@ try{
   await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
   await page.getByRole("heading",{level:1,name:"Mucho más que un sistema. Acompañamos la gestión de tu hotel."}).waitFor();
   await page.getByRole("heading",{name:"Somos Gabriel y Vanina.",exact:true}).waitFor();
+  assert.equal(await page.locator("#nosotros img").count(),2);
+  assert.equal(await page.locator("#plan img").count(),1);
   const wa=page.getByRole("link",{name:/Abrir WhatsApp Web/});assert.equal(await wa.getAttribute("href"),"https://web.whatsapp.com/");assert.equal(await wa.getAttribute("target"),"_blank");
   for(const name of ["Planning","Reservas","Recepción","Caja y finanzas","Housekeeping","Tarifas","Informes"]){const tab=page.getByRole("button",{name,exact:true});await tab.click();assert.equal(await tab.getAttribute("aria-pressed"),"true");await page.locator("#funciones figure img").evaluate(el=>{el.loading="eager"});await page.waitForFunction(()=>{const i=document.querySelector("#funciones figure img");return i?.complete&&i.naturalWidth===1440});}
   assert.equal(await page.getByText("Habitaciones por plan",{exact:true}).count(),0);

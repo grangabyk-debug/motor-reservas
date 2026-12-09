@@ -11,3 +11,21 @@
 @media(max-width:900px) and (min-width:761px){.navShell{gap:10px}.nav,.navOpen{gap:10px;font-size:12px}.brand{font-size:17px}.login{font-size:12px;padding-inline:10px}}
 @media(max-width:760px){.heroInner{grid-template-columns:1fr;min-height:0;gap:32px;padding:32px 0 26px}.hero h1{font-size:clamp(38px,9vw,56px);margin:17px 0}.hero h1 em{margin-top:6px}.heroCopy>p:not(.launchNote){font-size:16px}.navOpen{gap:12px}.founders{grid-template-columns:1fr;gap:24px;width:calc(100% - 36px);margin-bottom:48px;padding-top:37px}.founderMonogram{margin:16px 0}.founderMonogram span{width:64px;height:64px;font-size:30px}.founderStory>p{font-size:16px}.whatsapp{right:14px;bottom:14px;padding:10px 12px;gap:8px}.whatsappText{font-size:12px}.whatsappText small{font-size:9px}.whatsapp svg{width:23px;height:23px}.visualUnder{gap:12px;align-items:center}.visualUnder a{font-size:9px}.footer{padding-bottom:92px}}
 @media(prefers-reduced-motion:reduce){.whatsapp{transition:none}}
+
+/* Real founder portraits, consistent editorial crop and supporting lodging image. */
+.founders{align-items:start;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,6vw,88px)}
+.founderPortraits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:350px;margin:24px 0 6px}
+.founderPortraits figure{min-width:0}
+.founderPortraits img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:9px;background:#e9e7e2}
+.founderPortraits figcaption{margin-top:10px;font-size:19px;font-weight:650;letter-spacing:-.025em}
+.founderIdentity>p{font-size:13px;margin-top:8px}
+.pricing{align-items:center}
+.pricingIntro h2{font-size:clamp(34px,3.8vw,52px)}
+.planPhoto{margin:25px 0 0!important;max-width:390px}
+.planPhoto img{display:block;width:100%;height:auto;aspect-ratio:280/158;object-fit:cover;border-radius:9px;background:#dbd1bf}
+.planPhoto figcaption{font-size:10px;color:var(--muted);margin-top:7px}
+.whatsapp{width:54px;height:54px;padding:0;justify-content:center}
+.whatsappText{position:absolute;bottom:calc(100% + 8px);right:0;width:max-content;max-width:180px;background:#147449;border-radius:8px;padding:9px 12px;opacity:0;pointer-events:none;transition:opacity .18s}
+.whatsapp:hover .whatsappText,.whatsapp:focus-visible .whatsappText{opacity:1}
+@media(max-width:760px){.founders{grid-template-columns:1fr;gap:28px}.founderPortraits{max-width:320px;gap:14px;margin-top:18px}.founderPortraits figcaption{font-size:17px}.planPhoto{max-width:100%;margin-top:18px!important}.whatsapp{width:48px;height:48px}}
+@media(prefers-reduced-motion:reduce){.whatsappText{transition:none}}
