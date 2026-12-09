@@ -6,10 +6,10 @@ import OliviaAssistant from "../../components/OliviaAssistant"
 import useDashboardData from "./useDashboardData"
 import DashboardOperationsPulse from "./DashboardOperationsPulse"
 import s from "./dashboard.module.css"
-import d from "./frontDesk.module.css"
+import ReceptionDesk from "./ReceptionDesk"
 import v from "./dashboardViz.module.css"
 import u from "./dashboardUnified.module.css"
-import {deskRows,deskStatus,isStaying,occupiedCount} from "./receptionView.mjs"
+import {isStaying,occupiedCount} from "./receptionView.mjs"
 
 const shortcuts = [
   { id: "planning", label: "Planning", icon: "▦" },
@@ -51,46 +51,6 @@ function MetricIcon({ type }) {
   if (type === "inhouse") return <svg {...common}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 1-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
   if (type === "ready") return <svg {...common}><path d="m4 19 8-8"/><path d="m9 6 9 9"/><path d="M14 3 3 14l7 7L21 10z"/></svg>
   return <svg {...common}><circle cx="12" cy="12" r="9"/><path d="M16 8.5c-.8-.7-2-1.1-3.2-1.1-1.8 0-3 .8-3 2s1 1.8 3.2 2.3c2.1.5 3.2 1.2 3.2 2.5 0 1.4-1.4 2.4-3.4 2.4-1.4 0-2.8-.5-3.8-1.3M12.8 5.6v12.8"/></svg>
-}
-
-function GuestRow({ item, kind, offset, onOpen }) {
-  const time = kind === "arrival" ? item.hora_llegada_estimada : kind === "departure" ? item.hora_salida_estimada : null
-  const roomLabel = item.roomNames?.length ? item.roomNames.join(", ") : "Sin habitación"
-  const status = deskStatus(item,kind,offset)
-  const vip = actualVip(item.vipLevel)
-  const tags = (item.guestTags || []).slice(0, 2)
-  return (
-    <button type="button" className={d.guestRow} data-alert={item.roomMaintenance||item.roomDirty&&kind==="arrival"?"room":item.balance>0?"balance":undefined} onClick={onOpen} title={item.guestProfileNotes || undefined}>
-      <span className={d.guestAvatar}>{initials(item.nombre_huesped)}</span>
-      <span className={d.guestMain}>
-        <b>{item.nombre_huesped}</b>
-        <small>{roomLabel} · {item.canal_reserva || "Directa"}{time ? ` · ${time}` : ""}</small>
-        <span className={d.guestFlags}><em data-kind={status.tone==="done"?"ok":status.tone==="pending"?"warn":"info"}>{status.label}</em>
-          {vip ? <em data-kind="vip">VIP {vip}</em> : null}
-          {item.guestLanguage ? <em data-kind="info">{item.guestLanguage}</em> : null}
-          {tags.map((tag) => <em data-kind="info" key={tag}>{tag}</em>)}
-          {item.roomMaintenance ? <em data-kind="danger">Mantenimiento</em> : item.roomDirty && kind === "arrival" ? <em data-kind="warn">Habitación sucia</em> : null}
-          {item.balance > 0 ? <em data-kind="money">Saldo {money(item.balance, item.moneda)}</em> : <em data-kind="ok">Pago cubierto</em>}
-        </span>
-      </span>
-      <span className={d.guestPax}>{item.cantidad_huespedes || 1} pax <small aria-hidden="true">›</small></span>
-    </button>
-  )
-}
-
-function ReservationPreview({ item, onOpen }) {
-  const state = String(item.estado || "reservada").toLowerCase()
-  const label = state === "checkin" || state === "alojado" || state === "en_casa" ? "En estadía" : state === "confirmada" ? "Confirmada" : "Próxima"
-  return (
-    <button type="button" className={s.reservationPreview} onClick={onOpen}>
-      <span className={s.reservationAvatar}>{initials(item.nombre_huesped)}</span>
-      <span className={s.reservationCopy}>
-        <strong>{item.nombre_huesped || "Huésped"}</strong>
-        <small>{item.fecha_entrada} → {item.fecha_salida} · {item.roomNames?.[0] || "Sin habitación"}</small>
-      </span>
-      <span className={s.reservationStatus} data-state={state}>{label}</span>
-    </button>
-  )
 }
 
 function DashboardWelcomeAvatar() {
@@ -220,18 +180,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
     }
   }, [data.operationsByOffset, m, propertyId, property?.name])
 
-  const filterRows = (rows) => {
-    const term = opsQuery.trim().toLowerCase()
-    return term
-      ? rows.filter((item) => `${item.nombre_huesped} ${item.numero_reserva || ""} ${(item.roomNames || []).join(" ")} ${item.canal_reserva || ""} ${actualVip(item.vipLevel)} ${(item.guestTags || []).join(" ")}`.toLowerCase().includes(term))
-      : rows
-  }
-
-  const columns = [
-    { key: "arrivals", title: "Llegadas", kind: "arrival" },
-    { key: "inhouse", title: opsDay===0?"En casa":"Estadías previstas", kind: "inhouse" },
-    { key: "departures", title: "Salidas", kind: "departure" },
-  ]
   const openReservation = (item) => onNavigate?.("reservations", { reservationId: item.id })
 
   const widgets = {
@@ -259,14 +207,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const bookingInsights = data.bookingInsights || { days: [], channels: [], total: 0, today: 0, previousSix: 0 }
   const paceMax = Math.max(1, ...bookingInsights.days.map((day) => Number(day.value) || 0))
   const previousAverage = bookingInsights.previousSix ? bookingInsights.previousSix / 6 : 0
-  const reservationPreviewRows = (() => {
-    const unique = new Map()
-    for (const offset of [0, 1]) {
-      const item = data.operationsByOffset?.[offset] || { arrivals: [], inhouse: [], departures: [] }
-      ;[...(item.arrivals || []), ...(item.inhouse || []), ...(item.departures || [])].forEach((row) => unique.set(row.id, row))
-    }
-    return [...unique.values()].slice(0, 4)
-  })()
 
   return (
     <section className={s.page} data-dashboard-layout="reception-v2">
@@ -345,25 +285,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         <DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/>
       </div>
 
-      {can("reservations") ? (
-        <section className={d.frontDesk+" "+s.frontDeskWrap} aria-label="Recepción diaria">
-          <header className={d.frontDeskHead}>
-            <div><h2>Recepción diaria</h2><p>{ops.day?new Intl.DateTimeFormat("es-AR",{weekday:"long",day:"numeric",month:"long"}).format(new Date(ops.day+"T12:00:00")):"Movimiento del alojamiento"}</p></div>
-            <div className={d.frontDeskTools}>
-              <div className={d.dayTabs} aria-label="Fecha de recepción">{[[-1,"Ayer"],[0,"Hoy"],[1,"Mañana"]].map(([value,label])=><button type="button" key={value} aria-pressed={opsDay===value} className={opsDay===value?d.dayActive:""} onClick={()=>{setOpsDay(value);setPendingOnly(false)}}>{label}</button>)}</div>
-              <button type="button" className={d.pendingFilter} aria-pressed={pendingOnly} disabled={opsDay<0} onClick={()=>setPendingOnly(p=>!p)}>Pendientes</button>
-              <label className={d.deskSearch}><span aria-hidden="true">⌕</span><input aria-label="Buscar en recepción" value={opsQuery} onChange={e=>setOpsQuery(e.target.value)} placeholder="Huésped, habitación o reserva"/>{opsQuery&&<button type="button" aria-label="Limpiar búsqueda" onClick={()=>setOpsQuery("")}>×</button>}</label>
-            </div>
-          </header>
-          <div className={d.frontDeskGrid}>{columns.map(column=>{
-            const all=deskRows(ops,column.key,opsDay),rows=deskRows(ops,column.key,opsDay,opsQuery,pendingOnly);
-            return <article tabIndex={-1} id={"hl-desk-"+column.key} data-desk-column={column.key} data-kind={column.kind} className={d.deskColumn} key={column.key}>
-              <header><div><b>{column.title}</b><small>{column.kind==="arrival"?"Check-in":column.kind==="departure"?"Check-out":opsDay===0?"Ingresos registrados":"Según reservas"}</small></div><span>{rows.length}{rows.length!==all.length?" / "+all.length:""}</span></header>
-              <div className={d.guestList}>{data.error?<div className={d.emptyOps}>No se pudieron actualizar los datos.</div>:data.loading?<div className={d.emptyOps}>Cargando recepción…</div>:rows.length?rows.map(item=><GuestRow key={column.key+"-"+item.id} item={item} kind={column.kind} offset={opsDay} onOpen={()=>openReservation(item)}/>):<div className={d.emptyOps}>{opsQuery||pendingOnly?"Sin coincidencias":"Sin movimientos"}<small>{opsQuery||pendingOnly?"Probá cambiar los filtros.":column.kind==="arrival"?"No hay llegadas para este día.":column.kind==="departure"?"No hay salidas para este día.":"No hay estadías para esta vista."}</small></div>}</div>
-            </article>
-          })}</div>
-        </section>
-      ) : null}
+      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} onOpenReservation={openReservation}/>}
 
       {can("reservations") ? (
         <section className={v.vizGrid} aria-label="Rendimiento comercial reciente">
