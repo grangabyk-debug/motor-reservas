@@ -294,7 +294,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
 
   return <section className={s.card}>
     <header className={s.header}>
-      <div><small>CUENTA DE LA ESTADÍA</small><h3>Folios y cuenta de la estadía</h3></div>
+      <div><h3>Folios de la estadía</h3></div>
       <div className={s.headerActions}>
         <button type="button" onClick={()=>setNewOpen(true)}>＋ Folio</button>
         <button type="button" onClick={printFolio} disabled={!selected}>Imprimir</button>
@@ -321,7 +321,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
         <div data-tone={balance>.01?"rose":"green"}><span>Saldo</span><b>{money(balance,selected.currency)}</b></div>
       </div>
 
-      <div className={s.folioMeta}>
+      <div className={s.folioMeta} data-folio-detail>
         <span><b>{selected.label}</b> · {payerLabels[selected.payer_type]||selected.payer_type}{selected.payer_name?` · ${selected.payer_name}`:""}</span>
         <div>
           {selected.folio_type==="master"&&folios.length>2?<button type="button" onClick={consolidate} disabled={saving}>Consolidar grupo</button>:null}
@@ -333,11 +333,10 @@ export default function ReservationFolioBilling({reservation,propertyId,property
         {folioItems.length?folioItems.map(row=>{
           const invoiceable=!row.invoice_document_id&&!draftReservedIds.has(row.id)
           return <div className={s.itemRow} key={row.id}>
-            <span/>
             <div className={s.itemMain}><b>{row.description}</b><small>{fmtDate(row.service_date)} · {typeLabels[row.source_type]||row.source_type}{row.detail?` · ${row.detail}`:""}</small></div>
             <strong>{money(row.total,row.currency)}</strong>
             <span className={`${s.itemStatus} ${row.invoice_document_id?s.invoiced:draftReservedIds.has(row.id)?s.draft:""}`}>{row.invoice_document_id?"Facturado":draftReservedIds.has(row.id)?"En borrador":"Pendiente"}</span>
-            {invoiceable&&folios.length>1?<select value={row.folio_id} disabled={saving} onChange={event=>moveItem(row,event.target.value)} aria-label="Mover consumo a otro folio">{folios.map(folio=><option key={folio.id} value={folio.id}>{folio.label}</option>)}</select>:<span/>}
+            {invoiceable&&folios.length>1?<select value={row.folio_id} disabled={saving} onChange={event=>moveItem(row,event.target.value)} aria-label="Mover consumo a otro folio">{folios.map(folio=><option key={folio.id} value={folio.id}>{folio.label}</option>)}</select>:null}
           </div>
         }):<div className={s.empty}>Este folio todavía no tiene consumos. Podés mover cargos desde otra habitación o usarlo como folio de empresa/grupo.</div>}
       </div>

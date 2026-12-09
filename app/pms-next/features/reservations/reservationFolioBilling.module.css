@@ -170,3 +170,32 @@
   .invoiceTotals{justify-content:flex-start;gap:10px 16px}
   .invoiceTotals strong{width:100%}
 }
+
+/* Folio uses its actual column width, not the browser's viewport. */
+.card{min-width:0;min-height:0;box-sizing:border-box;container-type:inline-size}
+.card .header{flex-wrap:wrap;align-items:center;gap:8px;min-height:44px}
+.card .header h3{font-size:15px;margin:0;line-height:1.3}
+.card .headerActions{flex:0 0 auto;max-width:100%;flex-wrap:wrap;justify-content:flex-start}
+.card .headerActions button{white-space:nowrap}
+.card .folioTabs button{flex:0 0 auto;max-width:none;min-width:155px}
+.card .folioTabs button small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+.card .summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.card .summary div{padding:9px 10px}
+.card .summary span{font-size:11px;letter-spacing:0;text-transform:none;line-height:1.3}
+.card .summary b{font-size:13px;font-variant-numeric:tabular-nums;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.4}
+.card .folioMeta{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px 12px;min-height:0}
+.card .folioMeta>span{width:100%;white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.card .folioMeta>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.card .folioMeta small{flex:1 1 100%;text-align:left;white-space:normal;line-height:1.45;font-size:11px;word-break:normal;overflow-wrap:normal}
+.card .itemRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:center;padding:11px}
+.card .itemMain{grid-column:1/-1;min-width:0}
+.card .itemMain b,.card .itemMain small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.4}
+.card .itemMain b{font-size:12px}
+.card .itemRow>strong{font-size:12px;font-variant-numeric:tabular-nums;white-space:normal}
+.card .itemRow .itemStatus{grid-column:2;justify-self:end}
+.card .itemRow select{grid-column:1/-1;height:33px;font-size:11px}
+.card .docs>div{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.card .docs em{grid-column:1/-1;justify-self:start}
+.card .unallocated>div{flex-wrap:wrap}
+.card .unallocated button{height:auto;min-height:29px;white-space:normal}
+@container(max-width:250px){.card .summary{grid-template-columns:1fr}.card .itemRow{grid-template-columns:1fr}.card .itemRow .itemStatus{grid-column:1;justify-self:start}}
