@@ -1,7 +1,7 @@
 name: Landing prelaunch QA
 on:
   push:
-    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics', 'hotfix/admin-navigation-audit', 'hotfix/housekeeping-lifecycle', 'hotfix/landing-editorial-v2', 'hotfix/landing-studio-v3', 'hotfix/landing-public-media', 'hotfix/brand-gestion-hotelera', 'hotfix/landing-founder-photos', 'hotfix/founder-professional-cabins', 'hotfix/founder-color-portraits', 'prelaunch/assisted-registration']
+    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics', 'hotfix/admin-navigation-audit', 'hotfix/housekeeping-lifecycle', 'hotfix/landing-editorial-v2', 'hotfix/landing-studio-v3', 'hotfix/landing-public-media', 'hotfix/brand-gestion-hotelera', 'hotfix/landing-founder-photos', 'hotfix/founder-professional-cabins', 'hotfix/founder-color-portraits', 'prelaunch/assisted-registration', 'prelaunch/access-hardening']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
-      - run: node --test scripts/test-topbar-tooltip.mjs scripts/test-public-launch-menu.mjs scripts/test-admin-metrics.mjs scripts/test-admin-navigation.mjs scripts/test-commercial-requests.mjs
+      - run: node --test scripts/test-topbar-tooltip.mjs scripts/test-public-launch-menu.mjs scripts/test-admin-metrics.mjs scripts/test-admin-navigation.mjs scripts/test-commercial-requests.mjs scripts/test-password-link.mjs
       - run: npm run build
       - name: Verify assisted registration and existing PMS routes
         run: |
@@ -55,6 +55,7 @@ jobs:
           node scripts/qa-commercial-registration.mjs
           node scripts/qa-public-launch-menu.mjs
           node scripts/qa-browser-auth.mjs
+          node scripts/qa-password-link.mjs
           node scripts/qa-browser-admin.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

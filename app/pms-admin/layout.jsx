@@ -17,7 +17,7 @@ export default function PlatformAdminLayout({children}){
   const [revision,setRevision]=useState(0)
   useEffect(()=>{
     let alive=true
-    const login="/login?next="+encodeURIComponent(creating?"/pms-admin/nuevo":"/pms-admin")
+    const login="/login?next="+encodeURIComponent(location.pathname+location.search+location.hash)
     platformAdminAccess(supabase).then(status=>{
       if(!alive)return
       setCheck({path,revision,status})

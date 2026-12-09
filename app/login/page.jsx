@@ -15,7 +15,7 @@ function Brand(){return <a href="/" className={ui.brand} aria-label="Habitación
 export default function LoginPage(){
  const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[visible,setVisible]=useState(false),[message,setMessage]=useState(""),[kind,setKind]=useState(""),[loading,setLoading]=useState(false),[recovering,setRecovering]=useState(false)
  const pending=useRef(false)
- useEffect(()=>{let active=true;supabase.auth.getUser().then(async({data})=>{if(active&&data?.user&&!pending.current){const destination=await loginDestination();if(active&&!pending.current)location.replace(destination)}}).catch(()=>{});return()=>{active=false}},[])
+ useEffect(()=>{if(new URL(window.location.href).searchParams.get("relogin")==="1")return;let active=true;supabase.auth.getUser().then(async({data})=>{if(active&&data?.user&&!pending.current){const destination=await loginDestination();if(active&&!pending.current)location.replace(destination)}}).catch(()=>{});return()=>{active=false}},[])
  async function login(e){
   e.preventDefault();if(pending.current)return;pending.current=true;setMessage("");setLoading(true)
   try{
