@@ -249,7 +249,8 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         .hl-frontoffice-kpi [class*="metricBody"] small{display:block;white-space:normal;font-size:11px;line-height:1.25;color:var(--muted)}
         .hl-frontoffice-kpi [class*="metricBody"] strong{display:block;font-size:23px;line-height:1.1;margin:5px 0 3px;color:var(--text);overflow-wrap:anywhere}
         .hl-frontoffice-kpi [class*="metricBody"] em{display:block;white-space:normal;font-style:normal;font-size:10px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
-        .hl-frontoffice-kpi [class*="moneyValue"]{font-size:18px}
+        .hl-frontoffice-kpi:has(.hl-kpi-money){container-type:inline-size}
+        .hl-frontoffice-kpi .hl-kpi-money{font-size:clamp(10px,calc(160cqi / var(--hl-money-chars,13)),21px)!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.25!important}
         .hl-frontoffice-kpi[data-tone="green"] strong,.hl-frontoffice-kpi[data-tone="emerald"] strong{color:var(--green)}
         .hl-frontoffice-kpi [class*="dragHandle"]{position:absolute;top:5px;right:5px}
         .hl-frontoffice-insights>article{grid-column:auto!important;min-width:0}
@@ -293,7 +294,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
               <span className={s.metricIcon}><MetricIcon type={widget.icon}/></span>
               <span className={s.metricBody}>
                 <small>{widget.label}</small>
-                <strong className={id === "collected" ? s.moneyValue : ""}>{data.loading||data.error?"—":widget.value}</strong>
+                <strong className={id === "collected" ? `${s.moneyValue} hl-kpi-money` : ""} style={id==="collected"?{"--hl-money-chars":Math.max(9,String(widget.value).length)}:undefined} title={id==="collected"&&!data.loading&&!data.error?String(widget.value):undefined}>{data.loading||data.error?"—":widget.value}</strong>
                 <em>{widget.note}</em>
               </span>
               <i className={s.dragHandle}>⋮⋮</i>
