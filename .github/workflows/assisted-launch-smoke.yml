@@ -1,0 +1,25 @@
+name: Public assisted launch smoke test
+on:
+  push:
+    branches: ['qa/assisted-launch-smoke']
+    paths: ['.github/workflows/assisted-launch-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Test public request endpoint without creating an account
+        run: |
+          set -euo pipefail
+          base=https://www.habitacionllena.com
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/registro?interes=gestion")" = 200
+          payload='{"owner_name":"QA sintético","email":"qa-launch-18b61bf@example.invalid","phone":"0000000000","property_name":"QA lanzamiento 18b61bf","city":"QA","rooms":10,"interest":"pms","consent":true}'
+          for attempt in 1 2; do
+            status="$(curl -sS --max-time 20 -o /tmp/response.json -w '%{http_code}' -H "Origin: $base" -H 'Content-Type: application/json' --data "$payload" "$base/api/commercial-requests")"
+            test "$status" = 201 || { echo "unexpected status $status"; cat /tmp/response.json; exit 1; }
+            jq -e '.success == true' /tmp/response.json
+          done
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -H "Origin: $base" -H 'Content-Type: application/json' --data '{"consent":false}' "$base/api/commercial-requests")" = 400
+          echo 'PASS real production request, duplicate handling and invalid form rejection'
