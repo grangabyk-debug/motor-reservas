@@ -1,9 +1,9 @@
 // Public launch navigation; full modules are preserved in the development branch.
-export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","help","support","subscription"]);
+export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription"]);
 export const PUBLIC_LAUNCH_GROUPS=Object.freeze([
  {label:"Principal",items:[["dashboard","Dashboard","grid"],["planning","Planning","calendar"],["reservations","Reservas","booking"],["guests","Huéspedes","guest"]]},
  {label:"Operación",items:[["dailycash","Caja y finanzas","cash"],["housekeeping","Housekeeping","clean"],["rates","Tarifas y disponibilidad","rates"],["reports","Informes","report"]]},
- {label:"Administración",items:[["staff","Equipo","team"],["settings","Configuración","settings"],["support","Ayuda y soporte","help"],["subscription","Mi suscripción","settings"]]}
+ {label:"Administración",items:[["staff","Equipo","team"],["settings","Configuración","settings"],["onboarding","Puesta en marcha","activity"],["support","Ayuda y soporte","help"],["subscription","Mi suscripción","settings"]]}
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
 export const PUBLIC_LAUNCH_ALIASES=Object.freeze({finance:"dailycash",receptionreports:"reports",audit:"reports",help:"support"});
 export const PUBLIC_FINANCE_TABS=Object.freeze(["dashboard","payments","expenses"]);

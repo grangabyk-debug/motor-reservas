@@ -57,7 +57,7 @@ try{
    const cta=page.getByRole("button",{name:/Nueva reserva/}).first();await cta.waitFor();await page.waitForFunction(()=>document.querySelector("[data-sidebar]"));
    assert.equal(await cta.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 207, 113)");
    const active=menu.getByRole("button",{name:"Dashboard",exact:true});assert.equal(await active.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 207, 113)");
-   const buttons=menu.locator("button");assert.equal(await buttons.count(),12);
+   const buttons=menu.locator("button");assert.equal(await buttons.count(),13);
    for(const item of PUBLIC_LAUNCH_GROUPS.flatMap(g=>g.items)){
     await menu.getByRole("button",{name:item.label,exact:true}).click();
     await page.locator('[data-workspace="'+item.id+'"]:visible').waitFor();console.log('PASS opened '+item.id);
