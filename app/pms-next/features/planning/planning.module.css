@@ -16,9 +16,3 @@
 .detailDrawer>header,.detailDrawer>footer,.detailDrawer>.detailGrid,.detailDrawer>.contactBlock,.detailDrawer>.noteBlock{flex-shrink:0}
 .detailDrawer>header>div{min-width:0;overflow-wrap:anywhere}
 .detailDrawer .contactBlock b{overflow-wrap:anywhere}
-
-/* Reservation record lives outside the calendar scroll stack. */
-.recordOverlay{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.48)}
-.recordWindow{width:min(1380px,100%);height:min(920px,100%);min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--lineStrong);border-radius:18px;background:var(--bg);box-shadow:0 24px 80px rgba(10,20,40,.34)}
-.recordWindowHeader{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panelSolid);border-radius:18px 18px 0 0}.recordWindowHeader small,.recordWindowHeader strong{display:block}.recordWindowHeader small{font-size:10px;font-weight:750;letter-spacing:.09em;color:var(--muted);margin-bottom:3px}.recordWindowHeader strong{font-size:17px;color:var(--text)}.recordWindowHeader button{flex:0 0 36px;width:36px;height:36px;border:1px solid var(--lineStrong);background:var(--panelSolid);border-radius:10px;font-size:24px;line-height:1;cursor:pointer;color:var(--text)}.recordWindowHeader button:hover{background:var(--bg2)}.recordWindowBody{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:10px 8px 18px}
-@media(max-width:720px){.recordOverlay{padding:5px}.recordWindow{height:100%;border-radius:12px}.recordWindowHeader{padding:8px 12px;border-radius:12px 12px 0 0}.recordWindowBody{padding:6px 2px}}

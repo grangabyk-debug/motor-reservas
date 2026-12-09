@@ -14,3 +14,16 @@
 .record .bottomActions{flex-wrap:wrap}
 @media(min-width:1600px){.record [data-reservation-finances]{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr) minmax(0,.8fr);grid-template-areas:"charges folio payments" "charges folio timeline"}}
 @media(max-width:760px){.record [data-reservation-finances]{grid-template-columns:minmax(0,1fr);grid-template-areas:"charges" "folio" "payments" "timeline"}.record .bottomBar{align-items:stretch;flex-direction:column}.record .documentActions{justify-content:flex-start}.record .bottomActions{width:100%}}
+
+/* Embedded reservation: denser presentation without losing any controls. */
+.embeddedRecord{min-height:0;padding:6px 12px 14px;background:transparent;container-type:inline-size}
+.embeddedRecord .heroGrid{grid-template-columns:minmax(0,1fr) minmax(240px,.42fr);gap:10px}
+.embeddedRecord .heroHeader{padding:10px 12px;gap:10px}
+.embeddedRecord .heroHeader h1{font-size:21px}
+.embeddedRecord .heroFacts div{padding:8px 10px}
+.embeddedRecord .heroFacts b{white-space:normal;overflow-wrap:anywhere}
+.embeddedRecord .heroFacts small{font-size:10px}
+.embeddedRecord .heroCard,.embeddedRecord .sideCard,.embeddedRecord .card{box-shadow:none;background:var(--panelSolid)}
+.embeddedRecord .sideBody{padding:10px}
+.embeddedRecord .bottomBar{bottom:0;background:var(--panelSolid);box-shadow:0 -3px 12px rgba(20,30,50,.08)}
+@container(max-width:690px){.embeddedRecord .heroGrid{grid-template-columns:minmax(0,1fr)}.embeddedRecord [data-reservation-finances]{grid-template-columns:minmax(0,1fr);grid-template-areas:"charges" "folio" "payments" "timeline"}}
