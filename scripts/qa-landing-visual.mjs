@@ -18,8 +18,9 @@ try{
   assert.equal(await page.locator('a[href^="mailto:"]').count(),0);
   assert.equal(await page.getByText("Contratación aún no habilitada",{exact:true}).count(),1);
   assert.equal(await page.getByRole("link",{name:"Ingresar al PMS"}).getAttribute("href"),"/login");
-  await page.getByRole("link",{name:"Ver el plan"}).click();
+  await page.getByRole("link",{name:"Ver el plan",exact:true}).click();
   assert.equal(new URL(page.url()).hash,"#plan");
+  for(const link of await page.locator("main a[href^=\'#\']").all()){const hash=await link.getAttribute("href");assert.ok(await page.locator(hash).count(), "Missing destination "+hash);}
   const first=page.locator("#preguntas details").first();await first.locator("summary").click();assert.equal(await first.getAttribute("open"),"");
   const images=page.locator("img");assert.equal(await images.count(),5);
   for(let i=0;i<5;i++){const img=images.nth(i);await img.scrollIntoViewIfNeeded();await img.evaluate(el=>{el.loading="eager"});}
