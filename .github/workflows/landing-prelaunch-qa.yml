@@ -1,7 +1,7 @@
 name: Landing prelaunch QA
 on:
   push:
-    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics', 'hotfix/admin-navigation-audit', 'hotfix/housekeeping-lifecycle', 'hotfix/landing-editorial-v2', 'hotfix/landing-studio-v3', 'hotfix/landing-public-media', 'hotfix/brand-gestion-hotelera', 'hotfix/landing-founder-photos', 'hotfix/founder-professional-cabins', 'hotfix/founder-color-portraits']
+    branches: ['hotfix/landing-prelaunch', 'hotfix/landing-saas-layout', 'hotfix/topbar-tooltip', 'hotfix/login-brand', 'hotfix/public-launch-menu', 'hotfix/admin-central-production', 'hotfix/admin-return', 'hotfix/admin-redesign', 'hotfix/admin-metrics', 'hotfix/admin-navigation-audit', 'hotfix/housekeeping-lifecycle', 'hotfix/landing-editorial-v2', 'hotfix/landing-studio-v3', 'hotfix/landing-public-media', 'hotfix/brand-gestion-hotelera', 'hotfix/landing-founder-photos', 'hotfix/founder-professional-cabins', 'hotfix/founder-color-portraits', 'prelaunch/assisted-registration']
   workflow_dispatch:
 permissions:
   contents: read

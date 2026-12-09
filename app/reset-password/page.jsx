@@ -2,6 +2,7 @@
 
 import{useEffect,useState}from"react"
 import Link from"next/link"
+import{safePmsNext}from"../../lib/safePmsNext.mjs"
 import{supabase}from"../../lib/supabase"
 import HospitalityShell from"../components/hospitality/HospitalityShell"
 import ui from"../login/login.module.css"
@@ -37,7 +38,7 @@ export default function ResetPasswordPage(){
       <label className={ui.field}>Repetir contraseña<input type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Repetí tu contraseña"/></label>
       {message&&<div className={`${ui.message} ${kind==="success"?ui.success:ui.error}`}>{message}</div>}
       <button className={ui.submit} disabled={loading}>{loading?"Actualizando acceso…":"Guardar nueva contraseña"}</button>
-    </form>:<><div className={`${ui.message} ${kind==="success"?ui.success:ui.error}`}>{message}</div><Link href="/login" className={ui.submit} style={{display:"grid",placeItems:"center",textDecoration:"none",marginTop:15}}>Volver a iniciar sesión</Link></>}
+    </form>:<><div className={`${ui.message} ${kind==="success"?ui.success:ui.error}`}>{message}</div><Link href={typeof window!=="undefined"?"/login?next="+encodeURIComponent(safePmsNext(new URL(window.location.href).searchParams.get("next"))):"/login"} className={ui.submit} style={{display:"grid",placeItems:"center",textDecoration:"none",marginTop:15}}>Volver a iniciar sesión</Link></>}
     <p className={ui.bottom}>¿Recordaste tu contraseña? <Link href="/login">Iniciar sesión</Link></p>
   </HospitalityShell>
 }
