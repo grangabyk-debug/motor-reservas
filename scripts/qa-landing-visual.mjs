@@ -12,7 +12,7 @@ try{
   await context.route("**/*",route=>{const u=new URL(route.request().url());return ["127.0.0.1","images.pexels.com"].includes(u.hostname)?route.continue():route.abort()});
   await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
   await page.getByRole("heading",{level:1,name:"Mucho más que un sistema. Acompañamos la gestión de tu hotel."}).waitFor();
-  await page.getByRole("heading",{name:"Somos Gabriel y Vanina.",exact:true}).waitFor();
+  await page.getByRole("heading",{name:"Experiencia hotelera, tecnología propia.",exact:true}).waitFor();
   assert.equal(await page.locator("#nosotros img").count(),2);
   assert.equal(await page.locator("#plan img").count(),1);
   assert.equal(await page.locator("#nosotros img").nth(1).getAttribute("src"),"/marketing/founder-vanina-color.webp");
