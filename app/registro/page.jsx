@@ -1,5 +1,4 @@
-import{redirect}from"next/navigation"
-
-export const metadata={title:"Habitación Llena | En preparación",robots:{index:false,follow:false}}
-
-export default function RegistroPage(){redirect("/")}
+import SignupForm from "./SignupForm"
+import HospitalityShell from "../components/hospitality/HospitalityShell"
+export const metadata={title:"Solicitar acceso | Habitación Llena",robots:{index:false,follow:false}}
+export default async function RegistroPage({searchParams}){const p=await searchParams;return <HospitalityShell eyebrow="HABITACIÓN LLENA · PRIMER CONTACTO" title="Conocé cómo empezar." copy="Solicitá una prueba del PMS o una propuesta de gestión. Nuestro equipo revisará tu solicitud y coordinará el alta contigo." productLabel="Gestión hotelera" sceneEyebrow="HABITACIÓN LLENA" compact><SignupForm initialInterest={p?.interes==="gestion"?"gestion":"pms"}/></HospitalityShell>}
