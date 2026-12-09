@@ -8,7 +8,7 @@ import c from"./pmsTopbarControls.module.css"
 import glass from"./pmsGlassShell.module.css"
 import PmsIcon from"./PmsIcons"
 
-export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservation,onNewQuote,onOpenSearch,onOpenActivity,onOpenNotifications,notificationCount=0,onOpenSupport,timeZone}){
+export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservation,onNewQuote,onOpenSearch,onOpenActivity,onOpenNotifications,notificationCount=0,onOpenSupport,timeZone,onOpenOlivia}){
   const[now,setNow]=useState(()=>new Date())
   const[tip,setTip]=useState(null)
   const showTip=event=>{
@@ -45,7 +45,7 @@ export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservati
       <time title={timeZone||"Zona horaria del dispositivo"} style={{display:"grid",textAlign:"right",lineHeight:1.08,minWidth:76}}><b>{clock.time}</b><small style={{opacity:.6,textTransform:"capitalize"}}>{clock.date}</small></time>
       <div className={c.hotelToolGroup} aria-label="Acciones rápidas del hotel" onMouseOver={showTip} onMouseOut={leaveTip} onMouseLeave={hideTip} onFocus={showTip} onBlur={hideTip} onClickCapture={hideTip}>
         <button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="theme" data-tooltip={theme==="dark"?"Modo día":"Modo noche"} type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Activar modo día":"Activar modo noche"}><PmsIcon name={theme==="dark"?"sun":"moon"}/></button>
-        {onOpenSupport&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="support" data-tooltip="Ayuda y soporte" type="button" onClick={onOpenSupport} aria-label="Abrir ayuda y soporte" style={{fontWeight:900,fontSize:14,color:"#20a18f"}}>?</button>}
+        {onOpenOlivia&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="olivia" data-tooltip="OlivIA · Asistente hotelera" type="button" onClick={onOpenOlivia} aria-label="Abrir OlivIA" style={{color:"var(--accent)"}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5zM20 2v4M18 4h4"/></svg></button>}{onOpenSupport&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="support" data-tooltip="Ayuda y soporte" type="button" onClick={onOpenSupport} aria-label="Abrir ayuda y soporte" style={{fontWeight:900,fontSize:14,color:"#20a18f"}}>?</button>}
         {alertHandler&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass} ${notificationCount>0?c.alerting:""}`} data-kind="activity" data-tooltip={alertTooltip} type="button" onClick={openAlerts} aria-label={alertLabel} aria-haspopup="dialog" style={{color:notificationCount>0?"#d94149":"#596f9d",position:"relative"}}><PmsIcon name="bell"/>{notificationCount>0?<span className={c.notificationBadge}>{notificationCount>99?"99+":notificationCount}</span>:null}</button>}
         {onNewQuote&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="quote" data-tooltip="Presupuesto" type="button" onClick={onNewQuote} aria-label="Crear presupuesto" style={{color:"#d79a31"}}><PmsIcon name="quote"/></button>}
       </div>
