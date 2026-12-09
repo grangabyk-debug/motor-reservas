@@ -1,5 +1,3 @@
-import{redirect}from"next/navigation"
-
-export const metadata={title:"Habitación Llena | En preparación",robots:{index:false,follow:false}}
-
-export default function RegistroPage(){redirect("/")}
+import SignupForm from "./SignupForm"
+export const metadata={title:"Solicitar acceso | Habitación Llena",description:"Solicitá una prueba del PMS o una consulta de gestión hotelera."}
+export default async function RegistroPage({searchParams}){const p=await searchParams;return <SignupForm initialInterest={p?.interes==="gestion"?"gestion":"pms"}/>}
