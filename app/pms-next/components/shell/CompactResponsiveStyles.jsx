@@ -17,7 +17,8 @@ export default function CompactResponsiveStyles(){
     [data-theme][data-sidebar]>aside [class*="brandBlockCompact"] [class*="brandButton"]>span{
       display:grid!important;place-items:center!important;width:36px;height:36px;flex:none;
     }
-    [data-theme][data-sidebar]>aside [class*="navScrollCompact"]{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+    [data-theme][data-sidebar]>aside [class*="navScroll"]{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none!important;-ms-overflow-style:none}
+    [data-theme][data-sidebar]>aside [class*="navScroll"]::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
     [data-theme][data-sidebar]>aside [class*="brandBlockCompact"]{flex-shrink:0}
     [data-theme][data-sidebar]>aside [class*="sidebarFooterCompact"]{flex-shrink:0}
     @media(min-width:641px) and (max-width:900px){
