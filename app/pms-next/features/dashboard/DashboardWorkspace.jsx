@@ -199,7 +199,8 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         mantenimiento: m.maintenance,
         mantenimientoUrgente: m.urgent,
         checklistCompletado: m.checkPct,
-        cobradoHoy: m.collected,
+        cobradoHoy: m.collectedByCurrency?.length>1?null:m.collected,
+        cobradoPorMoneda: m.collectedByCurrency,
       },
       reservas: [...unique.values()].slice(0, 80).map((item) => ({
         id: item.id,
@@ -239,7 +240,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
     departures: { label: "Salidas hoy", value: m.departures, note: "check-out programados", view: "reservations", tone: "rose", icon: "departures" },
     inhouse: { label: "En casa", value: (data.operationsByOffset?.[0]?.inhouse||[]).filter(isStaying).length, note: "estadías con ingreso", view: "reservations", tone: "blue", icon: "inhouse" },
     ready: { label: "Habitaciones listas", value: m.ready, note: `${m.dirty} requieren limpieza`, view: "housekeeping", tone: "cyan", icon: "ready" },
-    collected: { label: "Cobros del día", value: money(m.collected), note: "pagos registrados hoy", view: "finance", tone: "emerald", icon: "collected" },
+    collected: { label: "Cobros del día", value: (m.collectedByCurrency||[]).length>1?"Varias monedas":money(m.collectedByCurrency?.[0]?.amount??m.collected,m.collectedByCurrency?.[0]?.currency||"ARS"), note: (m.collectedByCurrency||[]).length>1?m.collectedByCurrency.map(p=>p.currency+" "+Number(p.amount).toLocaleString("es-AR")).join(" · "):"pagos registrados hoy", view: "finance", tone: "emerald", icon: "collected" },
   }
 
   const visibleWidgets = widgetOrder.filter((id) => widgets[id] && can(widgets[id].view))
@@ -379,7 +380,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
                 {bookingInsights.days.map((day, index) => (
                   <div className={v.paceDay} data-today={index === bookingInsights.days.length - 1 ? "1" : "0"} key={day.key}>
                     <span className={v.paceValue}>{day.value}</span>
-                    <div className={v.paceTrack}><i style={{ height: `${Math.max(4, (day.value / paceMax) * 100)}%` }}/></div>
+                    <div className={v.paceTrack}><i style={{ height: `${(day.value / paceMax) * 100}%` }}/></div>
                     <b>{day.label}</b>
                   </div>
                 ))}

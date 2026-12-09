@@ -194,7 +194,7 @@ export default function useDashboardData(propertyId) {
         if (task.status === "done") checkDone += 1
       }
     }
-    const collected = paymentsToday.filter(validPayment).reduce((sum, payment) => sum + Math.max(0, Number(payment.monto || 0) - Number(payment.refunded_amount || 0)), 0)
+    const currencyTotals = new Map(); for (const payment of paymentsToday.filter(validPayment)) { const currency=String(payment.moneda||"ARS").toUpperCase();currencyTotals.set(currency,(currencyTotals.get(currency)||0)+Math.max(0,Number(payment.monto||0)-Number(payment.refunded_amount||0))) }; const collectedByCurrency=[...currencyTotals].map(([currency,amount])=>({currency,amount}));const collected=collectedByCurrency.length===1?collectedByCurrency[0].amount:0
     return {
       arrivals,
       departures,
@@ -206,6 +206,7 @@ export default function useDashboardData(propertyId) {
       checkTotal,
       checkPct: checkTotal ? Math.round((checkDone / checkTotal) * 100) : 0,
       collected,
+      collectedByCurrency,
       dirty: rooms.filter((room) => room.estado === "sucia").length,
       ready: rooms.filter((room) => ["libre", "limpia", "inspeccionada"].includes(room.estado)).length,
       totalRooms: rooms.length,
