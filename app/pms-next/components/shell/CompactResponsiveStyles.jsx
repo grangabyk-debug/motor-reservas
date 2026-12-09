@@ -13,7 +13,7 @@ export default function CompactResponsiveStyles(){
     [data-theme][data-sidebar]>aside [class*="navItemCompact"]>[class*="navIcon"] svg{
       display:block!important;width:20px;height:20px;opacity:1!important;visibility:visible!important;
     }
-    [data-theme][data-sidebar]>aside [class*="navItemCompact"][class*="navItemActive"]>[class*="navIcon"]{color:#fff!important}
+    [data-theme][data-sidebar]>aside [class*="navItemCompact"][class*="navItemActive"]>[class*="navIcon"]{color:#142338!important}
     [data-theme][data-sidebar]>aside [class*="brandBlockCompact"] [class*="brandButton"]>span{
       display:grid!important;place-items:center!important;width:36px;height:36px;flex:none;
     }

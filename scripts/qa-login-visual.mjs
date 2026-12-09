@@ -18,6 +18,8 @@ try{
  const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:3010/login");
  await page.getByRole("heading",{name:"Entrá a tu hotel",exact:true}).waitFor();
+ assert.equal(await page.locator('a[aria-label="Habitación Llena, inicio"] img').count(),1);
+ assert.equal(await page.getByRole("button",{name:"Ingresar al PMS",exact:true}).evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 207, 113)");
  await page.getByLabel("Email",{exact:true}).fill("qa@example.invalid");
  await page.getByLabel("Contraseña",{exact:true}).fill("Synthetic-invalid");
  await page.getByRole("button",{name:"Mostrar",exact:true}).click();

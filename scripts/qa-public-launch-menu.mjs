@@ -54,6 +54,9 @@ try{
   assert.equal(await page.getByRole("link",{name:"Volver a administración central",exact:true}).count(),0);
   if(label==="desktop"){
    const menu=page.locator("aside nav").first();
+   const cta=page.getByRole("button",{name:/Nueva reserva/}).first();await cta.waitFor();await page.waitForFunction(()=>document.querySelector("[data-sidebar]"));
+   assert.equal(await cta.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 207, 113)");
+   const active=menu.getByRole("button",{name:"Dashboard",exact:true});assert.equal(await active.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 207, 113)");
    const buttons=menu.locator("button");assert.equal(await buttons.count(),12);
    for(const item of PUBLIC_LAUNCH_GROUPS.flatMap(g=>g.items)){
     await menu.getByRole("button",{name:item.label,exact:true}).click();

@@ -10,7 +10,7 @@ const PMS_HOME="/pms-next"
 const qa=process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"
 function safeNext(){return typeof window==="undefined"?"":safePmsNext(new URL(window.location.href).searchParams.get("next"),"")}
 const loginDestination=()=>platformLoginDestination(supabase,safeNext(),qa)
-function Brand(){return <a href="/" className={ui.brand} aria-label="Habitación Llena, inicio"><svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="7" fill="#183647"/><path d="M11 31V12h6v8h8v-8h6v19h-6v-6h-8v6z" fill="#F7F2E8"/><path d="M32 9h5v5h-5z" fill="#B9915C"/></svg><span>Habitación Llena<small>Gestión hotelera</small></span></a>}
+function Brand(){return <a href="/" className={ui.brand} aria-label="Habitación Llena, inicio"><img src="/logo-habitacion-llena.png" width="42" height="42" alt="" style={{borderRadius:10}}/><span>Habitación Llena<small>Gestión hotelera</small></span></a>}
 
 export default function LoginPage(){
  const[email,setEmail]=useState(""),[password,setPassword]=useState(""),[visible,setVisible]=useState(false),[message,setMessage]=useState(""),[kind,setKind]=useState(""),[loading,setLoading]=useState(false),[recovering,setRecovering]=useState(false)
@@ -42,8 +42,8 @@ export default function LoginPage(){
    {message&&<div role={kind==="error"?"alert":"status"} className={ui.message+" "+(kind==="error"?ui.error:ui.success)}>{message}</div>}
    <button className={ui.submit} disabled={busy}>{loading?"Preparando tu hotel…":"Ingresar al PMS"}</button>
    {!qa&&<button type="button" className={ui.forgot} onClick={recover} disabled={busy}>{recovering?"Enviando…":"¿Olvidaste tu contraseña?"}</button>}</form>
-   <footer className={ui.footer}><a href="/">Volver a la web</a><span>Habitación Llena · PMS</span></footer>
+   <footer className={ui.footer}><a href="/">Volver a la web</a><span>Habitación Llena · Gestión hotelera</span></footer>
   </div></section>
-  <aside className={ui.photo} aria-label="Fotografía ilustrativa de recepción hotelera"><div className={ui.photoCopy}><h2>Tu hotel, en orden.</h2><p>Reservas, recepción y gestión diaria.</p><small>Fotografía ilustrativa · Pexels</small></div></aside>
+  <aside className={ui.photo} aria-label="Fotografía ilustrativa de recepción hotelera"><div className={ui.photoCopy}><h2>El escritorio de tu hotel.</h2><p>Ingresá a la plataforma de gestión de Habitación Llena.</p><small>Fotografía ilustrativa · Pexels</small></div></aside>
  </main>
 }
