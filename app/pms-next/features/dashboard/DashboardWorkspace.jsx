@@ -226,6 +226,21 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         [data-workspace="dashboard"] .hl-dash-greeting-close{flex:0 0 28px;display:grid;place-items:center;width:28px;height:28px;border:0;background:transparent;color:var(--muted);border-radius:7px;cursor:pointer;font-size:20px!important;line-height:1}
         [data-workspace="dashboard"] .hl-dash-greeting-close:hover{background:color-mix(in srgb,var(--accent) 9%,var(--panelSolid));color:var(--text)}
         @media(max-width:480px){[data-workspace="dashboard"] .hl-dash-greeting{gap:8px;padding:9px;flex-basis:100%}[data-workspace="dashboard"] .hl-dash-greeting-avatar{width:40px;height:40px;flex-basis:40px}[data-workspace="dashboard"] .hl-dash-greeting-copy{padding-left:8px}[data-workspace="dashboard"] .hl-dash-greeting-row>[class*="compactTools"]{margin-left:0;justify-content:flex-start}}
+        [data-workspace="dashboard"] [data-dashboard-layout="reception-v2"]{container-type:inline-size;min-width:0;max-width:none!important}
+        [data-workspace="dashboard"] [data-dashboard-metrics]{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important}
+        [data-workspace="dashboard"] [data-dashboard-metric]{min-height:79px!important;padding:10px 11px!important;border-radius:10px!important;box-shadow:none!important}
+        [data-workspace="dashboard"] [data-dashboard-metric] [class*="metricBody"] strong{font-size:24px!important}
+        [data-workspace="dashboard"] [data-dashboard-metric] [class*="moneyValue"]{font-size:17px!important}
+        [data-workspace="dashboard"] [data-dashboard-insights]{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;gap:10px!important;margin-top:10px!important}
+        [data-workspace="dashboard"] [data-dashboard-insights]>article{grid-column:auto!important;min-width:0}
+        [data-workspace="dashboard"] [data-dashboard-insights] [class*="operationCard"]{grid-column:auto!important}
+        [data-workspace="dashboard"] .hl-dash-greeting{padding:6px 9px!important;box-shadow:none!important}
+        [data-workspace="dashboard"] .hl-dash-greeting-avatar{width:34px!important;height:34px!important;flex-basis:34px!important}
+        [data-workspace="dashboard"] .hl-dash-greeting-row{margin-bottom:9px!important;gap:8px!important}
+        [data-workspace="dashboard"] [data-dashboard-layout] [class*="frontDeskGrid"]{grid-template-columns:repeat(3,minmax(0,1fr))!important;min-height:190px!important}
+        @container(max-width:820px){[data-workspace="dashboard"] [data-dashboard-metrics]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+        @container(max-width:580px){[data-workspace="dashboard"] [data-dashboard-metrics]{grid-template-columns:repeat(2,minmax(0,1fr))!important}[data-workspace="dashboard"] [data-dashboard-insights],[data-workspace="dashboard"] [data-dashboard-layout] [class*="frontDeskGrid"]{grid-template-columns:1fr!important}}
+        @media(max-width:680px){[data-workspace="dashboard"] [data-dashboard-metrics]{grid-template-columns:repeat(2,minmax(0,1fr))!important}[data-workspace="dashboard"] [data-dashboard-insights],[data-workspace="dashboard"] [data-dashboard-layout] [class*="frontDeskGrid"]{grid-template-columns:1fr!important}}
       `}</style>
       <div className="hl-dash-greeting-row">
         {welcomeVisible ? <div className="hl-dash-greeting">
@@ -247,7 +262,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
 
       {data.error ? <div className={s.notice}>{data.error}</div> : null}
 
-      <div className={s.metricGrid}>
+      <div className={s.metricGrid} data-dashboard-metrics>
         {visibleWidgets.map((id) => {
           const widget = widgets[id]
           return (
@@ -259,7 +274,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
               onDragEnd={() => setDragging("")}
               onDragOver={(event) => event.preventDefault()}
               onDrop={() => dropOn(id)}
-              data-tone={widget.tone}
+              data-tone={widget.tone} data-dashboard-metric
               className={`${s.metricCard} ${dragging === id ? s.dragging : ""}`}
               onClick={() => {if(["arrivals","departures","inhouse"].includes(id)){setOpsDay(0);setOpsQuery("");setPendingOnly(false);document.getElementById("hl-desk-"+id)?.scrollIntoView({block:"nearest"});document.getElementById("hl-desk-"+id)?.focus({preventScroll:true})}else onNavigate?.(widget.view)}}
             >
@@ -275,7 +290,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         })}
       </div>
 
-      <div className={s.insightGrid}>
+      <div className={s.insightGrid} data-dashboard-insights>
         {can("planning")&&<article className={s.panelCard+" "+s.occupancyCard}>
           <header className={s.panelHeader}><div><strong>Ocupación prevista</strong><small>Habitaciones reservadas · ayer, hoy y mañana</small></div><button type="button" onClick={()=>onNavigate?.("planning")}>Ver planning ›</button></header>
           {data.loading||data.error?<div className={s.emptyPanel}>{data.error?"No se pudo actualizar":"Cargando ocupación…"}</div>:<div className={s.trendChart}>
