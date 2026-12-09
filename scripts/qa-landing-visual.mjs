@@ -15,8 +15,9 @@ try{
   await page.getByRole("heading",{name:"Somos Gabriel y Vanina.",exact:true}).waitFor();
   assert.equal(await page.locator("#nosotros img").count(),2);
   assert.equal(await page.locator("#plan img").count(),1);
+  assert.equal(await page.locator("#nosotros img").nth(1).getAttribute("src"),"/marketing/founder-vanina-color.webp");
   assert.equal(await page.locator("#nosotros h2").innerText(),"Gabriel & Vanina");
-  assert.equal(await page.locator("#nosotros img").first().getAttribute("src"),"/marketing/founder-gabriel-studio.webp");
+  assert.equal(await page.locator("#nosotros img").first().getAttribute("src"),"/marketing/founder-gabriel-color.webp");
   assert.equal(await page.locator("#plan img").evaluate(el=>getComputedStyle(el.parentElement).position),"absolute");
   const wa=page.getByRole("link",{name:/Abrir WhatsApp Web/});assert.equal(await wa.getAttribute("href"),"https://web.whatsapp.com/");assert.equal(await wa.getAttribute("target"),"_blank");
   for(const name of ["Planning","Reservas","Recepción","Caja y finanzas","Housekeeping","Tarifas","Informes"]){const tab=page.getByRole("button",{name,exact:true});await tab.click();assert.equal(await tab.getAttribute("aria-pressed"),"true");await page.locator("#funciones figure img").evaluate(el=>{el.loading="eager"});await page.waitForFunction(()=>{const i=document.querySelector("#funciones figure img");return i?.complete&&i.naturalWidth===1440});}
