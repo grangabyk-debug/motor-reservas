@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import DashboardHotelPhoto from "./DashboardHotelPhoto"
 import { OLIVIA_SIZE, OLIVIA_PALETTE_B64, OLIVIA_INDEX_B64 } from "../../components/oliviaAvatarData"
 import OliviaAssistant from "../../components/OliviaAssistant"
 import useDashboardData from "./useDashboardData"
@@ -258,6 +259,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       <div className="hl-dash-greeting-row">
         {welcomeVisible ? <div className="hl-dash-greeting">
           <DashboardWelcomeAvatar/>
+          <DashboardHotelPhoto propertyId={propertyId} name={property?.name}/>
           <div className="hl-dash-greeting-copy">
             <b>Bienvenido. Así está tu hotel hoy.</b>
             <div className="hl-dash-greeting-detail">
