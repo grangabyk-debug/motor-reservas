@@ -4,7 +4,7 @@ import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 
 export default function OnboardingWorkspace({propertyId,property,onNavigate,active=true}){
-  const[data,setData]=useState({rooms:[],settings:{},engine:null,payment:null,members:[]}),[loading,setLoading]=useState(true),[error,setError]=useState("")
+  const[data,setData]=useState({rooms:[],settings:{},members:[]}),[loading,setLoading]=useState(true),[error,setError]=useState("")
   const load=useCallback(async()=>{if(!propertyId||!active)return;setLoading(true);setError("");try{const[rooms,settings,members]=await Promise.all([supabase.from("habitaciones").select("id,tipo,precio,capacidad,activa,online_bookable").eq("property_id",propertyId),supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),supabase.from("property_members").select("user_id,role").eq("property_id",propertyId)]);for(const r of[rooms,settings,members])if(r.error)throw r.error;setData({rooms:rooms.data||[],settings:settings.data?.settings||{},members:members.data||[]})}catch(err){setError(err?.message||"No se pudo revisar la puesta en marcha.")}finally{setLoading(false)}},[propertyId,active]);useEffect(()=>{load()},[load])
   const checks=useMemo(()=>{const active=data.rooms.filter(r=>r.activa),types=new Set(active.map(r=>r.tipo).filter(Boolean)),prefs=data.settings?.preferences||{};return[
     {id:"identity",title:"Identidad del hotel",done:Boolean(property?.name&&property?.city),detail:"Nombre y ciudad de la propiedad.",view:"settings"},
