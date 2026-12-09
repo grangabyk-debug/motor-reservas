@@ -1,0 +1,31 @@
+name: Encode browser-compatible marketing video
+on:
+  push:
+    branches: ['hotfix/landing-studio-v3']
+    paths: ['.github/workflows/marketing-video-encode.yml']
+permissions:
+  contents: write
+jobs:
+  encode:
+    if: github.ref == 'refs/heads/hotfix/landing-studio-v3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -hide_banner -loglevel error -y -i public/marketing/product-tour.mp4 -an -c:v libvpx-vp9 -b:v 0 -crf 34 -deadline good -cpu-used 4 -pix_fmt yuv420p public/marketing/product-tour.webm
+          test -s public/marketing/product-tour.webm
+          ffprobe -v error -show_entries format=duration,size public/marketing/product-tour.webm
+      - name: Commit only WebM asset to candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/marketing/product-tour.webm
+          git commit -m 'assets(marketing): WebM fallback for browser compatibility'
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/hotfix/landing-studio-v3
