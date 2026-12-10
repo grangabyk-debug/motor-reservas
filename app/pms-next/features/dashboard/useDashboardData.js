@@ -25,7 +25,7 @@ const validPayment = (payment) => POSITIVE_PAYMENT_STATES.has(String(payment.est
 const validReservation = (reservation) => !reservation.no_show && !["cancelada", "cancelado", "cancelled"].includes(String(reservation.estado || "").toLowerCase())
 const roomIds = (item) => [...new Set([item.habitacion_id, ...(item.habitaciones_ids || [])].filter(Boolean).map(Number))]
 
-export default function useDashboardData(propertyId) {
+export default function useDashboardData(propertyId, maintenanceEnabled = false) {
   const [rooms, setRooms] = useState([])
   const [reservations, setReservations] = useState([])
   const [bookingActivity, setBookingActivity] = useState([])
@@ -62,11 +62,11 @@ export default function useDashboardData(propertyId) {
         supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id", propertyId).eq("activa", true),
         supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,cantidad_huespedes,canal_reserva,hora_llegada_estimada,hora_salida_estimada,notas,guest_profile_id").eq("property_id", propertyId).lte("fecha_entrada", dayAfter).gte("fecha_salida", yesterday).neq("estado", "cancelada"),
         supabase.from("reservas").select("id,created_at,estado,no_show,canal_reserva").eq("property_id", propertyId).gte("created_at", pickupStart).lt("created_at", pickupEnd),
-        supabase.from("hotel_maintenance_tickets").select("id,status,priority,due_at").eq("property_id", propertyId).not("status", "in", "(resolved,cancelled)"),
+        maintenanceEnabled ? supabase.from("hotel_maintenance_tickets").select("id,status,priority,due_at").eq("property_id", propertyId).not("status", "in", "(resolved,cancelled)") : Promise.resolve({data:[],error:null}),
         supabase.from("hotel_housekeeping_tasks").select("id,status,checklist,scheduled_for").eq("property_id", propertyId).gte("scheduled_for", todayStart).lt("scheduled_for", tomorrowStart),
         supabase.from("pagos").select("id,reserva_id,monto,refunded_amount,estado,moneda,created_at").eq("property_id", propertyId).gte("created_at", todayStart).lt("created_at", tomorrowStart),
       ])
-      for (const result of [roomRes, resRes, pickupRes, maintRes, hkRes, payTodayRes]) if (result.error) throw result.error
+      for (const result of [roomRes, resRes, pickupRes, hkRes, payTodayRes]) if (result.error) throw result.error
 
       const reservationRows = resRes.data || []
       const ids = reservationRows.map((row) => row.id)
@@ -88,7 +88,7 @@ export default function useDashboardData(propertyId) {
       setRooms(roomRes.data || [])
       setReservations(reservationRows)
       setBookingActivity((pickupRes.data || []).filter(validReservation))
-      setMaintenance(maintRes.data || [])
+      setMaintenance(maintenanceEnabled && !maintRes.error ? maintRes.data || [] : [])
       setHousekeeping(hkRes.data || [])
       setPaymentsToday(payTodayRes.data || [])
       setReservationPayments(allPayments)
@@ -103,10 +103,10 @@ export default function useDashboardData(propertyId) {
         window.setTimeout(() => load(true), 80)
       }
     }
-  }, [propertyId])
+  }, [propertyId, maintenanceEnabled])
 
   useEffect(() => { load() }, [load])
-  usePmsAutoRefresh(propertyId, load, ["reservas", "pagos", "habitaciones", "hotel_housekeeping_tasks", "hotel_maintenance_tickets", "hotel_guest_profiles"])
+  usePmsAutoRefresh(propertyId, load, ["reservas", "pagos", "habitaciones", "hotel_housekeeping_tasks", "hotel_guest_profiles", ...(maintenanceEnabled ? ["hotel_maintenance_tickets"] : [])])
 
   const paymentByReservation = useMemo(() => {
     const map = new Map()

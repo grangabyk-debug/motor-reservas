@@ -17,8 +17,8 @@ const DEFAULT_BLOCKS=[...AVAILABLE_BLOCKS]
 const DEFAULT_HIDDEN_BLOCKS=["shortcuts"]
 const BLOCK_LABELS={metrics:["Indicadores","Ocupación, llegadas, salidas, huéspedes, habitaciones y cobros"],insights:["Centro operativo","Ocupación comparada, próximas llegadas y prioridades"],commercial:["Rendimiento comercial","Ritmo de reservas y canales de venta"],frontdesk:["Movimiento del hotel","Llegadas, huéspedes en casa y salidas"],shortcuts:["Accesos rápidos","Atajos frecuentes del PMS"]}
 
-export default function DashboardWorkspace({propertyId,property,onNavigate,allowedViews=[]}){
-  const data=useDashboardData(propertyId),m=data.metrics
+export default function DashboardWorkspace({propertyId,property,onNavigate,allowedViews=[],maintenanceEnabled=false}){
+  const data=useDashboardData(propertyId,maintenanceEnabled),m=data.metrics
   const[opsDay,setOpsDay]=useState(0),[opsQuery,setOpsQuery]=useState("")
   const[widgetOrder,setWidgetOrder]=useState(DASHBOARD_METRIC_IDS),[hiddenWidgets,setHiddenWidgets]=useState([]),[blockOrder,setBlockOrder]=useState(DEFAULT_BLOCKS),[hiddenBlocks,setHiddenBlocks]=useState(DEFAULT_HIDDEN_BLOCKS)
   const[dragging,setDragging]=useState(""),[draggingBlock,setDraggingBlock]=useState(""),[oliviaHidden,setOliviaHidden]=useState(false),[welcomeVisible,setWelcomeVisible]=useState(true),[editing,setEditing]=useState(()=>typeof window!=="undefined"&&new URL(window.location.href).searchParams.get("dashboard_edit")==="1")
