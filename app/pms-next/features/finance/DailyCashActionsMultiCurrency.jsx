@@ -16,7 +16,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
   const[openingName,setOpeningName]=useState(""),[openingShift,setOpeningShift]=useState(()=>suggestedCashShift())
   const[countedArs,setCountedArs]=useState(""),[countedUsd,setCountedUsd]=useState(""),[note,setNote]=useState("")
   const[handoverNote,setHandoverNote]=useState(""),[handoverPending,setHandoverPending]=useState("")
-  const[history,setHistory]=useState([]),[report,setReport]=useState(null)
+  const[history,setHistory]=useState([]),[report,setReport]=useState(null),[previousTurn,setPreviousTurn]=useState(null)
   const[form,setForm]=useState({kind:"expense",other_direction:"expense",method:"Efectivo",amount:"",currency:"ARS",concept:"",reference:""})
   const differenceArs=Number(countedArs||0)-Number(expectedArs||0)
   const differenceUsd=Number(countedUsd||0)-Number(expectedUsd||0)
@@ -38,16 +38,18 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
   useEffect(()=>{
     if(mode!=="open")return
     let cancelled=false
-    setOpeningShift(suggestedCashShift())
+    setOpeningShift(suggestedCashShift());setPreviousTurn(null)
     ;(async()=>{
       const{data}=await supabase.auth.getUser()
       if(cancelled)return
       const user=data?.user
       const name=user?.user_metadata?.full_name||user?.user_metadata?.name||String(user?.email||"").split("@")[0]||""
       setOpeningName(name)
+      const last=await supabase.from("hotel_cash_sessions").select("id,closed_at,closing_amount,closing_amount_usd,notes").eq("property_id",propertyId).eq("status","closed").order("closed_at",{ascending:false}).limit(1).maybeSingle()
+      if(!cancelled&&!last.error)setPreviousTurn(last.data||null)
     })()
     return()=>{cancelled=true}
-  },[mode])
+  },[mode,propertyId])
   useEffect(()=>{if(!session){setCountedArs("");setCountedUsd("");setNote("");setHandoverNote("");setHandoverPending("")}},[session?.id])
 
   async function currentUser(){
@@ -70,7 +72,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
   function openClose(){
     if(!session){setError("");setMode("open");return}
     const meta=loadHandover()
-    setNote(meta.closeNote||"")
+    setCountedArs("");setCountedUsd("");setNote(meta.closeNote||"")
     setError("");setMode("close")
   }
   async function saveHandover(){
@@ -79,7 +81,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
       if(!session)throw new Error("No hay una caja abierta.")
       const meta=parseCashSessionMeta(session.notes)
       const notes=serializeCashSessionMeta({openerName:meta.openerName,shift:meta.shift,closeNote:meta.closeNote,handoverNote:handoverNote.trim(),handoverPending})
-      const{error:updateError}=await supabase.from("hotel_cash_sessions").update({notes}).eq("id",session.id).eq("property_id",propertyId).eq("status","open")
+      const{error:updateError}=await supabase.from("hotel_cash_sessions").update({notes}).eq("id",session.id).eq("property_id",propertyId).eq("status","open").select("id").single()
       if(updateError)throw updateError
       setMode(null);onChanged?.()
       window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"Libro de novedades actualizado",message:"Los cambios quedaron guardados para este turno."}}))
@@ -105,6 +107,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
       if(!session)throw new Error("Abrí una caja antes de registrar movimientos.")
       const amount=Number(form.amount||0)
       if(!Number.isFinite(amount)||amount<=0)throw new Error("Ingresá un importe válido.")
+      if(form.reference.trim().toLowerCase().startsWith("pago:"))throw new Error("Esa referencia está reservada para cobros de reservas.")
       if(!form.concept.trim())throw new Error("Ingresá el concepto del movimiento.")
       const movementType=form.kind==="income"?"income":form.kind==="refund"?"refund":form.kind==="other"?form.other_direction:"expense"
       const user=await currentUser()
@@ -124,14 +127,15 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
     let closed=false
     try{
       if(!session)throw new Error("No hay una caja abierta.")
-      if(countedArs===""||countedUsd===""||Number(countedArs)<0||Number(countedUsd)<0)throw new Error("Contá el efectivo en ARS y USD. Si no hay dólares, ingresá 0.")
+      if(countedArs===""||countedUsd===""||!Number.isFinite(Number(countedArs))||!Number.isFinite(Number(countedUsd))||Number(countedArs)<0||Number(countedUsd)<0)throw new Error("Contá el efectivo en ARS y USD. Si no hay dólares, ingresá 0.")
+      if((Math.abs(differenceArs)>=.0099||Math.abs(differenceUsd)>=.0099)&&!note.trim())throw new Error("Explicá la diferencia de caja antes de cerrar.")
       const user=await currentUser(),ars=Number(countedArs),usd=Number(countedUsd),closedAt=new Date().toISOString()
       const meta=parseCashSessionMeta(session.notes)
       const notes=serializeCashSessionMeta({openerName:meta.openerName,shift:meta.shift,closeNote:note.trim(),handoverNote:handoverNote.trim(),handoverPending})
-      const{error:updateError}=await supabase.from("hotel_cash_sessions").update({closed_by:user.id,closed_at:closedAt,closing_amount:ars,closing_amount_usd:usd,expected_amount:Number(expectedArs||0),expected_amount_usd:Number(expectedUsd||0),status:"closed",notes}).eq("id",session.id).eq("property_id",propertyId)
-      if(updateError)throw updateError
+      const{data:written,error:updateError}=await supabase.from("hotel_cash_sessions").update({closed_by:user.id,closed_at:closedAt,closing_amount:ars,closing_amount_usd:usd,expected_amount:Number(expectedArs||0),expected_amount_usd:Number(expectedUsd||0),status:"closed",notes}).eq("id",session.id).eq("property_id",propertyId).eq("status","open").select("*").single()
+      if(updateError){onChanged?.();throw updateError}
       closed=true
-      const snapshot={...session,closed_by:user.id,closed_at:closedAt,closing_amount:ars,closing_amount_usd:usd,expected_amount:Number(expectedArs||0),expected_amount_usd:Number(expectedUsd||0),status:"closed",notes}
+      const snapshot=written
       setCountedArs("");setCountedUsd("");setNote("");setHandoverNote("");setHandoverPending("");onChanged?.()
       window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"Caja cerrada",message:"El cierre y el libro de novedades quedaron guardados."}}))
       try{setReport(await buildCashClosureReport(propertyId,snapshot,user));setMode("report")}
@@ -141,14 +145,15 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
   }
 
   const recent=useMemo(()=>history.map(row=>{const meta=parseCashSessionMeta(row.notes);return{...row,meta,diffArs:Number(row.closing_amount||0)-Number(row.expected_amount||0),diffUsd:Number(row.closing_amount_usd||0)-Number(row.expected_amount_usd||0)}}),[history])
-  const closeReady=countedArs!==""&&countedUsd!==""
+  const hasDifference=Math.abs(differenceArs)>=.0099||Math.abs(differenceUsd)>=.0099
+  const closeReady=countedArs!==""&&countedUsd!==""&&Number.isFinite(Number(countedArs))&&Number.isFinite(Number(countedUsd))&&Number(countedArs)>=0&&Number(countedUsd)>=0&&(!hasDifference||Boolean(note.trim()))
   const title=mode==="open"?"Abrir caja":mode==="movement"?"Registrar movimiento":mode==="handover"?"Libro de novedades":mode==="history"?"Cierres de caja":mode==="report"?"Cierre de caja":"Arqueo y cierre de caja"
   const subtitle=mode==="report"?"Documento final del turno con caja, movimientos y libro de novedades.":mode==="history"?"Reabrí un cierre para consultar la caja y el pase de turno.":mode==="handover"?"Escribí, corregí o borrá novedades durante el turno. Se usará la versión vigente al cerrar caja.":mode==="close"?"Contá el efectivo y revisá el pase de turno antes de cerrar.":mode==="movement"?"Ingresos y egresos manuales quedan vinculados al turno abierto.":"Identificá quién abre la caja, el turno y el efectivo inicial."
 
   return<>
     <div className={s.actions}>
       <button type="button" className={s.action} onClick={()=>{setPaymentReservationId(null);setPaymentOpen(true)}}>＋ Cobrar reserva</button>
-      <button type="button" className={s.action} onClick={()=>{setError("");setMode(session?"movement":"open")}}>{session?"＋ Movimiento":"＋ Abrir caja"}</button>
+      {session?<button type="button" className={s.action} onClick={()=>{setError("");setMode("movement")}}>＋ Movimiento</button>:null}
       {session?<button type="button" className={s.action} onClick={openHandover}>Libro de novedades</button>:null}
       <button type="button" className={s.action} onClick={()=>{setError("");setMode("history")}}>Cierres</button>
       <button type="button" className={s.primary} onClick={openClose}>{session?"Arqueo / cerrar caja":"Abrir caja"}</button>
@@ -159,7 +164,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
       <div className={s.body}>
         {error?<div className={s.alert}>{error}</div>:null}
         {mode==="open"?<>
-          <p className={s.hint}>Estos datos quedan vinculados al turno y aparecen luego en el cierre de caja.</p>
+          <p className={s.hint}>Contá el fondo que realmente recibís. No se agrega al ingreso del día.</p>{previousTurn?<div style={{padding:12,marginBottom:12,border:"1px solid var(--line)",borderRadius:10}}><b>Último cierre · {cashFmt(previousTurn.closed_at)}</b><p className={s.hint}>Efectivo contado: {cashDual(previousTurn.closing_amount,previousTurn.closing_amount_usd)}. Usalo solo si ese dinero quedó físicamente en caja.</p><button type="button" className={s.secondary} onClick={()=>{setOpeningArs(String(previousTurn.closing_amount||0));setOpeningUsd(String(previousTurn.closing_amount_usd||0))}}>Usar fondo del cierre anterior</button>{parseCashSessionMeta(previousTurn.notes).handoverNote?<p className={s.hint}>{parseCashSessionMeta(previousTurn.notes).handoverNote}</p>:null}{parseCashSessionMeta(previousTurn.notes).handoverPending.length?<div className={s.hint}><b>Pendientes del turno anterior</b><ul>{parseCashSessionMeta(previousTurn.notes).handoverPending.map((item,index)=><li key={index}>{item}</li>)}</ul></div>:null}</div>:null}
           <div className={s.formGrid}>
             <label className={s.field}><span>Nombre de quien abre</span><input value={openingName} maxLength={120} onChange={event=>setOpeningName(event.target.value)} placeholder="Ej. Gabriel" autoFocus/></label>
             <label className={s.field}><span>Turno</span><select value={openingShift} onChange={event=>setOpeningShift(event.target.value)}><option>Mañana</option><option>Tarde</option><option>Noche</option></select></label>
@@ -202,7 +207,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
               <label className={`${s.field} ${s.fieldFull}`}><span>Pendientes para el próximo turno · uno por línea</span><textarea maxLength={3000} value={handoverPending} onChange={event=>setHandoverPending(event.target.value)} placeholder={"Cobrar saldo Hab. 204\nConfirmar reparación Hab. 108\nPreparar early breakfast Hab. 305"}/></label>
             </div>
           </div>
-          <label className={`${s.field} ${s.fieldFull}`}><span>Nota de caja · opcional</span><textarea maxLength={1000} value={note} onChange={event=>setNote(event.target.value)} placeholder="Diferencias justificadas, comprobantes pendientes o aclaraciones financieras…"/></label>
+          <label className={`${s.field} ${s.fieldFull}`}><span>Nota de caja · {hasDifference&&countedArs!==""&&countedUsd!==""?"obligatoria por diferencia":"opcional"}</span><textarea maxLength={1000} value={note} onChange={event=>setNote(event.target.value)} placeholder="Diferencias justificadas, comprobantes pendientes o aclaraciones financieras…"/></label>
           <p className={s.hint} style={{marginTop:10}}>La versión que ves acá se adjunta al cierre, PDF y email.</p>
           <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>setMode(null)}>Cancelar</button><button type="button" className={s.danger} disabled={saving||!closeReady} onClick={closeSession}>{saving?"Cerrando…":"Cerrar caja y guardar pase"}</button></div>
         </>:mode==="history"?<>
