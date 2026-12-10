@@ -23,7 +23,7 @@ export function useCommercialRequestMonitor(enabled){
   const commercial=async()=>{
    try{
     const [list,count]=await Promise.all([
-     supabase.from("hl_commercial_requests").select("id,owner_name,email,phone,property_name,city,rooms,interest,notes,status,created_at",{count:"exact"}).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(200),
+     supabase.from("hl_commercial_requests").select("id,owner_name,email,phone,property_name,city,rooms,interest,notes,status,created_at,handled_by,handled_at",{count:"exact"}).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(200),
      supabase.from("hl_commercial_requests").select("id",{count:"exact",head:true}).eq("status","new")
     ])
     if(!current())return
