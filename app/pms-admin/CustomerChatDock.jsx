@@ -12,7 +12,6 @@ export default function CustomerChatDock(){
  const handled=useRef(null),request=useRef(0),last=useRef(null),sending=useRef(false),current=useRef(null)
  const {templates}=useSharedTemplates(open)
  const active=threads.find(t=>t.id===selected)
- const activeRef=useRef(active);activeRef.current=active
  const refresh=useCallback(async()=>{
   const n=++request.current
   try{
@@ -33,7 +32,7 @@ export default function CustomerChatDock(){
   finally{if(n===request.current)setLoading(false)}
  },[selected])
  useEffect(()=>{if(!open)return;setLoading(true);refresh();const tick=()=>{if(!sending.current)refresh()};const timer=setInterval(tick,4000);window.addEventListener("focus",tick);window.addEventListener("hl:admin-support-changed",tick);return()=>{request.current++;clearInterval(timer);window.removeEventListener("focus",tick);window.removeEventListener("hl:admin-support-changed",tick)}},[open,refresh])
- useEffect(()=>{const a=inbox?.supportNotice;if(!a||handled.current===a)return;handled.current=a;setNewAlert(true);if(!open||(!draft.trim()&&!sending.current)){setOpen(true);if(a.threadId&&selected!==a.threadId){setMessages([]);current.current=null;setSelected(a.threadId);setDraft("")}}},[inbox?.supportNotice,open,draft,selected])
+ useEffect(()=>{const a=inbox?.supportNotice;if(!a||handled.current===a)return;handled.current=a;setNewAlert(true);setOpen(true);if(!draft.trim()&&!sending.current&&a.threadId&&selected!==a.threadId){setMessages([]);current.current=null;setSelected(a.threadId);setDraft("")}},[inbox?.supportNotice,open,draft,selected])
  useEffect(()=>{if(!open||loading||selected||!threads.length)return;setSelected(threads[0].id)},[open,loading,selected,threads])
  useEffect(()=>{last.current?.scrollIntoView({block:"nearest"})},[messages.at(-1)?.id])
  useEffect(()=>{if(new URLSearchParams(window.location.search).get("support")==="1")setOpen(true)},[])
