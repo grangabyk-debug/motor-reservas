@@ -72,3 +72,17 @@
 @media(max-width:960px) and (min-width:761px){.hl-new-form{grid-template-columns:1fr}.hl-new-summary.hl-admin-panel{position:static}}
 @media(max-width:760px){.hl-new-form{grid-template-columns:1fr}.hl-new-summary.hl-admin-panel{position:static}.hl-admin-content main.hl-admin-new-client{padding:16px 12px!important}.hl-new-header h1{font-size:26px!important}.hl-new-section.hl-admin-panel{padding:13px}.hl-admin-shell .hl-new-field :is(input,select,textarea){font-size:16px!important}}
 @media(max-width:480px){.hl-new-fields,.hl-new-hotel-fields,.hl-new-module-list{grid-template-columns:1fr}.hl-new-hotel-fields>label:first-child{grid-column:auto}.hl-new-trial{align-items:flex-start;flex-direction:column;gap:9px}.hl-new-trial-days{flex:initial;width:100%}.hl-new-header .hl-admin-secondary{min-height:34px}}
+
+/* Human support must remain visible until answered. */
+.hl-admin-nav .hl-admin-support-count{margin-left:auto;flex-shrink:0;min-width:22px;padding:3px 7px;border-radius:999px;background:#f7b9ad;color:#79291c;text-align:center;font-size:11px;font-weight:850}
+.hl-admin-request-bell.has-support{background:#fff0ed;border-color:#e8a89a;color:#a63d2e}.hl-admin-request-bell.has-support>span{background:#b23c2b}
+.hl-admin-support-toast{border-color:#e5a79b;box-shadow:0 12px 40px #74362922}.hl-admin-support-toast .hl-admin-toast-icon{background:#fff0ed;color:#a63d2e}
+.hl-admin-support-panel{padding:15px;border:1px solid var(--line);background:#fff;border-radius:12px}
+.hl-admin-support-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hl-admin-support-head strong{font-size:15px}.hl-admin-support-head .hl-admin-support-waiting{color:#a13c2e}.hl-admin-support-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.hl-admin-support-thread{display:grid;gap:5px;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+.hl-admin-support-thread>small{font-size:11px;color:var(--muted)}.hl-admin-support-thread b{font-size:14px}.hl-admin-support-thread-status{font-size:11px;color:var(--muted);font-weight:650}
+.hl-admin-support-thread[data-pending=true]{border-left:4px solid #d37e42;background:#fffbf4}.hl-admin-support-thread[data-pending=true] .hl-admin-support-thread-status{color:#9a4f1e}
+.hl-admin-support-thread[data-urgent=true][data-pending=true]{border-left-color:#b83f2f;background:#fff2ef}.hl-admin-support-thread[data-urgent=true][data-pending=true] .hl-admin-support-thread-status{color:#a13c2e}
+.hl-admin-support-thread[data-selected=true]{outline:2px solid #507e95;outline-offset:-2px}
+.hl-admin-support-thread:hover{border-color:#8aabba}
