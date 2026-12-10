@@ -1,0 +1,44 @@
+name: Capture dense Planning tour
+on:
+  push:
+    branches: ['marketing/planning-tour-20261209']
+    paths: ['scripts/capture-dense-planning.mjs', '.github/workflows/capture-dense-planning.yml']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: 'https://qa-build.invalid'
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'build-only-not-a-real-key'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+      - run: ./node_modules/.bin/playwright install chromium
+      - name: Capture isolated PMS
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 >/tmp/hl-capture.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 25); do curl -fsS http://127.0.0.1:3010/ >/dev/null && break; sleep 1; done
+          node scripts/capture-dense-planning.mjs
+          ffmpeg -y -i public/marketing/planning-new.png -quality 90 public/marketing/planning.webp
+          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libvpx-vp9 -crf 27 -b:v 0 public/marketing/product-tour.webm
+          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libx264 -crf 21 -pix_fmt yuv420p -movflags +faststart public/marketing/product-tour.mp4
+          rm public/marketing/planning-new.png
+      - name: Save generated media to isolated branch
+        run: |
+          git config user.name "habitacion-llena-demo"
+          git config user.email "demo@example.invalid"
+          git add public/marketing/planning.webp public/marketing/product-tour.webm public/marketing/product-tour.mp4
+          git commit -m "chore(marketing): render current Planning demo with synthetic bookings"
+          git push origin HEAD:marketing/planning-tour-20261209
