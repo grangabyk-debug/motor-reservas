@@ -1,0 +1,52 @@
+name: Capture realistic hotel demo
+on:
+  push:
+    branches: ['marketing/realistic-hotel-demo-20261209']
+    paths: ['scripts/capture-realistic-hotel.mjs', '.github/workflows/capture-realistic-hotel.yml']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: 'https://qa-build.invalid'
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'build-only-not-a-real-key'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+      - run: ./node_modules/.bin/playwright install chromium
+      - name: Install video encoder
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Capture isolated PMS
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3010 >/tmp/hl-capture.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 25); do curl -fsS http://127.0.0.1:3010/ >/dev/null && break; sleep 1; done
+          node scripts/capture-realistic-hotel.mjs
+          for file in planning dashboard reservations reception finance housekeeping rates reports; do
+            ffmpeg -loglevel error -y -i "public/marketing/$file-new.png" -quality 90 "public/marketing/$file-demo-v3.webp"
+            rm "public/marketing/$file-new.png"
+          done
+          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libvpx-vp9 -crf 27 -b:v 0 public/marketing/planning-tour-v3.webm
+          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libx264 -crf 21 -pix_fmt yuv420p -movflags +faststart public/marketing/planning-tour-v3.mp4
+      - name: Save generated media to isolated branch
+        run: |
+          git config user.name "habitacion-llena-demo"
+          git config user.email "demo@example.invalid"
+          git add public/marketing/*-demo-v3.webp public/marketing/planning-tour-v3.webm public/marketing/planning-tour-v3.mp4
+          git commit -m "chore(marketing): render realistic hotel operation demo"
+          git push origin HEAD:marketing/realistic-hotel-demo-20261209
