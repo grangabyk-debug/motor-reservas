@@ -69,6 +69,9 @@ PMS Next usa una sola aplicación y selecciona el workspace mediante `?view=<id>
 <!-- view:onboarding -->
 - `onboarding` — **Puesta en marcha**: checklist de configuración inicial de la propiedad.
 
+<!-- view:directbooking -->
+- `directbooking` — **Reservas directas**: configuración sencilla del motor incluido en Base, vista previa y enlace para compartir. El estudio web avanzado sigue separado.
+
 <!-- view:website -->
 - `website` — **Sitio web**: estudio visual y motor conectado al inventario.
 
