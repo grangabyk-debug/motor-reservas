@@ -10,3 +10,6 @@
 @media(max-width:900px){.hotelToolGroup{padding:3px;gap:2px}.hotelTool{width:34px!important;height:34px!important}.hotelTool svg{width:16px;height:16px}}
 
 .portalTooltip{position:fixed;z-index:10000;padding:7px 9px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:#171c26;color:#fff;box-shadow:0 10px 26px rgba(10,16,28,.24);font:760 11px/1.3 system-ui,sans-serif;max-width:calc(100vw - 16px);overflow-wrap:anywhere;pointer-events:none;}
+
+/* Distinct but quiet AI accent, including dark mode and hover. */
+.hotelTool[data-kind="olivia"]{color:#7650c7!important;background:#7650c710!important;border-color:#7650c726!important}.hotelTool[data-kind="olivia"]:hover{color:#6336bd!important;background:#7650c720!important;border-color:#7650c760!important}.hotelTool[data-kind="olivia"]:focus-visible{outline-color:#7650c7}:global([data-theme="dark"]) .hotelTool[data-kind="olivia"]{color:#c4a7ff!important;background:#a985ff18!important;border-color:#a985ff38!important}

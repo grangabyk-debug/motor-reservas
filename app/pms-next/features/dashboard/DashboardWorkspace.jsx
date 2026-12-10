@@ -264,14 +264,14 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
             <b>Bienvenido. Así está tu hotel hoy.</b>
             <div className="hl-dash-greeting-detail">
               <span>{property?.name || "Tu alojamiento"} · Resumen operativo</span>
-              <span className="hl-dash-greeting-state" data-state={data.error ? "error" : data.loading ? "loading" : "live"} role="status">{data.error ? "Sin actualizar" : data.loading ? "Actualizando" : "En vivo"}</span>
+              <span className="hl-dash-greeting-state" data-state={data.error ? "error" : data.refreshing ? "loading" : "live"} role="status">{data.error ? "Datos sin actualizar" : data.refreshing ? "Actualizando" : "En vivo"}</span>
             </div>
           </div>
           <button type="button" className="hl-dash-greeting-close" onClick={() => setWelcomeVisible(false)} aria-label="Cerrar bienvenida">×</button>
         </div> : null}
         <div className={u.compactTools}>
           <button type="button" onClick={() => saveOrder(DEFAULT_WIDGETS)}>Restablecer orden</button>
-          <button type="button" data-live="true" onClick={data.load} disabled={data.loading}>{data.loading ? "Actualizando…" : "Actualizar"}</button>
+          <button type="button" data-live="true" onClick={data.load} disabled={data.refreshing}>{data.refreshing ? "Actualizando…" : "Actualizar"}</button>
         </div>
       </div>
 
@@ -296,7 +296,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
               <span className={s.metricIcon}><MetricIcon type={widget.icon}/></span>
               <span className={s.metricBody}>
                 <small>{widget.label}</small>
-                <strong className={id === "collected" ? `${s.moneyValue} hl-kpi-money` : ""} style={id==="collected"?{"--hl-money-chars":Math.max(9,String(widget.value).length)}:undefined} title={id==="collected"&&!data.loading&&!data.error?String(widget.value):undefined}>{data.loading||data.error?"—":widget.value}</strong>
+                <strong className={id === "collected" ? `${s.moneyValue} hl-kpi-money` : ""} style={id==="collected"?{"--hl-money-chars":Math.max(9,String(widget.value).length)}:undefined} title={id==="collected"&&data.hasData?String(widget.value):undefined}>{!data.hasData?"—":widget.value}</strong>
                 <em>{widget.note}</em>
               </span>
               <i className={s.dragHandle}>⋮⋮</i>
@@ -308,7 +308,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       <div className="hl-frontoffice-insights" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,310px),1fr))",gap:10,marginTop:10,alignItems:"stretch"}}>
         {can("planning")&&<article className={s.panelCard+" "+s.occupancyCard}>
           <header className={s.panelHeader}><div><strong>Ocupación prevista</strong><small>Habitaciones reservadas · ayer, hoy y mañana</small></div><button type="button" onClick={()=>onNavigate?.("planning")}>Ver planning ›</button></header>
-          {data.loading||data.error?<div className={s.emptyPanel}>{data.error?"No se pudo actualizar":"Cargando ocupación…"}</div>:<div className={s.trendChart}>
+          {!data.hasData?<div className={s.emptyPanel}>{data.error?"No se pudo actualizar":"Cargando ocupación…"}</div>:<div className={s.trendChart}>
             <div className={s.trendScale}><span>100%</span><span>50%</span><span>0%</span></div><div className={s.trendPlot}><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300 M0 50H300 M0 100H300" fill="none" stroke="var(--line)" vectorEffect="non-scaling-stroke"/><polygon points={"25,100 "+occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")+" 275,100"} fill="color-mix(in srgb,var(--accent) 13%,transparent)"/><polyline points={occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>{occupancyBars.map((item,i)=><circle key={item.offset} cx={25+i*125} cy={100-item.pct} r="3" fill="var(--accent)"/>)}</svg><div className={s.trendLabels}>{occupancyBars.map(item=><div key={item.offset} data-today={item.today?"1":"0"}><b>{item.pct}%</b><small>{item.label} · {item.rooms} hab.</small></div>)}</div></div>
           </div>}
         </article>}

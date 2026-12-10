@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import usePmsAutoRefresh from "../../core/usePmsAutoRefresh"
 
@@ -25,21 +25,21 @@ const validReservation = (reservation) => !reservation.no_show && !["cancelada",
 const roomIds = (item) => [...new Set([item.habitacion_id, ...(item.habitaciones_ids || [])].filter(Boolean).map(Number))]
 
 export default function useDashboardData(propertyId) {
-  const [rooms, setRooms] = useState([])
-  const [reservations, setReservations] = useState([])
-  const [bookingActivity, setBookingActivity] = useState([])
-  const [maintenance, setMaintenance] = useState([])
-  const [housekeeping, setHousekeeping] = useState([])
-  const [paymentsToday, setPaymentsToday] = useState([])
-  const [reservationPayments, setReservationPayments] = useState([])
-  const [guestProfiles, setGuestProfiles] = useState([])
-  const [loading, setLoading] = useState(true)
+  const empty = useMemo(() => ({ rooms: [], reservations: [], bookingActivity: [], maintenance: [], housekeeping: [], paymentsToday: [], reservationPayments: [], guestProfiles: [] }), [propertyId])
+  const [snapshot, setSnapshot] = useState(null)
+  const [refreshing, setRefreshing] = useState(true)
   const [error, setError] = useState("")
+  const flight = useRef(null)
+  const hasData = snapshot?.propertyId === propertyId
+  const { rooms, reservations, bookingActivity, maintenance, housekeeping, paymentsToday, reservationPayments, guestProfiles } = hasData ? snapshot : empty
+  const loading = !hasData && refreshing
 
   const load = useCallback(async () => {
     if (!propertyId) return
-    setLoading(true)
-    setError("")
+    if (flight.current?.propertyId === propertyId) { flight.current.pending = true; return }
+    const request = { propertyId, pending: false }
+    flight.current = request
+    setRefreshing(true)
     const yesterday = dateKey(-1)
     const today = dateKey(0)
     const tomorrow = dateKey(1)
@@ -73,22 +73,25 @@ export default function useDashboardData(propertyId) {
         profiles = profileRes.data || []
       }
 
-      setRooms(roomRes.data || [])
-      setReservations(reservationRows)
-      setBookingActivity((pickupRes.data || []).filter(validReservation))
-      setMaintenance(maintRes.data || [])
-      setHousekeeping(hkRes.data || [])
-      setPaymentsToday(payTodayRes.data || [])
-      setReservationPayments(allPayments)
-      setGuestProfiles(profiles)
+      if (flight.current !== request) return
+      // Commit all dependent data together. Never replace a successful snapshot with empty loading state.
+      setSnapshot({ propertyId, rooms: roomRes.data || [], reservations: reservationRows,
+        bookingActivity: (pickupRes.data || []).filter(validReservation), maintenance: maintRes.data || [],
+        housekeeping: hkRes.data || [], paymentsToday: payTodayRes.data || [],
+        reservationPayments: allPayments, guestProfiles: profiles })
+      setError("")
     } catch (err) {
-      setError(err?.message || "No se pudo cargar la operación de recepción.")
+      if (flight.current === request) setError(err?.message || "No se pudo cargar la operación de recepción.")
     } finally {
-      setLoading(false)
+      if (flight.current === request) {
+        flight.current = null
+        if (request.pending) void load()
+        else setRefreshing(false)
+      }
     }
   }, [propertyId])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load(); return () => { flight.current = null } }, [load])
   usePmsAutoRefresh(propertyId, load, ["reservas", "pagos", "habitaciones", "hotel_housekeeping_tasks", "hotel_maintenance_tickets", "hotel_guest_profiles"])
 
   const paymentByReservation = useMemo(() => {
@@ -213,5 +216,5 @@ export default function useDashboardData(propertyId) {
     }
   }, [rooms, reservations, maintenance, housekeeping, paymentsToday])
 
-  return { metrics, operationsByOffset, bookingInsights, loading, error, load }
+  return { metrics, operationsByOffset, bookingInsights, loading, refreshing, hasData, error, load }
 }

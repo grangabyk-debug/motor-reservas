@@ -17,7 +17,7 @@ const prompts={confirmation:"Confirmación amable de reserva con fechas",arrival
 const langs={es:"español argentino",en:"inglés",pt:"portugués de Brasil"}
 async function generate(token,prompt,input){
  const response=await fetch("https://ai-gateway.vercel.sh/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({model:"openai/gpt-4.1-mini",messages:[{role:"system",content:prompt},{role:"user",content:JSON.stringify(input)}],max_tokens:450,temperature:.25}),signal:AbortSignal.timeout(22000)})
- if(!response.ok)throw Error("El proveedor de IA no está disponible (código "+response.status+").")
+ if(!response.ok){console.warn("starter-ai gateway status",response.status);throw Error("El proveedor de IA no está disponible (código "+response.status+").")}
  const payload=await response.json(),answer=payload.choices?.[0]?.message?.content
  if(typeof answer!=="string"||!answer.trim())throw Error("La IA no devolvió un texto válido.")
  return answer.trim().slice(0,3500)
@@ -43,8 +43,8 @@ export async function POST(request){
   if(cached.error)throw Error("No se pudo verificar el resumen del día.")
   if(cached.data)return json({answer:cached.data.answer,generatedAt:cached.data.created_at,cached:true,mode:"ai"})
  }
- const token=process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN
- if(!token)return json({error:"La conexión al modelo de IA todavía no está disponible."},503)
+ const token=process.env.AI_GATEWAY_API_KEY||request.headers.get("x-vercel-oidc-token")||process.env.VERCEL_OIDC_TOKEN
+ if(!token)return json({error:"No se pudo autenticar OlivIA con el proveedor de IA. Contactá a soporte."},503)
  let input,prompt,replaceGuest=null
  if(mode==="message"){
   const id=Number(body.reservationId),kind=body.kind||"confirmation",lang=body.language||"es"

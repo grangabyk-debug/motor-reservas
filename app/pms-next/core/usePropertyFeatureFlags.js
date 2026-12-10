@@ -25,7 +25,7 @@ export default function usePropertyFeatureFlags(propertyId){
         const flags={...resolveFeatureFlags(settings),__commercialReady:true,__launchProfile:access.launch,__modules:access.modules,__subscription:access.subscription};
         if(process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"){flags.__launchProfile=true;flags.__modules=Object.fromEntries(Object.keys(access.modules).map(key=>[key,LAUNCH_PLAN.modules.includes(key)&&access.modules[key]===true]));}
         for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=false;
-        setState({propertyId,flags,settings,commercial:commercialResult.data,status:"ready"});
+        setState(previous=>{const next={propertyId,flags,settings,commercial:commercialResult.data,status:"ready"};return previous.propertyId===propertyId&&previous.status==="ready"&&JSON.stringify(previous.flags)===JSON.stringify(flags)&&JSON.stringify(previous.settings)===JSON.stringify(settings)&&JSON.stringify(previous.commercial)===JSON.stringify(commercialResult.data)?previous:next});
       }catch{
         if(!cancelled&&request===sequence)setState({...empty,propertyId,status:"error"});
       }
