@@ -85,7 +85,14 @@ export const VIEW_DESCRIPTIONS={
 }
 export const ALL_VIEWS=Object.keys(NAV_LABELS)
 
-function commercialViewAllowed(view,featureFlags={}){const modules=featureFlags?.__modules;if(!modules||typeof modules!=="object"||Array.isArray(modules))return true;const moduleCode=VIEW_MODULES[view]||"core_pms";return modules[moduleCode]!==false}
+const BASE_MODULES=new Set(["core_pms","finance","housekeeping"])
+function commercialViewAllowed(view,featureFlags={}){
+  const modules=featureFlags?.__modules
+  const moduleCode=VIEW_MODULES[view]||"core_pms"
+  // On loading/error, do not expose optional modules; preserve core operation.
+  if(!modules||typeof modules!=="object"||Array.isArray(modules))return BASE_MODULES.has(moduleCode)
+  return modules[moduleCode]===true
+}
 
 export const ROLE_VIEWS={
   owner:ALL_VIEWS,manager:ALL_VIEWS,admin:ALL_VIEWS,

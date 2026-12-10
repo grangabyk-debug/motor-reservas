@@ -43,5 +43,5 @@ export default function usePropertyFeatureFlags(propertyId){
     return()=>{cancelled=true;window.removeEventListener("hl:property-settings-updated",refresh);window.removeEventListener("hl:subscription-updated",refresh);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisibility)}
   },[propertyId,apply])
 
-  return{flags,settings,commercial,status,enabled:key=>Boolean(flags[key]),hasModule:key=>commercial?.resolved_modules?.[key]!==false}
+  return{flags,settings,commercial,status,enabled:key=>Boolean(flags[key]),hasModule:key=>commercial?.resolved_modules?.[key]===true}
 }
