@@ -7,7 +7,7 @@ export const PUBLIC_LAUNCH_GROUPS=Object.freeze([
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
 export const PUBLIC_LAUNCH_ALIASES=Object.freeze({finance:"dailycash",receptionreports:"reports",audit:"reports",help:"support"});
 export const PUBLIC_FINANCE_TABS=Object.freeze(["dashboard","payments","expenses"]);
-export const PUBLIC_SETTINGS_TABS=Object.freeze(["property","rooms","preferences","taxes","cancellation","roles"]);
+export const PUBLIC_SETTINGS_TABS=Object.freeze(["property","rooms","preferences","taxes","cancellation","guest-emails","roles"]);
 export const PUBLIC_RESERVATION_ACTIONS=Object.freeze(["guest","police"]);
 export function isPublicLaunchView(id){return PUBLIC_LAUNCH_VIEWS.includes(id)}
 export function publicMenuGroups(allowedViews){const allowed=new Set(allowedViews);return PUBLIC_LAUNCH_GROUPS.map(g=>({...g,items:g.items.filter(item=>allowed.has(item.id)||Object.entries(PUBLIC_LAUNCH_ALIASES).some(([child,parent])=>parent===item.id&&allowed.has(child)))})).filter(g=>g.items.length)}
