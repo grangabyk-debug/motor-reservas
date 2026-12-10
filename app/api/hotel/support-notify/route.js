@@ -19,15 +19,15 @@ export async function POST(request){
     if(threadError||messageError||propertyError||!thread||!message||!property)return NextResponse.json({error:"No pudimos validar la consulta."},{status:404})
     if(message.sender_kind!=="hotel"||message.sender_user_id!==user.id)return NextResponse.json({error:"Tipo de mensaje inválido."},{status:400})
     const supportEmail=process.env.HOTEL_SUPPORT_EMAIL
-    if(!supportEmail||!process.env.RESEND_API_KEY||!process.env.HOTEL_EMAIL_FROM)return NextResponse.json({ok:true,emailConfigured:false})
+    if(!supportEmail||!process.env.RESEND_API_KEY)return NextResponse.json({ok:true,emailConfigured:false})
     // Only recent, authenticated hotel messages may trigger an external notification.
     const age=Date.now()-Date.parse(message.created_at)
     if(!Number.isFinite(age)||age>15*60*1000||age< -60000)return NextResponse.json({ok:true,emailConfigured:true,emailSent:false,reason:"message_expired"})
     const subject="Habitación Llena · Nueva consulta de soporte"
-    const text="Un alojamiento necesita atención humana.\n\nIngresá al panel privado para responder: https://www.habitacionllena.com/pms-admin#soporte\n\nNo se incluye el contenido del mensaje para proteger la información del hotel."
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json","Idempotency-Key":"hotel-support/"+message.id},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM,to:[supportEmail],subject,text}),signal:AbortSignal.timeout(10000)})
+    const text=`Recibiste un mensaje de ${String(property.name||"un alojamiento").replace(/[\r\n]/g," ").slice(0,160)}.\n\nIngresá al panel privado para responder: https://www.habitacionllena.com/pms-admin#soporte\n\nNo se incluye el contenido del mensaje para proteger la información del hotel.`
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json","Idempotency-Key":"hotel-support/"+message.id},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM||"onboarding@resend.dev",to:[supportEmail],subject,text}),signal:AbortSignal.timeout(10000)})
     const result=await response.json().catch(()=>({}))
     if(!response.ok)return NextResponse.json({ok:true,emailConfigured:true,emailSent:false,error:"El proveedor de correo rechazó el aviso."})
     return NextResponse.json({ok:true,emailConfigured:true,emailSent:true,id:result?.id||null})
-  }catch(error){return NextResponse.json({error:error?.message||"No se pudo notificar a soporte."},{status:500})}
+  }catch(error){return NextResponse.json({error:"No se pudo notificar a soporte."},{status:500})}
 }
