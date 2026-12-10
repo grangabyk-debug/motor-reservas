@@ -182,3 +182,64 @@
 .hl-admin-request-toast{right:65px}
 @media(max-width:760px){.hl-admin-tool-rail{top:auto;bottom:15px;right:9px;gap:4px;padding:4px}.hl-admin-tool-rail button{width:34px;height:34px}.hl-admin-content main{padding-right:55px!important}.hl-admin-toolbox{right:58px;top:10px;bottom:10px;width:min(390px,calc(100vw - 68px))}.hl-admin-request-toast{right:55px;max-width:calc(100vw - 66px)}}
 @media(prefers-reduced-motion:reduce){.hl-admin-tool-rail button{transition:none}}
+
+/* Independent tools, compact navigation and customer conversation dock. */
+.hl-admin-top-left{display:flex;align-items:center;gap:10px;min-width:0}
+.hl-admin-nav-toggle{display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;border:1px solid var(--line);background:#fff;color:#34596b;border-radius:8px;cursor:pointer}
+.hl-admin-nav-toggle:hover{background:#edf4f7}
+.hl-admin-breadcrumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:761px){
+.hl-admin-shell[data-nav-collapsed=true]{grid-template-columns:68px minmax(0,1fr)}
+.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav{padding:14px 9px;gap:14px}
+.hl-admin-shell[data-nav-collapsed=true] .hl-admin-brand-row{justify-content:center}
+.hl-admin-shell[data-nav-collapsed=true] .hl-admin-brand{padding:3px}
+.hl-admin-shell[data-nav-collapsed=true] .hl-admin-brand>span,.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav nav>small,.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav nav a>span:not(.hl-admin-request-count):not(.hl-admin-support-count),.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav-bottom span{display:none}
+.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav nav a,.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav-bottom a,.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav-bottom button{position:relative;justify-content:center;padding:9px;min-height:43px}
+.hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav nav a>svg{width:21px;height:21px}
+.hl-admin-shell[data-nav-collapsed=true] .hl-admin-request-count,.hl-admin-shell[data-nav-collapsed=true] .hl-admin-support-count{position:absolute;right:0;top:0;min-width:16px;padding:1px 4px;font-size:9px;line-height:1.2;border:1px solid #172f3d}
+}
+.hl-admin-tool-rail{top:50%;transform:translateY(-50%);z-index:181}
+.hl-admin-tool-rail button{position:relative}
+.hl-tool-unread{position:absolute;right:-2px;top:-3px;background:#a41459;color:white;border:1px solid #fff;border-radius:12px;min-width:16px;line-height:14px;font-size:9px;font-weight:700}
+.hl-admin-toolbox[data-tool=links]{bottom:auto;max-height:calc(100dvh - 150px)}
+.hl-admin-toolbox[data-tool=chat]{width:min(400px,calc(100vw - 88px));bottom:65px}
+.hl-admin-toolbox-body.is-chat{padding:0;overflow:hidden;flex:1}
+.hl-team-chat{display:flex;flex-direction:column;flex:1;min-height:0}
+.hl-chat-subhead{font-size:11px;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.hl-chat-private-dot{width:7px;height:7px;border-radius:50%;background:#348766}
+.hl-chat-messages{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:12px;background:#f7f9fa}
+.hl-chat-message{max-width:92%;align-self:flex-start;border:1px solid #e2e8eb;border-radius:10px 10px 10px 3px;background:#fff;padding:9px 10px;min-width:0;overflow-wrap:anywhere}
+.hl-chat-message[data-mine=true]{align-self:flex-end;background:#eef4f8;border-color:#d7e3ea;border-radius:10px 10px 3px 10px}
+.hl-chat-message>div{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.hl-chat-message>div>b{font-size:11px;color:#315b70}.hl-chat-message small{font-size:10px;color:var(--muted)}
+.hl-chat-message p{margin:6px 0 0;white-space:pre-wrap;font-size:13px;line-height:1.45}
+.hl-chat-receipt{display:block;text-align:right;margin-top:4px}
+.hl-chat-compose{display:flex;align-items:end;gap:7px;padding:10px;border-top:1px solid var(--line);background:#fff}
+.hl-chat-compose textarea{flex:1;min-width:0;resize:vertical;max-height:120px;min-height:50px!important;font-size:13px!important;padding:8px}
+.hl-chat-compose button{flex-shrink:0;width:38px;min-height:38px!important;padding:0;font-size:16px}
+.hl-chat-error{font-size:12px;color:#a13c2e;margin:0;padding:8px 12px}
+.hl-customer-dock{position:fixed;right:65px;bottom:0;z-index:175;width:min(360px,calc(100vw - 85px));border:1px solid #c7d7df;border-radius:12px 12px 0 0;background:#fff;box-shadow:0 -3px 22px #182e3c18;overflow:hidden}
+.hl-customer-dock-bar{display:flex;align-items:center;gap:9px;width:100%;min-height:42px;padding:9px 13px;border:0;background:#203f50;color:#fff;text-align:left;cursor:pointer}
+.hl-customer-dock-bar b{font-size:13px;flex:1}
+.hl-customer-count{min-width:20px;text-align:center;padding:3px 6px;border-radius:20px;background:#ffd2c7;color:#852e21;font-size:11px;font-weight:800}
+.hl-customer-expand{font-size:18px;line-height:1}
+.hl-customer-dock-body{display:flex;flex-direction:column;height:min(470px,calc(100dvh - 100px));min-height:0}
+.hl-customer-dock-top{display:flex;align-items:center;gap:7px;padding:9px;border-bottom:1px solid var(--line)}
+.hl-customer-dock-top select,.hl-customer-templates select{flex:1;min-width:0;width:100%;font-size:12px!important;min-height:33px!important;padding:6px}
+.hl-customer-dock-top a{display:grid;place-items:center;width:31px;height:31px;flex:none;border:1px solid var(--line);border-radius:7px;color:var(--ink)}
+.hl-customer-conversation{display:grid;gap:4px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.hl-customer-conversation b{font-size:13px}.hl-customer-conversation small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.hl-customer-notice{padding:7px 10px;margin:0;background:#fff3db;color:#845416;font-size:11px}
+.hl-customer-templates{padding:6px 10px 0;background:#fff}
+.hl-customer-dock .hl-chat-compose{border-top:0}
+.hl-admin-toolbox{bottom:57px}
+.hl-admin-request-toast{bottom:57px}
+.hl-admin-support-toast{right:440px;bottom:16px;max-width:min(360px,calc(100vw - 90px))}
+.hl-admin-content main{padding-bottom:64px!important}
+@media(max-width:760px){
+.hl-admin-nav-toggle{display:none}.hl-admin-breadcrumb{display:none}.hl-admin-top-left{display:none}
+.hl-admin-tool-rail{top:50%;bottom:auto;transform:translateY(-50%);right:8px}
+.hl-customer-dock{right:55px;width:min(360px,calc(100vw - 66px))}
+.hl-admin-toolbox{right:55px;bottom:55px;width:min(390px,calc(100vw - 66px))}
+.hl-admin-support-toast{right:55px;bottom:56px;max-width:calc(100vw - 66px)}
+}
