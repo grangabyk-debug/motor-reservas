@@ -150,7 +150,7 @@ export function CreateReservationDrawer(props){
         for(const room of availableRooms){const values=days.map(day=>{const value=byDay.get(`${room.id}:${day}`);return value==null?Number(room.precio)||0:Number(value)||0});next[String(room.id)]=values.reduce((sum,value)=>sum+value,0)/values.length}
         setEffectiveRates(next)
         setDraft(current=>{
-          if(!current||current.start!==draft.start||current.end!==draft.end)return current
+          if(!current||current.quoteId||current.start!==draft.start||current.end!==draft.end)return current
           const idsNow=selectedIds(current),assignments={...(current.roomAssignments||{})}
           for(const id of idsNow)if(next[id]!=null)assignments[id]={...(assignments[id]||{}),rate:next[id]}
           const rate=idsNow.reduce((sum,id)=>sum+Number(next[id]??assignments[id]?.rate??availableRooms.find(room=>String(room.id)===id)?.precio??0),0)

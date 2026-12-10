@@ -1,7 +1,7 @@
 // Perfil comercial v1.0. Los clientes sin suscripción conservan su acceso anterior.
 export const RELEASE_VERSION="1.0.0";
 export const LAUNCH_PLAN=Object.freeze({code:"base",label:"Habitación Llena",currency:"ARS",monthlyPrice:59900,roomLimit:15,trialDays:14,modules:Object.freeze(["core_pms","finance","housekeeping"])});
-export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","directbooking","guests","housekeeping","finance","dailycash","receptionreports","rates","reports","audit","staff","settings","onboarding","help","support","subscription"]);
+export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","directbooking","guests","housekeeping","finance","dailycash","receptionreports","rates","reports","audit","staff","settings","onboarding","help","support","subscription"]);
 export const LAUNCH_FINANCE_TABS=Object.freeze(["cash","dashboard","payments","expenses"]);
 export function isLaunchSubscription(subscription){return subscription?.plan_code===LAUNCH_PLAN.code;}
 export function launchSubscriptionActive(subscription,now=Date.now()){

@@ -3,7 +3,7 @@ const pad=v=>String(v).padStart(2,"0")
 export const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 export const addDays=(value,n)=>{const d=new Date(`${value}T12:00:00`);d.setDate(d.getDate()+n);return dateKey(d)}
 export const nights=(a,b)=>Math.max(1,Math.round((new Date(`${b}T12:00:00`)-new Date(`${a}T12:00:00`))/DAY))
-export const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:0}).format(Number(value)||0)
+export const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
 export const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[char])
 
 export function freshForm(currency="ARS"){
@@ -24,6 +24,7 @@ function defaultBeds(room,guests){
   if(g===1)return{matrimonial:0,individual:1}
   return{matrimonial:1,individual:Math.max(0,g-2)}
 }
+export const effectiveQuoteStatus=(quote,today=dateKey(new Date()))=>["draft","sent"].includes(quote?.status)&&quote?.valid_until&&quote.valid_until<today?"expired":quote?.status
 export function picksFromSelection(selection,types){
   const picks=[]
   for(const[typeName,rawQty]of Object.entries(selection||{})){
@@ -32,7 +33,7 @@ export function picksFromSelection(selection,types){
     if(!bucket||bucket.available<qty)throw new Error(`Ya no hay ${qty} ${typeName} disponibles para esas fechas.`)
     const candidates=bucket.freeRooms.slice(bucket.reserved,bucket.reserved+qty)
     if(candidates.length<qty)throw new Error(`No pudimos asignar las habitaciones de ${typeName}.`)
-    candidates.forEach(room=>picks.push({room,soldAs:typeName,rate:Number(bucket.basePrice)||Number(room.precio)||0}))
+    candidates.forEach(room=>picks.push({room,soldAs:typeName,rate:Number(room.quoteRate??bucket.basePrice??room.precio)||0}))
   }
   return picks
 }
