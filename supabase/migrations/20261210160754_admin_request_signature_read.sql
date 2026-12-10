@@ -1,0 +1,1 @@
+grant select(handled_by,handled_at) on public.hl_commercial_requests to authenticated;
