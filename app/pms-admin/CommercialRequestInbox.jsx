@@ -58,7 +58,7 @@ export function useCommercialRequestMonitor(enabled){
     if(arrivals.length){
      const priority=arrivals.some(r=>["high","urgent"].includes(r.priority))
      const title=priority?"Soporte prioritario":arrivals.length===1?"Nuevo mensaje de soporte":arrivals.length+" consultas requieren atención"
-     setSupportNotice({title,message:arrivals.length===1?arrivals[0].subject:"Hay nuevas consultas de los hoteles.",priority})
+     setSupportNotice({title,message:arrivals.length===1?arrivals[0].subject:"Hay nuevas consultas de los hoteles.",priority,threadId:arrivals[0].id})
      desktopAlert(title,"Un alojamiento necesita atención humana.","hl-human-support","/pms-admin#soporte")
     }
     if(!rows.length)setSupportNotice(null)
