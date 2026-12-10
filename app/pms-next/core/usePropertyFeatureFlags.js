@@ -9,29 +9,32 @@ export default function usePropertyFeatureFlags(propertyId){
   const[settings,setSettings]=useState({})
   const[commercial,setCommercial]=useState(null)
   const[status,setStatus]=useState("loading")
+  const[resolvedPropertyId,setResolvedPropertyId]=useState(null)
 
-  const apply=useCallback((value,snapshot)=>{
+  const apply=useCallback((value,snapshot,loadedPropertyId)=>{
     const next=value||{}
     const modules=snapshot?.resolved_modules&&typeof snapshot.resolved_modules==="object"?snapshot.resolved_modules:null
     setSettings(next)
     setCommercial(snapshot||null)
     setFlags({...resolveFeatureFlags(next),__modules:modules,__subscription:snapshot?.subscription||null})
+    setResolvedPropertyId(loadedPropertyId)
     setStatus("ready")
   },[])
 
   useEffect(()=>{
-    let cancelled=false
+    let cancelled=false,sequence=0
     async function load(){
-      if(!propertyId){setFlags({...FEATURE_DEFAULTS});setSettings({});setCommercial(null);setStatus("idle");return}
+      const current=++sequence
+      if(!propertyId){setFlags({...FEATURE_DEFAULTS});setSettings({});setCommercial(null);setResolvedPropertyId(null);setStatus("idle");return}
       setStatus("loading")
       const[settingsResult,commercialResult]=await Promise.all([
         supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
         supabase.rpc("hl_property_subscription_snapshot",{p_property_id:propertyId})
       ])
-      if(cancelled)return
-      if(settingsResult.error){setFlags({...FEATURE_DEFAULTS});setSettings({});setCommercial(null);setStatus("error");return}
+      if(cancelled||current!==sequence)return
+      if(settingsResult.error){setFlags({...FEATURE_DEFAULTS});setSettings({});setCommercial(null);setResolvedPropertyId(propertyId);setStatus("error");return}
       const snapshot=commercialResult.error||commercialResult.data?.error?null:commercialResult.data
-      apply(settingsResult.data?.settings||{},snapshot)
+      apply(settingsResult.data?.settings||{},snapshot,propertyId)
     }
     const refresh=()=>load()
     const onVisibility=()=>{if(document.visibilityState==="visible")load()}
@@ -43,5 +46,9 @@ export default function usePropertyFeatureFlags(propertyId){
     return()=>{cancelled=true;window.removeEventListener("hl:property-settings-updated",refresh);window.removeEventListener("hl:subscription-updated",refresh);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisibility)}
   },[propertyId,apply])
 
-  return{flags,settings,commercial,status,enabled:key=>Boolean(flags[key]),hasModule:key=>commercial?.resolved_modules?.[key]===true}
+  // Never reuse another hotel’s commercial permissions while the new snapshot loads.
+  const matches=!!propertyId&&resolvedPropertyId===propertyId
+  const currentFlags=matches?flags:{...FEATURE_DEFAULTS}
+  const currentCommercial=matches?commercial:null
+  return{flags:currentFlags,settings:matches?settings:{},commercial:currentCommercial,status:matches?status:propertyId?"loading":"idle",enabled:key=>Boolean(currentFlags[key]),hasModule:key=>currentCommercial?.resolved_modules?.[key]===true}
 }
