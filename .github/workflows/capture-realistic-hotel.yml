@@ -41,8 +41,8 @@ jobs:
             ffmpeg -loglevel error -y -i "public/marketing/$file-new.png" -quality 90 "public/marketing/$file-demo-v3.webp"
             rm "public/marketing/$file-new.png"
           done
-          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libvpx-vp9 -crf 27 -b:v 0 public/marketing/planning-tour-v3.webm
-          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libx264 -crf 21 -pix_fmt yuv420p -movflags +faststart public/marketing/planning-tour-v3.mp4
+          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libvpx-vp9 -deadline realtime -cpu-used 6 -crf 28 -b:v 0 public/marketing/planning-tour-v3.webm
+          ffmpeg -y -i /tmp/hl-demo-recording/planning-tour.webm -vf "fps=25" -an -c:v libx264 -preset fast -crf 21 -pix_fmt yuv420p -movflags +faststart public/marketing/planning-tour-v3.mp4
       - name: Save generated media to isolated branch
         run: |
           git config user.name "habitacion-llena-demo"
