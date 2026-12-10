@@ -20,11 +20,14 @@ export async function POST(request){
     if(message.sender_kind!=="hotel"||message.sender_user_id!==user.id)return NextResponse.json({error:"Tipo de mensaje inválido."},{status:400})
     const supportEmail=process.env.HOTEL_SUPPORT_EMAIL
     if(!supportEmail||!process.env.RESEND_API_KEY||!process.env.HOTEL_EMAIL_FROM)return NextResponse.json({ok:true,emailConfigured:false})
-    const subject=`Habitación Llena · ${property.name} · ${thread.subject}`
-    const text=`Nuevo mensaje de soporte\n\nHotel: ${property.name}${property.city?` · ${property.city}`:""}\nPrioridad: ${thread.priority}\nConsulta: ${thread.subject}\nUsuario: ${user.email||user.id}\n\n${message.body}\n\nThread: ${thread.id}`
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM,to:[supportEmail],subject,text,reply_to:user.email||undefined})})
+    // Only recent, authenticated hotel messages may trigger an external notification.
+    const age=Date.now()-Date.parse(message.created_at)
+    if(!Number.isFinite(age)||age>15*60*1000||age< -60000)return NextResponse.json({ok:true,emailConfigured:true,emailSent:false,reason:"message_expired"})
+    const subject="Habitación Llena · Nueva consulta de soporte"
+    const text="Un alojamiento necesita atención humana.\n\nIngresá al panel privado para responder: https://www.habitacionllena.com/pms-admin#soporte\n\nNo se incluye el contenido del mensaje para proteger la información del hotel."
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json","Idempotency-Key":"hotel-support/"+message.id},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM,to:[supportEmail],subject,text}),signal:AbortSignal.timeout(10000)})
     const result=await response.json().catch(()=>({}))
-    if(!response.ok)return NextResponse.json({ok:true,emailConfigured:true,emailSent:false,error:result?.message||`Proveedor respondió ${response.status}`})
+    if(!response.ok)return NextResponse.json({ok:true,emailConfigured:true,emailSent:false,error:"El proveedor de correo rechazó el aviso."})
     return NextResponse.json({ok:true,emailConfigured:true,emailSent:true,id:result?.id||null})
   }catch(error){return NextResponse.json({error:error?.message||"No se pudo notificar a soporte."},{status:500})}
 }
