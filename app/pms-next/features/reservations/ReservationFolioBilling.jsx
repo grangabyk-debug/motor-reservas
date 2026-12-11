@@ -4,6 +4,7 @@ import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./reservationFolioBilling.module.css"
 import ReservationInvoiceDialog from"./ReservationInvoiceDialog"
+import{cents,folioInvoiceLine,invoiceAmounts,lineAmounts}from"./invoiceTax.mjs"
 import ReservationDocumentHistory from"./ReservationDocumentHistory"
 import{printReservationFolio}from"./reservationFolioPrint"
 
@@ -119,32 +120,13 @@ export default function ReservationFolioBilling({reservation,propertyId,property
   const checkedInvoiceItems=invoiceableItems.filter(row=>selectedItems.has(row.id))
   const unallocatedPayments=payments.map(row=>({...row,remaining:Math.max(0,netPayment(row)-(allocationByPayment.get(Number(row.id))||0))})).filter(row=>row.remaining>.009)
   const balance=selectedStats.charges-selectedStats.paid
-  const invoiceCalc=useMemo(()=>{
-    let subtotal=0,tax=0
-    for(const line of invoiceLines){
-      const quantity=Math.max(0,Number(line.quantity||0))
-      const unitPrice=Number(line.unit_price||0)
-      const rate=Math.max(0,Number(line.tax_rate||0))
-      const base=quantity*unitPrice
-      subtotal+=base
-      tax+=base*rate/100
-    }
-    return{subtotal,tax,total:subtotal+tax}
-  },[invoiceLines])
+  const invoiceCalc=useMemo(()=>invoiceAmounts(invoiceLines),[invoiceLines])
 
   function toggleItem(id){setSelectedItems(current=>{const next=new Set(current);next.has(id)?next.delete(id):next.add(id);return next})}
 
   function linesFromFolio(){
     const source=checkedInvoiceItems.length?checkedInvoiceItems:invoiceableItems
-    return source.map(row=>{
-      const quantity=Math.max(.0001,Number(row.quantity||1))
-      const taxRate=Math.max(0,Number(row.tax_rate||0))
-      const storedSubtotal=Number(row.subtotal)
-      let unitPrice=Number(row.unit_price||0)
-      if(Number.isFinite(storedSubtotal)&&storedSubtotal!==0)unitPrice=storedSubtotal/quantity
-      else if(!unitPrice&&Number(row.total||0)!==0)unitPrice=Number(row.total||0)/(1+taxRate/100)/quantity
-      return{folio_item_id:row.id,description:row.description||typeLabels[row.source_type]||"Cargo",detail:row.detail||null,source_type:row.source_type,quantity,unit_price:unitPrice,tax_rate:taxRate}
-    })
+    return source.map(row=>folioInvoiceLine(row,typeLabels[row.source_type]||"Cargo"))
   }
 
   function openInvoice(mode="folio"){
@@ -181,7 +163,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
   }
 
   function updateInvoiceLine(index,key,value){
-    setInvoiceLines(current=>current.map((line,i)=>i===index?{...line,[key]:value}:line))
+    setInvoiceLines(current=>current.map((line,i)=>i===index&&(!line.folio_item_id&&line.source_type!=="payment"||["description","service_date"].includes(key))?{...line,[key]:value}:line))
   }
 
   async function moveItem(item,target){
@@ -223,33 +205,40 @@ export default function ReservationFolioBilling({reservation,propertyId,property
     finally{setSaving(false)}
   }
 
-  async function prepareInvoice({taxCondition="consumidor_final"}={}){
+  async function prepareInvoice({taxCondition="consumidor_final",taxExceptionReason="",defaultTaxRate=0}={}){
     if(!selected||saving)return
     setSaving(true);setError("")
     try{
       if(!billingName.trim())throw new Error("Ingresá el nombre o razón social del cliente.")
       if(!invoiceLines.length||invoiceCalc.total<=0)throw new Error("Agregá al menos un concepto con importe.")
       if(invoiceLines.some(line=>!String(line.description||"").trim()))throw new Error("Completá la descripción de todos los conceptos.")
+      if(invoiceLines.some(line=>!Number.isFinite(Number(line.quantity))||Number(line.quantity)<=0||!Number.isFinite(Number(line.unit_price))||!Number.isFinite(Number(line.tax_rate))||Number(line.tax_rate)<0||Number(line.tax_rate)>100))throw Error("Revisá cantidades, precios y alícuotas.")
+      const manualOverride=invoiceLines.some(line=>!line.folio_item_id&&line.source_type!=="payment"&&Number(line.tax_rate)!==Number(defaultTaxRate));
       let itemIds=[],paymentId=null,billingMode="folio"
       if(invoiceMode==="payment"){
         paymentId=Number(invoicePaymentId)||null
         const allocation=folioAllocations.find(row=>Number(row.payment_id)===paymentId)
         const payment=payments.find(row=>Number(row.id)===paymentId)
         if(!allocation||!payment)throw new Error("Elegí un pago asignado a este folio.")
+        if(invoiceLines.length!==1||invoiceLines[0].source_type!=="payment"||Math.abs(invoiceCalc.total-Number(allocation.amount||0))>.009)throw Error("El documento del pago debe conservar el importe asignado.")
+        if(billingStatus!=="draft")throw Error("El pago no determina por sí solo el IVA fiscal. Prepará un borrador o facturá los cargos del folio.")
         billingMode="payment"
       }else{
         const source=checkedInvoiceItems.length?checkedInvoiceItems:invoiceableItems
-        itemIds=source.map(row=>row.id)
+        itemIds=invoiceLines.filter(line=>line.folio_item_id).map(line=>line.folio_item_id)
+        if(new Set(itemIds).size!==itemIds.length||itemIds.some(id=>!source.some(row=>row.id===id)))throw Error("Los cargos seleccionados cambiaron. Volvé a abrir el documento.")
+        if(itemIds.length&&billingCurrency!==(selected.currency||reservation.moneda||"ARS"))throw Error("La moneda debe coincidir con la del folio.")
+        for(const line of invoiceLines.filter(line=>line.folio_item_id)){const original=folioInvoiceLine(source.find(row=>row.id===line.folio_item_id));const a=lineAmounts(line),b=lineAmounts(original);if(a.subtotal!==b.subtotal||a.tax!==b.tax||a.total!==b.total||Number(line.tax_rate)!==original.tax_rate||Math.abs(a.total-a.subtotal-a.tax)>.009)throw Error("El cargo tiene un desglose distinto del folio. Revisalo antes de facturar.")}
         billingMode=checkedInvoiceItems.length?"partial_items":"folio"
       }
       const userRes=await supabase.auth.getUser();if(userRes.error)throw userRes.error
+      if(manualOverride){if(billingStatus!=="draft"||taxExceptionReason.trim().length<8)throw Error("Las excepciones manuales requieren un motivo y sólo se guardan como borrador para revisión fiscal.");const uid=userRes.data?.user?.id;const member=await supabase.from("property_members").select("role").eq("property_id",propertyId).eq("user_id",uid).maybeSingle();if(member.error||!["owner","manager","admin"].includes(member.data?.role))throw Error("Sólo Propietario, Gerencia o Administración pueden registrar una excepción fiscal.")}
       const payloadItems=invoiceLines.map(line=>{
         const quantity=Math.max(0,Number(line.quantity||0))
         const unitPrice=Number(line.unit_price||0)
         const taxRate=Math.max(0,Number(line.tax_rate||0))
-        const subtotal=quantity*unitPrice
-        const tax=subtotal*taxRate/100
-        return{folio_item_id:line.folio_item_id||null,description:String(line.description||"").trim(),detail:line.detail||null,quantity,unit_price:unitPrice,tax_rate:taxRate,tax,subtotal,total:subtotal+tax}
+        const amounts=lineAmounts(line)
+        return{folio_item_id:line.folio_item_id||null,description:String(line.description||"").trim(),detail:line.detail||null,service_date:line.service_date||null,source_type:line.source_type||"manual",quantity,unit_price:unitPrice,tax_rate:taxRate,...amounts}
       })
       const payload={
         property_id:propertyId,
@@ -264,7 +253,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
         tax:invoiceCalc.tax,
         total:invoiceCalc.total,
         balance:invoiceCalc.total,
-        billing_to:{name:billingName.trim(),email:billingEmail.trim()||null,phone:billingPhone.trim()||null,payer_type:selected.payer_type,folio_label:selected.label,iva_condition:taxCondition},
+        billing_to:{name:billingName.trim(),email:billingEmail.trim()||null,phone:billingPhone.trim()||null,payer_type:selected.payer_type,folio_label:selected.label,iva_condition:taxCondition,...(manualOverride?{tax_exception:{reason:taxExceptionReason.trim(),original_rate:Number(defaultTaxRate),review_required:true,requested_by:userRes.data?.user?.id,requested_at:new Date().toISOString()}}:{})},
         items:payloadItems,
         folio_item_ids:itemIds,
         billing_mode:billingMode,
@@ -359,6 +348,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
 
     <ReservationInvoiceDialog
       open={invoiceOpen}
+      canRequestTaxException={["owner","manager","admin"].includes(property?.role)}
       selected={selected}
       reservation={reservation}
       invoiceMode={invoiceMode}
