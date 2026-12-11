@@ -9,7 +9,7 @@ import s from"./housekeeping.module.css"
 
 import{labels,HK_STATUS,HK_TYPE,PRIORITY,score,priorityTone,stateTone,EVENT_LABEL,localDate,daysBetween,dateLabel,dateTime,nextStatus,nextLabel,roomSortValue}from"./housekeepingStatus.mjs"
 
-export default function HousekeepingWorkspace({propertyId,onNavigate,allowedViews=[]}){
+export default function HousekeepingWorkspace({propertyId,onNavigate,allowedViews=[],guestRequestsEnabled=false}){
   const[rooms,setRooms]=useState([]),[reservations,setReservations]=useState([]),[tasks,setTasks]=useState([]),[guestRequests,setGuestRequests]=useState([]),[deepTasks,setDeepTasks]=useState([]),[profiles,setProfiles]=useState([])
   const[filter,setFilter]=useState("all"),[query,setQuery]=useState(""),[sortMode,setSortMode]=useState("number"),[mode,setMode]=useState("daily"),[deepCadence,setDeepCadence]=useState(90),[focusedRoomId,setFocusedRoomId]=useState(null)
   const[loading,setLoading]=useState(true),[saving,setSaving]=useState(""),[error,setError]=useState(""),[selectedRoomIds,setSelectedRoomIds]=useState(()=>new Set())
@@ -24,18 +24,18 @@ export default function HousekeepingWorkspace({propertyId,onNavigate,allowedView
         supabase.from("habitaciones").select("id,nombre,tipo,estado,sort_order,housekeeping_zone").eq("property_id",propertyId).eq("activa",true).order("sort_order").order("nombre"),
         supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,fecha_entrada,fecha_salida,estado,hora_llegada_estimada,hora_salida_estimada").eq("property_id",propertyId).lte("fecha_entrada",today).gte("fecha_salida",today).neq("estado","cancelada"),
         supabase.from("hotel_housekeeping_tasks").select("id,reservation_id,room_id,task_type,priority,status,assigned_to,scheduled_for,started_at,completed_at,checklist,notes,created_at,updated_at").eq("property_id",propertyId).neq("task_type","deep_clean").order("updated_at",{ascending:false}),
-        supabase.from("hotel_guest_requests").select("id,reservation_id,room_id,title,detail,status,priority,assigned_area,assigned_to,due_at,created_at,updated_at,resolved_at").eq("property_id",propertyId).eq("assigned_area","housekeeping").order("created_at",{ascending:false}),
+        guestRequestsEnabled ? supabase.from("hotel_guest_requests").select("id,reservation_id,room_id,title,detail,status,priority,assigned_area,assigned_to,due_at,created_at,updated_at,resolved_at").eq("property_id",propertyId).eq("assigned_area","housekeeping").order("created_at",{ascending:false}) : Promise.resolve({data:[],error:null}),
         supabase.from("hotel_housekeeping_tasks").select("id,reservation_id,room_id,status,priority,scheduled_for,completed_at,created_at,notes").eq("property_id",propertyId).eq("task_type","deep_clean").order("completed_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}),
         supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
         supabase.from("property_members").select("user_id,role").eq("property_id",propertyId),
       ])
-      for(const result of[roomRes,reservationRes,taskRes,requestRes,deepRes,settingsRes,membersRes])if(result.error)throw result.error
+      for(const result of[roomRes,reservationRes,taskRes,deepRes,settingsRes,membersRes])if(result.error)throw result.error
       const ids=(membersRes.data||[]).map(row=>row.user_id);let profileRows=[]
       if(ids.length){const profileRes=await supabase.from("profiles").select("id,full_name,role").in("id",ids);if(profileRes.error)throw profileRes.error;profileRows=profileRes.data||[]}
-      setRooms(roomRes.data||[]);setReservations(reservationRes.data||[]);setTasks(taskRes.data||[]);setGuestRequests(requestRes.data||[]);setDeepTasks(deepRes.data||[]);setProfiles(profileRows)
+      setRooms(roomRes.data||[]);setReservations(reservationRes.data||[]);setTasks(taskRes.data||[]);setGuestRequests(requestRes.error?[]:requestRes.data||[]);setDeepTasks(deepRes.data||[]);setProfiles(profileRows)
       const configured=Number(settingsRes.data?.settings?.housekeeping?.deep_clean_cadence_days);if(configured>0)setDeepCadence(configured)
     }catch(err){setError(err?.message||"No se pudo cargar Housekeeping.")}finally{if(!silent)setLoading(false)}
-  },[propertyId])
+  },[propertyId,guestRequestsEnabled])
   const silentLoad=useCallback(()=>load(true),[load])
 
   useEffect(()=>{load()},[load])

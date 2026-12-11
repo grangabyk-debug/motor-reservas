@@ -32,8 +32,9 @@ const premiumPolish=`
 `
 
 function MaintenanceContext({propertyId}){
-  const data=useOperationsData(propertyId)
+  const data=useOperationsData(propertyId,"context")
   if(data.loading)return <section style={{padding:24,fontSize:15,fontWeight:700}}>Cargando Mantenimiento…</section>
+  if(data.error)return <section role="alert" style={{padding:24,color:"var(--red)"}}>{data.error}<button type="button" onClick={data.load}>Reintentar</button></section>
   return <div data-maintenance-premium><style>{premiumPolish}</style><MaintenancePremium propertyId={propertyId} rooms={data.rooms||[]} reservations={data.reservations||[]} resources={[]}/></div>
 }
 

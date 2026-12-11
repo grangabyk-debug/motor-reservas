@@ -30,8 +30,8 @@ function readRequestFocus() {
 }
 
 export default function OperationsWorkspace({ propertyId, onNavigate, allowedViews = [], initialTab = "maintenance" }) {
-  const data = useOperationsData(propertyId)
   const requestsMode = initialTab === "requests"
+  const data = useOperationsData(propertyId,requestsMode?"requests":"maintenance")
   const [query, setQuery] = useState("")
   const [view, setView] = useState("active")
   const [formOpen, setFormOpen] = useState(false)

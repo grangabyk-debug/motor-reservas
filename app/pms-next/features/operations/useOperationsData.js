@@ -4,7 +4,7 @@ import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import usePmsAutoRefresh from"../../core/usePmsAutoRefresh"
 
-export default function useOperationsData(propertyId){
+export default function useOperationsData(propertyId,scope="all"){
   const[tickets,setTickets]=useState([]),[guestRequests,setGuestRequests]=useState([]),[reservations,setReservations]=useState([])
   const[rooms,setRooms]=useState([]),[profiles,setProfiles]=useState([]),[checklistCatalog,setChecklistCatalog]=useState([]),[housekeepingTasks,setHousekeepingTasks]=useState([])
   const[loading,setLoading]=useState(true),[error,setError]=useState("")
@@ -15,13 +15,13 @@ export default function useOperationsData(propertyId){
     try{
       const start=new Date();start.setHours(0,0,0,0);const end=new Date(start);end.setDate(end.getDate()+1)
       const[ticketRes,requestRes,reservationRes,roomRes,catalogRes,hkRes,membersRes]=await Promise.all([
-        supabase.from("hotel_maintenance_tickets").select("id,reservation_id,room_id,resource_id,title,description,priority,status,assigned_to,reported_by,due_at,started_at,completed_at,cost,photos,notes,created_at,updated_at").eq("property_id",propertyId).order("created_at",{ascending:false}),
-        supabase.from("hotel_guest_requests").select("id,reservation_id,room_id,title,detail,status,priority,assigned_area,assigned_to,requested_by,due_at,created_by,resolved_at,created_at,updated_at").eq("property_id",propertyId).order("created_at",{ascending:false}).limit(300),
+        (scope==="all"||scope==="maintenance") ? supabase.from("hotel_maintenance_tickets").select("id,reservation_id,room_id,resource_id,title,description,priority,status,assigned_to,reported_by,due_at,started_at,completed_at,cost,photos,notes,created_at,updated_at").eq("property_id",propertyId).order("created_at",{ascending:false}) : Promise.resolve({data:[],error:null}),
+        (scope==="all"||scope==="requests") ? supabase.from("hotel_guest_requests").select("id,reservation_id,room_id,title,detail,status,priority,assigned_area,assigned_to,requested_by,due_at,created_by,resolved_at,created_at,updated_at").eq("property_id",propertyId).order("created_at",{ascending:false}).limit(300) : Promise.resolve({data:[],error:null}),
         supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,estado,fecha_entrada,fecha_salida").eq("property_id",propertyId).not("estado","eq","cancelada").order("fecha_entrada",{ascending:false}).limit(300),
         supabase.from("habitaciones").select("id,nombre,tipo").eq("property_id",propertyId).eq("activa",true),
-        supabase.from("hotel_housekeeping_checklist_catalog").select("id,label,required,transition,sort_order,active,created_at,updated_at").eq("property_id",propertyId).order("sort_order"),
-        supabase.from("hotel_housekeeping_tasks").select("id,reservation_id,room_id,task_type,priority,status,assigned_to,scheduled_for,checklist,notes,updated_at").eq("property_id",propertyId).gte("scheduled_for",start.toISOString()).lt("scheduled_for",end.toISOString()).order("scheduled_for"),
-        supabase.from("property_members").select("user_id,role").eq("property_id",propertyId),
+        (scope==="all") ? supabase.from("hotel_housekeeping_checklist_catalog").select("id,label,required,transition,sort_order,active,created_at,updated_at").eq("property_id",propertyId).order("sort_order") : Promise.resolve({data:[],error:null}),
+        (scope==="all") ? supabase.from("hotel_housekeeping_tasks").select("id,reservation_id,room_id,task_type,priority,status,assigned_to,scheduled_for,checklist,notes,updated_at").eq("property_id",propertyId).gte("scheduled_for",start.toISOString()).lt("scheduled_for",end.toISOString()).order("scheduled_for") : Promise.resolve({data:[],error:null}),
+        (scope!=="context") ? supabase.from("property_members").select("user_id,role").eq("property_id",propertyId) : Promise.resolve({data:[],error:null}),
       ])
       for(const result of[ticketRes,requestRes,reservationRes,roomRes,catalogRes,hkRes,membersRes])if(result.error)throw result.error
       const ids=(membersRes.data||[]).map(item=>item.user_id),roleByUser=new Map((membersRes.data||[]).map(item=>[item.user_id,item.role]));let profileRows=[]
@@ -29,7 +29,7 @@ export default function useOperationsData(propertyId){
       setTickets(ticketRes.data||[]);setGuestRequests(requestRes.data||[]);setReservations(reservationRes.data||[]);setRooms(roomRes.data||[]);setChecklistCatalog(catalogRes.data||[]);setHousekeepingTasks(hkRes.data||[]);setProfiles(profileRows)
     }catch(err){setError(err?.message||"No se pudo cargar Operaciones.")}
     finally{setLoading(false)}
-  },[propertyId])
+  },[propertyId,scope])
 
   useEffect(()=>{load()},[load])
   usePmsAutoRefresh(propertyId,load,["reservas","habitaciones","hotel_housekeeping_tasks","hotel_maintenance_tickets","hotel_guest_requests","hotel_operational_events"])
