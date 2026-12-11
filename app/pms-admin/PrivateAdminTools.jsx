@@ -1,5 +1,5 @@
 "use client"
-import{useEffect,useLayoutEffect,useRef,useState}from"react"
+import{useEffect,useState}from"react"
 import{createPortal}from"react-dom"
 import{supabase}from"../../lib/supabase"
 import AdminWorkTools from"./AdminWorkTools"
@@ -7,9 +7,7 @@ import{AdminTeamProvider}from"./AdminTeam"
 import{CommercialRequestContext,useCommercialRequestMonitor}from"./CommercialRequestInbox"
 import"./admin-glass.css"
 function ToolsHost({propertyId,properties,hotel}){
- const host=useRef(null)
- useLayoutEffect(()=>{const el=document.querySelector("[data-internal-tools-sidebar]");const update=()=>{const r=el?.getBoundingClientRect(),left=window.innerWidth<=760?8:Math.max(8,Math.round(r?.right||0)+8);host.current?.style.setProperty("--tool-left",left+"px")};update();const ro=new ResizeObserver(update);if(el)ro.observe(el);window.addEventListener("resize",update);return()=>{ro.disconnect();window.removeEventListener("resize",update)}},[])
- return createPortal(<div ref={host} className="hl-admin-tools-host" data-hotel={hotel?"true":"false"}><AdminWorkTools propertyId={propertyId} properties={properties}/></div>,document.body)
+ return createPortal(<div className="hl-admin-tools-host" data-hotel={hotel?"true":"false"}><AdminWorkTools propertyId={propertyId} properties={properties}/></div>,document.body)
 }
 function HotelTools(props){const inbox=useCommercialRequestMonitor(true);return <CommercialRequestContext.Provider value={inbox}><AdminTeamProvider><ToolsHost {...props} hotel/></AdminTeamProvider></CommercialRequestContext.Provider>}
 export default function PrivateAdminTools({userId,propertyId,properties=[],hotel=false}){
