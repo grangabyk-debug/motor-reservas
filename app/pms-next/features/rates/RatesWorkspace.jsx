@@ -118,7 +118,7 @@ export default function RatesWorkspace({propertyId,property}){
   const bulkBusy=saving==="bulk-price"||saving==="bulk-percent",monthLabel=new Intl.DateTimeFormat("es-AR",{month:"long",year:"numeric"}).format(anchor)
 
   return <section className={s.page}>
-    <header className={s.header}><div><small>REVENUE</small><h1>Tarifas y disponibilidad</h1><p>{property?.name||"Propiedad activa"} · tarifas y venta por fecha.</p></div><div className={s.headerActions}><button className={s.open} onClick={()=>bulkOpen(true)} disabled={!selectedDates.length||!!saving}>Abrir venta</button><button className={s.closeSale} onClick={()=>bulkOpen(false)} disabled={!selectedDates.length||!!saving}>Cerrar venta</button></div></header>
+    <header data-compact-controls className={s.header}><div className={s.headerActions}><button className={s.open} onClick={()=>bulkOpen(true)} disabled={!selectedDates.length||!!saving}>Abrir venta</button><button className={s.closeSale} onClick={()=>bulkOpen(false)} disabled={!selectedDates.length||!!saving}>Cerrar venta</button></div></header>
     {error&&<div className={s.alert}>{error}</div>}
     <div className={s.layout}><aside className={s.selector}>
       <div className={s.presets}><button onClick={()=>preset(1)}>Hoy</button><button onClick={()=>preset(7)}>7 días</button><button onClick={()=>preset(30)}>30 días</button></div>

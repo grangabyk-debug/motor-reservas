@@ -43,11 +43,11 @@ export default function AuditWorkspace({propertyId,property}){
   const visible=useMemo(()=>events.filter(event=>{if(filter!=="all"&&event.kind!==filter)return false;const term=query.trim().toLowerCase();if(!term)return true;return`${event.title} ${event.detail} ${event.actorName||profiles[event.actorId]||""}`.toLowerCase().includes(term)}),[events,filter,query,profiles])
 
   return <section className={s.page}>
-    <header className={s.header}><div><small>TRAZABILIDAD</small><h1>Actividad</h1><p>{property?.name||"Propiedad activa"} · movimientos y eventos operativos registrados por el sistema.</p></div><button className={s.refresh} onClick={load} disabled={loading}>{loading?"Actualizando…":"Actualizar"}</button></header>
-    <div className={s.toolbar}><label className={s.search}>⌕<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar reserva, bloqueo, acción o usuario"/></label><div className={s.filters}>{[["all","Todo"],["planning","Planning"],["block","Bloqueos"],["reservation","Reservas"],["cash","Caja"],["automation","Automatizaciones"]].map(([id,label])=><button key={id} className={filter===id?s.active:""} onClick={()=>setFilter(id)}>{label}</button>)}</div></div>
+    
+    <div className={s.toolbar}><label className={s.search}>⌕<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar reserva, bloqueo, acción o usuario"/></label><div className={s.filters}>{[["all","Todo"],["planning","Planning"],["block","Bloqueos"],["reservation","Reservas"],["cash","Caja"],["automation","Automatizaciones"]].map(([id,label])=><button key={id} className={filter===id?s.active:""} onClick={()=>setFilter(id)}>{label}</button>)}</div><button className={s.refresh} onClick={load} disabled={loading}>{loading?"Actualizando…":"Actualizar"}</button></div>
     {error&&<div className={s.notice}>{error}</div>}
     <div className={s.timeline}>{visible.length?visible.map(event=><article key={event.id} className={s.event} data-kind={event.kind}><div className={s.dot}/><div className={s.eventBody}><div className={s.eventTop}><span className={s.badge}>{kindLabel(event.kind)}</span><time>{fmtDate(event.at)}</time></div><h3>{event.title}</h3><p>{event.detail}</p><footer><span>{event.actorName||profiles[event.actorId]||actorFallback(event.kind)}</span>{event.reservationId&&<span>Reserva #{event.reservationId}</span>}</footer></div></article>):<div className={s.empty}>{loading?"Cargando actividad…":"No hay eventos que coincidan con esta vista."}</div>}</div>
-    <div className={s.footnote}>Esta vista es de sólo lectura. No muestra payloads internos, credenciales ni datos sensibles de integraciones.</div>
+
   </section>
 }
 

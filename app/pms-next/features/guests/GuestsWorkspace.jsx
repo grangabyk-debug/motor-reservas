@@ -56,14 +56,7 @@ export default function GuestsWorkspace({propertyId}){
   ]
 
   return <section className={s.page}>
-    <header className={s.heading}>
-      <div><small>DIRECTORIO DE HUÉSPEDES</small><h1>Huéspedes</h1></div>
-      <div className={s.headerActions}>
-        
-        
-        <button type="button" className={s.primary} onClick={openNew}><Icon name="plus"/>Agregar huésped</button>
-      </div>
-    </header>
+    
 
     {data.error&&<div className={s.errorBanner}>{data.error}</div>}
 
@@ -72,7 +65,7 @@ export default function GuestsWorkspace({propertyId}){
     <section className={s.directory}>
       <div className={s.directoryHead}>
         <div className={s.directoryTitle}><div><b>{segment?segment.label:"Directorio"}</b><span>{filtered.length} {filtered.length===1?"huésped":"huéspedes"}</span></div>{segment?<button type="button" onClick={()=>setActiveSegment("")}><Icon name="close"/>Quitar filtro</button>:null}</div>
-        <label className={s.search}><Icon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nombre, email, teléfono o canal"/><kbd>⌘ K</kbd></label>
+        <label className={s.search}><Icon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nombre, email, teléfono o canal"/><kbd>⌘ K</kbd></label><button type="button" className={s.primary} onClick={openNew}><Icon name="plus"/>Agregar huésped</button>
       </div>
       <div className={s.guestScroller}>
         {data.loading?<div className={s.empty}>Cargando huéspedes…</div>:filtered.length?<div className={s.guestGrid}>{filtered.map(item=>{const contact=marketingState(item);return <button type="button" className={s.guestCard} key={item.id} onClick={()=>openProfile(item)}>
