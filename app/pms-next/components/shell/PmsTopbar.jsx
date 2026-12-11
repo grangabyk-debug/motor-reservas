@@ -51,7 +51,7 @@ export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservati
         {alertHandler&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass} ${notificationCount>0?c.alerting:""}`} data-kind="activity" data-tooltip={alertTooltip} type="button" onClick={openAlerts} aria-label={alertLabel} aria-haspopup="dialog" style={{color:notificationCount>0?"#d94149":"#596f9d",position:"relative"}}><PmsIcon name="bell"/>{notificationCount>0?<span className={c.notificationBadge}>{notificationCount>99?"99+":notificationCount}</span>:null}</button>}
         {onNewQuote&&<button className={`${s.iconButton} ${c.hotelTool} ${glass.toolGlass}`} data-kind="quote" data-tooltip="Presupuesto" type="button" onClick={onNewQuote} aria-label="Crear presupuesto" style={{color:"#d79a31"}}><PmsIcon name="quote"/></button>}
       </div>
-      {onNewReservation&&<button className={s.primaryButton} type="button" onClick={onNewReservation}>＋ Nueva reserva</button>}
+      {onNewReservation&&<button className={`${s.primaryButton} ${c.newReservation}`} type="button" onClick={onNewReservation} aria-label="Nueva reserva" title="Nueva reserva"><span className={c.reservationPlus} aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span className={c.reservationLabel}>Nueva reserva</span></button>}
     </div>
     {infoAnchor?.isConnected&&createPortal(<TopbarTooltip anchor={infoAnchor} label={info} sectionInfo/>,document.body)}
     {tip&&tip.anchor.isConnected&&createPortal(<TopbarTooltip anchor={tip.anchor} label={tip.anchor.dataset.tooltip||tip.label}/>,document.body)}

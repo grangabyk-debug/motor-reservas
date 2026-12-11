@@ -13,3 +13,15 @@
 
 /* Distinct but quiet AI accent, including dark mode and hover. */
 .hotelTool[data-kind="olivia"]{color:#7650c7!important;background:#7650c710!important;border-color:#7650c726!important}.hotelTool[data-kind="olivia"]:hover{color:#6336bd!important;background:#7650c720!important;border-color:#7650c760!important}.hotelTool[data-kind="olivia"]:focus-visible{outline-color:#7650c7}:global([data-theme="dark"]) .hotelTool[data-kind="olivia"]{color:#c4a7ff!important;background:#a985ff18!important;border-color:#a985ff38!important}
+
+/* Primary operational action: a distinct, compact signature in both themes. */
+button.newReservation{display:inline-flex!important;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;height:44px!important;min-height:44px!important;padding:0 15px 0 9px!important;border:1px solid #ce922d!important;border-radius:12px!important;background:linear-gradient(115deg,#ffe098 0%,#ffc353 58%,#f4ad36 100%)!important;color:#17283e!important;font-weight:850!important;white-space:nowrap;letter-spacing:-.015em;box-shadow:0 4px 0 -1px #c28a30,0 7px 16px rgba(187,123,24,.23),inset 0 1px 0 rgba(255,255,255,.76)!important;transition:background .16s ease,box-shadow .16s ease,transform .16s ease!important}
+button.newReservation .reservationPlus{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;border-radius:8px;background:#182c44;color:#fff0c7;box-shadow:inset 0 1px 1px rgba(255,255,255,.16)}
+button.newReservation .reservationLabel{font-weight:850!important;font-size:14px!important;line-height:1.15}
+button.newReservation:hover{background:linear-gradient(115deg,#ffebbb,#ffd16d 58%,#ffbc48)!important;box-shadow:0 4px 0 -1px #bc8329,0 9px 22px rgba(187,123,24,.32),inset 0 1px 0 rgba(255,255,255,.85)!important;transform:translateY(-1px)}
+button.newReservation:active{transform:translateY(2px);box-shadow:0 1px 0 #bc8329,0 3px 9px rgba(187,123,24,.2)!important}
+button.newReservation:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+:global([data-theme="dark"]) button.newReservation{box-shadow:0 3px 0 #a87227,0 6px 18px rgba(255,187,75,.18),inset 0 1px 0 rgba(255,255,255,.5)!important}
+@media(max-width:900px){button.newReservation{gap:7px;padding:0 11px 0 8px!important}button.newReservation .reservationLabel{font-size:13px!important}}
+@media(max-width:540px){button.newReservation{width:44px;min-width:44px;padding:0!important;gap:0}button.newReservation .reservationLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}button.newReservation .reservationPlus{width:28px;height:28px;flex-basis:28px}}
+@media(prefers-reduced-motion:reduce){button.newReservation{transition:none!important}button.newReservation:hover,button.newReservation:active{transform:none!important}}
