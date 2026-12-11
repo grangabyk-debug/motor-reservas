@@ -7,12 +7,18 @@ function isHabitacionLlenaHost(hostname){
   return host==="habitacionllena.com"||host==="www.habitacionllena.com"||(host.endsWith(".vercel.app")&&(host.startsWith("motor-reservas-")||host.startsWith("motor-reservas-app")))
 }
 
+// Only the guest-facing engine and token-protected reservation portal are public.
+// The API still validates the hotel's enabled state and the reservation token.
+function isPublicBookingPath(pathname){
+  return /^\/book\/[a-zA-Z0-9_-]+(?:\/manage\/[a-zA-Z0-9_-]+)?\/?$/.test(pathname)
+}
+
 export function proxy(request){
   const host=request.headers.get("x-forwarded-host")||request.headers.get("host")||request.nextUrl.hostname
   if(!isHabitacionLlenaHost(host))return NextResponse.next()
 
   const pathname=request.nextUrl.pathname
-  if(pathname.startsWith("/api/")||pathname.startsWith("/_next/")||pathname.startsWith("/icons/")||pathname.startsWith("/images/")||pathname.startsWith("/fonts/")||ALLOWED_PATHS.has(pathname))return NextResponse.next()
+  if(pathname.startsWith("/api/")||pathname.startsWith("/_next/")||pathname.startsWith("/icons/")||pathname.startsWith("/images/")||pathname.startsWith("/fonts/")||ALLOWED_PATHS.has(pathname)||isPublicBookingPath(pathname))return NextResponse.next()
 
   const url=request.nextUrl.clone()
   url.pathname="/"
