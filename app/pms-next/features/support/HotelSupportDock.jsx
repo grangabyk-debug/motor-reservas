@@ -1,5 +1,5 @@
 "use client"
-import{useCallback,useEffect,useRef,useState}from"react"
+import{useCallback,useEffect,useLayoutEffect,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{useSupportAttachment,uploadSupportImage,discardSupportImage,ImagePicker,ImageDraft,SupportImage}from"./SupportImages"
 import s from"./hotelSupportDock.module.css"
@@ -41,7 +41,37 @@ export async function markHotelSupportRead(propertyId,messages){
  window.dispatchEvent(new Event("hl:hotel-support-read"))
 }
 async function notify(propertyId,threadId,messageId){try{const{data:{session}}=await supabase.auth.getSession();if(session?.access_token)await fetch("/api/hotel/support-notify",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({propertyId,threadId,messageId}),keepalive:true})}catch{}}
-export default function HotelSupportDock({propertyId,alerts,active,onExpand}){
+// Dashboard overlays may be mounted in a portal or in a retained workspace.
+function useOverlayOpen(enabled){
+ const[blocked,setBlocked]=useState(false)
+ useLayoutEffect(()=>{
+  if(!enabled){setBlocked(false);return}
+  const selector='dialog[open],[role="dialog"],[role="alertdialog"],[aria-modal="true"],[data-pms-overlay],[class*="backdrop" i],[class*="overlay" i],[class*="shade" i],[class*="scrim" i],[class*="drawer" i],[class*="modal" i]'
+  let frame=0
+  function scan(){
+   frame=0
+   const found=Array.from(document.querySelectorAll(selector)).some(el=>{
+    if(el.closest('[data-hl-support-dock],[hidden],[aria-hidden="true"]')||!el.getClientRects().length)return false
+    const style=getComputedStyle(el)
+    if(style.display==="none"||style.visibility==="hidden"||style.pointerEvents==="none")return false
+    if(el.matches('dialog[open],[role="dialog"],[role="alertdialog"],[aria-modal="true"],[data-pms-overlay]'))return true
+    if(style.position!=="fixed")return false
+    const r=el.getBoundingClientRect()
+    return r.height>=window.innerHeight*.6&&r.width>=Math.min(200,window.innerWidth*.6)&&r.right>0&&r.left<window.innerWidth
+   })
+   setBlocked(found)
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(scan)}
+  scan()
+  const observer=new MutationObserver(schedule)
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style","hidden","aria-hidden","aria-modal","role","open"]})
+  window.addEventListener("resize",schedule)
+  return()=>{observer.disconnect();window.removeEventListener("resize",schedule);if(frame)cancelAnimationFrame(frame)}
+ },[enabled])
+ return blocked
+}
+export default function HotelSupportDock({propertyId,alerts,active:dashboardActive,onExpand}){
+ const overlayOpen=useOverlayOpen(dashboardActive),active=dashboardActive&&!overlayOpen
  const [open,setOpen]=useState(false),[threads,setThreads]=useState([]),[selected,setSelected]=useState(""),[messages,setMessages]=useState([]),[draft,setDraft]=useState(""),[error,setError]=useState(""),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false)
  const attachment=useSupportAttachment(),serial=useRef(0),sending=useRef(false),handled=useRef(""),last=useRef(null)
  const thread=threads.find(t=>t.id===selected),counts=new Map(alerts.threads.map(t=>[t.id,t.count])),unread=counts.get(selected)||0
@@ -65,7 +95,7 @@ export default function HotelSupportDock({propertyId,alerts,active,onExpand}){
  async function send(e){e.preventDefault();if(sending.current||!thread||closed(thread)||attachment.checking||(!draft.trim()&&!attachment.file))return;sending.current=true;setBusy(true);setError("");let path=null,committed=false;try{const{data:{user}}=await supabase.auth.getUser();if(!user)throw Error("Sesión vencida.");path=await uploadSupportImage(attachment.file,propertyId,selected,user.id);const{data,error}=await supabase.from("hotel_support_messages").insert({thread_id:selected,property_id:propertyId,sender_user_id:user.id,sender_kind:"hotel",body:draft.trim(),attachment_path:path}).select("id").single();if(error)throw error;committed=true;setDraft("");attachment.clear();notify(propertyId,selected,data.id);await read();await refresh()}catch{if(path&&!committed)await discardSupportImage(path);setError("No se pudo enviar. Tu borrador sigue disponible.")}finally{sending.current=false;setBusy(false)}}
  function expand(){if(sending.current)return;if((draft.trim()||attachment.file)&&!window.confirm("¿Abrir ayuda completa y descartar este borrador?"))return;setDraft("");attachment.clear();setOpen(false);onExpand(selected||alerts.latest?.thread_id||null)}
  if(!active)return null
- return <aside className={s.dock} data-open={open} data-unread={alerts.count>0} aria-label="Chat de ayuda del hotel">
+ return <aside data-hl-support-dock="" className={s.dock} data-open={open} data-unread={alerts.count>0} aria-label="Chat de ayuda del hotel">
  <button type="button" className={s.bar} onClick={()=>setOpen(v=>!v)} aria-expanded={open}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 4h16v13H9l-5 4V4Z M8 9h8M8 13h5"/></svg><b>{alerts.count?"Respuesta de soporte":"Ayuda y soporte"}</b>{alerts.count>0&&<span className={s.badge} aria-label={alerts.count+" mensajes sin leer"}>{alerts.count>99?"99+":alerts.count}</span>}<span aria-hidden="true">{open?"⌄":"⌃"}</span></button>
  {open&&<div className={s.body}><div className={s.top}><select aria-label="Elegir consulta" value={selected} disabled={busy} onChange={e=>choose(e.target.value)}>{!threads.length&&<option value="">Sin consultas</option>}{selected&&!thread&&<option value={selected}>Cargando consulta…</option>}{threads.map(t=><option value={t.id} key={t.id}>{counts.get(t.id)?"● ":""}{t.subject}{counts.get(t.id)?" ("+counts.get(t.id)+")":""}</option>)}</select><button type="button" onClick={expand} title="Abrir ayuda completa" aria-label="Abrir ayuda completa">↗</button></div>{unread>0&&<div className={s.notice}><span>{unread} {unread===1?"respuesta nueva":"respuestas nuevas"}</span><button type="button" disabled={loading||!messages.length} onClick={read}>Marcar leído</button></div>}
  <div className={s.messages} role="log" aria-live="polite">{loading&&!messages.length?<p className={s.empty}>Cargando…</p>:!thread?<p className={s.empty}>¿Necesitás ayuda? Abrí una consulta desde ayuda completa.</p>:messages.map(m=><article key={m.id} data-mine={m.sender_kind==="hotel"}><small>{m.sender_kind==="hotel"?"Tu hotel":"Soporte Habitación Llena"} · {fmt(m.created_at)}</small>{m.body&&<p>{m.body}</p>}{m.attachment_path&&<SupportImage path={m.attachment_path}/>}</article>)}<div ref={last}/></div>
