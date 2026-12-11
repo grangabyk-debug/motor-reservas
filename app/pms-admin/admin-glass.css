@@ -270,3 +270,5 @@
  .hl-admin-shell .hl-admin-nav-toggle:focus-visible{outline:2px solid #a8c7d8;outline-offset:2px}
 }
 @media(max-width:760px){.hl-admin-shell .hl-admin-nav-toggle{display:none}}
+
+.hl-admin-tools-host .hl-private-chat-pane{display:flex;flex:1;min-height:0;flex-direction:column}.hl-admin-tools-host .hl-private-notes-pane{display:flex;flex-direction:column;gap:9px}.hl-admin-tools-host .hl-private-chat-pane[hidden],.hl-admin-tools-host .hl-private-notes-pane[hidden]{display:none!important}
