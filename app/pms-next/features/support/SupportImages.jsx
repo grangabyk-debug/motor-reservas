@@ -36,10 +36,10 @@ export function ImageDraft({attachment,disabled=false}){
  const url=useObjectUrl(attachment.file)
  return attachment.file||attachment.error||attachment.checking?<div className={s.draft}>{attachment.file&&<><img src={url||undefined} alt="Vista previa de imagen"/><span><b>Imagen adjunta</b><small>{(attachment.file.size/1024/1024).toFixed(2)} MB · Revisá que no incluya datos sensibles.</small></span><button type="button" disabled={disabled} onClick={attachment.clear} aria-label="Quitar imagen">×</button></>}{attachment.checking&&<small>Comprobando imagen…</small>}{attachment.error&&<small role="alert" className={s.error}>{attachment.error}</small>}</div>:null
 }
-export function SupportImage({path}){
+export function SupportImage({path,storageBucket=bucket}){
  const[blob,setBlob]=useState(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0)
  const url=useObjectUrl(blob),dialog=useRef(null)
- useEffect(()=>{let alive=true;setBlob(null);setError(false);if(!path)return;supabase.storage.from(bucket).download(path).then(({data,error})=>{if(!alive)return;if(error||!data||!types[data.type])setError(true);else setBlob(data)}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[path,attempt])
+ useEffect(()=>{let alive=true;setBlob(null);setError(false);if(!path)return;supabase.storage.from(storageBucket).download(path).then(({data,error})=>{if(!alive)return;if(error||!data||!types[data.type])setError(true);else setBlob(data)}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[path,attempt,storageBucket])
  if(!path)return null
  const name="captura-soporte."+ (types[blob?.type]||"png")
  return <div className={s.image}>{error?<button type="button" className={s.retry} onClick={()=>setAttempt(a=>a+1)}>No se pudo cargar · Reintentar</button>:!url?<span className={s.loading}>Cargando imagen…</span>:<><button type="button" className={s.preview} aria-label="Ampliar imagen adjunta" onClick={()=>dialog.current?.showModal()}><img src={url} alt="Imagen adjunta a la conversación" loading="lazy"/><span>Ampliar imagen ↗</span></button><dialog ref={dialog} className={s.dialog} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}><header><b>Imagen de soporte</b><a href={url} download={name}>Descargar</a><button type="button" aria-label="Cerrar imagen" onClick={()=>dialog.current?.close()}>×</button></header><img src={url} alt="Imagen de soporte ampliada"/></dialog></>}</div>
