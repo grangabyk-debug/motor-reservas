@@ -4,6 +4,9 @@ import{useCallback,useEffect,useState}from"react"
 import{supabase}from"../../../lib/supabase"
 import{FEATURE_DEFAULTS,resolveFeatureFlags}from"./featureFlags"
 
+const SAFE_FLAGS={...FEATURE_DEFAULTS}
+const EMPTY_SETTINGS={}
+
 export default function usePropertyFeatureFlags(propertyId){
   const[flags,setFlags]=useState({...FEATURE_DEFAULTS})
   const[settings,setSettings]=useState({})
@@ -48,7 +51,7 @@ export default function usePropertyFeatureFlags(propertyId){
 
   // Never reuse another hotel’s commercial permissions while the new snapshot loads.
   const matches=!!propertyId&&resolvedPropertyId===propertyId
-  const currentFlags=matches?flags:{...FEATURE_DEFAULTS}
+  const currentFlags=matches?flags:SAFE_FLAGS
   const currentCommercial=matches?commercial:null
-  return{flags:currentFlags,settings:matches?settings:{},commercial:currentCommercial,status:matches?status:propertyId?"loading":"idle",enabled:key=>Boolean(currentFlags[key]),hasModule:key=>currentCommercial?.resolved_modules?.[key]===true}
+  return{flags:currentFlags,settings:matches?settings:EMPTY_SETTINGS,commercial:currentCommercial,status:matches?status:propertyId?"loading":"idle",enabled:key=>Boolean(currentFlags[key]),hasModule:key=>currentCommercial?.resolved_modules?.[key]===true}
 }

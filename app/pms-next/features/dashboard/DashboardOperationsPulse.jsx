@@ -54,9 +54,10 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
     current.arrivals.filter(item=>item.roomDirty&&!item.roomMaintenance).forEach(item=>list.push({id:`dirty-${item.id}`,tone:"yellow",icon:"clean",title:"Habitación pendiente",detail:`${guestName(item)} · ${roomLabel(item)}`,target:"housekeeping"}))
     current.arrivals.filter(item=>!item.roomNames?.length).forEach(item=>list.push({id:`room-${item.id}`,tone:"yellow",icon:"booking",title:"Llegada sin habitación",detail:guestName(item),target:"planning"}))
     if(channelEnabled&&mappingIssues.length)list.push({id:"mapping",tone:"yellow",icon:"link",title:"Mapeo de canal",detail:`${mappingIssues.length} pendiente${mappingIssues.length===1?"":"s"} de revisar`,target:"channelmanager"})
+    if(data?.maintenanceError&&allowed.has("maintenance"))list.push({id:"maintenance-read",tone:"yellow",icon:"wrench",title:"Mantenimiento sin lectura",detail:"No se pudo consultar el módulo. La recepción sigue operativa.",target:"maintenance"})
     if(Number(m.urgent)>0)list.push({id:"urgent",tone:"red",icon:"wrench",title:"Mantenimiento urgente",detail:`${m.urgent} orden${m.urgent===1?"":"es"} prioritaria${m.urgent===1?"":"s"}`,target:"maintenance"})
     return list.sort((a,b)=>toneRank(a.tone)-toneRank(b.tone)).slice(0,3)
-  },[realOverbookings,mappingIssues,current,m.urgent,channelEnabled])
+  },[realOverbookings,mappingIssues,current,m.urgent,channelEnabled,data?.maintenanceError,allowed])
 
   const signalSignature=signals.map(item=>`${item.id}:${item.tone}`).join("|")
   const critical=signals.filter(item=>item.tone==="red").length,warning=signals.filter(item=>item.tone==="yellow").length
@@ -104,7 +105,7 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
         {firstAction?<button type="button" onClick={()=>navigate(firstAction)}>Resolver primero</button>:<button type="button" onClick={openHealthCenter}>Ver estado</button>}
       </header>
       <div className={u.operationSignals}>
-        {loading?<div className={u.operationLoading}><i/><span>Revisando señales…</span></div>:signals.length?signals.map(item=><button type="button" key={item.id} data-tone={item.tone} data-fresh={freshIds.has(item.id)?"true":undefined} style={{position:"relative",boxShadow:"none"}} onClick={()=>navigate(item)} disabled={!can(item.target)}>{item.tone==="red"?<i aria-hidden="true" style={{position:"absolute",left:-12,top:6,bottom:6,width:3,borderRadius:"0 3px 3px 0",background:"#ef5b64",boxShadow:"0 0 12px rgba(239,91,100,.18)",pointerEvents:"none"}}/>:null}<span><PmsIcon name={item.icon} size={15}/></span><div><b>{item.title}</b><small>{item.detail}</small></div><em><PmsIcon name="chevronRight" size={13}/></em></button>):<div className={u.operationClear}><span><PmsIcon name="check" size={14}/></span><div><b>Sin excepciones críticas</b><small>No vemos nada urgente en la operación actual.</small></div></div>}
+        {data?.loading?<div className={u.operationLoading}><i/><span>Revisando señales…</span></div>:signals.length?signals.map(item=><button type="button" key={item.id} data-tone={item.tone} data-fresh={freshIds.has(item.id)?"true":undefined} style={{position:"relative",boxShadow:"none"}} onClick={()=>navigate(item)} disabled={!can(item.target)}>{item.tone==="red"?<i aria-hidden="true" style={{position:"absolute",left:-12,top:6,bottom:6,width:3,borderRadius:"0 3px 3px 0",background:"#ef5b64",boxShadow:"0 0 12px rgba(239,91,100,.18)",pointerEvents:"none"}}/>:null}<span><PmsIcon name={item.icon} size={15}/></span><div><b>{item.title}</b><small>{item.detail}</small></div><em><PmsIcon name="chevronRight" size={13}/></em></button>):<div className={u.operationClear}><span><PmsIcon name="check" size={14}/></span><div><b>Sin excepciones críticas</b><small>No vemos nada urgente en la operación actual.</small></div></div>}
       </div>
       <footer className={u.operationFoot}>
         {channelEnabled?<span><i data-tone={hubState.tone}/><b>Channel Manager</b><small>{hubState.label}</small></span>:null}

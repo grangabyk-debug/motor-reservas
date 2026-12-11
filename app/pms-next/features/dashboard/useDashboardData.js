@@ -30,6 +30,8 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false)
   const [reservations, setReservations] = useState([])
   const [bookingActivity, setBookingActivity] = useState([])
   const [maintenance, setMaintenance] = useState([])
+  const [maintenanceError, setMaintenanceError] = useState("")
+  const maintenanceSequence = useRef(0)
   const [housekeeping, setHousekeeping] = useState([])
   const [paymentsToday, setPaymentsToday] = useState([])
   const [reservationPayments, setReservationPayments] = useState([])
@@ -40,7 +42,23 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false)
   const queuedRefreshRef = useRef(false)
   const mountedRef = useRef(true)
 
-  useEffect(() => () => { mountedRef.current = false }, [])
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; maintenanceSequence.current += 1 } }, [])
+
+  // Optional subsystem: its latency or failure must not block reception.
+  const loadMaintenance = useCallback(async () => {
+    const sequence = ++maintenanceSequence.current
+    setMaintenanceError("")
+    if (!propertyId || !maintenanceEnabled) { setMaintenance([]); return }
+    try {
+      const result = await supabase.from("hotel_maintenance_tickets").select("id,status,priority,due_at").eq("property_id", propertyId).not("status", "in", "(resolved,cancelled)")
+      if (result.error) throw result.error
+      if (mountedRef.current && sequence === maintenanceSequence.current) setMaintenance(result.data || [])
+    } catch (err) {
+      if (mountedRef.current && sequence === maintenanceSequence.current) { setMaintenance([]); setMaintenanceError(err?.message || "No se pudo consultar mantenimiento.") }
+    }
+  }, [propertyId, maintenanceEnabled])
+  useEffect(() => { loadMaintenance(); return () => { maintenanceSequence.current += 1 } }, [loadMaintenance])
+  usePmsAutoRefresh(maintenanceEnabled ? propertyId : null, loadMaintenance, ["hotel_maintenance_tickets"])
 
   const load = useCallback(async (silent = false) => {
     if (!propertyId) return
@@ -58,11 +76,10 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false)
     const pickupStart = localDayStartISO(-6)
     const pickupEnd = tomorrowStart
     try {
-      const [roomRes, resRes, pickupRes, maintRes, hkRes, payTodayRes] = await Promise.all([
+      const [roomRes, resRes, pickupRes, hkRes, payTodayRes] = await Promise.all([
         supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id", propertyId).eq("activa", true),
         supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,cantidad_huespedes,canal_reserva,hora_llegada_estimada,hora_salida_estimada,notas,guest_profile_id").eq("property_id", propertyId).lte("fecha_entrada", dayAfter).gte("fecha_salida", yesterday).neq("estado", "cancelada"),
         supabase.from("reservas").select("id,created_at,estado,no_show,canal_reserva").eq("property_id", propertyId).gte("created_at", pickupStart).lt("created_at", pickupEnd),
-        maintenanceEnabled ? supabase.from("hotel_maintenance_tickets").select("id,status,priority,due_at").eq("property_id", propertyId).not("status", "in", "(resolved,cancelled)") : Promise.resolve({data:[],error:null}),
         supabase.from("hotel_housekeeping_tasks").select("id,status,checklist,scheduled_for").eq("property_id", propertyId).gte("scheduled_for", todayStart).lt("scheduled_for", tomorrowStart),
         supabase.from("pagos").select("id,reserva_id,monto,refunded_amount,estado,moneda,created_at").eq("property_id", propertyId).gte("created_at", todayStart).lt("created_at", tomorrowStart),
       ])
@@ -88,7 +105,6 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false)
       setRooms(roomRes.data || [])
       setReservations(reservationRows)
       setBookingActivity((pickupRes.data || []).filter(validReservation))
-      setMaintenance(maintenanceEnabled && !maintRes.error ? maintRes.data || [] : [])
       setHousekeeping(hkRes.data || [])
       setPaymentsToday(payTodayRes.data || [])
       setReservationPayments(allPayments)
@@ -103,10 +119,10 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false)
         window.setTimeout(() => load(true), 80)
       }
     }
-  }, [propertyId, maintenanceEnabled])
+  }, [propertyId])
 
   useEffect(() => { load() }, [load])
-  usePmsAutoRefresh(propertyId, load, ["reservas", "pagos", "habitaciones", "hotel_housekeeping_tasks", "hotel_guest_profiles", ...(maintenanceEnabled ? ["hotel_maintenance_tickets"] : [])])
+  usePmsAutoRefresh(propertyId, load, ["reservas", "pagos", "habitaciones", "hotel_housekeeping_tasks", "hotel_guest_profiles"])
 
   const paymentByReservation = useMemo(() => {
     const map = new Map()
@@ -219,5 +235,5 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false)
     }
   }, [rooms, reservations, maintenance, housekeeping, paymentsToday])
 
-  return { metrics, operationsByOffset, bookingInsights, loading, error, load }
+  return { metrics, operationsByOffset, bookingInsights, loading, error, maintenanceError: maintenanceEnabled ? maintenanceError : "", load }
 }
