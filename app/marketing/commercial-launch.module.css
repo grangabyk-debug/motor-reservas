@@ -60,3 +60,10 @@
 .planOliviaBottom a svg{width:15px;height:15px}
 .planOliviaBottom a:hover{text-decoration:underline}
 @media(max-width:480px){.planOlivia{padding:12px}.planOliviaTop strong{font-size:14px}.planOliviaBottom{align-items:flex-start}}
+
+/* Keep the contact bubble out of the commercial form on small screens. */
+@media(max-width:800px){
+ .whatsapp{width:44px;height:44px;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+ .whatsapp[data-plan-visible="true"]{visibility:hidden;pointer-events:none;opacity:0}
+ .whatsapp svg{width:22px;height:22px}
+}
