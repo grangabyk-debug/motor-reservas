@@ -1,17 +1,17 @@
 import{isPublicLaunchView,isOptionalView}from"./publicLaunchMenu.mjs"
 export const PRIMARY_NAV=[
   {id:"dashboard",label:"Dashboard",icon:"grid"},
-  {id:"portfolio",label:"Cartera",icon:"portfolio"},
+  {id:"portfolio",label:"Multipropiedad",icon:"portfolio"},
   {id:"planning",label:"Planning",icon:"calendar"},
   {id:"reservations",label:"Reservas",icon:"booking"},
   {id:"quotes",label:"Presupuestos",icon:"quote"},
   {id:"guests",label:"Huéspedes",icon:"guest"},
-  {id:"messages",label:"Mensajes",icon:"message"},
+  {id:"messages",label:"Conversaciones",icon:"message"},
 ]
 
 export const RECEPTION_NAV=[
   {id:"dailycash",label:"Caja diaria",icon:"cash"},
-  {id:"dailycontrol",label:"Control diario",icon:"activity"},
+  {id:"dailycontrol",label:"Registro de recepción",icon:"activity"},
   {id:"receptionreports",label:"Informes de recepción",icon:"report"},
 ]
 
@@ -51,8 +51,8 @@ export const INTEGRATIONS_NAV=[
 ]
 
 export const HIDDEN_NAV=[
-  {id:"tasks",label:"Control de Operación",icon:"activity"},
-  {id:"requests",label:"Solicitudes",icon:"request"},
+  {id:"tasks",label:"Pulso y automatización",icon:"activity"},
+  {id:"requests",label:"Peticiones del huésped",icon:"request"},
   {id:"subscription",label:"Mi suscripción",icon:"subscription"},
 ]
 

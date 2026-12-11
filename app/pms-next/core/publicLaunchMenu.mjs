@@ -5,15 +5,31 @@ export const PUBLIC_LAUNCH_GROUPS=Object.freeze([
  {label:"Operación",items:[["dailycash","Caja y finanzas","cash"],["housekeeping","Housekeeping","clean"],["rates","Tarifas y disponibilidad","rates"],["reports","Informes","report"]]},
  {label:"Administración",items:[["staff","Equipo","team"],["settings","Configuración","settings"],["onboarding","Puesta en marcha","activity"],["support","Ayuda y soporte","help"],["subscription","Mi suscripción","subscription"]]}
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
-// Additional navigation is derived from the same allowed views as the workspace.
+// Keep commercial authorization independent of sidebar placement.
 export const OPTIONAL_GROUPS=Object.freeze([
- {label:"Operación avanzada",items:[["tasks","Control de operación","activity"],["requests","Solicitudes","request"],["messages","Mensajes","message"],["dailycontrol","Control diario","activity"],["maintenance","Mantenimiento","wrench"],["inventory","Inventario","inventory"],["services","Servicios y extras","services"]]},
- {label:"Gestión comercial",items:[["portfolio","Cartera","portfolio"],["growth","Ventas y crecimiento","growth"],["revenue","Revenue","rates"],["intelligence","Inteligencia","report"],["website","Sitio web","link"],["channelmanager","Channel Manager","link"]]},
- {label:"Integraciones",items:[["integrations","Apps externas","link"],["integrationapi","REST API","link"],["integrationmessages","Mensajería","message"],["integrationpayments","Pagos online","cash"]]}
+ {label:"Gestión adicional",items:[["portfolio","Multipropiedad","portfolio"],["maintenance","Mantenimiento","wrench"],["channelmanager","Channel Manager","link"]]}
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
-const optionalViews=new Set(OPTIONAL_GROUPS.flatMap(g=>g.items.map(i=>i.id)));
+export const RELATED_GROUPS=Object.freeze({
+ dashboard:[["dashboard","Dashboard"],["dailycontrol","Registro de recepción"]],
+ guests:[["guests","Huéspedes"],["messages","Conversaciones"],["requests","Peticiones del huésped"],["integrationmessages","Canales de mensajería"]],
+ housekeeping:[["housekeeping","Housekeeping"],["inventory","Inventario"]],
+ reports:[["reports","Ocupación y rendimiento"],["receptionreports","Recepción"],["audit","Actividad"],["growth","Ventas y crecimiento"],["revenue","Revenue"],["intelligence","Inteligencia"],["tasks","Pulso y automatización"]],
+ directbooking:[["directbooking","Motor de reservas"],["website","Sitio web"],["integrationpayments","Cobros online"]],
+ settings:[["settings","Configuración general"],["services","Servicios y extras"],["integrations","Apps externas"]],
+ dailycash:[["dailycash","Caja diaria"],["finance","Resumen, cobros y gastos"]],
+ support:[["support","Ayuda y soporte"],["help","Centro de ayuda"]]
+});
+const relatedAliases=Object.fromEntries(Object.entries(RELATED_GROUPS).flatMap(([parent,items])=>items.filter(([id])=>id!==parent).map(([id])=>[id,parent])));
+export const PUBLIC_LAUNCH_ALIASES=Object.freeze(relatedAliases);
+const optionalViews=new Set(["portfolio","tasks","requests","messages","dailycontrol","maintenance","inventory","services","growth","revenue","intelligence","website","channelmanager","integrations","integrationmessages","integrationpayments"]);
 export function isOptionalView(id){return optionalViews.has(id)}
-export const PUBLIC_LAUNCH_ALIASES=Object.freeze({finance:"dailycash",receptionreports:"reports",audit:"reports",help:"support"});
+export function relatedViewItems(view,allowedViews){
+  const parent=PUBLIC_LAUNCH_ALIASES[view]||view;
+  const items=(RELATED_GROUPS[parent]||[]).filter(([id])=>allowedViews.includes(id));
+  // Base screens that previously had no sub-navigation retain their original layout.
+  if(parent==="support"||view==="dashboard")return [];
+  return items.length>1?items:[];
+}
 export const PUBLIC_FINANCE_TABS=Object.freeze(["dashboard","payments","expenses"]);
 export const PUBLIC_SETTINGS_TABS=Object.freeze(["property","rooms","preferences","taxes","cancellation","guest-emails","roles"]);
 export const PUBLIC_RESERVATION_ACTIONS=Object.freeze(["guest","police"]);

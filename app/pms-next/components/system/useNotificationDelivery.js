@@ -3,7 +3,7 @@ import{useEffect,useRef}from"react"
 import{playNotificationSound,unlockSound}from"./notificationSound"
 
 const important=item=>!item.read&&(item.reservationAlert||item.priority==="critical")
-const announceable=item=>item.reservationAlert||item.kind==="ota"
+const announceable=item=>item.reservationAlert||item.kind==="ota"||item.target==="maintenance"
 
 export function useNotificationDelivery({propertyId,items,loaded,sound,ready,onAction}){
   const latest=useRef({items,loaded,sound,ready,onAction}),clock=useRef({scope:"",known:new Set(),primed:false,last:0,played:false})
@@ -29,7 +29,7 @@ export function useNotificationDelivery({propertyId,items,loaded,sound,ready,onA
     const critical=fresh.some(important),item=fresh.find(important)||fresh[0]
     if(critical)ring(true)
     else if(sound.enabled)playNotificationSound(propertyId,{kind:"info"})
-    window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{tone:critical?"danger":"ota",title:fresh.length>1?`${fresh.length} novedades de reservas`:item.title,message:item.detail,duration:16000,actionLabel:"Ver y marcar leída",onAction:()=>latest.current.onAction?.(item)}}))
+    window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{tone:critical?"danger":"ota",title:fresh.length>1?`${fresh.length} novedades operativas`:item.title,message:item.detail,duration:16000,actionLabel:"Ver y marcar leída",onAction:()=>latest.current.onAction?.(item)}}))
   },[items,loaded,ready,propertyId,sound.enabled])
   useEffect(()=>{
     if(!propertyId)return

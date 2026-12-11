@@ -81,7 +81,9 @@ function DashboardWelcomeAvatar() {
   </span>
 }
 
-export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [] }) {
+import ReceptionCounters from "./ReceptionCounters"
+
+export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [], active = true }) {
   const data = useDashboardData(propertyId)
   const m = data.metrics
   const [opsDay, setOpsDay] = useState(0)
@@ -305,6 +307,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         })}
       </div>
 
+      {can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>}
       <div className="hl-frontoffice-insights" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,310px),1fr))",gap:10,marginTop:10,alignItems:"stretch"}}>
         {can("planning")&&<article className={s.panelCard+" "+s.occupancyCard}>
           <header className={s.panelHeader}><div><strong>Ocupación prevista</strong><small>Habitaciones reservadas · ayer, hoy y mañana</small></div><button type="button" onClick={()=>onNavigate?.("planning")}>Ver planning ›</button></header>

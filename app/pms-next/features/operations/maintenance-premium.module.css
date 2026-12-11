@@ -24,3 +24,5 @@
 :global([data-theme="dark"]) .pill[data-tone="danger"]{background:color-mix(in srgb,var(--red) 15%,var(--panelSolid));color:var(--red)}
 :global([data-theme="dark"]) .pill[data-tone="ok"]{background:color-mix(in srgb,var(--green) 15%,var(--panelSolid));color:var(--green)}
 :global([data-theme="dark"]) .pill[data-tone="warn"]{background:color-mix(in srgb,var(--gold) 15%,var(--panelSolid));color:var(--gold)}
+
+.kpiFilter{min-width:0;min-height:96px;display:block;text-align:left;padding:14px 15px;border:1px solid var(--line);border-radius:16px;background:var(--panelSolid);color:var(--text);cursor:pointer}.kpiFilter small,.kpiFilter b,.kpiFilter span{display:block}.kpiFilter b{font-size:24px;margin:7px 0 0}.kpiFilter[aria-pressed="true"]{border-color:color-mix(in srgb,var(--accent) 38%,var(--line));background:color-mix(in srgb,var(--accent) 5%,var(--panelSolid))}.kpiFilter[data-tone="urgent"] b{color:var(--red)}.kpiFilter:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
