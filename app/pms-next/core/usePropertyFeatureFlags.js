@@ -2,7 +2,7 @@
 import{useEffect,useState}from"react"
 import{supabase}from"../../../lib/supabase"
 import{FEATURE_DEFAULTS,resolveFeatureFlags}from"./featureFlags"
-import{resolveCommercial,LAUNCH_PLAN}from"./releaseProfile.mjs"
+import{resolveCommercial}from"./releaseProfile.mjs"
 
 const locked={...FEATURE_DEFAULTS,guest_requests:false,__commercialReady:false,__modules:{}};
 const empty={propertyId:null,flags:locked,settings:{},commercial:null,status:"loading"};
@@ -23,8 +23,9 @@ export default function usePropertyFeatureFlags(propertyId){
         if(settingsResult.error||commercialResult.error||!access||access.modules.core_pms!==true)throw Error("No se pudieron verificar los permisos de esta propiedad.");
         const settings=settingsResult.data?.settings||{};
         const flags={...resolveFeatureFlags(settings),__commercialReady:true,__launchProfile:access.launch,__modules:access.modules,__subscription:access.subscription};
-        if(process.env.NEXT_PUBLIC_HL_INTERNAL_QA==="1"){flags.__launchProfile=true;flags.__modules=Object.fromEntries(Object.keys(access.modules).map(key=>[key,LAUNCH_PLAN.modules.includes(key)&&access.modules[key]===true]));}
-        for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=false;
+        // Feature-level switches remain separate from commercial entitlements.
+        const featureModules={guest_requests:"guest_crm",outbound_inbox:"guest_crm",suppliers:"purchasing",smart_access:"keys_access",smart_devices:"keys_access",utility_meters:"maintenance",telephony:"automations",restaging:"maintenance"};
+        for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=access.modules[featureModules[key]]===true&&flags[key]===true;
         setState(previous=>{const next={propertyId,flags,settings,commercial:commercialResult.data,status:"ready"};return previous.propertyId===propertyId&&previous.status==="ready"&&JSON.stringify(previous.flags)===JSON.stringify(flags)&&JSON.stringify(previous.settings)===JSON.stringify(settings)&&JSON.stringify(previous.commercial)===JSON.stringify(commercialResult.data)?previous:next});
       }catch{
         if(!cancelled&&request===sequence)setState({...empty,propertyId,status:"error"});

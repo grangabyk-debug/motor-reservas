@@ -1,4 +1,4 @@
-import{isPublicLaunchView}from"./publicLaunchMenu.mjs"
+import{isPublicLaunchView,isOptionalView}from"./publicLaunchMenu.mjs"
 export const PRIMARY_NAV=[
   {id:"dashboard",label:"Dashboard",icon:"grid"},
   {id:"portfolio",label:"Cartera",icon:"portfolio"},
@@ -59,13 +59,13 @@ export const HIDDEN_NAV=[
 export const NAV_LABELS=[...PRIMARY_NAV,...RECEPTION_NAV,...HOUSEKEEPING_NAV,...OPERATIONS_NAV,...MANAGEMENT_NAV,...INTEGRATIONS_NAV,...HIDDEN_NAV].reduce((acc,item)=>{acc[item.id]=item.label;return acc},{})
 
 export const VIEW_MODULES={
-  dashboard:"core_pms",portfolio:"core_pms",tasks:"core_pms",planning:"core_pms",reservations:"core_pms",quotes:"core_pms",guests:"core_pms",messages:"core_pms",
-  dailycash:"core_pms",dailycontrol:"core_pms",finance:"finance",receptionreports:"core_pms",
+  dashboard:"core_pms",portfolio:"intelligence",tasks:"automations",planning:"core_pms",reservations:"core_pms",quotes:"core_pms",guests:"core_pms",messages:"guest_crm",
+  dailycash:"core_pms",dailycontrol:"automations",finance:"finance",receptionreports:"core_pms",
   housekeeping:"housekeeping",maintenance:"maintenance",inventory:"purchasing",services:"upselling",rates:"core_pms",
   onboarding:"core_pms",directbooking:"core_pms",website:"website_booking",growth:"guest_crm",revenue:"revenue",intelligence:"intelligence",channelmanager:"channel_manager",
   reports:"core_pms",audit:"core_pms",staff:"core_pms",settings:"core_pms",help:"core_pms",support:"core_pms",
-  integrations:"automations",integrationapi:"automations",integrationmessages:"automations",integrationpayments:"finance",
-  requests:"core_pms",subscription:"core_pms"
+  integrations:"automations",integrationapi:"automations",integrationmessages:"automations",integrationpayments:"automations",
+  requests:"guest_crm",subscription:"core_pms"
 }
 
 export const VIEW_DESCRIPTIONS={
@@ -73,7 +73,7 @@ export const VIEW_DESCRIPTIONS={
 }
 export const ALL_VIEWS=Object.keys(NAV_LABELS)
 
-function commercialViewAllowed(view,featureFlags={}){const modules=featureFlags?.__modules;if(!isPublicLaunchView(view)||!modules||typeof modules!=="object"||Array.isArray(modules))return false;const moduleCode=VIEW_MODULES[view]||"core_pms";return modules[moduleCode]===true}
+function commercialViewAllowed(view,featureFlags={}){const modules=featureFlags?.__modules;if((!isPublicLaunchView(view)&&!isOptionalView(view))||!modules||typeof modules!=="object"||Array.isArray(modules))return false;const moduleCode=VIEW_MODULES[view];return modules.core_pms===true&&modules[moduleCode]===true&&(view!=="integrationpayments"||modules.finance===true)}
 
 export const ROLE_VIEWS={
   owner:ALL_VIEWS,manager:ALL_VIEWS,admin:ALL_VIEWS,
