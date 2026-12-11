@@ -59,7 +59,7 @@ export default function InventoryWorkspace({propertyId}){
   }
 
   return <section className={s.page}>
-    <header className={s.header}><div><small>INVENTARIO</small><h1>Control de habitación</h1><p>Información real registrada por housekeeping, separada por propiedad.</p></div><div className={s.switch}><button className={mode==="rooms"?s.active:""} onClick={()=>setMode("rooms")}>Habitaciones</button><button className={mode==="stock"?s.active:""} onClick={()=>setMode("stock")}>Stock central</button></div></header>
+    <header data-compact-controls className={s.header}><div className={s.switch}><button className={mode==="rooms"?s.active:""} onClick={()=>setMode("rooms")}>Habitaciones</button><button className={mode==="stock"?s.active:""} onClick={()=>setMode("stock")}>Stock central</button></div></header>
     {error&&<div className={s.ok}>{error}</div>}
     <div className={s.summary}><article><span>Habitaciones con control</span><b>{withControl}/{rooms.length}</b></article><article><span>Ítems pendientes</span><b>{pendingTotal}</b></article><article><span>Controles incompletos</span><b>{incomplete}</b></article></div>
 

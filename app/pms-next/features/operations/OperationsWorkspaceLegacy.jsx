@@ -176,10 +176,10 @@ export default function OperationsWorkspace({ propertyId, onNavigate, allowedVie
   const focused = requestsMode && (focusRequestId || focusReservationId)
 
   return <section className={s.page}>
-    <header className={s.header}>
-      <div><small>{eyebrow}</small><h1>{heading}</h1><p>{intro}</p></div>
+    {!requestsMode&&<header data-compact-controls className={s.header}>
+      
       <div className={s.headerActions}>{!requestsMode ? <button type="button" className={`${s.notifyButton} ${notifications.enabled ? s.notifyOn : ""}`} onClick={notifications.toggle}>{notifications.enabled ? "🔔 Alertas activas" : "🔕 Activar alertas"}</button> : null}</div>
-    </header>
+    </header>}
     {data.error && <div className={s.errorBox}>{data.error}</div>}
     {focused ? <div className={s.goodState} style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><span>{focusRequestId ? "Mostrando la petición exacta vinculada al origen." : `Mostrando peticiones de la reserva ${focusReservationId}.`}</span><button type="button" className={s.tableAction} onClick={clearFocus}>Ver todas</button></div> : null}
 
@@ -191,7 +191,7 @@ export default function OperationsWorkspace({ propertyId, onNavigate, allowedVie
     </div>
 
     <section className={s.attention}>
-      <header><div><small>ATENCIÓN AHORA</small><h2>{active.length ? `${active.length} pendientes activos` : "Todo al día"}</h2></div><span>Rojo urgente · naranja alta · amarillo media · verde baja</span></header>
+      <header><div><h2>{active.length ? `${active.length} pendientes activos` : "Todo al día"}</h2></div></header>
       {active.length ? <div className={s.alertGrid}>{active.slice(0, 8).map((item) => {
         const room = data.roomById.get(Number(item.room_id))
         const reservation = data.reservationById.get(Number(item.reservation_id))

@@ -36,10 +36,10 @@ export default function ServicesWorkspace({propertyId}){
 
   const taxCopy=taxes.enabled&&taxes.price_tax_mode==="tax_included"?"Ingresá el total; el sistema separa neto e IVA.":taxes.enabled?"Ingresá el neto; el IVA se suma automáticamente.":"Los importes se guardan como finales."
   return <section className={s.page}>
-    <header className={s.header}><div><small>SERVICIOS Y EXTRAS</small><h1>Catálogo del hotel</h1><p>Extras y servicios que podés sumar a una estadía.</p></div><button className={s.primary} onClick={openNew}><Icon name="plus"/>Nuevo ítem</button></header>
+    
     <div className={s.taxHint}><div><b>{priceTaxCaption(taxes)}</b><span>{taxCopy}</span></div></div>
     <div className={s.metrics}><article><span>Ítems</span><b>{items.length}</b></article><article><span>Activos</span><b>{active}</b></article><article><span>Inactivos</span><b>{items.length-active}</b></article></div>
-    <div className={s.toolbar}><label><Icon name="search" size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar servicio o extra"/></label></div>
+    <div className={s.toolbar}><label><Icon name="search" size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar servicio o extra"/></label><button className={s.primary} onClick={openNew}><Icon name="plus"/>Nuevo ítem</button></div>
     {error&&<div className={s.notice}>{error}</div>}
     {loading?<div className={s.notice}>Cargando catálogo…</div>:<div className={s.grid}>{visible.map(item=>{const entered=enteredFromNet(item.amount),final=finalPriceFromNet(item.amount,taxes);return <article key={item.id} className={s.card}><div className={s.cardTop}><span>{CATEGORY_LABEL[item.category]||item.category}</span><button className={item.active?s.on:s.off} disabled={saving} onClick={()=>toggle(item)}>{item.active?"Activo":"Inactivo"}</button></div><h2>{item.name}</h2><b className={s.price}>{format(entered)}</b><p>{MODE_LABEL[item.charge_mode]||item.charge_mode} · {priceTaxShortLabel(taxes)}</p>{taxes.enabled&&taxes.price_tax_mode==="tax_excluded"?<small className={s.finalPrice}>Final con IVA: {format(final)}</small>:null}<footer><button className={s.editButton} onClick={()=>openEdit(item)}><Icon name="edit" size={14}/>Editar</button></footer></article>})}</div>}
     {!loading&&!visible.length&&<div className={s.notice}>Todavía no hay ítems cargados en esta propiedad.</div>}

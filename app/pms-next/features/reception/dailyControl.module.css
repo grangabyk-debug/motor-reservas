@@ -6,3 +6,5 @@
 
 /* Align reception records with the Base PMS. */
 .page,:global([data-theme="dark"]) .page{background:transparent}.hero{background:var(--panelSolid);border:1px solid var(--line);color:var(--text);box-shadow:none;border-radius:16px}.hero h1{color:var(--text)!important}.hero small{color:var(--accent)}.hero p,.heroStats span{color:var(--muted)}.heroStats>div{background:color-mix(in srgb,var(--accent) 5%,var(--panelSolid));border-color:var(--line);color:var(--text);backdrop-filter:none}.toolbar,:global([data-theme="dark"]) .toolbar,:global([data-theme="dark"]) .tableWrap,:global([data-theme="dark"]) .modal{background:var(--panelSolid)}.button.primary:not(:disabled){background:#ffcf71;color:#182638;border-color:#e8b95b}.button.primary:not(:disabled):hover{background:#f6c161;color:#182638}.heroStats{min-width:0;grid-template-columns:repeat(3,minmax(90px,1fr))}@media(max-width:720px){.heroStats{grid-template-columns:1fr}}
+
+.heroStats{width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr))}.heroStats>div{padding:9px 12px;border-radius:12px}.heroStats b{font-size:20px}@media(max-width:420px){.heroStats{grid-template-columns:1fr}}

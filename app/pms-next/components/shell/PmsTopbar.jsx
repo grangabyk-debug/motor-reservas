@@ -10,7 +10,9 @@ import PmsIcon from"./PmsIcons"
 
 export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservation,onNewQuote,onOpenSearch,onOpenActivity,onOpenNotifications,notificationCount=0,supportUnread=0,onOpenSupport,timeZone,onOpenOlivia}){
   const[now,setNow]=useState(()=>new Date())
-  const[tip,setTip]=useState(null)
+  const[tip,setTip]=useState(null),[infoAnchor,setInfoAnchor]=useState(null)
+  useEffect(()=>{setInfoAnchor(null)},[title,info])
+  useEffect(()=>{if(!infoAnchor)return;const close=()=>setInfoAnchor(null),outside=event=>{if(!infoAnchor.contains(event.target))close()},key=event=>{if(event.key==="Escape")close()};document.addEventListener("pointerdown",outside);window.addEventListener("keydown",key);window.addEventListener("resize",close);window.addEventListener("scroll",close,true);return()=>{document.removeEventListener("pointerdown",outside);window.removeEventListener("keydown",key);window.removeEventListener("resize",close);window.removeEventListener("scroll",close,true)}},[infoAnchor])
   const showTip=event=>{
     const button=event.target.closest?.("button[data-tooltip]")
     if(!button||!event.currentTarget.contains(button)||window.matchMedia("(max-width:900px)").matches){setTip(null);return}
@@ -38,7 +40,7 @@ export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservati
   return <header className={`${s.topbar} ${glass.topbarGlass}`}>
     <div className={s.topbarTitle}>
       <small>HABITACIÓN LLENA</small>
-      <span style={{display:"flex",alignItems:"center",gap:6}}><b>{title}</b>{info?<button type="button" aria-label={`Información sobre ${title}`} title={info} className={glass.toolGlass} style={{width:18,height:18,padding:0,border:"1px solid var(--lineStrong)",borderRadius:"50%",background:"color-mix(in srgb,var(--panelSolid) 60%,transparent)",color:"var(--muted)",fontSize:10,fontWeight:900,lineHeight:1,cursor:"help"}}>i</button>:null}</span>
+      <span style={{display:"flex",alignItems:"center",gap:6}}><b>{title}</b>{info?<button type="button" aria-label={`Información sobre ${title}`} aria-expanded={Boolean(infoAnchor)} aria-describedby={infoAnchor?"hl-section-info":undefined} title={info} onClick={event=>{const anchor=event.currentTarget;setInfoAnchor(current=>current?null:anchor)}} className={glass.toolGlass} style={{width:18,height:18,padding:0,border:"1px solid var(--lineStrong)",borderRadius:"50%",background:"color-mix(in srgb,var(--panelSolid) 60%,transparent)",color:"var(--muted)",fontSize:10,fontWeight:900,lineHeight:1,cursor:"help"}}>i</button>:null}</span>
     </div>
     <button className={`${s.globalSearch} ${glass.searchGlass}`} type="button" onClick={onOpenSearch}><span>⌕</span><span>Buscar huésped, reserva o habitación…</span><kbd>Ctrl K</kbd></button>
     <div className={s.topbarActions}>
@@ -51,11 +53,12 @@ export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservati
       </div>
       {onNewReservation&&<button className={s.primaryButton} type="button" onClick={onNewReservation}>＋ Nueva reserva</button>}
     </div>
+    {infoAnchor?.isConnected&&createPortal(<TopbarTooltip anchor={infoAnchor} label={info} sectionInfo/>,document.body)}
     {tip&&tip.anchor.isConnected&&createPortal(<TopbarTooltip anchor={tip.anchor} label={tip.anchor.dataset.tooltip||tip.label}/>,document.body)}
   </header>
 }
 
-function TopbarTooltip({anchor,label}){
+function TopbarTooltip({anchor,label,sectionInfo=false}){
   const ref=useRef(null),[position,setPosition]=useState(null)
   useLayoutEffect(()=>{
     const el=ref.current
@@ -63,5 +66,5 @@ function TopbarTooltip({anchor,label}){
     const r=el.getBoundingClientRect()
     setPosition(tooltipPosition(anchor.getBoundingClientRect(),r,window.innerWidth,window.innerHeight))
   },[anchor,label])
-  return <div ref={ref} className={c.portalTooltip} role="tooltip" style={position?{left:position.left,top:position.top}:{visibility:"hidden",left:0,top:0}}>{label}</div>
+  return <div ref={ref} className={c.portalTooltip} role="tooltip" id={sectionInfo?"hl-section-info":undefined} style={{...(position?{left:position.left,top:position.top}:{visibility:"hidden",left:0,top:0}),...(sectionInfo?{maxWidth:"min(320px, calc(100vw - 16px))",whiteSpace:"normal",fontSize:12,lineHeight:1.45,fontWeight:500,padding:"10px 12px"}:{})}}>{label}</div>
 }
