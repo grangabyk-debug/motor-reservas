@@ -41,9 +41,10 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
     current.arrivals.filter(item=>item.roomDirty&&!item.roomMaintenance).forEach(item=>list.push({id:`dirty-${item.id}`,tone:"yellow",icon:"clean",title:"Habitación pendiente",detail:`${guestName(item)} · ${roomLabel(item)}`,target:"housekeeping"}))
     current.arrivals.filter(item=>!item.roomNames?.length).forEach(item=>list.push({id:`room-${item.id}`,tone:"yellow",icon:"booking",title:"Llegada sin habitación",detail:guestName(item),target:"planning"}))
     if(mappingIssues.length)list.push({id:"mapping",tone:"yellow",icon:"link",title:"Mapeo de canal",detail:`${mappingIssues.length} pendiente${mappingIssues.length===1?"":"s"} de revisar`,target:"channelmanager"})
+    if(data?.maintenanceUnavailable)list.push({id:"maintenance-unavailable",tone:"yellow",icon:"wrench",title:"Mantenimiento sin actualizar",detail:"No se pudieron consultar las órdenes",target:"maintenance"});
     if(Number(m.urgent)>0)list.push({id:"urgent",tone:"red",icon:"wrench",title:"Mantenimiento urgente",detail:`${m.urgent} orden${m.urgent===1?"":"es"} prioritaria${m.urgent===1?"":"s"}`,target:"maintenance"})
     return list.filter(item=>allowed.has(item.target)).sort((a,b)=>toneRank(a.tone)-toneRank(b.tone)).slice(0,3)
-  },[realOverbookings,mappingIssues,current,m.urgent,allowed])
+  },[realOverbookings,mappingIssues,current,m.urgent,allowed,data?.maintenanceUnavailable])
   const signalSignature=signals.map(item=>`${item.id}:${item.tone}`).join("|")
 
   const critical=signals.filter(item=>item.tone==="red").length,warning=signals.filter(item=>item.tone==="yellow").length

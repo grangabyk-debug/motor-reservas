@@ -84,7 +84,7 @@ function DashboardWelcomeAvatar() {
 import ReceptionCounters from "./ReceptionCounters"
 
 export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [], active = true }) {
-  const data = useDashboardData(propertyId)
+  const data = useDashboardData(propertyId, allowedViews.includes("maintenance"))
   const m = data.metrics
   const [opsDay, setOpsDay] = useState(0)
   const [opsQuery, setOpsQuery] = useState("")

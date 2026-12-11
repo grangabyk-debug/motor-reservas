@@ -24,7 +24,7 @@ const validPayment = (payment) => !["void", "cancelado", "anulado", "cancelled"]
 const validReservation = (reservation) => !reservation.no_show && !["cancelada", "cancelado", "cancelled"].includes(String(reservation.estado || "").toLowerCase())
 const roomIds = (item) => [...new Set([item.habitacion_id, ...(item.habitaciones_ids || [])].filter(Boolean).map(Number))]
 
-export default function useDashboardData(propertyId) {
+export default function useDashboardData(propertyId, maintenanceEnabled = false) {
   const empty = useMemo(() => ({ rooms: [], reservations: [], bookingActivity: [], maintenance: [], housekeeping: [], paymentsToday: [], reservationPayments: [], guestProfiles: [] }), [propertyId])
   const [snapshot, setSnapshot] = useState(null)
   const [refreshing, setRefreshing] = useState(true)
@@ -51,11 +51,11 @@ export default function useDashboardData(propertyId) {
         supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id", propertyId).eq("activa", true),
         supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,cantidad_huespedes,canal_reserva,hora_llegada_estimada,hora_salida_estimada,notas,guest_profile_id").eq("property_id", propertyId).lte("fecha_entrada", dayAfter).gte("fecha_salida", yesterday).neq("estado", "cancelada"),
         supabase.from("reservas").select("id,created_at,estado,no_show,canal_reserva").eq("property_id", propertyId).gte("created_at", pickupStart).lt("created_at", pickupEnd),
-        Promise.resolve({data:[],error:null}),
+        maintenanceEnabled ? supabase.from("hotel_maintenance_tickets").select("id,priority,status").eq("property_id", propertyId).in("status", ["open","assigned","in_progress","waiting_parts","waiting_vendor"]) : Promise.resolve({data:[],error:null}),
         supabase.from("hotel_housekeeping_tasks").select("id,status,checklist,scheduled_for").eq("property_id", propertyId).gte("scheduled_for", `${today}T00:00:00`).lt("scheduled_for", `${tomorrow}T00:00:00`),
         supabase.from("pagos").select("id,reserva_id,monto,refunded_amount,estado,moneda,created_at").eq("property_id", propertyId).gte("created_at", `${today}T00:00:00`).lt("created_at", `${tomorrow}T00:00:00`),
       ])
-      for (const result of [roomRes, resRes, pickupRes, maintRes, hkRes, payTodayRes]) if (result.error) throw result.error
+      for (const result of [roomRes, resRes, pickupRes, hkRes, payTodayRes]) if (result.error) throw result.error
 
       const reservationRows = resRes.data || []
       const ids = reservationRows.map((row) => row.id)
@@ -76,7 +76,7 @@ export default function useDashboardData(propertyId) {
       if (flight.current !== request) return
       // Commit all dependent data together. Never replace a successful snapshot with empty loading state.
       setSnapshot({ propertyId, rooms: roomRes.data || [], reservations: reservationRows,
-        bookingActivity: (pickupRes.data || []).filter(validReservation), maintenance: maintRes.data || [],
+        bookingActivity: (pickupRes.data || []).filter(validReservation), maintenance: maintRes.error ? [] : maintRes.data || [], maintenanceUnavailable: Boolean(maintRes.error),
         housekeeping: hkRes.data || [], paymentsToday: payTodayRes.data || [],
         reservationPayments: allPayments, guestProfiles: profiles })
       setError("")
@@ -89,7 +89,7 @@ export default function useDashboardData(propertyId) {
         else setRefreshing(false)
       }
     }
-  }, [propertyId])
+  }, [propertyId, maintenanceEnabled])
 
   useEffect(() => { load(); return () => { flight.current = null } }, [load])
   usePmsAutoRefresh(propertyId, load, ["reservas", "pagos", "habitaciones", "hotel_housekeeping_tasks", "hotel_maintenance_tickets", "hotel_guest_profiles"])
@@ -204,7 +204,7 @@ export default function useDashboardData(propertyId) {
       inhouse,
       occupancy,
       maintenance: maintenance.length,
-      urgent: maintenance.filter((ticket) => ticket.priority === "urgent").length,
+      urgent: maintenanceEnabled ? maintenance.filter((ticket) => ["urgent","high"].includes(ticket.priority)).length : 0,
       checkDone,
       checkTotal,
       checkPct: checkTotal ? Math.round((checkDone / checkTotal) * 100) : 0,
@@ -214,7 +214,7 @@ export default function useDashboardData(propertyId) {
       ready: rooms.filter((room) => ["libre", "limpia", "inspeccionada"].includes(room.estado)).length,
       totalRooms: rooms.length,
     }
-  }, [rooms, reservations, maintenance, housekeeping, paymentsToday])
+  }, [rooms, reservations, maintenance, housekeeping, paymentsToday, maintenanceEnabled])
 
-  return { metrics, operationsByOffset, bookingInsights, loading, refreshing, hasData, error, load }
+  return { metrics, operationsByOffset, bookingInsights, loading, refreshing, hasData, error, load, maintenanceUnavailable: maintenanceEnabled && hasData && Boolean(snapshot.maintenanceUnavailable) }
 }
