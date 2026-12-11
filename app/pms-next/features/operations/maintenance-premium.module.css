@@ -2,3 +2,25 @@
 @media(max-width:1250px){.kpis{grid-template-columns:repeat(3,1fr)}.board{grid-template-columns:repeat(6,240px)}.drawer{width:min(620px,64vw)}.tableRow{grid-template-columns:1.4fr .8fr .8fr 1fr auto}.tableRow>span:nth-child(5){display:none}}
 @media(max-width:850px){.page{padding:16px 14px 28px}.hero{align-items:flex-start;flex-direction:column}.hero h2{font-size:28px}.hero .primary{width:100%}.kpis{grid-template-columns:1fr 1fr}.alertRail{align-items:flex-start;flex-direction:column}.alertChips{justify-content:flex-start}.tabs{overflow-x:auto}.tabs button{white-space:nowrap}.toolbar{align-items:stretch;flex-direction:column}.toolbar>input{width:100%}.board{grid-template-columns:repeat(6,225px)}.drawer{width:calc(100vw - 16px);max-width:none}.formGrid,.costGrid{grid-template-columns:1fr}.formGrid .full{grid-column:auto}.inlineAdd{grid-template-columns:1fr 58px 76px}.inlineAdd button{grid-column:1/-1}.panelHead{align-items:flex-start;flex-direction:column}.panelHead .primary{width:100%}.tableRow{grid-template-columns:1fr auto}.tableRow>span:not(:first-child):not(.rowAction){display:none}.assetGrid,.vendorGrid{grid-template-columns:1fr}.photoGrid{grid-template-columns:1fr}}
 @media(max-width:520px){.kpis{grid-template-columns:1fr}.hero h2{font-size:25px}.page{padding:13px 10px 24px}.drawer{width:100vw;height:100dvh;margin:0;border-radius:0}.backdrop{padding:0}.tabs{border-radius:12px}.kpis article{min-height:82px}.formGrid input,.formGrid select,.formGrid textarea{font-size:16px}.modalBackdrop{padding:8px}.modal{width:100%;max-height:96vh}.statusFlow button{height:34px}}
+
+/* Base design: neutral surfaces, gold actions, operational status colors unchanged. */
+.page{background:transparent;color:var(--text)}
+.page .hero small,.panelHead small,.drawer header small,.cardHead small,.modal header small{color:var(--accent)}
+.page .hero h2{font-size:clamp(26px,2.3vw,34px)!important}
+.page .hero p,.panelHead p,.modal header p,.kpis small,.kpis span,.ticket p,.ticketMeta,.ticket footer,.empty,.drawer>header p,.helper,.assetCard p,.vendorCard p,.vendorCard span,.assetCard footer,.vendorCard footer,.timeline small,.formGrid label,.costGrid label{color:var(--muted)}
+.page .primary,.page .save,.modal .primary,.drawer .save{background:#ffcf71!important;color:#182638!important;border:1px solid #e8b95b!important;box-shadow:none!important}
+.page .primary:hover,.page .save:hover{background:#f6c161!important}
+.kpis article,.tabs,.panel,.ticket,.column>header,.panelHead,.tableRow,.assetCard,.vendorCard,.drawer>header,.statusFlow,.drawerCard,.modal,.modal>footer{background:var(--panelSolid);border-color:var(--line);color:var(--text);box-shadow:none}
+.column,.drawer,.miniList>div,.checkRows label,.blockToggle,.checkbox{background:color-mix(in srgb,var(--panelSolid) 86%,var(--bg));border-color:var(--line);color:var(--text)!important}
+.page .tabs button,.page .filters button,.statusFlow button,.rowAction button,.inlineAdd button,.noteComposer button,.uploadButton,.modal>footer>button:not(.primary){background:var(--panelSolid);border:1px solid var(--line);color:var(--text)}
+.page .tabs button[data-active="true"],.page .filters button[data-active="true"],.statusFlow button[data-active="true"]{background:color-mix(in srgb,var(--accent) 10%,var(--panelSolid))!important;border-color:color-mix(in srgb,var(--accent) 30%,var(--line))!important;color:var(--text)!important;box-shadow:none!important}
+.page .tabs button[data-active="true"] span{background:color-mix(in srgb,var(--accent) 12%,var(--panelSolid))}
+.page .toolbar>input,.formGrid input,.formGrid select,.formGrid textarea,.costGrid input,.inlineAdd input,.uploadRow select,.noteComposer input{background:var(--panelSolid);color:var(--text);border-color:var(--line)}
+.ticket:hover,.tableRow:hover,.assetCard:hover,.vendorCard:hover{background:var(--panelSolid);border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.column>header em,.drawer>header>button,.modal>header>button{background:color-mix(in srgb,var(--muted) 10%,var(--panelSolid));color:var(--muted)}
+.ticket footer b,.cardHead>span{color:var(--text)}
+.blockToggle input,.checkbox input{accent-color:var(--accent)}
+.alertRail{background:color-mix(in srgb,var(--gold) 12%,var(--panelSolid));border-color:color-mix(in srgb,var(--gold) 40%,var(--line))}
+:global([data-theme="dark"]) .pill[data-tone="danger"]{background:color-mix(in srgb,var(--red) 15%,var(--panelSolid));color:var(--red)}
+:global([data-theme="dark"]) .pill[data-tone="ok"]{background:color-mix(in srgb,var(--green) 15%,var(--panelSolid));color:var(--green)}
+:global([data-theme="dark"]) .pill[data-tone="warn"]{background:color-mix(in srgb,var(--gold) 15%,var(--panelSolid));color:var(--gold)}
