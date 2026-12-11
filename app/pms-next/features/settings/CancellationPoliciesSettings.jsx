@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import ui from "./cancellation-policies.module.css"
+import { ruleRanges, newThreshold, validateRules, ruleChargeLabel } from "./cancellationRuleRanges.mjs"
 
 const TYPES = {
   flexible: "Flexible",
@@ -139,6 +140,8 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
       if (!String(form.name || "").trim()) throw new Error("Ingresá un nombre para la política.")
       if (!String(form.code || "").trim()) throw new Error("Ingresá un código identificador.")
 
+      const ruleError = validateRules(form.cancellation_rules || [])
+      if (ruleError) throw new Error(ruleError)
       const visibleInBookingEngine = form.visible_in_booking_engine !== false
       const cleanRules = (form.cancellation_rules || [])
         .map(rule => ({
@@ -232,6 +235,8 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
     }
   }
 
+  const ranges = ruleRanges(form?.cancellation_rules || [])
+  const ruleError = form ? validateRules(form.cancellation_rules || []) : ""
   if (loading) return <div className={ui.editorPanel}>Cargando políticas de cancelación…</div>
 
   return (
@@ -293,19 +298,25 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
           {editorTab==="rules"&&<>
           <div className={ui.rulesSection}>
             <div className={ui.sectionHeader}>
-              <div><b>Cancelaciones antes de la llegada</b><small>Podés crear varios tramos según los días previos al check-in.</small></div>
-              {canEdit ? <button type="button" className={ui.ghostButton} onClick={() => setForm(current => ({ ...current, cancellation_rules: [...(current.cancellation_rules || []), { ...EMPTY_RULE }] }))}>+ Agregar regla</button> : null}
+              <div><b>Cancelaciones antes de la llegada</b><small>Elegí el cargo según cuántos días falten para el check-in. Los tramos no se acumulan.</small></div>
+              {canEdit ? <button type="button" className={ui.ghostButton} onClick={() => setForm(current => ({ ...current, cancellation_rules: [...(current.cancellation_rules || []), { ...EMPTY_RULE, min_days_before: newThreshold(current.cancellation_rules || []) }] }))}>+ Agregar regla</button> : null}
             </div>
             <div className={ui.rulesList}>
-              {(form.cancellation_rules || []).map((rule, index) => (
-                <div key={index} className={ui.ruleCard}>
-                  <label className={ui.ruleField}>Desde días antes<input disabled={!canEdit} type="number" min="0" value={rule.min_days_before || 0} onChange={e => updateRule(index, { min_days_before: num(e.target.value) })} /></label>
-                  <label className={ui.ruleField}>Cargo<select disabled={!canEdit} value={rule.charge_type || "none"} onChange={e => updateRule(index, { charge_type: e.target.value, value: e.target.value === "none" ? 0 : rule.value || 0 })}>{Object.entries(CHARGES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-                  <label className={ui.ruleField}>Valor<input disabled={!canEdit || rule.charge_type === "none"} type="number" min="0" value={rule.value || 0} onChange={e => updateRule(index, { value: num(e.target.value) })} /></label>
-                  {canEdit && form.cancellation_rules.length > 1 ? <button type="button" className={ui.removeRule} onClick={() => setForm(current => ({ ...current, cancellation_rules: current.cancellation_rules.filter((_, i) => i !== index) }))} aria-label="Eliminar regla">×</button> : <span />}
+              {ranges.map(rule => (
+                <div key={rule.index} className={ui.rangeCard}>
+                  <div className={ui.rangeHeading}><span className={ui.rangeMarker}/><b>{rule.label}</b><span className={ui.rangeResult} data-free={rule.charge_type==="none"||Number(rule.value)===0}>{ruleChargeLabel(rule, form.currency || currency)}</span></div>
+                  <div className={ui.ruleCard}>
+                    <label className={ui.ruleField}>Anticipación mínima (días)<input disabled={!canEdit} type="number" min="0" step="1" aria-label={"Anticipación mínima de la regla "+(rule.index+1)} value={rule.min_days_before ?? 0} onChange={e => updateRule(rule.index, { min_days_before: num(e.target.value) })} /></label>
+                    <label className={ui.ruleField}>Penalidad<select disabled={!canEdit} value={rule.charge_type || "none"} onChange={e => updateRule(rule.index, { charge_type: e.target.value, value: e.target.value === "none" ? 0 : rule.value || 0 })}>{Object.entries(CHARGES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+                    <label className={ui.ruleField}>{rule.charge_type==="nights"?"Cantidad de noches":rule.charge_type==="percent"?"Porcentaje (%)":rule.charge_type==="fixed"?"Importe ("+(form.currency||currency)+")":"Valor"}<input disabled={!canEdit || rule.charge_type === "none"} type="number" min="0" max={rule.charge_type==="percent"?100:undefined} step="0.01" value={rule.value || 0} onChange={e => updateRule(rule.index, { value: num(e.target.value) })} /></label>
+                    {canEdit && ranges.length > 1 ? <button type="button" className={ui.removeRule} onClick={() => setForm(current => ({ ...current, cancellation_rules: current.cancellation_rules.filter((_, i) => i !== rule.index) }))} aria-label="Eliminar regla">×</button> : <span />}
+                  </div>
                 </div>
               ))}
+              {ranges.length>0&&ranges.at(-1).days>0&&<div className={ui.implicitRange}><b>Menos de {ranges.at(-1).days} {ranges.at(-1).days===1?"día":"días"} antes del check-in</b><span>Sin cargo (no hay regla para este tramo)</span></div>}
+              {ruleError&&<small role="alert" className={ui.ruleError}>{ruleError}</small>}
             </div>
+            <div className={ui.ruleExplanation}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg><span>El día del check-in equivale a 0 días. Por ejemplo, con un límite de 3 días, la primera regla se aplica con 3 o más días de anticipación y la segunda con 0, 1 o 2 días.</span></div>
           </div>
 
           <h3 className={ui.blockTitle}>Penalidades especiales</h3><div className={ui.chargeGrid}>
