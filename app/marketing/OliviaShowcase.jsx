@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react"
 import Link from "next/link"
 import s from "./olivia-showcase.module.css"
+import {ADDONS,formatMoney} from "./planQuote.mjs"
 
 const examples=[
  {key:"ask",label:"Consultá tu hotel",icon:"spark",description:"Preguntá por la ocupación, llegadas y salidas sin abrir varios módulos.",question:"¿Cómo viene la ocupación para el fin de semana?",lead:"El sábado tenés 12 de 15 habitaciones reservadas.",metric:"80%",metricLabel:"Ocupación prevista · sábado",detail:"El domingo baja al 60%. Podés enfocar tu promoción de venta directa en esa noche.",note:"Disponibilidad estimada según reservas. No incluye bloqueos."},
@@ -14,6 +15,7 @@ function Icon({name,size=20}){return <svg width={size} height={size} viewBox="0 
 export default function OliviaShowcase(){
  const ref=useRef(null),[active,setActive]=useState(0),[visible,setVisible]=useState(false)
  const sample=examples[active]
+ const agents=ADDONS.find(a=>a.id==="ai"),sales=ADDONS.find(a=>a.id==="whatsapp")
  useEffect(()=>{
   const el=ref.current,root=el?.closest("main");if(!el||!root)return
   let frame=0,previous=false
@@ -39,6 +41,14 @@ export default function OliviaShowcase(){
      <div className={s.demoContent} key={sample.key} aria-live="polite"><div className={s.question}><small>VOS</small><p>{sample.question}</p></div><div className={s.answer}><span className={s.answerIcon}><Icon name="spark" size={18}/></span><div><small>OLIVIA</small><p className={s.lead}>{sample.lead}</p>{sample.metric&&<div className={s.metric}><strong>{sample.metric}</strong><span>{sample.metricLabel}</span></div>}<p>{sample.detail}</p></div></div><div className={s.note}>{sample.note}</div></div>
      <footer className={s.demoFooter}>Ejemplos con datos ficticios · No es un chat en vivo</footer>
     </div>
+   </div>
+   <div className={s.extensions} aria-label="Módulos opcionales de OlivIA">
+    <div className={s.extensionIntro}><span>Más allá de la asistencia</span><h3>OlivIA te ayuda. OlivIA Agents trabaja con vos.</h3><p>Dos ampliaciones independientes del asistente incluido en el plan Base. Conocé qué estamos preparando.</p></div>
+    <div className={s.extensionGrid}>
+     <article className={s.extensionCard}><div className={s.extensionMeta}><Icon name="spark"/><span>{agents.status}</span></div><h4>{agents.name}</h4><p>Un equipo de agentes inteligentes para coordinar rutinas internas, detectar alertas y asistir a recepción, administración y operaciones, con supervisión humana.</p><div className={s.extensionPrice}>${formatMoney(agents.monthly)}<small> ARS / mes + IVA</small></div></article>
+     <article className={s.extensionCard}><div className={s.extensionMeta}><Icon name="message"/><span>{sales.status}</span></div><h4>{sales.name}</h4><p>Un agente comercial para atender consultas de potenciales huéspedes y dar seguimiento a oportunidades de reserva por WhatsApp.</p><div className={s.extensionPrice}>${formatMoney(sales.monthly)}<small> ARS / mes, antes de impuestos</small></div></article>
+    </div>
+    <div className={s.extensionBottom}><span>Funciones previstas. Disponibilidad y límites de uso a confirmar antes del alta.</span><a href="#plan">Ver módulos y armar mi plan <Icon name="arrow" size={17}/></a></div>
    </div>
    <div className={s.trust}><span><Icon name="shield" size={19}/> Acceso según permisos del equipo</span><span><Icon name="spark" size={19}/> Hasta 300 consultas mensuales por alojamiento, sujeto a disponibilidad del servicio</span><span><Icon name="message" size={19}/> Vos mantenés el control de las decisiones</span></div>
   </div>

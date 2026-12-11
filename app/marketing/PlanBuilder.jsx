@@ -30,9 +30,9 @@ export default function PlanBuilder(){
     </div>
     <div className={s.toolsBlock}>
      <div className={s.step}><span>Personalizá tu sistema</span></div>
-     <h3>Sumá herramientas a medida</h3>
-     <p className={s.addonNote}>Precios mensuales estimados en ARS. Activación sujeta a disponibilidad.</p>
-     <div className={s.addonList}>{ADDONS.map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b><small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div>
+     <h3>Módulos opcionales</h3>
+     <p className={s.addonNote}>Sumá solo las herramientas que necesitás. Precios mensuales en ARS, antes de impuestos aplicables.</p>
+     <div className={s.addonList}>{ADDONS.map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b>{a.status&&<span className={s.addonStatus}>{a.status}</span>}<small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div>
     </div>
    </div>
    <aside className={s.summary} aria-label="Resumen del plan">
@@ -45,13 +45,13 @@ export default function PlanBuilder(){
      {selected.length>0&&<div className={s.extras}>
        <div className={s.extraRow}><span>Plan base</span><b>{q.base===null?"A medida":"$"+formatMoney(q.base)}</b></div>
        {selected.map(a=><div className={s.extraRow} key={a.id}><span>{a.name}</span><b>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)}</b></div>)}
-       {q.pending.length>0&&<small>El importe mostrado no incluye los módulos pendientes de cotización.</small>}
+       {q.pending.length>0&&<small>El importe mostrado no incluye los módulos pendientes de cotización.</small>}{selected.some(a=>a.status)&&<small>Los módulos en desarrollo se incluyen solo para estimar tu futuro plan. Todavía no se activan ni se cobran.</small>}
      </div>}
     </div>
-    <div className={s.includedTitle}>Todo esto está incluido</div>
+    <div className={s.includedTitle}>Incluido en el plan Base</div>
     <div className={s.included}>{included.map(([name,copy])=><div key={name}><span className={s.check}><Icon name="check" size={13}/></span><span><b>{name}</b><small>{copy}</small></span></div>)}</div>
     <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar mi plan <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Agendar una videollamada</Link></div>
-    <p className={s.fine}>Simulación orientativa en ARS. Impuestos, precio final y disponibilidad de los módulos se confirman antes del alta. Sin cobro al solicitar.</p>
+    <p className={s.fine}>Simulación orientativa en ARS, antes de impuestos aplicables. Activación y precio final sujetos a confirmación. Sin cobro al solicitar.</p>
    </aside>
   </div>
  </section>
