@@ -9,13 +9,13 @@ import PlanBuilder from "./PlanBuilder"
 const media="/marketing/"
 const photo=(id,w)=>"https://images.pexels.com/photos/"+id+"/pexels-photo-"+id+".jpeg?auto=compress&cs=tinysrgb&w="+w
 const views=[
+ ["Informes","Entendé cómo está tu hotel.","Consultá ocupación, ADR, RevPAR e informes de la operación.", "reports-demo-v3"],
  ["Planning","Toda la ocupación, a la vista.","Abrí reservas, consultá su resumen, extendé estadías y movelas a otra habitación disponible directamente desde el calendario.", "planning-demo-v3"],
  ["Reservas","Cada estadía, bien registrada.","Administrá reservas individuales y grupales, fechas, huéspedes y saldos.", "reservations-demo-v3"],
  ["Recepción","Recibí y despedí a tus huéspedes.","Consultá las llegadas y salidas y coordiná los movimientos de recepción.", "reception-demo-v3"],
  ["Caja y finanzas","La caja de cada turno.","Registrá pagos, gastos y movimientos; consultá los folios de las reservas.", "finance-demo-v3"],
  ["Housekeeping","Las habitaciones, listas a tiempo.","El equipo de limpieza y recepción comparten el estado de cada habitación.", "housekeeping-demo-v3"],
- ["Tarifas","Precios y disponibilidad.","Organizá las tarifas por fecha y consultá la disponibilidad de tu alojamiento.", "rates-demo-v3"],
- ["Informes","Entendé cómo está tu hotel.","Consultá ocupación, ADR, RevPAR e informes de la operación.", "reports-demo-v3"]
+ ["Tarifas","Precios y disponibilidad.","Organizá las tarifas por fecha y consultá la disponibilidad de tu alojamiento.", "rates-demo-v3"]
 ]
 const questions=[
  ["¿Para qué tipo de alojamientos es?","Para hoteles independientes, hosterías, posadas y pequeños alojamientos de hasta "+LAUNCH_PLAN.roomLimit+" habitaciones que necesitan organizar su operación diaria."],
