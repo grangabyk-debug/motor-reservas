@@ -40,9 +40,14 @@ export function buildReservationMetadataPatch({baseItem,draft,details,ids,effect
   const totalNow=Math.max(0,Number(baseItem.precio_total)||0),vatNow=Math.max(0,Number(baseItem.iva_importe)||0)
   const currentNet=taxEnabled?Math.max(0,Number(baseItem.precio_sin_impuestos_nacionales??(totalNow-vatNow))||0):totalNow
   const delta=roundMoney(Math.max(0,Number(addedStayAmount)||0)+nextEarly-oldEarly+nextLate-oldLate),nextNet=roundMoney(Math.max(0,currentNet+delta)),nextVat=taxEnabled?roundMoney(Math.max(0,vatNow+roundMoney((nextNet-currentNet)*vatRate/100))):0,nextTotal=roundMoney(totalNow+(nextNet-currentNet)+(nextVat-(taxEnabled?vatNow:0)))
-  const financialPatch=delta===0?{}:{subtotal:roundMoney(Math.max(0,Number(baseItem.subtotal??currentNet)+(nextNet-currentNet))),precio_sin_impuestos_nacionales:nextNet,iva_importe:nextVat,precio_total:nextTotal}
+  const financialPatch=delta===0?{}:{subtotal:roundMoney(nextNet+Math.max(0,Number(baseItem.descuento_importe)||0)),precio_sin_impuestos_nacionales:nextNet,iva_importe:nextVat,precio_total:nextTotal}
   const released=releasedRoomIds(baseItem),activeIds=unique(ids),activeSet=new Set(activeIds),baseDetails=Array.isArray(baseItem?.habitaciones_detalle)?baseItem.habitaciones_detalle:[]
   const historyDetails=baseDetails.filter(detail=>{const id=String(detail?.habitacion_id||"");return id&&released.has(id)&&!activeSet.has(id)})
   const persistedDetails=[...(details||[]),...historyDetails],persistedIds=unique([...activeIds,...historyDetails.map(detail=>detail?.habitacion_id)])
-  return{habitacion_id:Number(activeIds[0]),habitaciones_ids:persistedIds.map(Number),telefono_huesped:draft.phone.trim()||null,regimen:draft.regimen.trim()||null,cantidad_huespedes:Math.max(1,Number(draft.guests)||1),habitaciones_detalle:persistedDetails,tarifa_noche:effectiveNightly,noches:newNights,early_checkin:Boolean(draft.earlyCheckin),early_checkin_importe:nextEarly,late_checkout:Boolean(draft.lateCheckout),late_checkout_importe:nextLate,...financialPatch}
+  const patch={habitacion_id:Number(activeIds[0]),habitaciones_ids:persistedIds.map(Number),telefono_huesped:draft.phone.trim()||null,regimen:draft.regimen.trim()||null,cantidad_huespedes:Math.max(1,Number(draft.guests)||1),habitaciones_detalle:persistedDetails,tarifa_noche:effectiveNightly,noches:newNights,early_checkin:Boolean(draft.earlyCheckin),early_checkin_importe:nextEarly,late_checkout:Boolean(draft.lateCheckout),late_checkout_importe:nextLate,...financialPatch}
+  // Do not fire the financial room-move triggers when editing guest metadata.
+  for(const key of ["habitacion_id","tarifa_noche","noches"]){if(Number(patch[key])===Number(baseItem[key]))delete patch[key]}
+  const oldIds=unique(baseItem.habitaciones_ids||[baseItem.habitacion_id]).sort(),newIds=persistedIds.slice().sort()
+  if(JSON.stringify(oldIds)===JSON.stringify(newIds))delete patch.habitaciones_ids
+  return patch
 }

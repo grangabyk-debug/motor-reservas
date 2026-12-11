@@ -15,3 +15,13 @@ test("historical rate and explicit zero override current hotel defaults",()=>{
  assert.equal(defaultInvoiceTax({impuestos_desglosados:false},{enabled:true,rate:21}),0)
 })
 test("manual lines round to cents",()=>assert.deepEqual(lineAmounts({quantity:3,unit_price:19.999999,tax_rate:21}),{subtotal:60,tax:12.6,total:72.6}))
+
+import {buildReservationMetadataPatch} from "../app/pms-next/features/reservations/reservationEditUtils.js"
+test("editing guest details never resubmits unchanged fiscal amounts or room trigger fields",()=>{
+ const baseItem={habitacion_id:7,habitaciones_ids:[7],tarifa_noche:100000,noches:1,subtotal:90000,descuento_importe:10000,precio_sin_impuestos_nacionales:90000,iva_importe:18900,iva_porcentaje:21,impuestos_desglosados:true,precio_total:108900}
+ const draft={phone:"",regimen:"",guests:1,earlyCheckin:false,lateCheckout:false}
+ const patch=buildReservationMetadataPatch({baseItem,draft,details:[],ids:["7"],effectiveNightly:100000,earlyPercent:10,latePercent:10,newNights:1})
+ for(const key of ["subtotal","precio_total","iva_importe","precio_sin_impuestos_nacionales","habitacion_id","habitaciones_ids","tarifa_noche","noches"])assert.equal(Object.hasOwn(patch,key),false,key)
+ const extra=buildReservationMetadataPatch({baseItem,draft:{...draft,earlyCheckin:true},details:[],ids:["7"],effectiveNightly:100000,earlyPercent:10,latePercent:10,newNights:1})
+ assert.equal(extra.subtotal,110000);assert.equal(extra.precio_sin_impuestos_nacionales,100000);assert.equal(extra.iva_importe,21000);assert.equal(extra.precio_total,121000)
+})

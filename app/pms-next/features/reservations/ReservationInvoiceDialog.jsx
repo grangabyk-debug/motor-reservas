@@ -13,7 +13,7 @@ const taxRateFor=(_condition,reservation,taxConfig)=>defaultInvoiceTax(reservati
 const blankLine=(reservation,condition,taxConfig)=>({folio_item_id:null,service_date:today(),description:"",quantity:1,unit_price:0,tax_rate:taxRateFor(condition,reservation,taxConfig)})
 
 export default function ReservationInvoiceDialog({
-  open,selected,reservation,canRequestTaxException,invoiceMode,changeInvoiceMode,checkedInvoiceItems,invoiceableItems,
+  open,selected,reservation,canRequestTaxException,formError,invoiceMode,changeInvoiceMode,checkedInvoiceItems,invoiceableItems,
   invoicePaymentId,chooseInvoicePayment,folioPayments,folioAllocations,billingName,setBillingName,
   billingEmail,setBillingEmail,billingPhone,setBillingPhone,billingDueAt,setBillingDueAt,
   billingCurrency,setBillingCurrency,billingStatus,setBillingStatus,invoiceLines,setInvoiceLines,
@@ -93,6 +93,7 @@ export default function ReservationInvoiceDialog({
       <p style={{fontSize:12,color:"var(--muted)"}}>Los cargos del folio conservan su neto, IVA y total originales. La condición IVA del cliente no modifica esos importes.</p>{invoiceMode==="payment"&&<p style={{fontSize:12,color:"var(--muted)"}}>El pago es un importe final, no una base imponible. Se guarda sólo como borrador; para discriminar IVA, facturá los cargos del folio.</p>}{manualOverride&&<label className={s.notes}><span>Motivo de excepción fiscal (borrador sujeto a revisión)</span><textarea value={taxExceptionReason} onChange={event=>setTaxExceptionReason(event.target.value)} placeholder="Motivo y respaldo de la excepción"/></label>}
       <label className={s.notes}><span>Nota interna</span><textarea value={billingNotes} onChange={event=>setBillingNotes(event.target.value)} placeholder={`Factura vinculada a ${selected.label}`}/></label>
       <div className={s.invoiceTotals}><span>Precio sin impuestos nacionales <b>{money(invoiceCalc.subtotal,billingCurrency)}</b></span><span>IVA / impuestos <b>{money(invoiceCalc.tax,billingCurrency)}</b></span><strong>Total {money(invoiceCalc.total,billingCurrency)}</strong></div>
+      {formError&&<p role="alert" style={{color:"var(--red)",fontSize:12}}>{formError}</p>}
       <div className={s.documentActions}><button className={s.primary} type="button" onClick={()=>prepareInvoice({taxCondition,taxExceptionReason,defaultTaxRate})} disabled={saving||(invoiceMode==="payment"&&(!invoicePaymentId||billingStatus!=="draft"))||(manualOverride&&(!canRequestTaxException||taxExceptionReason.trim().length<8||billingStatus!=="draft"))}>{saving?"Guardando…":"Crear documento"}</button></div>
     </div>
   </div>

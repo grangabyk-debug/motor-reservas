@@ -349,6 +349,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
     <ReservationInvoiceDialog
       open={invoiceOpen}
       canRequestTaxException={["owner","manager","admin"].includes(property?.role)}
+      formError={error}
       selected={selected}
       reservation={reservation}
       invoiceMode={invoiceMode}
