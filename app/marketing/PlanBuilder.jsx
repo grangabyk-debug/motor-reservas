@@ -3,5 +3,52 @@ import{useState}from"react"
 import Link from"next/link"
 import{ADDONS,normalizeQuote,formatMoney}from"./planQuote.mjs"
 import s from"./plan-builder.module.css"
+
 const included=[["Planning y reservas","Recepción, huéspedes, disponibilidad y tarifas."],["Caja y housekeeping","Pagos, folios, limpieza, informes y equipo."],["Motor de reservas directas","Tu enlace de reservas personalizable."],["Presupuestos convertibles","Cotizá y convertí en reserva sin volver a cargar."],["Correos para huéspedes","Plantillas y vista previa; envíos automáticos pendientes de habilitación."],["OlivIA incluida","Resumen diario y hasta 300 consultas mensuales, sujeto a disponibilidad."]]
-export default function PlanBuilder(){const[rooms,setRooms]=useState(10),[extras,setExtras]=useState([]);const q=normalizeQuote(rooms,extras),params=new URLSearchParams({habitaciones:String(rooms),extras:extras.join(",")});return <section className={s.section} id="plan"><header className={s.heading}><span>ARMÁ TU PLAN</span><h2>Tu hotel. Tu sistema.<br/><em>Tu precio.</em></h2><p>Elegí la cantidad de habitaciones y las herramientas que necesitás. Sin pagar por módulos que no usás.</p></header><div className={s.grid}><div className={s.controls}><div className={s.card}><div className={s.label}><div><small>01 / TU ALOJAMIENTO</small><h3>¿Cuántas habitaciones tenés?</h3></div><output>{rooms}</output></div><input type="range" aria-label="Cantidad de habitaciones" min="1" max="50" step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/49*100)+"%"}}/><div className={s.scale}><span>1</span><span>15</span><span>30</span><span>50</span></div></div><div className={s.card}><small>02 / PERSONALIZÁ TU SISTEMA</small><h3>Sumá herramientas a medida</h3><p>Adicionales a cotizar, sujetos a disponibilidad.</p>{ADDONS.map(a=><label className={s.addon} key={a.id}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span><b>{a.name}</b><small>{a.description}</small></span></label>)}</div></div><aside className={s.summary}><span className={s.kicker}>TU PLAN PERSONALIZADO</span><h3>Habitación Llena Base</h3><div className={s.price} aria-live="polite">{q.base===null?"A medida":"$"+formatMoney(q.base)}{q.base!==null&&<small>ARS / mes</small>}</div><p>{rooms} habitaciones · 14 días de prueba previa aprobación</p><div className={s.rule}/><div className={s.included}>{included.map(([name,copy])=><div key={name}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4 10-10"/></svg><span><b>{name}</b><small>{copy}</small></span></div>)}</div>{extras.length>0&&<div className={s.extras}><b>{extras.length} adicional{extras.length===1?"":"es"} seleccionado{extras.length===1?"":"s"}</b><small>Se agregan al precio base una vez cotizados.</small></div>}<Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar mi plan <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}>Agendar una videollamada <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></Link><p className={s.fine}>Simulación orientativa. Precio final, límite de habitaciones y adicionales se confirman antes del alta. Sin cobro al solicitar.</p></aside></div></section>}
+
+function Icon({name,size=18}){
+ const paths={check:"m5 12 4 4 10-10",arrow:"M4 12h15m-6-6 6 6-6 6",calendar:"M7 3v4m10-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"};
+ return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
+}
+
+export default function PlanBuilder(){
+ const [rooms,setRooms]=useState(10),[extras,setExtras]=useState([]);
+ const q=normalizeQuote(rooms,extras),params=new URLSearchParams({habitaciones:String(rooms),extras:extras.join(",")});
+ const selected=ADDONS.filter(a=>extras.includes(a.id));
+ return <section className={s.section} id="plan" aria-labelledby="plan-title">
+  <header className={s.heading}>
+   <div><span className={s.eyebrow}>Armá tu plan</span><h2 id="plan-title">Tu hotel. Tu sistema. <em>Tu precio.</em></h2></div>
+   <p>Elegí las habitaciones y las herramientas que necesitás. Pagá solo por lo que usás.</p>
+  </header>
+  <div className={s.grid}>
+   <div className={s.controls}>
+    <div className={s.roomBlock}>
+     <div className={s.step}><span className={s.stepNumber}>01</span><span>Tu alojamiento</span></div>
+     <div className={s.label}><label htmlFor="plan-room-count">¿Cuántas habitaciones tenés?</label><output htmlFor="plan-room-count" className={s.roomCount}><b>{rooms}</b><small>hab.</small></output></div>
+     <input id="plan-room-count" className={s.range} type="range" aria-label="Cantidad de habitaciones" aria-valuetext={rooms+" habitaciones"} min="1" max="50" step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/49*100)+"%"}}/>
+     <div className={s.scale} aria-hidden="true"><span>1</span><span>15</span><span>30</span><span>50</span></div>
+    </div>
+    <div className={s.toolsBlock}>
+     <div className={s.step}><span className={s.stepNumber}>02</span><span>Personalizá tu sistema</span></div>
+     <h3>Sumá herramientas a medida</h3>
+     <p className={s.addonNote}>Adicionales a cotizar, sujetos a disponibilidad.</p>
+     <div className={s.addonList}>{ADDONS.map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b><small>{a.description}</small></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div>
+    </div>
+   </div>
+   <aside className={s.summary} aria-label="Resumen del plan">
+    <div className={s.summaryTop}><span className={s.eyebrow}>Tu plan personalizado</span><span className={s.planTag}>Base</span></div>
+    <h3>Habitación Llena</h3>
+    <div className={s.priceBox} aria-live="polite">
+     <span className={s.priceLabel}>{q.base===null?"Cotización personalizada":"Abono mensual base"}</span>
+     <div className={s.price}>{q.base===null?"A medida":"$"+formatMoney(q.base)}{q.base!==null&&<small>ARS / mes</small>}</div>
+     <p>{rooms} habitaciones · 14 días de prueba previa aprobación</p>
+     {selected.length>0&&<div className={s.extras}><b>{selected.length} adicional{selected.length===1?"":"es"} a cotizar</b><small>{selected.map(a=>a.name).join(" · ")}</small></div>}
+    </div>
+    <div className={s.includedTitle}>Todo esto está incluido</div>
+    <div className={s.included}>{included.map(([name,copy])=><div key={name}><span className={s.check}><Icon name="check" size={13}/></span><span><b>{name}</b><small>{copy}</small></span></div>)}</div>
+    <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar mi plan <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Agendar una videollamada</Link></div>
+    <p className={s.fine}>Simulación orientativa. Precio final, límite de habitaciones y adicionales se confirman antes del alta. Sin cobro al solicitar.</p>
+   </aside>
+  </div>
+ </section>
+}
