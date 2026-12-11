@@ -23,31 +23,35 @@ export default function PlanBuilder(){
   <div className={s.grid}>
    <div className={s.controls}>
     <div className={s.roomBlock}>
-     <div className={s.step}><span className={s.stepNumber}>01</span><span>Tu alojamiento</span></div>
+     <div className={s.step}><span>Tu alojamiento</span></div>
      <div className={s.label}><label htmlFor="plan-room-count">¿Cuántas habitaciones tenés?</label><output htmlFor="plan-room-count" className={s.roomCount}><b>{rooms}</b><small>hab.</small></output></div>
      <input id="plan-room-count" className={s.range} type="range" aria-label="Cantidad de habitaciones" aria-valuetext={rooms+" habitaciones"} min="1" max="50" step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/49*100)+"%"}}/>
      <div className={s.scale} aria-hidden="true"><span>1</span><span>15</span><span>30</span><span>50</span></div>
     </div>
     <div className={s.toolsBlock}>
-     <div className={s.step}><span className={s.stepNumber}>02</span><span>Personalizá tu sistema</span></div>
+     <div className={s.step}><span>Personalizá tu sistema</span></div>
      <h3>Sumá herramientas a medida</h3>
-     <p className={s.addonNote}>Adicionales a cotizar, sujetos a disponibilidad.</p>
-     <div className={s.addonList}>{ADDONS.map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b><small>{a.description}</small></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div>
+     <p className={s.addonNote}>Precios mensuales estimados en ARS. Activación sujeta a disponibilidad.</p>
+     <div className={s.addonList}>{ADDONS.map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b><small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div>
     </div>
    </div>
    <aside className={s.summary} aria-label="Resumen del plan">
     <div className={s.summaryTop}><span className={s.eyebrow}>Tu plan personalizado</span><span className={s.planTag}>Base</span></div>
     <h3>Habitación Llena</h3>
     <div className={s.priceBox} aria-live="polite">
-     <span className={s.priceLabel}>{q.base===null?"Cotización personalizada":"Abono mensual base"}</span>
-     <div className={s.price}>{q.base===null?"A medida":"$"+formatMoney(q.base)}{q.base!==null&&<small>ARS / mes</small>}</div>
+     <span className={s.priceLabel}>{q.base===null?"Cotización personalizada":q.pending.length?"Subtotal mensual estimado":selected.length?"Total mensual estimado":"Abono mensual base"}</span>
+     <div className={s.price}>{q.subtotal===null?"A medida":"$"+formatMoney(q.subtotal)}{q.base!==null&&<small>ARS / mes</small>}</div>
      <p>{rooms} habitaciones · 14 días de prueba previa aprobación</p>
-     {selected.length>0&&<div className={s.extras}><b>{selected.length} adicional{selected.length===1?"":"es"} a cotizar</b><small>{selected.map(a=>a.name).join(" · ")}</small></div>}
+     {selected.length>0&&<div className={s.extras}>
+       <div className={s.extraRow}><span>Plan base</span><b>{q.base===null?"A medida":"$"+formatMoney(q.base)}</b></div>
+       {selected.map(a=><div className={s.extraRow} key={a.id}><span>{a.name}</span><b>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)}</b></div>)}
+       {q.pending.length>0&&<small>El importe mostrado no incluye los módulos pendientes de cotización.</small>}
+     </div>}
     </div>
     <div className={s.includedTitle}>Todo esto está incluido</div>
     <div className={s.included}>{included.map(([name,copy])=><div key={name}><span className={s.check}><Icon name="check" size={13}/></span><span><b>{name}</b><small>{copy}</small></span></div>)}</div>
     <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar mi plan <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Agendar una videollamada</Link></div>
-    <p className={s.fine}>Simulación orientativa. Precio final, límite de habitaciones y adicionales se confirman antes del alta. Sin cobro al solicitar.</p>
+    <p className={s.fine}>Simulación orientativa en ARS. Impuestos, precio final y disponibilidad de los módulos se confirman antes del alta. Sin cobro al solicitar.</p>
    </aside>
   </div>
  </section>
