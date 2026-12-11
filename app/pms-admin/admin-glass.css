@@ -260,3 +260,13 @@
 .hl-admin-dashboard-return{display:inline-flex;align-items:center;gap:7px;color:#315b70;font-size:12px;font-weight:700;white-space:nowrap;border:1px solid var(--line);border-radius:8px;padding:7px 10px}.hl-admin-dashboard-return:hover{background:#edf4f7}
 @media(min-width:761px){.hl-admin-content .hl-admin-top-left{display:flex}.hl-admin-content .hl-admin-nav-toggle{display:grid}}
 @media(max-width:760px){.hl-admin-tools-host .hl-admin-rail-shell{right:8px}.hl-admin-tools-host .hl-admin-rail-toggle{width:34px;height:34px}.hl-admin-tools-host .hl-admin-toolbox,.hl-admin-tools-host .hl-admin-toolbox[data-tool=chat]{left:auto;right:57px;top:10px;bottom:58px;width:calc(100vw - 65px);max-height:calc(100dvh - 68px)}.hl-admin-dashboard-return{display:none}.hl-admin-content main{padding-right:12px!important;padding-left:12px!important}}
+
+/* Keep the navigation toggle with the navigation rather than the top bar. */
+@media(min-width:761px){
+ .hl-admin-shell .hl-admin-nav{gap:10px}
+ .hl-admin-shell .hl-admin-nav-toggle{display:grid;place-items:center;align-self:flex-end;width:32px;height:26px;min-height:26px;margin:0 0 3px;border:1px solid #55707f;border-radius:7px;background:#203e4e;color:#dce8ef;cursor:pointer;flex:none}
+ .hl-admin-shell[data-nav-collapsed=true] .hl-admin-nav-toggle{align-self:stretch;width:100%;margin-bottom:3px}
+ .hl-admin-shell .hl-admin-nav-toggle:hover{background:#345768;color:white}
+ .hl-admin-shell .hl-admin-nav-toggle:focus-visible{outline:2px solid #a8c7d8;outline-offset:2px}
+}
+@media(max-width:760px){.hl-admin-shell .hl-admin-nav-toggle{display:none}}
