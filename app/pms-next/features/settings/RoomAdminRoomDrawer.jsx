@@ -2,7 +2,8 @@
 
 import{useEffect,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
-import{commercialPriceFromNet,netPriceFromCommercial,normalizeTaxSettings}from"../../core/priceTax"
+import{normalizeTaxSettings}from"../../core/priceTax"
+import RoomPriceField from "./RoomPriceField"
 import{ROOM_PALETTE,roomMoney}from"./roomAdminShared"
 import{RoomField,RoomSection,RoomToggleCard}from"./RoomAdminControls"
 import s from"./propertyRooms.module.css"
@@ -11,21 +12,9 @@ import{roomIssues}from"../../core/setupRequirements.mjs"
 const median=values=>{const sorted=(values||[]).map(Number).filter(value=>Number.isFinite(value)&&value>0).sort((a,b)=>a-b);if(!sorted.length)return 0;const middle=Math.floor(sorted.length/2);return sorted.length%2?sorted[middle]:(sorted[middle-1]+sorted[middle])/2}
 const todayKey=()=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),get=type=>parts.find(part=>part.type===type)?.value||"";return`${get("year")}-${get("month")}-${get("day")}`}
 
-export default function RoomAdminRoomDrawer({form,setForm,types,floors,access,canManage,saving,currency,onClose,onSave,onDelete}){
+export default function RoomAdminRoomDrawer({form,setForm,types,floors,access,canManage,saving,currency,taxes,onClose,onSave,onDelete}){
   const patch=values=>setForm(current=>({...current,...values})),selectedType=types.find(type=>type.id===form.room_type_id)
-  const[priceSuggestion,setPriceSuggestion]=useState(null),[taxConfig,setTaxConfig]=useState(()=>normalizeTaxSettings({enabled:false,vat_rate:0,price_tax_mode:"tax_excluded"})),priceTouched=useRef(false)
-
-  useEffect(()=>{
-    if(!form.room_type_id){setTaxConfig(normalizeTaxSettings({enabled:false,vat_rate:0,price_tax_mode:"tax_excluded"}));return}
-    let cancelled=false
-    ;(async()=>{
-      const typeRes=await supabase.from("hotel_room_types").select("property_id").eq("id",form.room_type_id).maybeSingle();if(typeRes.error)throw typeRes.error
-      if(!typeRes.data?.property_id)return
-      const settingsRes=await supabase.from("property_settings").select("settings").eq("property_id",typeRes.data.property_id).maybeSingle();if(settingsRes.error)throw settingsRes.error
-      if(!cancelled)setTaxConfig(normalizeTaxSettings(settingsRes.data?.settings?.taxes||{}))
-    })().catch(()=>{})
-    return()=>{cancelled=true}
-  },[form.room_type_id])
+  const[priceSuggestion,setPriceSuggestion]=useState(null),taxConfig=normalizeTaxSettings(taxes),priceTouched=useRef(false)
 
   useEffect(()=>{
     if(form.id||!form.room_type_id){setPriceSuggestion(null);return}
@@ -44,7 +33,7 @@ export default function RoomAdminRoomDrawer({form,setForm,types,floors,access,ca
       }
       if(!values.length){values=siblings.map(room=>Number(room.precio)).filter(value=>Number.isFinite(value)&&value>0);if(values.length)source="precio base de otras habitaciones del mismo tipo"}
       if(!values.length&&Number(type?.base_price)>0){values=[Number(type.base_price)];source="precio base del tipo de habitación"}
-      const value=Math.round(median(values)*100)/100
+      const value=Math.round(median(values)*1e6)/1e6
       if(cancelled)return
       setPriceSuggestion(value>0?{loading:false,value,source}:{loading:false,value:0,source:""})
       if(value>0&&!priceTouched.current)setForm(current=>current&&!current.id&&String(current.room_type_id)===String(typeId)?{...current,precio:value}:current)
@@ -53,13 +42,11 @@ export default function RoomAdminRoomDrawer({form,setForm,types,floors,access,ca
   },[form.id,form.room_type_id,setForm,types])
 
   function chooseType(id){const type=types.find(item=>item.id===id);priceTouched.current=false;patch({room_type_id:id,capacidad:type?.capacity||form.capacidad})}
-  const taxIncluded=taxConfig.enabled&&taxConfig.price_tax_mode==="tax_included",displayPrice=commercialPriceFromNet(form.precio,taxConfig)
+  
   const issues=roomIssues(form,selectedType?.active?selectedType.name:form.id&&!form.room_type_id?form.tipo:null);
-  const priceLabel=!taxConfig.enabled?`Precio · ${currency}`:taxIncluded?`Precio final · ${currency} · IVA ${taxConfig.vat_rate}% incluido`:`Precio base sin IVA · ${currency}`
-  const suggestionCommercial=priceSuggestion?.value>0?commercialPriceFromNet(priceSuggestion.value,taxConfig):0
   return <div className={s.backdrop} onMouseDown={e=>e.target===e.currentTarget&&onClose()}><aside className={s.drawer} onMouseDown={e=>e.stopPropagation()}><header className={s.drawerHead}><div><small>HABITACIÓN</small><h2>{form.id?`Editar ${form.nombre}`:"Nueva habitación"}</h2><p>{form.id?"Los cambios impactan en Planning y disponibilidad al guardar.":"Se crea conectada al inventario real del hotel."}</p></div><button className={s.close} onClick={onClose}>×</button></header><div className={s.drawerBody}>
     <RoomSection title="Identidad" subtitle="Cómo se identifica y agrupa dentro del hotel."><div className={s.formGrid}><RoomField label="Nombre / número *"><input required value={form.nombre||""} onChange={e=>patch({nombre:e.target.value})} autoFocus/></RoomField><RoomField label={form.activa!==false?"Tipo de habitación *":"Tipo de habitación"}><select required={form.activa!==false} value={form.room_type_id||""} onChange={e=>chooseType(e.target.value)}><option value="">{form.id&&form.tipo&&!form.room_type_id?form.tipo+" (categoría existente)":"Elegí un tipo"}</option>{types.map(type=><option key={type.id} value={type.id}>{type.name}{!type.active?" · inactivo":""}</option>)}</select></RoomField><RoomField label="Piso"><select value={form.floor_id||""} onChange={e=>patch({floor_id:e.target.value})}><option value="">Sin piso</option>{floors.filter(f=>f.active!==false).map(floor=><option key={floor.id} value={floor.id}>{floor.name}</option>)}</select></RoomField><RoomField label="Zona housekeeping"><input value={form.housekeeping_zone||""} onChange={e=>patch({housekeeping_zone:e.target.value})} placeholder="Ej. Ala norte"/></RoomField><RoomField label="Orden"><input type="number" value={form.sort_order||0} onChange={e=>patch({sort_order:e.target.value})}/></RoomField><div className={s.colorField}><span>Color de habitación <em>opcional</em></span><div className={s.colors}><button type="button" className={!form.color?s.colorSelected:""} onClick={()=>patch({color:""})}>Auto</button>{ROOM_PALETTE.map(color=><button type="button" key={color} aria-label={color} className={form.color===color?s.colorSelected:""} style={{"--pick":color}} onClick={()=>patch({color})}/>)}</div><small>Sin color propio usa {selectedType?.name?`el color de ${selectedType.name}`:"el color neutro"}.</small></div></div></RoomSection>
-    <RoomSection title="Capacidad y venta" subtitle="Operación y disponibilidad comercial."><div className={s.formGrid}><RoomField label="Capacidad *"><input required type="number" min="1" max="30" value={form.capacidad??""} onChange={e=>patch({capacidad:e.target.value})}/></RoomField><RoomField label={priceLabel+(form.activa!==false?" *":"")}><input required={form.activa!==false} type="number" min={form.activa!==false?"0.01":"0"} step="0.01" value={form.precio===""?"":displayPrice} onChange={e=>{priceTouched.current=true;const entered=e.target.value;patch({precio:entered===""?"":netPriceFromCommercial(entered,taxConfig)})}}/><small style={{display:"block",marginTop:5,lineHeight:1.35,color:"var(--muted)",fontSize:9.5,fontWeight:600}}>{!form.id&&priceSuggestion?.loading?"Buscando la tarifa vigente de este tipo…":!form.id&&priceSuggestion?.value>0?`Sugerido automáticamente desde la ${priceSuggestion.source}: ${roomMoney(suggestionCommercial,currency)}${taxIncluded?" final con IVA":""}.`:taxIncluded?"Ingresá el precio que querés cobrar al huésped; el sistema separa el IVA internamente.":"Planning mostrará el precio final con IVA cuando corresponda."}</small></RoomField><RoomField label="Configuración camas"><input value={form.bed_configuration||""} onChange={e=>patch({bed_configuration:e.target.value})} placeholder="Ej. 3 twins o 1 matrimonial + 1 individual"/><small style={{display:"block",marginTop:5,lineHeight:1.35,color:"var(--muted)",fontSize:9.5,fontWeight:600}}>Esta configuración se usa como propuesta inicial al crear una reserva.</small></RoomField><RoomToggleCard title="Habitación activa" text="Aparece en Planning y puede usarse operativamente." checked={form.activa!==false} onChange={value=>patch({activa:value,online_bookable:value?form.online_bookable:false})}/></div></RoomSection>
+    <RoomSection title="Capacidad y venta" subtitle="Operación y disponibilidad comercial."><div className={s.formGrid}><RoomField label="Capacidad *"><input required type="number" min="1" max="30" value={form.capacidad??""} onChange={e=>patch({capacidad:e.target.value})}/></RoomField><RoomPriceField net={form.precio} taxes={taxConfig} currency={currency} required={form.activa!==false} disabled={!canManage||saving} onChange={value=>{priceTouched.current=true;patch({precio:value})}} note={!form.id&&priceSuggestion?.loading?"Buscando tarifa sugerida…":!form.id&&priceSuggestion?.value>0&&!priceTouched.current?"Sugerencia según "+priceSuggestion.source+".":""}/><RoomField label="Configuración camas"><input value={form.bed_configuration||""} onChange={e=>patch({bed_configuration:e.target.value})} placeholder="Ej. 3 twins o 1 matrimonial + 1 individual"/><small style={{display:"block",marginTop:5,lineHeight:1.35,color:"var(--muted)",fontSize:9.5,fontWeight:600}}>Esta configuración se usa como propuesta inicial al crear una reserva.</small></RoomField><RoomToggleCard title="Habitación activa" text="Aparece en Planning y puede usarse operativamente." checked={form.activa!==false} onChange={value=>patch({activa:value,online_bookable:value?form.online_bookable:false})}/></div></RoomSection>
     <RoomSection title="Operación" subtitle="Notas internas para el equipo."><RoomField label="Notas internas"><textarea rows="4" value={form.descripcion||""} onChange={e=>patch({descripcion:e.target.value})} placeholder="Características u observaciones de esta habitación."/></RoomField></RoomSection>
   <p style={{fontSize:12,color:"var(--muted)",margin:"12px 0"}}>* Campos obligatorios.{issues.length?" Completá: "+issues.join(", ")+".":""}</p></div><footer className={s.drawerFooter}>{onDelete&&canManage?<button className={s.deleteButton} onClick={onDelete}>Eliminar</button>:<span/>}<div><button onClick={onClose}>Cancelar</button><button className={s.primary} disabled={!canManage||saving||issues.length>0} onClick={onSave}>{saving?"Guardando…":"Guardar cambios"}</button></div></footer></aside></div>
 }
