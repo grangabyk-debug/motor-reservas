@@ -55,6 +55,21 @@ const polish=`
 [data-theme="dark"] [data-intelligence-context]{background:rgba(22,27,41,.8);border-color:rgba(151,163,194,.13);color:#aab4c8}
 [data-theme="dark"] [data-intelligence-context] button{background:rgba(119,101,230,.12);color:#d9d4ff;border-color:rgba(155,142,240,.18)}
 @media(max-width:760px){[data-intelligence] button{min-height:42px}[data-intelligence] select,[data-intelligence] input,[data-intelligence] textarea{font-size:16px!important}[data-intelligence] main>header:first-child{padding:18px 16px!important;border-radius:18px!important}[data-intelligence] main>header:first-child h1{font-size:27px!important}[data-intelligence-switch]{top:60px;max-width:calc(100% - 20px);margin:8px 10px 0;overflow:auto}[data-intelligence-switch] button{padding:0 11px}[data-intelligence-context]{margin:7px 10px 0;align-items:flex-start;flex-direction:column}}
+/* Optional workspaces follow the Base palette, preserving data-series colors. */
+[data-intelligence] main,[data-theme="dark"] [data-intelligence] main{background:transparent!important;color:var(--text)!important}
+[data-intelligence] main>header:first-child{background:var(--panelSolid)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:var(--hl-surface-shadow)!important}
+[data-intelligence] main>header:first-child :is(h1,strong){color:var(--text)!important;text-shadow:none}
+[data-intelligence] main>header:first-child :is(p,span,small){color:var(--muted)!important}
+[data-intelligence] main>header:first-child :is([class*="heroMini"],[class*="heroStat"],[class*="heroPulse"],[class*="heroStatus"],[class*="guard"]){background:color-mix(in srgb,var(--accent) 6%,var(--panelSolid))!important;border:1px solid var(--line)!important;color:var(--text)!important;box-shadow:none!important}
+[data-intelligence] main>header:first-child :is([class*="heroMini"],[class*="heroStat"],[class*="heroPulse"],[class*="heroStatus"],[class*="guard"]) b{color:var(--text)!important}
+[data-intelligence] main>header:first-child:before,[data-intelligence] main>header:first-child:after{display:none!important}
+[data-intelligence] article{border-color:var(--line)!important}
+[data-intelligence] article:hover{border-color:color-mix(in srgb,var(--accent) 22%,var(--line))!important}
+[data-intelligence-switch],[data-theme="dark"] [data-intelligence-switch],[data-intelligence-context],[data-theme="dark"] [data-intelligence-context]{background:var(--panelSolid);color:var(--muted);border-color:var(--line)}
+[data-intelligence-switch] button,[data-theme="dark"] [data-intelligence-switch] button{color:var(--muted)}
+[data-intelligence-switch] button:hover,[data-theme="dark"] [data-intelligence-switch] button:hover{background:color-mix(in srgb,var(--accent) 8%,var(--panelSolid));color:var(--text)}
+[data-intelligence-switch] button[data-active="true"],[data-theme="dark"] [data-intelligence-switch] button[data-active="true"],[data-intelligence-context] button,[data-theme="dark"] [data-intelligence-context] button,[data-intelligence] main section[class*="filters"] button[data-active="true"],[data-intelligence] main [class*="periods"] button[data-active="true"]{background:color-mix(in srgb,var(--accent) 12%,var(--panelSolid));color:var(--text);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));box-shadow:none}
+
 `
 
 export default function IntelligenceWorkspace({propertyId,property}){
