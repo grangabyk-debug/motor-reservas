@@ -2,7 +2,6 @@
 import{SaveChanges,usePendingChanges,useDraftChanges,confirmLeave,confirmDiscard}from"../../core/SaveChanges"
 import{changed}from"../../core/editState.mjs"
 
-import{useState}from"react"
 import{normalizeTaxSettings}from"../../core/priceTax"
 import RoomPriceField from "./RoomPriceField"
 import BedConfigurationField from "./BedConfigurationField"
