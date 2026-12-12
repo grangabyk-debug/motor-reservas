@@ -1,0 +1,23 @@
+// Commercial calendar rules mirror private.hl_calendar_room_nightly_pricing.
+export const rateKey=(roomId,day)=>String(roomId)+":"+day
+const typeKey=r=>String(r?.tipo||"").trim().toLowerCase()
+export const validPrice=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))&&Number(v)>=0
+export function calendarIndex(rooms,rows){
+ const exact=new Map(),types=new Map(),byId=new Map(rooms.filter(r=>r.activa!==false).map(r=>[String(r.id),r]))
+ for(const row of rows){exact.set(rateKey(row.habitacion_id,row.stay_date),row);const room=byId.get(String(row.habitacion_id));if(!room||!validPrice(row.price))continue;const key=typeKey(room)+":"+row.stay_date,prices=types.get(key)||new Set();prices.add(Number(row.price));types.set(key,prices)}
+ return {exact,types}
+}
+export function resolveNight(room,day,index){const row=index.exact.get(rateKey(room.id,day)),prices=index.types.get(typeKey(room)+":"+day);return {row,price:validPrice(row?.price)?Number(row.price):prices?.size===1?[...prices][0]:null,source:validPrice(row?.price)?"specific":prices?.size===1?"category":prices?.size>1?"ambiguous":"missing"}}
+export function stayRate(room,dates,index){const nights=dates.map(day=>resolveNight(room,day,index));return nights.length&&nights.every(n=>n.price!==null)?nights.reduce((sum,n)=>sum+n.price,0)/nights.length:null}
+export function restrictionAllows(room,dates,index){const rows=dates.map(day=>resolveNight(room,day,index).row);return !rows.some(r=>r?.stop_sell||Number(r?.min_stay||1)>dates.length)&&!rows[0]?.closed_to_arrival&&!rows.at(-1)?.closed_to_departure}
+export function ratePatch({room,day,index,mode,value,toNet,toFinal,percentage}){const {row,price}=resolveNight(room,day,index);const p={habitacion_id:room.id,stay_date:day,price:row?.price??null,min_stay:row?.min_stay??1,stop_sell:row?.stop_sell??false,closed_to_arrival:row?.closed_to_arrival??false,closed_to_departure:row?.closed_to_departure??false,notes:row?.notes??null};
+ if(mode==="price"){if(!validPrice(value)||Number(value)<=0)throw Error("Ingresá un precio final mayor a cero.");p.price=toNet(Number(value))}
+ else if(mode==="percent"){if(price===null)throw Error("Hay fechas sin tarifa válida. Primero asignales un precio.");if(value===""||!Number.isFinite(Number(value))||Number(value)<=-100||Number(value)===0)throw Error("Ingresá un porcentaje distinto de cero y mayor a -100.");p.price=toNet(percentage(toFinal(price),Number(value)))}
+ else if(mode==="open")p.stop_sell=false;else if(mode==="close")p.stop_sell=true;
+ else if(mode==="min"){if(!Number.isInteger(Number(value))||Number(value)<1||Number(value)>365)throw Error("La estadía mínima debe estar entre 1 y 365 noches.");p.min_stay=Number(value)}
+ else if(mode==="cta")p.closed_to_arrival=true;else if(mode==="allowArrival")p.closed_to_arrival=false;
+ else if(mode==="ctd")p.closed_to_departure=true;else if(mode==="allowDeparture")p.closed_to_departure=false;else throw Error("Acción desconocida.")
+ return p
+}
+export function dateWindow(start,count){if(!/^\d{4}-\d{2}-\d{2}$/.test(start||"")||!Number.isInteger(count)||count<1||count>365)return [];const d=new Date(start+"T12:00:00Z");if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==start)return [];return Array.from({length:count},(_,i)=>new Date(+d+i*86400000).toISOString().slice(0,10))}
+export function rangeDates(start,end,weekdays=[0,1,2,3,4,5,6]){const count=Math.round((Date.parse(end+"T12:00:00Z")-Date.parse(start+"T12:00:00Z"))/86400000)+1;return dateWindow(start,count).filter(d=>weekdays.includes(new Date(d+"T12:00:00Z").getUTCDay()))}

@@ -37,3 +37,6 @@ Los botones de aumento/reducción de Tarifas y disponibilidad calculan el porcen
 ## Histórico
 
 Cambiar esta regla no reescribe reservas históricas ni altera automáticamente el total que ya estaba comunicado a un huésped. Las propiedades existentes se migran a `price_tax_mode = tax_included` conservando los netos almacenados; por eso el precio final vigente se mantiene hasta que el propietario decida modificarlo.
+
+## Centro tarifario
+Tarifas y disponibilidad es la única pantalla de mantenimiento de precios existentes: calendario comercial, referencias base y moneda. Configuración de habitaciones conserva referencias de sólo lectura al editar; para altas se permite definir el valor inicial. El calendario refleja la regla vigente del servidor: importe específico por unidad y fecha; si falta, se hereda sólo un precio único de categoría en esa fecha; si no existe o hay varios, se marca sin tarifa/ambigua. Nunca sustituir una tarifa de venta inexistente por la referencia base. El cierre de salida sigue la convención vigente del motor (última noche de estadía); no cambiar semántica sin migración validada. La disponibilidad física y las restricciones comerciales son diferentes. Reservas históricas no se recalculan. No activar distribución ni tarifas inteligentes en Base.
