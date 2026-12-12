@@ -53,8 +53,8 @@ async function scenario(admin){
   }else{
    await page.getByRole("heading",{name:"Nuevo cliente",exact:true}).waitFor();
    const rooms=page.getByLabel("Habitaciones contratadas"),price=page.getByLabel("Precio acordado"),days=page.getByLabel("Días de prueba");
-   assert.equal(await rooms.inputValue(),"15");assert.equal(await rooms.isDisabled(),true);
-   assert.equal(await price.inputValue(),"59900");assert.equal(await days.inputValue(),"14");assert.equal(await days.isDisabled(),true);
+   assert.equal(await rooms.inputValue(),"15");assert.equal(await rooms.isDisabled(),false);
+   assert.equal(await price.inputValue(),"79900");await rooms.selectOption("10");assert.equal(await price.inputValue(),"59900");await rooms.selectOption("20");assert.equal(await price.inputValue(),"99900");await rooms.selectOption("15");assert.equal(await price.inputValue(),"79900");assert.equal(await days.inputValue(),"14");assert.equal(await days.isDisabled(),true);
    await page.getByLabel("Nombre del hotel").fill("Hotel QA");
    await page.getByLabel("Email",{exact:true}).fill("qa-owner@example.invalid");
    assert.equal(await page.getByLabel("Nombre del hotel").inputValue(),"Hotel QA");
