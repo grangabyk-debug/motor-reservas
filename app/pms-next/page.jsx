@@ -227,57 +227,6 @@ export default function PmsNextPage(){
         100%{opacity:0;visibility:hidden;pointer-events:none}
       }
     }
-    @media(min-width:761px){
-      [aria-label="Rooming por habitación"] article>div:nth-child(2){
-        display:grid!important;
-        grid-template-columns:repeat(4,minmax(0,1fr)) minmax(96px,1fr)!important;
-        gap:8px!important;
-        align-items:start!important;
-      }
-      [aria-label="Rooming por habitación"] article>div:nth-child(2)>label{
-        display:grid!important;
-        grid-template-rows:14px 40px!important;
-        gap:5px!important;
-        min-width:0!important;
-        margin:0!important;
-        align-items:stretch!important;
-      }
-      [aria-label="Rooming por habitación"] article>div:nth-child(2)>label>span:first-child{
-        display:block!important;
-        width:100%!important;
-        height:14px!important;
-        margin:0!important;
-        line-height:14px!important;
-        font-size:9px!important;
-        letter-spacing:0!important;
-        white-space:nowrap!important;
-        overflow:visible!important;
-        text-overflow:clip!important;
-      }
-      [aria-label="Rooming por habitación"] article>div:nth-child(2)>label>select,
-      [aria-label="Rooming por habitación"] article>div:nth-child(2)>label>input,
-      [aria-label="Rooming por habitación"] article>div:nth-child(2)>label>span:not(:first-child){
-        width:100%!important;
-        height:40px!important;
-        min-height:40px!important;
-        max-height:40px!important;
-        box-sizing:border-box!important;
-        margin:0!important;
-      }
-      [aria-label="Rooming por habitación"] article>div:nth-child(2)>label>span:not(:first-child)>select{
-        width:100%!important;
-        height:100%!important;
-        min-width:0!important;
-      }
-      [aria-label="Rooming por habitación"] article>div:nth-child(2)>label:nth-child(5)>input{
-        min-width:0!important;
-        padding-left:8px!important;
-        padding-right:8px!important;
-        font-size:12px!important;
-        letter-spacing:-.01em!important;
-      }
-    }
-
     /* HL visual checkpoint 2026-12-05. Presentation only; all routes and actions retained. */
     [data-theme="light"][data-sidebar]{
       --bg:#f7f5f0;--bg2:#f0eee9;--panel:rgba(255,255,255,.96);--panelSolid:#fff;
