@@ -2,6 +2,8 @@
 
 import{useCallback,useEffect,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import{calendarIndex,resolveNight}from"../rates/rateMatrixModel.mjs"
+import{readCalendar}from"../rates/rateWorkspaceData"
 import{attachPayments}from"./planningPayment"
 import{normalizeTaxSettings,roundInternalPrice,roundPrice}from"../../core/priceTax"
 
@@ -65,15 +67,15 @@ export default function usePlanningData(propertyId,windowStart,windowEndExclusiv
     if(isGroup){
       const dates=stayDateKeys(draft.start,draft.end)
       const[calendarRes,settingsRes]=await Promise.all([
-        supabase.from("hotel_rate_calendar").select("habitacion_id,stay_date,price").eq("property_id",propertyId).in("habitacion_id",roomIds).gte("stay_date",draft.start).lt("stay_date",draft.end),
+        readCalendar(propertyId,dates[0],dates.at(-1)).then(data=>({data,error:null})),
         supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
       ])
       if(calendarRes.error)throw calendarRes.error;if(settingsRes.error)throw settingsRes.error
-      const byDay=new Map((calendarRes.data||[]).map(row=>[`${Number(row.habitacion_id)}:${row.stay_date}`,Number(row.price)]))
+      const index=calendarIndex(rooms,calendarRes.data||[])
       for(const room of selectedRooms){
         const assignment=roomAssignments[String(room.id)]||{}
         if(assignment.manualRate===true){const manualRate=Math.max(0,Number(assignment.rate)||0);groupPricing.set(Number(room.id),{rate:manualRate,total:roundInternalPrice(manualRate*nights),source:"manual"});continue}
-        const values=dates.map(day=>byDay.get(`${Number(room.id)}:${day}`)),missingIndex=values.findIndex(value=>!Number.isFinite(value))
+        const values=dates.map(day=>resolveNight(room,day,index).price),missingIndex=values.findIndex(value=>value===null)
         if(missingIndex>=0)throw new Error(`Falta una tarifa configurada para la habitación ${room.nombre} el ${dates[missingIndex]}. Completala en Tarifas y disponibilidad antes de crear la reserva grupal.`)
         const roomTotal=values.reduce((sum,value)=>sum+value,0),average=roundInternalPrice(roomTotal/Math.max(1,dates.length));groupPricing.set(Number(room.id),{rate:average,total:roundInternalPrice(roomTotal),source:"calendar"})
       }

@@ -6,6 +6,8 @@ import{supabase}from"../../../../lib/supabase"
 import{CreateReservationDrawer as LegacyCreateReservationDrawer,ReservationDetailDrawer as LegacyReservationDetailDrawer}from"./PlanningDrawersLegacy"
 import s from"./planning.module.css"
 import{validStayRange,unavailableRoomIds}from"./reservationAvailability.mjs"
+import{calendarIndex,stayRate}from"../rates/rateMatrixModel.mjs"
+import{readCalendar}from"../rates/rateWorkspaceData"
 
 export const ReservationDetailDrawer=LegacyReservationDetailDrawer
 
@@ -102,7 +104,7 @@ function GuestRecognitionPanel({propertyId,draft,setDraft,drawerStep,roomById}){
 
 export function CreateReservationDrawer(props){
   const{draft,setDraft,availableRooms=[],propertyId}=props
-  const[rateCurrency,setRateCurrency]=useState(null),[effectiveRates,setEffectiveRates]=useState({}),[resolvedPropertyId,setResolvedPropertyId]=useState(propertyId||null)
+  const[rateCurrency,setRateCurrency]=useState(null),[effectiveRates,setEffectiveRates]=useState({}),[rateCheck,setRateCheck]=useState(null),[resolvedPropertyId,setResolvedPropertyId]=useState(propertyId||null)
   const roomIdsKey=useMemo(()=>availableRooms.map(room=>room.id).join(","),[availableRooms])
   const baseRatesKey=useMemo(()=>availableRooms.map(room=>`${room.id}:${Number(room.precio)||0}`).join("|") ,[availableRooms])
   const presentationPolicies=useMemo(()=>(props.cancellationPolicies||[]).map(policy=>({...policy,is_default:false})),[props.cancellationPolicies])
@@ -146,32 +148,32 @@ export function CreateReservationDrawer(props){
   },[pid,setDraft])
 
   useEffect(()=>{
-    const ids=availableRooms.map(room=>Number(room.id)).filter(Number.isFinite),days=stayDays(draft?.start,draft?.end)
+    const ids=availableRooms.map(room=>Number(room.id)).filter(Number.isFinite),days=validStayRange(draft?.start,draft?.end)?stayDays(draft?.start,draft?.end):[]
     if(!pid||!ids.length||!days.length){setEffectiveRates({});return}
     let cancelled=false
     ;(async()=>{
       try{
-        const{data,error}=await supabase.from("hotel_rate_calendar").select("habitacion_id,stay_date,price").eq("property_id",pid).in("habitacion_id",ids).gte("stay_date",draft.start).lt("stay_date",draft.end)
-        if(error)throw error
+        const data=await readCalendar(pid,days[0],days.at(-1))
         if(cancelled)return
-        const byDay=new Map((data||[]).map(row=>[`${row.habitacion_id}:${row.stay_date}`,row.price])),next={}
-        for(const room of availableRooms){const values=days.map(day=>{const value=byDay.get(`${room.id}:${day}`);return value==null?Number(room.precio)||0:Number(value)||0});next[String(room.id)]=values.reduce((sum,value)=>sum+value,0)/values.length}
-        setEffectiveRates(next)
+        const index=calendarIndex(availableRooms,data||[]),next={}
+        for(const room of availableRooms)next[String(room.id)]=stayRate(room,days,index)
+        setEffectiveRates(next);setRateCheck({key:availabilityKey,status:"ready"})
         setDraft(current=>{
           if(!current||current.quoteId||current.start!==draft.start||current.end!==draft.end)return current
           const idsNow=selectedIds(current),assignments={...(current.roomAssignments||{})}
-          for(const id of idsNow)if(next[id]!=null)assignments[id]={...(assignments[id]||{}),rate:next[id]}
-          const rate=idsNow.reduce((sum,id)=>sum+Number(next[id]??assignments[id]?.rate??availableRooms.find(room=>String(room.id)===id)?.precio??0),0)
+          for(const id of idsNow)if(next[id]!=null&&!assignments[id]?.manualRate)assignments[id]={...(assignments[id]||{}),rate:next[id]}
+          const rate=idsNow.reduce((sum,id)=>sum+Number(assignments[id]?.manualRate?assignments[id].rate:next[id]??0),0)
           return{...current,roomAssignments:assignments,rate}
         })
-      }catch{if(!cancelled)setEffectiveRates({})}
+      }catch{if(!cancelled){setEffectiveRates({});setRateCheck({key:availabilityKey,status:"error"})}}
     })()
     return()=>{cancelled=true}
-  },[pid,draft?.start,draft?.end,roomIdsKey,baseRatesKey,setDraft])
+  },[pid,draft?.start,draft?.end,roomIdsKey,baseRatesKey,setDraft,availabilityKey])
 
-  const pricedRooms=useMemo(()=>availableRooms.map(room=>{const priced={...room,precio:effectiveRates[String(room.id)]??room.precio,available:availabilityStatus==="ready"&&!availability.blocked.has(String(room.id))};return priced.estado==="mantenimiento"&&priced.available?{...priced,estado:"inspeccionada",currentOperationalStatus:"mantenimiento"}:priced}),[availableRooms,effectiveRates,availabilityStatus,availability])
+  const rateStatus=rateCheck?.key===availabilityKey?rateCheck.status:"loading"
+  const pricedRooms=useMemo(()=>availableRooms.map(room=>{const net=rateStatus==="ready"?effectiveRates[String(room.id)]:null,priced={...room,precio:net??0,calendarRateMissing:net==null,available:availabilityStatus==="ready"&&!availability.blocked.has(String(room.id))};return priced.estado==="mantenimiento"&&priced.available?{...priced,estado:"inspeccionada",currentOperationalStatus:"mantenimiento"}:priced}),[availableRooms,effectiveRates,availabilityStatus,availability,rateStatus])
   const pricedRoomById=useMemo(()=>new Map(pricedRooms.map(room=>[Number(room.id),room])),[pricedRooms])
   const forcedDraft=draft&&rateCurrency?{...draft,currency:rateCurrency}:draft
   const forcedSetDraft=updater=>setDraft(current=>{const next=typeof updater==="function"?updater(current):updater;if(!next||!rateCurrency)return next;return next.currency===rateCurrency?next:{...next,currency:rateCurrency}})
-  return <><LegacyCreateReservationDrawer {...props} propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} availableRooms={pricedRooms} availabilityStatus={availabilityStatus} onRetryAvailability={()=>setAvailabilityRetry(x=>x+1)} roomById={pricedRoomById} cancellationPolicies={presentationPolicies}/><GuestRecognitionPanel propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} drawerStep={props.drawerStep} roomById={pricedRoomById}/></>
+  return <><LegacyCreateReservationDrawer {...props} propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} availableRooms={pricedRooms} availabilityStatus={availabilityStatus} rateStatus={rateStatus} onRetryAvailability={()=>setAvailabilityRetry(x=>x+1)} roomById={pricedRoomById} cancellationPolicies={presentationPolicies}/><GuestRecognitionPanel propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} drawerStep={props.drawerStep} roomById={pricedRoomById}/></>
 }
