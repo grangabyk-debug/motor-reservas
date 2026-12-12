@@ -15,8 +15,16 @@ Landing real: app/page.jsx -> PublicMaintenance -> CommercialLaunch -> PlanBuild
 ## Entornos
 staging encontrada 396 commits detrás de main y sin despliegue Vercel verificado. Supabase sólo main; no existe base aislada para este PMS. Se solicitó crear rama Supabase staging y la herramienta exigió confirmación de costo; no creada. No ejecutar pruebas que escriban sobre producción ni publicar código sin staging aislado. Ver docs/ENTORNOS-Y-RELEASES.md.
 ## Prioridades y criterio de cierre
-1. Sincronizar rama staging sin perder trabajo; provisionar DB aislada con aprobación de costo y configurar Preview con variables propias, sin credenciales reales. Verificar identidad de entorno y bloquear efectos externos.
+1. Rama staging sincronizada por fast-forward; provisionar DB aislada con aprobación de costo y configurar Preview con variables propias, sin credenciales reales. Verificar identidad de entorno y bloquear efectos externos.
 2. Concordancia de catálogo/landing; QA visual de candidato y de todas las áreas Base; cerrar seguridad prioritaria y regresiones.
 3. Cerrar Base mediante recorrido funcional completo de dos hoteles y uno Full, altas nuevas, roles, responsive y Opera; registrar evidencia y errores. No declarar 100% por compilar.
 4. Desarrollar módulos adicionales de uno en uno y validar sus combinaciones.
 5. Actualizar estado con SHA, entorno, migraciones, pruebas, limitaciones, release/rollback y pendientes. No duplicar la fuente de verdad ni dejar listas desactualizadas.
+
+## Candidato preparado en staging
+Se sincronizó staging por fast-forward con main sin perder historial. Se prepararon cambios en la landing/cotizador para describir mejor Base, reconciliar alcance por cantidad de habitaciones, distinguir adicionales en validación y corregir la referencia de precio de Mi suscripción. No modifica precios ni suscripciones existentes. Pendiente build, pruebas y QA en staging aislado; no publicado en producción.
+
+## Registro de auditoría y rama de trabajo
+- Candidato de landing y suscripción: commit 1aaa680fd30b69d8112627adca62e3bef70de9b8 en staging; no aprobado ni desplegado a producción. Revisar el estado actual de la rama antes de continuar.
+- Costo devuelto por Supabase para rama de pruebas: 0,01344 por hora; requiere aprobación explícita. No se creó la rama DB.
+- Revisión adicional de catálogo: 1 vista pública accesible con security_invoker; 24 funciones SECURITY DEFINER ejecutables por anon y 125 por authenticated (incluye las 24); auditar autorización de cada una, no equivalen automáticamente a vulnerabilidades. Storage: 7 buckets privados y 1 público, verificar contenido/policies del público. La consulta web anónima de las URLs no estuvo disponible; no se certificó acceso HTTP desde navegador.
