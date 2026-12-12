@@ -1,7 +1,7 @@
 // Exact stay availability, independent of the Planning's visible date window.
 export function validStayDate(value){return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value}
 export const validStayRange=(start,end)=>validStayDate(start)&&validStayDate(end)&&end>start
-const overlap=(a,b,start,end)=>a&&b&&a<end&&b>start
+const overlap=(a,b,start,end)=>a&&b&&a<b&&a<end&&b>start
 export const roomCapacity=room=>Math.max(1,Number(room?.capacidad)||1)
 export function unavailableRoomIds(reservations,blocks,start,end){
  const occupied=new Set()
