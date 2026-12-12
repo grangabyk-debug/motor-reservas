@@ -89,7 +89,7 @@ export function sortRoomsForView(rooms,mode="category"){
 export function groupRoomsForView(rooms,mode="category"){
   const order=normalizeRoomViewOrder(mode),sorted=sortRoomsForView(rooms,order)
   if(order==="number")return sorted.length?[{name:"Habitaciones",rooms:sorted,flat:true}]:[]
-  const groups=new Map()
-  for(const room of sorted){const name=order==="floor"?floorName(room)||"Sin piso":String(room.tipo||"Sin categoría").trim()||"Sin categoría";if(!groups.has(name))groups.set(name,{name,rooms:[]});groups.get(name).rooms.push(room)}
-  return [...groups.values()]
+  const groups=[]
+  for(const room of sorted){const name=order==="floor"?floorName(room)||"Sin piso":String(room.tipo||"Sin categoría").trim()||"Sin categoría";const last=groups.at(-1);if(last?.name===name)last.rooms.push(room);else groups.push({name,rooms:[room],key:String(room.id)})}
+  return groups
 }
