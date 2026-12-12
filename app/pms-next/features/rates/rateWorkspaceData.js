@@ -2,7 +2,7 @@ import {supabase} from "../../../../lib/supabase"
 export async function allRateRows(makeQuery){const rows=[];for(let offset=0;;offset+=500){const {data,error}=await makeQuery().order("id").range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)return rows}}
 export function readCalendar(propertyId,start,end){return allRateRows(()=>supabase.from("hotel_rate_calendar").select("id,habitacion_id,stay_date,price,min_stay,stop_sell,closed_to_arrival,closed_to_departure,notes").eq("property_id",propertyId).gte("stay_date",start).lte("stay_date",end))}
 export async function loadRateWorkspace(propertyId,start,end){if(!propertyId)throw Error("Propiedad no seleccionada.");const [rooms,types,rates,reservations,blocks,groupBlocks,settings]=await Promise.all([
- allRateRows(()=>supabase.from("habitaciones").select("id,nombre,tipo,precio,estado,activa,online_bookable,sort_order,room_type_id").eq("property_id",propertyId).eq("activa",true)),
+ allRateRows(()=>supabase.from("habitaciones").select("id,nombre,tipo,precio,estado,activa,online_bookable,sort_order,room_type_id").eq("property_id",propertyId)),
  allRateRows(()=>supabase.from("hotel_room_types").select("id,name,base_price,active,sort_order").eq("property_id",propertyId)),
  readCalendar(propertyId,start,end),
  allRateRows(()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).neq("estado","cancelada").lte("fecha_entrada",end).gt("fecha_salida",start)),
