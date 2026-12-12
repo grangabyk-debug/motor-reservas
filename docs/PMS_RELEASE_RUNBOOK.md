@@ -99,3 +99,6 @@ Guardar por release:
 ## Actualizaciones para los hoteles
 
 Habitación Llena es SaaS: el cliente no descarga instaladores. La aplicación web se actualiza centralmente. Los cambios incompatibles se evitan con migraciones backward-compatible y feature flags. Una sesión abierta puede continuar con la versión cargada hasta recargar; para releases que requieran refresco se debe mostrar un aviso no destructivo del tipo “Hay una actualización disponible”, nunca recargar en medio de una edición/reserva sin consentimiento o checkpoint seguro.
+
+## Gate obligatorio actualizado 12/12/2026
+Ver docs/ENTORNOS-Y-RELEASES.md. No iniciar QA con escrituras ni promocionar un cambio si no se verifica DB de staging separada; una preview sola no es aislamiento. Sincronizar staging después de cada release sin perder trabajo; documentar SHA y resultados en docs/ESTADO-DEL-PROYECTO.md. El registro vivo indica bloqueos; no inferir que el pipeline está técnicamente impuesto por este documento.

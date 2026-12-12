@@ -1,0 +1,36 @@
+# PLAN BÁSICO — contrato comercial y funcional
+Actualizado: 12/12/2026. Estado: implementado a nivel de navegación y componentes, en QA funcional; no certificar como terminado al 100%.
+Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseProfile.mjs; Supabase hotel_plan_modules y resolución de permisos. Base = core_pms + finance + housekeeping. OlivIA básica usa el acceso core_pms, no exige el adicional ai.
+## Inventario de 19 áreas
+| Área | Alcance incluido / límite |
+|---|---|
+| Dashboard | Resumen de operación, llegadas, salidas, ocupación y alertas; no confundir con inteligencia avanzada. |
+| Planning | Inventario por habitación, reservas y bloqueos; crear, mover y extender según disponibilidad y permisos. |
+| Reservas | Individuales y múltiples habitaciones, ficha, huéspedes, estadía, estado, folios y cobros; verificar check-in/out, no-show y modificaciones. |
+| Presupuestos | Cotización y conversión a reserva con revalidación de disponibilidad. |
+| Reservas directas | Motor público personalizable, disponibilidad y precios, calendario con rango, categorías/unidades, vista privada, enlace/publicación y pago en alojamiento. |
+| Huéspedes | Fichas, historial y datos autorizados; sin prometer CRM avanzado. |
+| Caja diaria | Cobros, medios de pago, movimientos, arqueo y comprobantes internos. |
+| Finanzas | Resumen, Pagos, Gastos; no emisión electrónica ARCA ni automatización de cobros en Base. |
+| Housekeeping | Estado, tareas y limpieza coordinadas con recepción; checklist común. |
+| Tarifas y disponibilidad | Precios por habitación/fecha, restricciones, moneda e impuestos conforme al contrato de precios finales. |
+| Informes | Ocupación, rendimiento, ADR/RevPAR y canales según datos registrados; no revenue automático. |
+| Informes de recepción | Informes operativos, impresión y exportación según pantalla. |
+| Actividad | Registro de cambios autorizado. |
+| Equipo | Usuarios, roles y permisos. |
+| Configuración | Propiedad, Habitaciones, Preferencias, Impuestos, Políticas, Correos automáticos, Roles y permisos. |
+| Puesta en marcha | Checklist de configuración. |
+| Centro de ayuda | Guías de uso. |
+| Ayuda y soporte | Consultas, seguimiento y feedback. |
+| Mi suscripción | Consulta de condiciones registradas; no contratación ni cobro automático. |
+## Alcances condicionados
+- Correos a huéspedes: plantillas, preferencias y vista previa. Envíos automáticos no habilitados (proveedor/programador pendientes); no venderlos como activos.
+- OlivIA Base: asistencia de consultas, resumen e informes y borradores, con permisos y disponibilidad del proveedor; landing indica hasta 300 consultas mensuales, verificar cuota efectiva antes de cerrar QA. No envía mensajes ni ejecuta acciones automáticamente.
+- Motor: requiere habitaciones habilitadas, tarifas y publicación por el hotel. No confundir vista previa con venta activa. No publicar el motor por defecto.
+- Plantillas comunes: 3 políticas de cancelación, 4 tareas de limpieza, 16 cuentas contables; respetar personalización y archivo.
+## Oferta y precios
+Cotizador actual app/marketing/planQuote.mjs (ARS mensuales orientativos, condiciones/impuestos a confirmar): hasta 5 hab 39.900; hasta 10 59.900; hasta 15 79.900; hasta 20 99.900; hasta 30 139.900; más de 30 a medida. Prueba asistida de 14 días. No sobrescribir precios ni límites de suscripciones existentes. Hay una referencia antigua de 59.900 hasta 15 habitaciones en releaseProfile/SubscriptionPanel: reconciliar la presentación con el cotizador, sin modificar facturación real.
+## No incluido
+Channel Manager/OTAs, emisión ARCA, OlivIA Agents, OlivIA Ventas 24/7, tarifas inteligentes y otras capacidades del catálogo adicional. Una reserva ingresada manualmente desde una OTA no significa sincronización automática.
+## Criterio comercial
+La landing debe declarar exactamente lo disponible, lo condicionado y lo pendiente. Una captura, un menú o un código implementado no acreditan que el recorrido esté validado de extremo a extremo. Mantener este inventario y la landing en cada release. No cambiar el alcance comercial sin decisión explícita.

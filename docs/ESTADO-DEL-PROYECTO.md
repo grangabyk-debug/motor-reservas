@@ -1,0 +1,22 @@
+# ESTADO DEL PROYECTO — registro vivo
+Fecha: 12/12/2026. Actualizar después de cada lote de cambios o QA; consultar GitHub vigente antes de usar un chat previo.
+## Producción verificada
+Dominio www.habitacionllena.com, Vercel motor-reservas-app, deployment dpl_Cn3M8Qf9cjgS98PrsJVNYzzfLga7, commit funcional 29f101d1c3b66fdf2597c9ba4a85daf7497a3e45. main incluye documentación posterior. Supabase motor-reservas. Durazno y Reyna tienen Base; Aurora grants adicionales de prueba. No confundir grants con módulos terminados.
+## Realizado
+Políticas comunes y ciclo de activación/desactivación; calendario real de precios y rango; venta online por unidad y vista previa privada; defaults compartidos, alta de propiedades, navegación adicional separada, roles y catálogo Base. Pruebas de combinaciones 4096 para menú/permisos, no E2E completo. Última compilación publicada: 67 pruebas del conjunto principal y 8 de navegación aprobadas (registro de sesión anterior); revisión visual exhaustiva pendiente.
+## Auditoría comercial inicial
+Landing real: app/page.jsx -> PublicMaintenance -> CommercialLaunch -> PlanBuilder / OliviaShowcase. La mayor parte del resumen Base coincide; correos declaran envíos pendientes correctamente; FAQs excluyen Channel y ARCA. Detectado: FAQ de hasta 15 hab frente al cotizador hasta 30 y >30 a medida; referencia de suscripción 59.900 hasta 15 frente a 79.900 del cotizador; motor y configuración insuficientemente detallados en resumen; Channel/ARCA/revenue sin estado de validación explícito; arca/whatsapp sin grant propio en catálogo técnico. Preparar cambios de texto en staging; conservar precios, contratos y condiciones reales. No reactivar la antigua LandingEditorial.
+## Seguridad — primera pasada, no certificación
+- 147 tablas públicas con property_id tienen RLS habilitada; ninguna de ese conjunto sin RLS.
+- Simulación de rol anon y propietario Durazno sin acceso a Reyna: 12 tablas críticas, cero filas ajenas o acceso denegado; propias sí visibles cuando existen. Sólo conteos, transacción rollback. No prueba escrituras, todas las RPC ni todos los roles.
+- Código proxy.js: rutas desconocidas del dominio principal redirigen a /; usePmsSession usa Auth y rechaza property no autorizado. /book/<slug> es público intencionalmente, sólo información comercial; revisar token de gestión y API pública. No se verificó aún navegación anónima en navegador real en esta pasada.
+- Advisor: 4 avisos (RLS sin policy informativo, SECURITY DEFINER ejecutable por anon y authenticated, protección de contraseñas filtradas deshabilitada). Revisar cada función/permiso y remediar tras QA; no revocar indiscriminadamente las funciones públicas legítimas.
+- Pendientes prioritarios: prueba cruzada de escritura reversible en staging, todos los roles/RPC/REST, Storage privado y URLs firmadas, tokens de reserva/check-in, webhooks y firmas, rate limits, claves server-side, CSP/cabeceras, dependencias y sesiones. Auditoría independiente antes de afirmar seguridad integral.
+## Entornos
+staging encontrada 396 commits detrás de main y sin despliegue Vercel verificado. Supabase sólo main; no existe base aislada para este PMS. Se solicitó crear rama Supabase staging y la herramienta exigió confirmación de costo; no creada. No ejecutar pruebas que escriban sobre producción ni publicar código sin staging aislado. Ver docs/ENTORNOS-Y-RELEASES.md.
+## Prioridades y criterio de cierre
+1. Sincronizar rama staging sin perder trabajo; provisionar DB aislada con aprobación de costo y configurar Preview con variables propias, sin credenciales reales. Verificar identidad de entorno y bloquear efectos externos.
+2. Concordancia de catálogo/landing; QA visual de candidato y de todas las áreas Base; cerrar seguridad prioritaria y regresiones.
+3. Cerrar Base mediante recorrido funcional completo de dos hoteles y uno Full, altas nuevas, roles, responsive y Opera; registrar evidencia y errores. No declarar 100% por compilar.
+4. Desarrollar módulos adicionales de uno en uno y validar sus combinaciones.
+5. Actualizar estado con SHA, entorno, migraciones, pruebas, limitaciones, release/rollback y pendientes. No duplicar la fuente de verdad ni dejar listas desactualizadas.

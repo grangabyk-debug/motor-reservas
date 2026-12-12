@@ -18,3 +18,6 @@ Antes de modificar el PMS, motor de reservas, integraciones, permisos, alta de h
 - docs/pms-next/multitenant-product-contract.md: contrato completo y criterios de aceptación.
 
 Actualizar contrato y pruebas cuando cambie deliberadamente una regla común del producto. No dejar excepciones temporales por hotel en producción. Informar cambios, pruebas, publicación y limitaciones al finalizar.
+
+## Documentos y release obligatorios
+Leer además [PLAN-BASICO.md](docs/PLAN-BASICO.md), [MODULOS-ADICIONALES.md](docs/MODULOS-ADICIONALES.md), [ESTADO-DEL-PROYECTO.md](docs/ESTADO-DEL-PROYECTO.md) y [ENTORNOS-Y-RELEASES.md](docs/ENTORNOS-Y-RELEASES.md). GitHub vigente es la fuente oficial. Mantener los documentos y staging actualizados. No modificar main ni producción con cambios funcionales sin QA en staging con DB separada y aprobación. Si staging no está aislado o disponible, bloquear publicación y pruebas con escrituras; documentar la limitación. Antes de comercializar, verificar correspondencia landing/plan/grants; no prometer módulos o envíos sin validación. Prioridad: cerrar Base y seguridad antes de desarrollar adicionales.
