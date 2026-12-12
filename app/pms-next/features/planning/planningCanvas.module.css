@@ -1,5 +1,5 @@
 .calendarShell{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.calendar{margin-top:8px;flex:1;min-height:0;max-height:none;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panelSolid);box-shadow:0 16px 40px rgba(27,41,72,.07);scrollbar-color:color-mix(in srgb,var(--muted) 28%,transparent) transparent;overscroll-behavior:contain}
+.calendar{margin-top:8px;flex:1;min-height:0;max-height:none;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panelSolid);box-shadow:0 16px 40px rgba(27,41,72,.07);scrollbar-color:var(--planning-scroll-thumb,#30465f) var(--planning-scroll-track,#e7ebf1);overscroll-behavior:contain}
 .monthRow,.dayRow,.inventoryRow,.roomRow{display:grid;grid-template-columns:var(--room-width) max-content;min-width:max-content}
 .monthRow{position:sticky;top:0;z-index:42;height:34px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panelSolid) 98%,var(--bg))}
 .corner{position:sticky;left:0;z-index:48;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 0 11px;border-right:1px solid var(--line);background:inherit;overflow:visible}
@@ -117,3 +117,16 @@
 .previewFinancial{display:grid;grid-template-columns:minmax(95px,.37fr) minmax(0,1fr);align-items:stretch;gap:8px;margin-top:6px}.previewTotal{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;margin:0;padding:5px 0;border:0}.previewTotal b{font-size:14px;line-height:1.2}.previewFinancial>div:last-child{margin:0;padding:6px 8px}.previewFinancial>div:last-child>div{gap:5px;flex-wrap:wrap}.previewFinancial>div:last-child b{font-size:11px}.previewFinancial>div:last-child progress{margin-top:4px}
 .previewNote{display:flex;align-items:baseline;gap:7px;margin:6px 0 0;padding:5px 7px;font-size:11px;line-height:1.35}.previewNote small{flex:none;margin:0;font-size:10px}.previewNote span{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media(max-width:760px){.reservationPreview{display:none}}
+
+/* The Planning uses its native scrollbars for navigation when the wheel controls zoom. */
+.calendarShell .calendar[data-planning-zoom-grid]{--planning-scroll-thumb:#30465f;--planning-scroll-track:#e7ebf1;--planning-scroll-hover:#a66a17;--planning-scroll-active:#80500c;scrollbar-width:thin;scrollbar-color:var(--planning-scroll-thumb) var(--planning-scroll-track)}
+:global([data-theme="dark"]) .calendarShell .calendar[data-planning-zoom-grid]{--planning-scroll-thumb:#d4ad63;--planning-scroll-track:#1d2a3c;--planning-scroll-hover:#f0ca78;--planning-scroll-active:#ffe0a0}
+@supports selector(::-webkit-scrollbar){
+ .calendarShell .calendar[data-planning-zoom-grid]{scrollbar-width:auto;scrollbar-color:auto}
+ .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar{width:9px;height:9px}
+ .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-track{background:var(--planning-scroll-track);border-radius:8px}
+ .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-thumb{background:var(--planning-scroll-thumb);border:1px solid var(--planning-scroll-track);border-radius:8px;background-clip:padding-box;min-height:28px;min-width:28px}
+ .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-thumb:hover{background:var(--planning-scroll-hover);background-clip:padding-box}
+ .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-thumb:active{background:var(--planning-scroll-active);background-clip:padding-box}
+ .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-corner{background:var(--planning-scroll-track)}
+}
