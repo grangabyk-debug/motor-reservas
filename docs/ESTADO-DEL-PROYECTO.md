@@ -58,3 +58,5 @@ Investigación: Cloudbeds Availability Matrix (https://myfrontdesk.cloudbeds.com
 
 ### Gate tarifario
 Se confirmó que Durazno tiene 280/280 celdas con precio, Aurora 294/294 y Reyna 0/112 (12–25 dic 2026). No se generan tarifas automáticamente. Detectada diferencia de reglas: el motor consulta CTD en última noche y el trigger de reservas en fecha de salida; mínima en toda estadía vs llegada. CTD se deja visible sin edición hasta unificar reglas. La rama de Supabase staging sigue MIGRATIONS_FAILED: candidato sensible no debe promoverse sin validación aislada de escrituras y reservas. Mantener main y producción anteriores; staging contiene trabajo pendiente intencionalmente.
+
+QA candidato: Vercel preview dpl_8SbVv6zsB9drZDJSayhCbchbyasB (commit 3cb2f267833d2950b0f05c9b87b758591dc87c64) READY, 98 tests (84+6+8) sin fallos. Opera navegó al preview y recibió pantalla Login – Vercel, no se visualizó la matriz autenticada. Sin escrituras de prueba ni promoción. Pendiente reparar staging DB, validar escrituras, reservas directas/internas, presupuestos, concurrencia, CTD y mínima; completar auditoría de movimientos y extensiones y publicar tras QA.
