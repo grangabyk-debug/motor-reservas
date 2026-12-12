@@ -73,3 +73,5 @@ QA de integridad previo a publicación: inserción autenticada con ON CONFLICT D
 
 ## Cierre de inicialización tarifaria (12/12/2026)
 Migración 20261212180229 rate_calendar_room_property_integrity aplicada y ambas restricciones validadas. Conserva las 4.905 filas y coincide con cascade existente. Se corrige filtro de años del proveedor y cruce de año; revisión de fechas seleccionadas antes de guardar. Plan Base y catálogo adicional delimitados sin activar revenue. Pendiente build de producción y verificación Opera.
+
+Producción inicial dpl_AiT1Uf5sCT86mibd6STux4tM73vJ READY. Opera autenticado confirmó botones de carga inicial/fechas especiales y noches de fin de semana, Puesta en marcha 86% (1020 celdas con tarifa, 6280 faltantes, 20 unidades); API 2027 respondió providerStatus available. La respuesta de Nager contenía fechas históricas además de las trasladadas de Güemes, San Martín y Diversidad Cultural; se excluyen las originales mediante referencia oficial 2027 y se añade test. RatesWorkspace remonta al cambiar de propiedad. Pendiente comprobación del segundo despliegue. No se generaron tarifas reales ni se accionaron editores desde Opera.

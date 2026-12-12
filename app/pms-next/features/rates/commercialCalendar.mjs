@@ -7,7 +7,9 @@ const confirmed2027=[
 ]
 export function officialDates(year){return (year===2027?confirmed2027:year===2026?[["12-25","Navidad"]]:[]).map(([d,name,kind])=>({date:year+"-"+d,name,kind:kind||"holiday",source:"official-reference",verified:true}))}
 export function normalizeProvider(raw,year){if(!Array.isArray(raw)||!raw.length)throw Error("Calendario externo vacío o inválido");return raw.filter(x=>x?.countryCode==="AR"&&x.nationalHoliday===true&&Array.isArray(x.holidayTypes)&&x.holidayTypes.includes("Public")&&typeof x.name==="string"&&x.name.trim()&&x.name.length<=180&&typeof x.date==="string"&&x.date.startsWith(year+"-")&&dateWindow(x.date,1).length).map(x=>({date:x.date,name:x.name,kind:"holiday",source:"nager",verified:false}))}
-export function mergeCalendar(year,provider=[]){const known=officialDates(year),byDate=new Map(known.map(x=>[x.date,x]));for(const row of provider)if(!byDate.has(row.date))byDate.set(row.date,row);return [...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date))}
+// The external source can list the historical date instead of the actual observed day.
+const transferredOriginals={2027:new Set(["2027-06-17","2027-08-17","2027-10-12"])}
+export function mergeCalendar(year,provider=[]){const known=officialDates(year),byDate=new Map(known.map(x=>[x.date,x]));for(const row of provider)if(!byDate.has(row.date)&&!transferredOriginals[year]?.has(row.date))byDate.set(row.date,row);return [...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date))}
 export function shiftDay(day,n){const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 const dow=day=>new Date(day+"T12:00:00Z").getUTCDay()
 export function daySignals(day,calendar){const byDate=calendar instanceof Map?calendar:new Map((calendar||[]).map(x=>[x.date,x])),holiday=byDate.get(day),next=byDate.get(shiftDay(day,1)),weekendNight=[5,6].includes(dow(day)),free=d=>[0,6].includes(dow(d))||byDate.has(d);let long=false;
