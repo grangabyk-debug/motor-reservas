@@ -1,0 +1,6 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {monthCells,monthShift,calendarBest,calendarOption,calendarSelection,dateInRange} from "../lib/publicBookingCalendar.mjs"
+test("calendar aligns Monday first and handles leap year / year transitions",()=>{assert.equal(monthCells("2027-02").length,28);assert.equal(monthCells("2028-02").filter(Boolean).length,29);assert.equal(monthCells("2026-12")[1],"2026-12-01");assert.equal(monthShift("2026-12",1),"2027-01")})
+test("best price follows category, ignores unavailable dates and keeps valid zero",()=>{const d=[{options:[{type:"Doble",price:70000},{type:"Suite",price:135000}]},{options:[]},{options:[{type:"Doble",price:90000},{type:"Suite",price:100000}]}];assert.equal(calendarBest(d),70000);assert.equal(calendarBest(d,"Suite"),100000);assert.equal(calendarOption(d[1]),null);assert.equal(calendarBest(d,"Otra"),null);assert.equal(calendarBest([{options:[{type:"Doble",price:0}]}]),0)})
+test("select date preserves stay across months and respects booking window",()=>{assert.deepEqual(calendarSelection("2026-12-31",3),{checkIn:"2026-12-31",checkOut:"2027-01-03"});assert.equal(dateInRange("2026-12-12","2026-12-13","2027-02-10"),false);assert.equal(dateInRange("2027-02-10","2026-12-13","2027-02-10"),true)})
