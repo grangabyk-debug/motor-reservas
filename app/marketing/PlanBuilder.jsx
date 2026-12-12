@@ -17,9 +17,10 @@ export default function PlanBuilder(){
  const q=normalizeQuote(rooms,extras),params=new URLSearchParams({habitaciones:String(rooms),extras:extras.join(",")});
  const selected=ADDONS.filter(a=>extras.includes(a.id)),current=MODULE_GROUPS.find(g=>g.id===group);
  return <section className={s.section} id="plan" aria-labelledby="plan-title">
-  <header className={s.heading}>
-   <div><span className={s.eyebrow}>Armá tu plan</span><h2 id="plan-title">Tu hotel. Tu sistema. <em>Tu precio.</em></h2></div>
-   <p>Elegí las habitaciones y las herramientas que necesitás. Pagá solo por lo que usás.</p>
+  <header className={s.heading+" "+s.pricingCover}>
+   <img className={s.coverPhoto} src="https://images.pexels.com/photos/14699951/pexels-photo-14699951.jpeg?auto=compress&cs=tinysrgb&w=1600" srcSet={[640,960,1280,1600].map(w=>"https://images.pexels.com/photos/14699951/pexels-photo-14699951.jpeg?auto=compress&cs=tinysrgb&w="+w+" "+w+"w").join(", ")} sizes="(max-width: 820px) 96vw, 1440px" width="1600" height="1067" alt="Cabañas de madera en un entorno natural, fotografía ilustrativa" fetchPriority="high" decoding="async" referrerPolicy="no-referrer"/>
+   <div className={s.coverContent}><span className={s.eyebrow}>Armá tu plan</span><h2 id="plan-title">Tu hotel. Tu sistema. <em>Tu precio.</em></h2><p>Elegí las habitaciones y las herramientas que necesitás. Pagá solo por lo que usás.</p></div>
+   <a className={s.coverCredit} href="https://www.pexels.com/photo/cabin-for-a-holiday-rent-14699951/" target="_blank" rel="noreferrer">Foto ilustrativa · Ayşegül Aytören / Pexels</a>
   </header>
   <div className={s.roomBar}>    <div className={s.roomBlock}>
      <div className={s.step}><span>Tu alojamiento</span></div>
