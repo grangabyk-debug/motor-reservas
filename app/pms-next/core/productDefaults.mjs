@@ -1,0 +1,7 @@
+// Shared product defaults. These are suggestions for every tenant, not another hotel's data.
+export const DEFAULT_PREFS=Object.freeze({"currency":"ARS","timezone":"America/Argentina/Buenos_Aires","checkin_time":"15:00","checkout_time":"11:00","language":"es-AR","early_checkin_percent":35,"late_checkout_percent":35,"early_checkin_time":"08:00","late_checkout_time":"18:00"})
+export const DEFAULT_TAXES=Object.freeze({"enabled":true,"country":"AR","vat_rate":21,"show_breakdown":true,"default_recipient_condition":"consumidor_final","additional_taxes_enabled":true,"price_tax_mode":"tax_included"})
+export const DEFAULT_PRICING=Object.freeze({rate_currency:"ARS",fx_mode:"automatic"})
+export const DEFAULT_BOOKING=Object.freeze({currency:"ARS",enabled:false,primary_color:"#5B5CEB",accent_color:"#7C5CFC",logo_url:null,hero_url:null,booking_message:"Consultá disponibilidad y reservá directamente con nosotros.",contact_email:"",contact_phone:"",cancellation_policy:"",min_nights:1,min_advance_days:0,max_advance_days:365,payment_mode:"at_property"})
+export function propertyDefaults(settings={}){return {...settings,preferences:{...DEFAULT_PREFS,...settings.preferences},taxes:{...DEFAULT_TAXES,...settings.taxes},pricing:{...DEFAULT_PRICING,...settings.pricing}}}
+export function bookingDefaults(name,settings={}){return {...DEFAULT_BOOKING,display_name:name||"Mi hotel",room_type_rules:{},...settings}}

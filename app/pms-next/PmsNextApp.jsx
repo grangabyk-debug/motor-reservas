@@ -53,7 +53,7 @@ import{setupStatus}from"./core/setupRequirements.mjs"
 import usePmsSession from"./core/usePmsSession"
 import usePropertyFeatureFlags from"./core/usePropertyFeatureFlags"
 import{canOpenView,getAllowedViews,NAV_LABELS,VIEW_DESCRIPTIONS}from"./core/navigation"
-import{relatedViewItems}from"./core/publicLaunchMenu.mjs"
+import{relatedViewSections}from"./core/publicLaunchMenu.mjs"
 import{persistTheme,readTheme}from"./core/theme"
 import s from"./pms-next.module.css"
 import visual from"./pms-visual-system.module.css"
@@ -61,9 +61,10 @@ import glass from"./components/shell/pmsGlassShell.module.css"
 
 function AccessGate({status,error}){const unauth=status==="unauthenticated";return <div className={`${s.app} ${visual.system}`} data-theme="light"><div className={s.accessGate}><div className={s.accessCard}><span className={s.brandMark}>HL</span><small>HABITACIÓN LLENA</small><h1>{unauth?"Iniciá sesión":"No pudimos abrir el PMS"}</h1><p>{unauth?"Ingresá con tu cuenta para acceder únicamente a las propiedades que tenés autorizadas.":status==="no-property"?"Tu usuario no tiene ninguna propiedad habilitada todavía.":error||"Revisá la conexión y volvé a intentar."}</p>{unauth&&<a href="/login">Ir a iniciar sesión</a>}{status==="error"&&<button type="button" onClick={()=>window.location.reload()}>Reintentar</button>}</div></div></div>}
 function LinkedWorkspace({view,allowedViews,onNavigate,children}){
- const items=relatedViewItems(view,allowedViews),guestArea=["guests","messages","requests","integrationmessages"].includes(view),webArea=["directbooking","website","integrationpayments"].includes(view);
- if(!items.length)return children;
- return <><nav aria-label="Secciones relacionadas" className={s.relatedNav}>{items.map(([id,label])=><button key={id} type="button" aria-current={view===id?"page":undefined} onClick={()=>onNavigate(id)}>{label}</button>)}</nav>{guestArea&&<p className={s.relatedNote}>Comunicaciones y peticiones de huéspedes. Para contactar a Habitación Llena, usá Ayuda y soporte.</p>}{webArea&&<p className={s.relatedNote}>Tu canal de venta directa. Guardá los cambios antes de pasar a otra sección.</p>}{children}</>
+ const {base,addons}=relatedViewSections(view,allowedViews)
+ const links=items=>items.map(([id,label])=><button key={id} type="button" aria-current={view===id?"page":undefined} onClick={()=>onNavigate(id)}>{label}</button>)
+ if(!base.length&&!addons.length)return children;
+ return <>{base.length>0&&<nav aria-label="Secciones relacionadas" className={s.relatedNav}>{links(base)}</nav>}{addons.length>0&&<nav aria-label="Módulos adicionales" className={s.addonNav}><span>Adicionales</span>{links(addons)}</nav>}{children}</>
 }
 // The first-run guide uses the same saved-data checks as Puesta en marcha.
 function DashboardSetupEntry({propertyId,property,userId,onNavigate}){

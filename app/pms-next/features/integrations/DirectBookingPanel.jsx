@@ -8,11 +8,12 @@ import {supabase} from "../../../../lib/supabase"
 import s from "./directBookingPanel.module.css"
 import DirectBookingCheckoutSettings from "./DirectBookingCheckoutSettings"
 import{checkoutDefaults}from"../../../../lib/directBookingCheckout.mjs"
+import{bookingDefaults}from"../../core/productDefaults.mjs"
 import{bookingTabs,validBookingTab,tabSnapshot,sectionPayload,directBookingInventory}from"../../../../lib/directBookingTabs.mjs"
 import BookingEngine from "../../../book/[slug]/BookingEngine"
 const fields="id,slug,enabled,display_name,primary_color,accent_color,logo_url,hero_url,booking_message,contact_email,contact_phone,cancellation_policy,min_nights,min_advance_days,max_advance_days,payment_mode,room_type_rules,currency,checkout_payment_message,checkout_future_mode,checkout_online_kind,checkout_online_discount,checkout_online_deposit,checkout_online_timeout"
 const slugify=v=>String(v||"hotel").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,48)||"hotel"
-const defaults=name=>({...checkoutDefaults,currency:"ARS",enabled:false,display_name:name,primary_color:"#5B5CEB",accent_color:"#7C5CFC",logo_url:null,hero_url:null,booking_message:"Consultá disponibilidad y reservá directamente con nosotros.",contact_email:"",contact_phone:"",cancellation_policy:"",min_nights:1,min_advance_days:0,max_advance_days:365,payment_mode:"at_property",room_type_rules:{}})
+const defaults=name=>({...checkoutDefaults,...bookingDefaults(name)})
 export default function DirectBookingPanel({propertyId,property}){
  const name=property?.name||"Mi hotel",canManage=["owner","manager"].includes(property?.role)
  const [draft,setDraft]=useState(()=>defaults(name)),[saved,setSaved]=useState(null),[rooms,setRooms]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState("")
