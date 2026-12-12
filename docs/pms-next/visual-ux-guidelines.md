@@ -96,3 +96,6 @@ En modo guiado usar una acción siguiente claramente destacada (anillo dorado es
 
 ## Menús flotantes de sesión y acciones contextuales
 Los portales del PMS deben heredar la tipografía, tokens y tema del contenedor del PMS (no del body público). Mantener filas compactas, iconos compartidos, alineación con el disparador y márgenes seguros en viewport. Evitar tooltips nativos redundantes sobre controles que abren un menú. El cierre de sesión conserva su acción explícita; no se ejecuta al pasar el cursor.
+
+## Botones secundarios comunes
+Las acciones de navegación entre módulos y recuperación de errores deben utilizar un control secundario del sistema (pmsAction.module.css), con fondo de panel, borde neutro, Inter y foco visible. No usar botones HTML con apariencia nativa. El sistema visual incorpora una base de especificidad cero para botones de texto sin clase ni estilo; los controles especializados conservan sus reglas propias. El dorado sólido se reserva para la acción principal del contexto.
