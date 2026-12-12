@@ -1,0 +1,1 @@
+revoke all on function public.hl_public_booking_create(text,jsonb) from public,anon,authenticated; grant execute on function public.hl_public_booking_create(text,jsonb) to service_role; notify pgrst,'reload schema';
