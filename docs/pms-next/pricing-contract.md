@@ -48,3 +48,6 @@ La integridad de calendario exige FK compuesta (property_id,habitacion_id), adem
 
 ## Inicialización integrada a Puesta en marcha
 Una vez guardadas moneda, impuestos y unidades con tarifa base, el hotel puede generar los 365 días desde la propia puesta en marcha, sin volver a ingresar precios ni elegir habitaciones individualmente. Vista previa de referencias y cantidad de fechas; ajustes opcionales en cero inicialmente; confirmación explícita. Reutiliza prepareInitialRates y la escritura insert-only del centro tarifario, verifica snapshot antes de guardar y preserva precios/restricciones existentes. No activa el motor; no aplica cambios automáticos a hoteles existentes. En más de 10.000 celdas, divide por fechas completas y permite retomar faltantes si hay un fallo parcial.
+
+## Alta guiada de inventario
+La tarifa base de categoría se ingresa una sola vez al crear el tipo; se distingue visualmente de la tarifa comercial diaria. En altas guiadas la unidad hereda la referencia y no exige repetir el precio. La personalización posterior se realiza desde Tarifas base; la generación de calendario conserva valores existentes y no activa venta online. Fuera de la guía se conserva el ingreso de referencia inicial por unidad.

@@ -60,3 +60,6 @@ Planning, Calendario de tarifas y Tarifas base reutilizan roomOrder y una prefer
 
 ## Confirmación de puesta en marcha
 Los defaults guardados por alta no acreditan confirmación del hotel. Preferencias, impuestos y equipo se completan sólo con confirmación expresa persistida en property_settings.settings.setup_confirmations; datos históricos sin evidencia se muestran para revisión sin sobrescribirlos. Identidad y catálogo/inventario se validan por datos guardados; categorías se verifican independientemente de habitaciones. Calendario se genera únicamente después de preferencias/impuestos confirmados y referencias válidas. El aviso no bloqueante se identifica por sesión Auth y propiedad (no por pestaña indefinidamente); el usuario puede posponerlo. La confirmación no altera roles ni concede acceso.
+
+## Guía de inventario en puesta en marcha
+Al entrar a categorías desde puesta en marcha, abrir Pisos; la guía resalta la acción pertinente y permite continuar después de guardar al menos un piso activo, tipos válidos y habitaciones válidas, sin avanzar automáticamente al guardar la primera unidad (permite cargar varias). No altera requisitos de operación para propiedades históricas ni impone pisos fuera de la guía. La referencia inicial de categoría se carga una sola vez; las unidades nuevas en modo guiado la heredan.
