@@ -40,3 +40,6 @@ Se traslada el cotizador a /precios, con categorías laterales, resumen compacto
 
 ## Portada de precios (12/12/2026)
 Cambio exclusivamente visual en /precios: fotografía panorámica ilustrativa de cabañas (Ayşegül Aytören / Pexels), degradado crema, contraste del encabezado y recorte adaptable. Se preservan cotizador, precios, módulos, rutas y datos. Build READY y alias de producción confirmado. 73 pruebas principales y 8 de navegación pasaron (sin fallos); Opera: captura de escritorio confirmó foto cargada, contraste legible, cotizador y catálogo intactos; revisión de árbol confirmó precio inicial ARS 59.900 y chat. Foto externa con degradado y fondo sólido de respaldo. Responsive definido en CSS, sin prueba móvil real. Sin escrituras en DB.
+
+## Aviso de disponibilidad al crear reserva (12/12/2026)
+El primer paso del drawer consulta reservas y bloqueos de la propiedad para todo el rango, incluso fuera de las fechas visibles del Planning. Distingue sin cupo, capacidad insuficiente, cargando, error y rango inválido; oculta el importe hasta tener selección válida, permite combinar habitaciones, bloquea avance cuando no hay cupo y preserva el control de guardado existente. Sin cambios de DB. Pendiente build y revisión de producción.

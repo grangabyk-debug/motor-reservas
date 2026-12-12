@@ -5,6 +5,7 @@ import{createPortal}from"react-dom"
 import{supabase}from"../../../../lib/supabase"
 import{CreateReservationDrawer as LegacyCreateReservationDrawer,ReservationDetailDrawer as LegacyReservationDetailDrawer}from"./PlanningDrawersLegacy"
 import s from"./planning.module.css"
+import{validStayRange,unavailableRoomIds}from"./reservationAvailability.mjs"
 
 export const ReservationDetailDrawer=LegacyReservationDetailDrawer
 
@@ -106,6 +107,13 @@ export function CreateReservationDrawer(props){
   const baseRatesKey=useMemo(()=>availableRooms.map(room=>`${room.id}:${Number(room.precio)||0}`).join("|") ,[availableRooms])
   const presentationPolicies=useMemo(()=>(props.cancellationPolicies||[]).map(policy=>({...policy,is_default:false})),[props.cancellationPolicies])
   const pid=propertyId||resolvedPropertyId
+  const [availability,setAvailability]=useState(null),[availabilityRetry,setAvailabilityRetry]=useState(0)
+  const validRange=validStayRange(draft?.start,draft?.end),sourceKey=availableRooms.map(room=>`${room.id}:${room.available?1:0}:${room.estado||""}`).join("|"),availabilityKey=[pid,draft?.start,draft?.end,sourceKey,availabilityRetry].join("|")
+  const availabilityStatus=!validRange?"invalid":availability?.key===availabilityKey?availability.status:"loading"
+  useEffect(()=>{if(!pid||!validRange)return;let cancelled=false;const start=draft.start,end=draft.end;async function allRows(makeQuery){const rows=[];for(let offset=0;;offset+=500){const {data,error}=await makeQuery().order("id").range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)return rows;if(cancelled)return []}}
+   ;(async()=>{try{const [reservations,blocks]=await Promise.all([allRows(()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",pid).neq("estado","cancelada").lt("fecha_entrada",end).gt("fecha_salida",start)),allRows(()=>supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta").eq("property_id",pid).lt("fecha_desde",end).gt("fecha_hasta",start))]);if(!cancelled)setAvailability({key:availabilityKey,status:"ready",blocked:unavailableRoomIds(reservations,blocks,start,end)})}catch{if(!cancelled)setAvailability({key:availabilityKey,status:"error"})}})();return()=>{cancelled=true}
+  },[pid,validRange,availabilityKey])
+  useEffect(()=>{const refresh=()=>setAvailabilityRetry(x=>x+1);window.addEventListener("focus",refresh);window.addEventListener("hl:pms-reservation-updated",refresh);return()=>{window.removeEventListener("focus",refresh);window.removeEventListener("hl:pms-reservation-updated",refresh)}},[])
 
   useEffect(()=>{
     if(propertyId){setResolvedPropertyId(propertyId);return}
@@ -161,9 +169,9 @@ export function CreateReservationDrawer(props){
     return()=>{cancelled=true}
   },[pid,draft?.start,draft?.end,roomIdsKey,baseRatesKey,setDraft])
 
-  const pricedRooms=useMemo(()=>availableRooms.map(room=>{const priced=effectiveRates[String(room.id)]==null?room:{...room,precio:effectiveRates[String(room.id)]};return priced.estado==="mantenimiento"&&priced.available?{...priced,estado:"inspeccionada",currentOperationalStatus:"mantenimiento"}:priced}),[availableRooms,effectiveRates])
+  const pricedRooms=useMemo(()=>availableRooms.map(room=>{const priced={...room,precio:effectiveRates[String(room.id)]??room.precio,available:availabilityStatus==="ready"&&!availability.blocked.has(String(room.id))};return priced.estado==="mantenimiento"&&priced.available?{...priced,estado:"inspeccionada",currentOperationalStatus:"mantenimiento"}:priced}),[availableRooms,effectiveRates,availabilityStatus,availability])
   const pricedRoomById=useMemo(()=>new Map(pricedRooms.map(room=>[Number(room.id),room])),[pricedRooms])
   const forcedDraft=draft&&rateCurrency?{...draft,currency:rateCurrency}:draft
   const forcedSetDraft=updater=>setDraft(current=>{const next=typeof updater==="function"?updater(current):updater;if(!next||!rateCurrency)return next;return next.currency===rateCurrency?next:{...next,currency:rateCurrency}})
-  return <><LegacyCreateReservationDrawer {...props} propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} availableRooms={pricedRooms} roomById={pricedRoomById} cancellationPolicies={presentationPolicies}/><GuestRecognitionPanel propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} drawerStep={props.drawerStep} roomById={pricedRoomById}/></>
+  return <><LegacyCreateReservationDrawer {...props} propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} availableRooms={pricedRooms} availabilityStatus={availabilityStatus} onRetryAvailability={()=>setAvailabilityRetry(x=>x+1)} roomById={pricedRoomById} cancellationPolicies={presentationPolicies}/><GuestRecognitionPanel propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} drawerStep={props.drawerStep} roomById={pricedRoomById}/></>
 }
