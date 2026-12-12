@@ -5,6 +5,8 @@ import{supabase}from"../../../../lib/supabase"
 import ReservationGuestPanel from"./ReservationGuestPanel"
 import ReservationGuaranteePanel from"./ReservationGuaranteePanel"
 import ReservationEmailDialog from"./ReservationEmailDialog"
+import ReservationQuickActions from"./ReservationQuickActions"
+import{documentFields,documentSummary,missingDocumentFields,messageContext}from"./reservationQuickActions.mjs"
 
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(Number(value)||0)
 const fmt=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(`${String(value).slice(0,10)}T12:00:00`)):"—"
@@ -28,7 +30,7 @@ function Modal({title,subtitle,onClose,children}){
 }
 
 export default function ReservationActionBar({item,rooms=[],propertyId,onRefresh}){
-  const[panel,setPanel]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(""),[guestRows,setGuestRows]=useState([]),[access,setAccess]=useState({points:[],grants:[]})
+  const[panel,setPanel]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(""),[guestRows,setGuestRows]=useState([]),[policeLoading,setPoliceLoading]=useState(false),[policeGuest,setPoliceGuest]=useState(null),[access,setAccess]=useState({points:[],grants:[]})
   const isGroup=(rooms||[]).length>1||((item.habitaciones_ids||[]).length>1)
   const styles={group:"#7257d9",key:"#b47a18",guest:"#3d72d9",card:"#59677f",email:"#4e6b86",whatsapp:"#1c9b60",phone:"#3b95c8",police:"#a34c58"}
   const actions=[
@@ -43,9 +45,7 @@ export default function ReservationActionBar({item,rooms=[],propertyId,onRefresh
   ]
   const taxLines=item.impuestos_desglosados?`\nTarifa por noche (sin impuestos): ${money(item.tarifa_noche,item.moneda)}\nPrecio sin impuestos nacionales: ${money(item.precio_sin_impuestos_nacionales,item.moneda)}\nIVA ${Number(item.iva_porcentaje||0)}%: ${money(item.iva_importe,item.moneda)}`:`\nTarifa por noche: ${money(item.tarifa_noche,item.moneda)}`
   const summary=`Reserva ${item.numero_reserva||item.id}\nHuésped: ${item.nombre_huesped}\nHabitación: ${roomNames(rooms)}\nEntrada: ${fmt(item.fecha_entrada)}\nSalida: ${fmt(item.fecha_salida)}${taxLines}\nTotal: ${money(item.precio_total,item.moneda)}`
-  const policeRequired=useMemo(()=>["full_name","document_number","birth_date","sex","nationality","address","city","province","country"],[])
-  const primary=guestRows.find(row=>row.role==="primary")||guestRows[0]
-  const policeMissing=primary?policeRequired.filter(key=>!String(primary[key]||"").trim()):policeRequired
+  const policeStatus=documentSummary(guestRows),primary=guestRows.find(row=>row.role==="primary")||guestRows[0],person=guestRows.find(row=>row.id===policeGuest)||primary,policeMissing=missingDocumentFields(person)
 
   async function loadGuests(){
     const{data,error:guestError}=await supabase.from("hotel_reservation_guests").select("*").eq("property_id",propertyId).eq("reservation_id",item.id).order("role",{ascending:false}).order("sort_order",{ascending:true})
@@ -56,7 +56,7 @@ export default function ReservationActionBar({item,rooms=[],propertyId,onRefresh
   async function openPanel(next){
     setNotice("");setError("");setPanel(next)
     try{
-      if(next==="police")await loadGuests()
+      if(next==="police"){setPoliceLoading(true);setGuestRows([]);setPoliceGuest(null);try{await loadGuests()}finally{setPoliceLoading(false)}}
       if(next==="key"){
         const roomIds=(rooms||[]).map(room=>Number(room.id))
         const[pointsRes,grantsRes]=await Promise.all([
@@ -91,7 +91,8 @@ export default function ReservationActionBar({item,rooms=[],propertyId,onRefresh
   }
   function actionClick(key){
     setError("");setNotice("")
-    if(key==="guest")return setPanel("guest")
+    if(key==="ai"){const detail=messageContext(propertyId,item.id);if(detail)window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail}));return}
+    if(key==="guest"){setPoliceGuest(null);return setPanel("guest")}
     if(key==="card")return setPanel("card")
     if(key==="email")return setPanel("email")
     if(key==="whatsapp")return sendWhatsApp()
@@ -100,17 +101,17 @@ export default function ReservationActionBar({item,rooms=[],propertyId,onRefresh
   }
 
   return <>
-    <div aria-label="Acciones rápidas de la reserva" style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",padding:"8px 10px",border:"1px solid color-mix(in srgb,#fff 36%,var(--line))",borderRadius:14,background:"color-mix(in srgb,var(--panelSolid) 68%,transparent)",boxShadow:"inset 0 1px color-mix(in srgb,#fff 55%,transparent),0 8px 26px rgba(24,37,68,.06)",backdropFilter:"blur(22px) saturate(1.35)",WebkitBackdropFilter:"blur(22px) saturate(1.35)"}}>{actions.filter(([key])=>["guest","police"].includes(key)).map(([key,label,icon])=><button key={key} type="button" onClick={()=>actionClick(key)} title={label} aria-label={label} style={{width:35,height:35,display:"grid",placeItems:"center",border:"1px solid color-mix(in srgb,#fff 32%,var(--line))",borderRadius:10,background:`color-mix(in srgb,${styles[key]} 9%,var(--panelSolid))`,color:styles[key],boxShadow:"inset 0 1px color-mix(in srgb,#fff 55%,transparent)",cursor:"pointer"}}><Icon name={icon}/></button>)}</div>
+    <ReservationQuickActions onAction={actionClick} disabledAI={!messageContext(propertyId,item.id)}/>
     {(notice||error)&&!panel?<div style={{marginTop:6,padding:"7px 9px",borderRadius:9,fontSize:9.8,fontWeight:780,border:`1px solid ${error?"color-mix(in srgb,var(--red) 28%,var(--line))":"color-mix(in srgb,#2c9a60 25%,var(--line))"}`,background:error?"color-mix(in srgb,var(--red) 6%,var(--panelSolid))":"color-mix(in srgb,#36a66a 6%,var(--panelSolid))",color:error?"var(--red)":"#277a4d"}}>{error||notice}</div>:null}
 
     {panel==="email"?<ReservationEmailDialog item={item} rooms={rooms} propertyId={propertyId} onClose={()=>setPanel("")} onSent={message=>{setPanel("");setError("");setNotice(message||"Email enviado al huésped.")}}/>:null}
-    {panel==="guest"?<ReservationGuestPanel item={item} rooms={rooms} propertyId={propertyId} onClose={()=>setPanel("")} onSaved={()=>{onRefresh?.();loadGuests().catch(()=>{})}}/>:null}
+    {panel==="guest"?<ReservationGuestPanel item={item} rooms={rooms} propertyId={propertyId} onClose={()=>setPanel("")} initialGuestId={policeGuest} onSaved={()=>{onRefresh?.();loadGuests().catch(()=>{})}}/>:null}
     {panel==="card"?<ReservationGuaranteePanel item={item} propertyId={propertyId} onClose={()=>setPanel("")} onChanged={onRefresh}/>:null}
 
     {panel==="group"?<Modal title="Gestionar grupo" subtitle="Resumen operativo del conjunto de habitaciones y huéspedes vinculados a esta reserva." onClose={()=>setPanel("")}><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>{[["Habitaciones",rooms.length||1],["Huéspedes",item.cantidad_huespedes||1],["Tipo",isGroup?"Reserva grupal":"Reserva individual"]].map(([label,value])=><div key={label} style={{padding:11,border:"1px solid var(--line)",borderRadius:11,background:"var(--panelSolid)"}}><small style={{display:"block",fontSize:9,color:"var(--muted)"}}>{label}</small><b style={{display:"block",marginTop:4,fontSize:12}}>{value}</b></div>)}</div><p style={{margin:"11px 0 0",fontSize:10.5,lineHeight:1.5,color:"var(--muted)"}}>{isGroup?`Habitaciones vinculadas: ${roomNames(rooms)}. La edición detallada del grupo la dejamos para el siguiente paso, sin tocar ahora la ficha.`:"Esta reserva no pertenece a un grupo. El botón queda disponible para cuando armemos la gestión grupal completa."}</p></Modal>:null}
 
     {panel==="key"?<Modal title="Control de accesos" subtitle="Estado de llaves/PIN asociados a las habitaciones de la reserva." onClose={()=>setPanel("")}>{error?<div style={{padding:9,borderRadius:9,background:"color-mix(in srgb,var(--red) 7%,var(--panelSolid))",color:"var(--red)",fontSize:10.5,fontWeight:800}}>{error}</div>:null}<div style={{display:"grid",gap:8}}>{rooms.map(room=>{const point=access.points.find(p=>Number(p.room_id)===Number(room.id));return <div key={room.id} style={{padding:11,border:"1px solid var(--line)",borderRadius:11,background:"var(--panelSolid)",display:"flex",justifyContent:"space-between",gap:12}}><span><b style={{fontSize:11.5}}>Hab. {room.nombre}</b><small style={{display:"block",marginTop:3,fontSize:9.5,color:"var(--muted)"}}>{point?`${point.name||"Acceso"} · ${point.provider||"manual"}`:"Sin punto de acceso configurado"}</small></span><strong style={{fontSize:10,color:point?.active!==false?"#278452":"var(--muted)"}}>{point?.active!==false&&point?"Disponible":"Pendiente"}</strong></div>})}</div>{access.grants.length?<div style={{marginTop:10,padding:10,border:"1px solid var(--line)",borderRadius:11}}><b style={{fontSize:11}}>Llaves/PIN emitidos</b>{access.grants.map(grant=><div key={grant.id} style={{display:"flex",justifyContent:"space-between",gap:10,marginTop:7,fontSize:10}}><span>{grant.pin_code?`PIN ${grant.pin_code}`:"Acceso digital"}</span><span style={{color:"var(--muted)"}}>{grant.status}</span></div>)}</div>:<p style={{margin:"10px 0 0",fontSize:10.5,color:"var(--muted)"}}>Todavía no hay una llave o PIN emitido. La emisión completa la hacemos cuando terminemos este bloque de reservas.</p>}</Modal>:null}
 
-    {panel==="police"?<Modal title="Libro de policía" subtitle="Control rápido de los datos necesarios antes de registrar o exportar la estadía." onClose={()=>setPanel("")}>{!primary?<div style={{fontSize:10.5,color:"var(--muted)"}}>Todavía no hay titular cargado.</div>:<><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:11,border:"1px solid var(--line)",borderRadius:11,background:"var(--panelSolid)"}}><span><b style={{fontSize:12}}>{primary.full_name}</b><small style={{display:"block",marginTop:3,fontSize:9.5,color:"var(--muted)"}}>Estado documental de la persona titular</small></span><strong style={{fontSize:10,color:policeMissing.length?"#b36b18":"#278452"}}>{policeMissing.length?`${policeMissing.length} dato${policeMissing.length===1?"":"s"} pendiente${policeMissing.length===1?"":"s"}`:"Completo"}</strong></div><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginTop:9}}>{[["Nombre",primary.full_name],["Documento",primary.document_number],["Nacimiento",primary.birth_date],["Sexo",primary.sex],["Nacionalidad",primary.nationality],["Domicilio",primary.address],["Localidad",primary.city],["Provincia",primary.province],["País",primary.country]].map(([label,value])=><div key={label} style={{padding:9,border:"1px solid var(--line)",borderRadius:9,background:"color-mix(in srgb,var(--bg) 30%,var(--panelSolid))"}}><small style={{display:"block",fontSize:9,color:"var(--muted)"}}>{label}</small><b style={{display:"block",marginTop:3,fontSize:10.5,color:value?"var(--text)":"var(--red)"}}>{value||"Falta completar"}</b></div>)}</div><button type="button" onClick={()=>setPanel("guest")} style={{marginTop:10,height:36,padding:"0 12px",border:0,borderRadius:9,background:"linear-gradient(145deg,var(--accent),var(--accent2))",color:"#fff",font:"inherit",fontSize:10.5,fontWeight:850}}>Completar datos del huésped</button></>}</Modal>:null}
+    {panel==="police"?<Modal title="Libro de policía" subtitle="Control documental de la reserva. No registra ni transmite información a organismos externos." onClose={()=>setPanel("")}>{policeLoading?<p role="status">Consultando pasajeros…</p>:error?<div role="alert" style={{color:"var(--red)"}}>{error}<button type="button" onClick={()=>openPanel("police")}>Reintentar</button></div>:!guestRows.length?<><p>No hay pasajeros registrados en la ficha documental.</p><button type="button" onClick={()=>setPanel("guest")}>Completar datos del huésped</button></>:<><div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:7,marginBottom:12}}>{[["Registrados",policeStatus.total],["Completos",policeStatus.complete],["Pendientes",policeStatus.missing]].map(([label,value])=><div key={label} style={{padding:9,border:"1px solid var(--line)",borderRadius:9}}><small>{label}</small><b style={{display:"block",fontSize:18}}>{value}</b></div>)}</div><label style={{display:"grid",gap:5,fontSize:11}}>Pasajero<select aria-label="Pasajero para control documental" value={person?.id||""} onChange={e=>setPoliceGuest(e.target.value)} style={{padding:8,border:"1px solid var(--line)",borderRadius:8,background:"var(--panelSolid)",color:"var(--text)"}}>{guestRows.map(row=><option key={row.id} value={row.id}>{row.full_name||"Sin nombre"} · {missingDocumentFields(row).length?missingDocumentFields(row).length+" pendientes":"Completo"}</option>)}</select></label>{person&&<><p style={{fontSize:11,color:policeMissing.length?"var(--red)":"#278452"}}>{policeMissing.length?policeMissing.length+" datos pendientes":"Datos documentales completos"}</p><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>{documentFields.map(([key,label])=><div key={key} style={{padding:9,border:"1px solid var(--line)",borderRadius:8}}><small style={{display:"block",color:"var(--muted)"}}>{label}</small><b style={{fontSize:11,color:person[key]?"var(--text)":"var(--red)"}}>{person[key]||"Falta completar"}</b></div>)}</div><button type="button" onClick={()=>{setPoliceGuest(person.id);setPanel("guest")}} style={{marginTop:10,padding:"8px 12px",border:"1px solid var(--line)",borderRadius:8,background:"var(--panelSolid)",color:"var(--text)",fontWeight:700}}>Editar datos de este pasajero</button></>}</>}</Modal>:null}
   </>
 }

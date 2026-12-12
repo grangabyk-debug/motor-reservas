@@ -13,7 +13,7 @@ const blankGuest=(role="companion",roomId=null)=>({id:null,role,room_id:roomId||
 const clean=value=>String(value??"")
 const sameText=(a,b)=>clean(a).trim().toLocaleLowerCase("es")===clean(b).trim().toLocaleLowerCase("es")
 
-export default function ReservationGuestPanel({item,rooms=[],propertyId,onClose,onSaved}){
+export default function ReservationGuestPanel({item,rooms=[],propertyId,onClose,onSaved,initialGuestId=null}){
   const isGroup=Boolean(item?.group_id)||(rooms||[]).length>1||new Set([item?.habitacion_id,...(item?.habitaciones_ids||[])].filter(Boolean).map(String)).size>1
   const groupNameRef=useRef(item?.nombre_huesped||"Reserva grupal"),lastReservationRef=useRef(item?.id)
   if(lastReservationRef.current!==item?.id){lastReservationRef.current=item?.id;groupNameRef.current=item?.nombre_huesped||"Reserva grupal"}
@@ -31,7 +31,7 @@ export default function ReservationGuestPanel({item,rooms=[],propertyId,onClose,
     if(!rows.length){const payload={...blankGuest("primary",item.habitacion_id),property_id:propertyId,reservation_id:item.id,full_name:isGroup?"":item.nombre_huesped||"",email:item.email_huesped||"",phone:item.telefono_huesped||"",document_type:item.tipo_documento_huesped||"DNI",document_number:item.dni_huesped||"",birth_date:item.fecha_nacimiento_huesped||"",nationality:item.nacionalidad_huesped||"",address:item.direccion_huesped||"",city:item.ciudad_huesped||"",province:item.provincia_estado_huesped||"",country:item.pais_huesped||"Argentina",sort_order:0};const inserted=await supabase.from("hotel_reservation_guests").insert(payload).select().single();if(inserted.error)throw inserted.error;rows=[inserted.data]}
     rows=[...rows].sort((a,b)=>a.role==="primary"?-1:b.role==="primary"?1:(Number(a.sort_order)||0)-(Number(b.sort_order)||0));const target=rows.find(row=>String(row.id)===String(preferredId))||rows.find(row=>row.role==="primary")||rows[0];setGuests(rows);setSelectedId(String(target.id));setDraft(guestForEdit(target));if(target?.room_id)setActiveRoomId(String(target.room_id));else if(isGroup&&rooms[0]?.id)setActiveRoomId(String(rooms[0].id));return rows
   }
-  useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setError("");try{await fetchGuests()}catch(err){if(!cancelled)setError(err?.message||"No se pudieron cargar los huéspedes.")}finally{if(!cancelled)setLoading(false)}}load();return()=>{cancelled=true}},[item.id,propertyId])
+  useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setError("");try{await fetchGuests(initialGuestId)}catch(err){if(!cancelled)setError(err?.message||"No se pudieron cargar los huéspedes.")}finally{if(!cancelled)setLoading(false)}}load();return()=>{cancelled=true}},[item.id,propertyId])
   useEffect(()=>{if(selected)setDraft(guestForEdit(selected))},[selectedId])
 
   function scrollTop(){requestAnimationFrame(()=>mainRef.current?.scrollTo({top:0,behavior:"smooth"}))}

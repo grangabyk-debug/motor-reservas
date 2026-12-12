@@ -1,0 +1,5 @@
+export const quickActions=[{id:"guest",label:"Huéspedes y acompañantes",hint:"Consultar y editar pasajeros",tone:"blue"},{id:"police",label:"Libro de policía",hint:"Revisar datos documentales de todos los pasajeros",tone:"rose"},{id:"ai",label:"OlivIA · Redactar mensaje",hint:"Crear un borrador para esta reserva",tone:"violet"}]
+export const documentFields=[["full_name","Nombre y apellido"],["document_number","Documento"],["birth_date","Nacimiento"],["sex","Sexo"],["nationality","Nacionalidad"],["address","Domicilio"],["city","Localidad"],["province","Provincia"],["country","País"]]
+export const missingDocumentFields=guest=>documentFields.filter(([key])=>!String(guest?.[key]??"").trim()).map(([,label])=>label)
+export const documentSummary=rows=>({total:rows.length,complete:rows.filter(g=>missingDocumentFields(g).length===0).length,missing:rows.filter(g=>missingDocumentFields(g).length>0).length})
+export function messageContext(propertyId,reservationId){const id=Number(reservationId);return propertyId&&Number.isSafeInteger(id)&&id>0?{propertyId,mode:"message",reservationId:id}:null}
