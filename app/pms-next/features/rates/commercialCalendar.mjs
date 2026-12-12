@@ -1,5 +1,5 @@
 import{calendarIndex,resolveNight,dateWindow,validPrice}from "./rateMatrixModel.mjs"
-export const INITIAL_RATE_DAYS=365
+export const rateSetupDays=365
 export const OFFICIAL_CALENDAR_URL="https://www.argentina.gob.ar/feriados"
 export const TOURISM_CALENDAR_URL="https://www.argentina.travel/novedades/feriados-en-argentina-2027-calendario-para-planificar-tu-viaje"
 const confirmed2027=[
