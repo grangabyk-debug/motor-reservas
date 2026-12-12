@@ -9,7 +9,17 @@ export function calendarIndex(rooms,rows){
 }
 export function resolveNight(room,day,index){const row=index.exact.get(rateKey(room.id,day)),prices=index.types.get(typeKey(room)+":"+day);return {row,price:validPrice(row?.price)?Number(row.price):prices?.size===1?[...prices][0]:null,source:validPrice(row?.price)?"specific":prices?.size===1?"category":prices?.size>1?"ambiguous":"missing"}}
 export function stayRate(room,dates,index){const nights=dates.map(day=>resolveNight(room,day,index));return nights.length&&nights.every(n=>n.price!==null)?nights.reduce((sum,n)=>sum+n.price,0)/nights.length:null}
-export function restrictionAllows(room,dates,index){const rows=dates.map(day=>resolveNight(room,day,index).row);return !rows.some(r=>r?.stop_sell||Number(r?.min_stay||1)>dates.length)&&!rows[0]?.closed_to_arrival&&!rows.at(-1)?.closed_to_departure}
+// Restriction dates mirror private.hl_rate_restriction_reason. Departure is the actual checkout.
+export function restrictionReason(room,dates,index,checkout=dates.length?dateWindow(dates.at(-1),2)[1]:null){
+ if(!dates.length||!checkout)return "invalid";
+ const rows=dates.map(day=>resolveNight(room,day,index).row);
+ if(rows.some(r=>r?.stop_sell))return "stop_sell";
+ if(rows[0]?.closed_to_arrival)return "cta";
+ if(rows.some(r=>Number(r?.min_stay||1)>dates.length))return "min_stay";
+ if(resolveNight(room,checkout,index).row?.closed_to_departure)return "ctd";
+ return null
+}
+export function restrictionAllows(room,dates,index,checkout){return restrictionReason(room,dates,index,checkout)===null}
 export function ratePatch({room,day,index,mode,value,toNet,toFinal,percentage}){const {row,price}=resolveNight(room,day,index);const p={habitacion_id:room.id,stay_date:day,price:row?.price??null,min_stay:row?.min_stay??1,stop_sell:row?.stop_sell??false,closed_to_arrival:row?.closed_to_arrival??false,closed_to_departure:row?.closed_to_departure??false,notes:row?.notes??null};
  if(mode==="price"){if(!validPrice(value)||Number(value)<=0)throw Error("Ingresá un precio final mayor a cero.");p.price=toNet(Number(value))}
  else if(mode==="percent"){if(price===null)throw Error("Hay fechas sin tarifa válida. Primero asignales un precio.");if(value===""||!Number.isFinite(Number(value))||Number(value)<=-100||Number(value)===0)throw Error("Ingresá un porcentaje distinto de cero y mayor a -100.");p.price=toNet(percentage(toFinal(price),Number(value)))}
