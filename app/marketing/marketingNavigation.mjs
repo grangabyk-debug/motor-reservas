@@ -10,3 +10,10 @@ export function marketingNavigation(currentPage="home",pricingHref="/precios"){
  {label:"Ayuda",href:anchor("soporte")}
  ]
 }
+
+// The section behind the center of the reserved header determines its palette.
+// Scope supported palettes explicitly; outside marked sections always use light.
+export function marketingHeaderTheme({floating,headerTop=0,headerHeight=78,sections=[]}){
+ if(!floating)return "light";const center=headerTop+headerHeight/2;
+ return sections.some(s=>s.theme==="olivia"&&s.top<=center&&s.bottom>center)?"olivia":"light"
+}

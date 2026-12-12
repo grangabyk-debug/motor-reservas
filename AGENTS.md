@@ -27,3 +27,5 @@ Mientras Gabriel no tenga acceso a la preview de Vercel y hasta que indique expr
 
 ## Navegación pública compartida
 Inicio, Precios, Impulso Hotelero y futuras páginas comerciales deben utilizar el mismo MarketingHeader y marketingNavigation.mjs (marca, orden de navegación, enlace al PMS, versión móvil y comportamiento flotante). No crear cabeceras por página ni cambiar estilos localmente. Los enlaces a secciones de Inicio deben funcionar desde cualquier página. Preservar el estado del cotizador.
+
+La adaptación cromática contextual de la cabecera también es centralizada: las secciones declaran data-header-theme, MarketingHeader decide la paleta y controla fondo completo, tipografía, botón PMS y menú móvil. No usar overrides globales desde secciones (incluida OlivIA).

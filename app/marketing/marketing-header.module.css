@@ -1,7 +1,7 @@
 /* Canonical header: shared on Inicio, Precios and Impulso Hotelero. */
 .header{position:sticky;top:0;z-index:70;height:78px;box-sizing:border-box;font:16px/1.55 Inter,"Segoe UI",Arial,sans-serif;color:#182638;isolation:isolate}
 .header *,.brand *{box-sizing:border-box}
-.frame{width:100%;margin:0 auto;background:#fff;border:1px solid transparent;border-bottom-color:#e9e7e2;transition:width .22s ease,border-radius .22s ease,background .22s ease,box-shadow .22s ease,transform .22s ease}
+.frame{width:100%;margin:0 auto;background:#fff;border:1px solid transparent;border-bottom-color:#e9e7e2;position:relative;isolation:isolate;transition:width .22s ease,border-radius .22s ease,background .26s ease,border-color .26s ease,box-shadow .26s ease,transform .22s ease}
 .navShell{width:min(1420px,calc(100% - 80px));height:76px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .header a{color:#182638;text-decoration:none}
 .brand{display:inline-flex;align-items:center;gap:10px;font:550 21px/1.02 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-.055em;white-space:nowrap;color:#182638}
@@ -22,3 +22,20 @@
 @media(max-width:390px){.navShell,.header[data-floating=true] .navShell{gap:6px}.brand{font-size:16px;gap:5px}.brand img{width:30px;height:30px}.header .login{padding:8px;font-size:11px}.login svg{display:none}.menuToggle{padding:4px}}
 @media(max-width:330px){.navShell,.header[data-floating=true] .navShell{width:calc(100% - 16px)}.brand{font-size:14px}.brand small{font-size:7px}.header .login{font-size:10px;padding:6px}}
 @media(prefers-reduced-motion:reduce){.frame,.header .login{transition:none}}
+
+/* Contextual glass palette. Only this component owns header colors. */
+.frame::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 81% 12%,rgba(91,44,157,.48),transparent 68%),radial-gradient(ellipse at 14% 100%,rgba(72,35,116,.35),transparent 60%);opacity:0;transition:opacity .26s ease}
+.header[data-theme=olivia]{color:#f9f7ff}
+.header[data-theme=olivia] .frame{background:rgba(13,10,25,.94);border-color:#bca1fa45;box-shadow:0 10px 32px #0006,0 0 24px #a477ff18;backdrop-filter:blur(18px) saturate(135%)}
+.header[data-theme=olivia] .frame::before{opacity:1}
+.header[data-theme=olivia] a,.header[data-theme=olivia] .brand{color:#f9f7ff}
+.header[data-theme=olivia] .brand small{color:#c7b8df}
+.header[data-theme=olivia] .nav,.header[data-theme=olivia] .navOpen,.header[data-theme=olivia] .nav a,.header[data-theme=olivia] .navOpen a{background:transparent;color:#f9f7ff}
+.header[data-theme=olivia] .nav a:hover,.header[data-theme=olivia] .navOpen a:hover,.header[data-theme=olivia] a[aria-current=page]{color:#d7bfff}
+.header[data-theme=olivia] .login{background:#a275f325;border-color:#bda0ff80;color:#f4eaff;box-shadow:inset 0 0 14px #a275f30c}
+.header[data-theme=olivia] .login:hover{background:#a275f347;border-color:#d7bfff;color:#fff}
+.header[data-theme=olivia] .menuToggle{background:transparent;color:#f4eaff}
+.header[data-theme=olivia] .navOpen{border-top-color:#bda0ff35}
+.header[data-theme=olivia] a:focus-visible,.header[data-theme=olivia] button:focus-visible{outline-color:#d1b5ff}
+.header .brand,.header .brand small,.header .nav a,.header .navOpen a,.header .menuToggle{transition:color .2s ease}
+@media(prefers-reduced-motion:reduce){.frame::before,.header .brand,.header .brand small,.header .nav a,.header .navOpen a,.header .menuToggle{transition:none}}

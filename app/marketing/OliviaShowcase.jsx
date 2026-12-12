@@ -17,15 +17,11 @@ export default function OliviaShowcase(){
  const sample=examples[active]
  const agents=ADDONS.find(a=>a.id==="ai"),sales=ADDONS.find(a=>a.id==="whatsapp")
  useEffect(()=>{
-  const el=ref.current,root=el?.closest("main");if(!el||!root)return
-  let frame=0,previous=false
-  const update=()=>{frame=0;const r=el.getBoundingClientRect(),header=root.querySelector(":scope > header"),h=header?.getBoundingClientRect().height||78;const dark=r.top<h+10&&r.bottom>h+150;if(dark!==previous){previous=dark;if(dark)root.setAttribute("data-olivia-space","active");else root.removeAttribute("data-olivia-space")}}
-  const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)}
+  const el=ref.current;if(!el)return
   const observer=new IntersectionObserver(([entry])=>{setVisible(entry.isIntersecting)},{threshold:.06})
-  observer.observe(el);update();window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule,{passive:true})
-  return()=>{observer.disconnect();window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);if(frame)cancelAnimationFrame(frame);root.removeAttribute("data-olivia-space")}
+  observer.observe(el);return()=>observer.disconnect()
  },[])
- return <section id="olivia" className={s.section} ref={ref} data-visible={visible} aria-labelledby="olivia-title">
+ return <section id="olivia" data-header-theme="olivia" className={s.section} ref={ref} data-visible={visible} aria-labelledby="olivia-title">
   <div className={s.space} aria-hidden="true"><div className={s.nebula}/><div className={s.orbit}/>{stars.map((star,i)=><i key={i} style={{left:star.x+"%",top:star.y+"%",width:star.size,height:star.size,opacity:star.opacity}}/>)}</div>
   <div className={s.inner}>
    <div className={s.intro}>
