@@ -1,4 +1,4 @@
--- Candidate only. Apply via a tracked migration after QA and explicit release authorization.
+-- Enforce the room/property pair without changing existing data.
 -- Existing rows must be consistent; fail rather than repair silently.
 set local lock_timeout='3s';
 alter table public.habitaciones add constraint habitaciones_property_id_id_key unique(property_id,id);

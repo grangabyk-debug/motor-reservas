@@ -13,13 +13,13 @@ Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseP
 | Caja diaria | Cobros, medios de pago, movimientos, arqueo y comprobantes internos. |
 | Finanzas | Resumen, Pagos, Gastos; no emisión electrónica ARCA ni automatización de cobros en Base. |
 | Housekeeping | Estado, tareas y limpieza coordinadas con recepción; checklist común. |
-| Tarifas y disponibilidad | Precios por habitación/fecha, restricciones, moneda e impuestos conforme al contrato de precios finales. |
+| Tarifas y disponibilidad | Precios por habitación/fecha, restricciones, moneda e impuestos conforme al contrato de precios finales; generación inicial de 365 días, fines de semana y fechas especiales informativas de Argentina, ajustes manuales revisados. |
 | Informes | Ocupación, rendimiento, ADR/RevPAR y canales según datos registrados; no revenue automático. |
 | Informes de recepción | Informes operativos, impresión y exportación según pantalla. |
 | Actividad | Registro de cambios autorizado. |
 | Equipo | Usuarios, roles y permisos. |
 | Configuración | Propiedad, Habitaciones, Preferencias, Impuestos, Políticas, Correos automáticos, Roles y permisos. |
-| Puesta en marcha | Checklist de configuración. |
+| Puesta en marcha | Checklist de configuración y comprobación de cobertura del calendario comercial. |
 | Centro de ayuda | Guías de uso. |
 | Ayuda y soporte | Consultas, seguimiento y feedback. |
 | Mi suscripción | Consulta de condiciones registradas; no contratación ni cobro automático. |

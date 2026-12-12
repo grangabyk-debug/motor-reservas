@@ -44,3 +44,6 @@ Los 12 códigos adicionales actuales son: ai, automations, channel_manager, grou
 - El catálogo técnico de 12 y las 14 propuestas comerciales no son equivalentes 1:1. Resolver arca/whatsapp con grants explícitos, migraciones, protección backend y pruebas antes de comercializar. No crear códigos por hotel.
 ## Orden
 Primero cerrar Base, seguridad y pipeline. Luego desarrollar y validar cada adicional individualmente; combinaciones y Full. Actualizar este catálogo, landing y estado por cada release.
+
+## Límite con Base: centro tarifario
+Base incluye calendario, generación inicial, identificación informativa de fines de semana/feriados nacionales AR y ajustes porcentuales confirmados. Revenue amplía ese mismo calendario con recomendaciones basadas en ocupación, demanda, competencia, velocidad de reservas y automatización autorizada; no duplica el modelo de tarifas. Estas capacidades avanzadas siguen sujetas a desarrollo y validación. Temporadas/eventos locales persistentes aún pendientes.

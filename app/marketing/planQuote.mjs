@@ -19,7 +19,7 @@ export const BASE_FEATURES=Object.freeze([
  ["Dashboard, Planning y reservas","Ocupación, recepción, reservas individuales o múltiples habitaciones, huéspedes y bloqueos."],
  ["Presupuestos convertibles","Cotizá y convertí en reserva, reconfirmando disponibilidad."],
  ["Motor de reservas directas","Enlace personalizable, calendario de precios, selección de estadía y pago en el alojamiento."],
- ["Tarifas y disponibilidad","Precios por fecha, restricciones, categorías e inventario."],
+ ["Tarifas y disponibilidad","Precios por fecha, restricciones, categorías, inventario y generación inicial del calendario."],
  ["Caja y finanzas","Cobros registrados, folios, arqueo, resumen y gastos; sin emisión ARCA."],
  ["Housekeeping","Estado de habitaciones, limpieza y tareas coordinadas con recepción."],
  ["Informes y actividad","Ocupación, ADR, RevPAR, informes de recepción e historial de cambios."],

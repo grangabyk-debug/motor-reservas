@@ -43,3 +43,5 @@ Tarifas y disponibilidad es la única pantalla de mantenimiento de precios exist
 
 ## Inicialización y fechas especiales (candidato)
 Precio de categoría como referencia para altas, unidad puede personalizar su referencia. El asistente comercial crea sólo celdas sin registro ni precio heredado, preserva restricciones/valores existentes y requiere revisión y confirmación. Se pueden elegir porcentajes sobre la referencia, sin acumular fin de semana y feriado; el aumento no es automático. El onboarding verifica 365 días desde hoy y distingue celdas con precio, cerradas y faltantes. El motor nunca se activa automáticamente. Feriados informativos y generación manual por reglas básicas no equivalen a revenue inteligente.
+
+La integridad de calendario exige FK compuesta (property_id,habitacion_id), además de RLS; migración 20261212180229. La referencia de feriados 2027 se basa en Visit Argentina, fechas adicionales del proveedor son orientativas y no se garantizan días turísticos no publicados individualmente. No se ejecutan ajustes sin confirmación.
