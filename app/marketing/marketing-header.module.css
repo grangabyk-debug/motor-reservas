@@ -1,0 +1,24 @@
+/* Canonical header: shared on Inicio, Precios and Impulso Hotelero. */
+.header{position:sticky;top:0;z-index:70;height:78px;box-sizing:border-box;font:16px/1.55 Inter,"Segoe UI",Arial,sans-serif;color:#182638;isolation:isolate}
+.header *,.brand *{box-sizing:border-box}
+.frame{width:100%;margin:0 auto;background:#fff;border:1px solid transparent;border-bottom-color:#e9e7e2;transition:width .22s ease,border-radius .22s ease,background .22s ease,box-shadow .22s ease,transform .22s ease}
+.navShell{width:min(1420px,calc(100% - 80px));height:76px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.header a{color:#182638;text-decoration:none}
+.brand{display:inline-flex;align-items:center;gap:10px;font:550 21px/1.02 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-.055em;white-space:nowrap;color:#182638}
+.brand img{border-radius:10px;display:block;flex:none}
+.brand strong{font-weight:760;margin-left:3px}
+.brand small{display:block;font-size:9px;letter-spacing:.13em;font-weight:700;margin-top:5px;color:#637081}
+.nav,.navOpen{display:flex;gap:16px;font-size:14px;font-weight:600;align-items:center}
+.nav a,.navOpen a{white-space:nowrap}
+.header .nav a:hover,.header .navOpen a:hover,.header a[aria-current=page]{color:#956005}
+.header .login{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:700;border:1px solid #cfd5dd;border-radius:40px;padding:11px 17px;white-space:nowrap;transition:background .2s}
+.login:hover{background:#f2f4f7}
+.menuToggle{display:none}
+.header a:focus-visible,.header button:focus-visible{outline:3px solid #dd8b18;outline-offset:3px}
+.header[data-floating=true] .frame{width:min(1450px,calc(100% - 32px));transform:translateY(8px);border-radius:18px;border-color:#e1e4e8;background:rgba(255,255,255,.96);box-shadow:0 9px 32px #1826381a;backdrop-filter:blur(14px)}
+.header[data-floating=true] .navShell{height:66px;width:calc(100% - 48px)}
+@media(max-width:1100px){.navShell{width:calc(100% - 48px);gap:14px}.nav,.navOpen{gap:10px}.nav a{font-size:12px}.brand{font-size:19px}.header .login{font-size:13px;padding:10px 13px}}
+@media(max-width:900px){.header{height:70px}.navShell,.header[data-floating=true] .navShell{height:auto;min-height:68px;width:calc(100% - 32px);gap:10px;flex-wrap:wrap;padding:10px 0}.brand{font-size:18px;gap:7px}.brand img{width:35px;height:35px}.brand small{font-size:8px}.menuToggle{display:block;background:none;border:0;color:#182638;font:650 12px Inter,"Segoe UI",Arial,sans-serif;padding:6px;cursor:pointer}.nav{display:none}.navOpen{order:5;display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:0 0 100%;padding:10px 0 6px;border-top:1px solid #e9e7e2}.navOpen a{padding:7px 4px;white-space:normal}.header .login{font-size:12px;padding:9px 12px;gap:4px}.login svg{width:13px}.header[data-floating=true] .frame{width:calc(100% - 16px);transform:translateY(6px);border-radius:14px}.header[data-floating=true] .navShell{width:calc(100% - 24px);min-height:60px}.header[data-menu-open=true] .frame{box-shadow:0 12px 28px #1826381a;max-height:calc(100dvh - 15px);overflow:auto}}
+@media(max-width:390px){.navShell,.header[data-floating=true] .navShell{gap:6px}.brand{font-size:16px;gap:5px}.brand img{width:30px;height:30px}.header .login{padding:8px;font-size:11px}.login svg{display:none}.menuToggle{padding:4px}}
+@media(max-width:330px){.navShell,.header[data-floating=true] .navShell{width:calc(100% - 16px)}.brand{font-size:14px}.brand small{font-size:7px}.header .login{font-size:10px;padding:6px}}
+@media(prefers-reduced-motion:reduce){.frame,.header .login{transition:none}}
