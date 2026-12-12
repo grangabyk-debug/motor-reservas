@@ -14,7 +14,7 @@ import s from"./propertyRooms.module.css"
 import{roomIssues,typeIssues}from"../../core/setupRequirements.mjs"
 
 export default function PropertyRoomsManager({propertyId,property,currency="ARS",taxes,onOpenRates}){
-  const[section,setSection]=useState("floors"),[rooms,setRooms]=useState([]),[types,setTypes]=useState([]),[floors,setFloors]=useState([]),[accessPoints,setAccessPoints]=useState([])
+  const[section,setSection]=useState(()=>{if(typeof window==="undefined")return "floors";const value=new URL(location.href).searchParams.get("rooms_section");return ["floors","types","rooms"].includes(value)?value:"floors"}),[rooms,setRooms]=useState([]),[types,setTypes]=useState([]),[floors,setFloors]=useState([]),[accessPoints,setAccessPoints]=useState([])
   const[loading,setLoading]=useState(true),[saving,setSaving]=useState(""),[error,setError]=useState(""),[query,setQuery]=useState("")
   const[roomEditor,setRoomEditor]=useState(null),[typeEditor,setTypeEditor]=useState(null),[floorEditor,setFloorEditor]=useState(null),[menu,setMenu]=useState(null)
   const canManage=["owner","manager"].includes(property?.role)

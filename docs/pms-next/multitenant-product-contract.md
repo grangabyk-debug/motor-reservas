@@ -57,3 +57,6 @@ Planning, Calendario de tarifas y Tarifas base reutilizan roomOrder y una prefer
 
 ## Identidad visual y experiencia de usuario
 [Manual interno de diseño y UX](visual-ux-guidelines.md) es norma transversal para las 19 áreas Base y todos los adicionales. Mantener una única identidad y componentes comunes; priorizar claridad, densidad legible, interacción directa segura, accesibilidad y coherencia. Las diferencias por propiedad no justifican estilos ni flujos específicos. Aplicar su checklist antes de cada publicación.
+
+## Confirmación de puesta en marcha
+Los defaults guardados por alta no acreditan confirmación del hotel. Preferencias, impuestos y equipo se completan sólo con confirmación expresa persistida en property_settings.settings.setup_confirmations; datos históricos sin evidencia se muestran para revisión sin sobrescribirlos. Identidad y catálogo/inventario se validan por datos guardados; categorías se verifican independientemente de habitaciones. Calendario se genera únicamente después de preferencias/impuestos confirmados y referencias válidas. El aviso no bloqueante se identifica por sesión Auth y propiedad (no por pestaña indefinidamente); el usuario puede posponerlo. La confirmación no altera roles ni concede acceso.
