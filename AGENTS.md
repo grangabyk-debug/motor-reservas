@@ -32,3 +32,6 @@ La adaptación cromática contextual de la cabecera también es centralizada: la
 
 ## Manual obligatorio de diseño y UX
 Antes de crear o modificar cualquier interfaz del PMS (Base o adicionales), leer [Manual interno de diseño y UX](docs/pms-next/visual-ux-guidelines.md). Reutilizar la identidad azul marino/dorado, tokens, semántica de estados y patrones compartidos. Aplicar su checklist de aceptación junto con las reglas multitenant y de release; no declarar QA completo por una captura o un build. Las mejoras visuales no pueden cambiar permisos, tarifas, disponibilidad o estados operativos sin autorización y validación.
+
+## Envíos al chat interno por asistentes
+Para mensajes solicitados expresamente por Gabriel, seguir [el procedimiento de envío de ChatGPT](docs/pms-next/internal-assistant-chat.md). No consultar el historial de conversaciones ni suplantar usuarios; usar exclusivamente el rol emisor de escritura limitada. No ampliar integrantes ni privilegios para enviar mensajes.
