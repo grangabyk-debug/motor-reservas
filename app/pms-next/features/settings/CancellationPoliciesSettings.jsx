@@ -3,11 +3,11 @@ import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{SaveChanges,usePendingChanges,confirmDiscard}from"../../core/SaveChanges"
 import{changed}from"../../core/editState.mjs"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import ui from "./cancellation-policies.module.css"
 import { ruleRanges, newThreshold, validateRules, ruleChargeLabel } from "./cancellationRuleRanges.mjs"
-import {replacementOptions,requiresPolicyReplacement,validReplacement} from "./cancellationPolicyLifecycle.mjs"
+import {replacementOptions,requiresPolicyReplacement,validReplacement,NO_DEFAULT} from "./cancellationPolicyLifecycle.mjs"
 
 const TYPES = {
   flexible: "Flexible",
@@ -73,6 +73,32 @@ function ChargeEditor({ title, icon, value, onChange, currency, disabled }) {
   )
 }
 
+function DefaultPolicyDialog({ pending, options, onConfirm, onCancel, saving, error }) {
+  const dialogRef = useRef(null)
+  const [choice, setChoice] = useState("")
+  useEffect(() => {
+    const node = dialogRef.current
+    if (node && !node.open) node.showModal()
+    return () => { if (node?.open) node.close() }
+  }, [])
+  const deleting = pending.kind === "delete"
+  const title = deleting ? "Eliminar política predeterminada" : pending.kind === "deactivate" ? "Desactivar política predeterminada" : "Quitar política predeterminada"
+  return (
+    <dialog ref={dialogRef} className={ui.policyDialog} aria-labelledby="hl-policy-dialog-title" aria-describedby="hl-policy-dialog-description" onCancel={event => { event.preventDefault(); if (!saving) onCancel() }}>
+      <div className={ui.dialogHeading}><span className={ui.dialogIcon} aria-hidden="true">!</span><h3 id="hl-policy-dialog-title">{title}</h3></div>
+      <p id="hl-policy-dialog-description">Te recomendamos elegir otra para definir las condiciones de las nuevas reservas. Sin predeterminada, el motor puede usar otra política pública disponible.</p>
+      {options.length > 0 ? <label className={ui.field}>Nueva política predeterminada<select value={choice} disabled={saving} onChange={event => setChoice(event.target.value)}><option value="">Seleccioná una política</option>{options.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label> : <p className={ui.dialogNote}>No hay otra política activa y visible en el motor.</p>}
+      <small className={ui.dialogNote}>{deleting ? "Las reservas existentes conservan sus condiciones." : "El cambio se confirma al guardar la política."}</small>
+      {error && <div className={ui.dialogError} role="alert">{error}</div>}
+      <div className={ui.dialogActions}>
+        <button type="button" className={ui.ghostButton} disabled={saving} onClick={onCancel}>Cancelar</button>
+        <button type="button" className={ui.ghostButton} disabled={saving} onClick={() => onConfirm(NO_DEFAULT)}>{deleting ? "Eliminar sin predeterminada" : "Sin predeterminada"}</button>
+        {options.length > 0 && <button type="button" className={ui.saveButton} disabled={saving || !validReplacement(options, choice)} onClick={() => onConfirm(choice)}>{saving ? "Guardando…" : deleting ? "Eliminar y asignar" : "Aplicar"}</button>}
+      </div>
+    </dialog>
+  )
+}
+
 export default function CancellationPoliciesSettings({ propertyId, currency = "ARS", canEdit = false }) {
   const [policies, setPolicies] = useState([])
   const [selectedId, setSelectedId] = useState("")
@@ -82,10 +108,26 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
   const [error, setError] = useState("")
 
   const [editorTab, setEditorTab] = useState("general")
-  const [baseline,setBaseline]=useState(null),[replacementId,setReplacementId]=useState(""),[removeRequested,setRemoveRequested]=useState(false)
-  const formDirty=Boolean(canEdit&&form&&(!form.id||changed(form,baseline))),dirty=formDirty||removeRequested,currentDefault=Boolean(baseline?.is_default)
-  const replacements=replacementOptions(policies,form?.id),needsReplacement=requiresPolicyReplacement(baseline,form,removeRequested),replacementReady=!needsReplacement||validReplacement(replacements,replacementId)
-  function resetLifecycle(){setReplacementId("");setRemoveRequested(false)}
+  const [baseline,setBaseline]=useState(null),[replacementId,setReplacementId]=useState(""),[pendingLifecycle,setPendingLifecycle]=useState(null)
+  const formDirty=Boolean(canEdit&&form&&(!form.id||changed(form,baseline))),dirty=formDirty,currentDefault=Boolean(baseline?.is_default)
+  const replacements=replacementOptions(policies,form?.id),needsReplacement=requiresPolicyReplacement(baseline,form),replacementReady=!needsReplacement||validReplacement(replacements,replacementId)
+  function resetLifecycle(){setReplacementId("");setPendingLifecycle(null)}
+  function requestPolicyChange(next, kind) {
+    setError("")
+    if (requiresPolicyReplacement(baseline, next) && (!needsReplacement || !replacementReady)) {
+      setPendingLifecycle({ kind, next })
+      return
+    }
+    if (!requiresPolicyReplacement(baseline, next)) setReplacementId("")
+    setForm(next)
+  }
+  function confirmLifecycle(decision) {
+    if (!pendingLifecycle || !validReplacement(replacements,decision)) return
+    if (pendingLifecycle.kind === "delete") { remove(decision); return }
+    setForm(pendingLifecycle.next)
+    setReplacementId(decision)
+    setPendingLifecycle(null)
+  }
   const clearDirty=usePendingChanges("settings",dirty||saving,()=>{setForm(baseline?structuredClone(baseline):null);setSelectedId(baseline?.id||"");resetLifecycle();setError("")})
 
   const load = useCallback(async (preferredId = selectedId) => {
@@ -140,7 +182,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
   }
 
   async function save() {
-    if (!canEdit || !form || !formDirty || saving || removeRequested || !replacementReady) return
+    if (!canEdit || !form || !formDirty || saving || !replacementReady) return
     setSaving(true)
     setError("")
     try {
@@ -184,7 +226,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
         updated_at: new Date().toISOString(),
       }
 
-      const result=await supabase.rpc("hl_change_cancellation_policy",{p_property_id:propertyId,p_id:form.id||null,p_payload:payload,p_replacement_id:needsReplacement?replacementId:null,p_remove:false}).single()
+      const result=await supabase.rpc("hl_change_cancellation_policy",{p_property_id:propertyId,p_id:form.id||null,p_payload:{...payload,allow_no_default:needsReplacement&&replacementId===NO_DEFAULT},p_replacement_id:needsReplacement&&replacementId!==NO_DEFAULT?replacementId:null,p_remove:false}).single()
       if (result.error) throw result.error
       setSelectedId(result.data.id);setForm(structuredClone(result.data));setBaseline(structuredClone(result.data));clearDirty()
       notifyPms("Política guardada. Las reservas existentes conservan su copia histórica.")
@@ -196,16 +238,17 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
     }
   }
 
-  async function remove() {
+  async function remove(decision = "") {
     if (!canEdit || !form?.id || saving) return
-    if (!removeRequested&&!confirmDiscard(formDirty)) return
-    if(currentDefault&&!removeRequested){setForm(structuredClone(baseline));setRemoveRequested(true);setEditorTab("general");setError("");return}
-    if(currentDefault&&!replacementReady)return
-    if (!window.confirm(`¿Eliminar la política ${baseline?.name||form.name}? Dejará de aparecer en nuevas reservas. Las reservas existentes conservarán sus condiciones.`)) return
+    if (!decision) {
+      if (!confirmDiscard(formDirty)) return
+      if (currentDefault) { setError(""); setPendingLifecycle({kind:"delete"}); return }
+      if (!window.confirm(`¿Eliminar la política ${baseline?.name||form.name}? Dejará de aparecer en nuevas reservas. Las reservas existentes conservarán sus condiciones.`)) return
+    } else if (!currentDefault || !validReplacement(replacements,decision)) return
     setSaving(true)
     setError("")
     try {
-      const {data,error:deleteError}=await supabase.rpc("hl_change_cancellation_policy",{p_property_id:propertyId,p_id:form.id,p_payload:{},p_replacement_id:currentDefault?replacementId:null,p_remove:true}).single()
+      const {data,error:deleteError}=await supabase.rpc("hl_change_cancellation_policy",{p_property_id:propertyId,p_id:form.id,p_payload:{allow_no_default:decision===NO_DEFAULT},p_replacement_id:currentDefault&&decision!==NO_DEFAULT?decision||null:null,p_remove:true}).single()
       if(deleteError||!data)throw deleteError||Error("No se confirmó la eliminación.")
       clearDirty();notifyPms("Política eliminada. Se conservó el historial de reservas.")
       setSelectedId("")
@@ -249,13 +292,13 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
         {!form ? <div className={ui.empty}>{error||"Elegí una política para verla."}</div> : <>
           <div className={ui.editorHeader}>
             <div><small className={ui.eyebrow}>{form.id?(canEdit?"Política de reserva":"Consulta de política"):"Nueva política"}</small><h2>{form.name||"Sin nombre"}</h2></div>
-            <div className={ui.lifecycleControls}><button type="button" role="switch" aria-label="Política activa" aria-checked={form.active!==false} className={ui.stateToggle} data-active={form.active!==false} disabled={!canEdit||saving||removeRequested} onClick={()=>{const active=form.active===false;setForm({...form,active,is_default:active?Boolean(currentDefault&&form.visible_in_booking_engine!==false||form.is_default):false});setError("")}}><span className={ui.switchTrack} aria-hidden="true"/><b>{form.active!==false?"Activa":"Inactiva"}</b></button><label className={ui.defaultToggle} title="Usar esta política por defecto en el motor."><input type="checkbox" disabled={!canEdit||saving||removeRequested||form.active===false||form.visible_in_booking_engine===false} checked={Boolean(form.is_default)&&form.active!==false&&form.visible_in_booking_engine!==false} onChange={e=>setForm({...form,is_default:e.target.checked})}/>Predeterminada</label></div>
+            <div className={ui.lifecycleControls}><button type="button" role="switch" aria-label="Política activa" aria-checked={form.active!==false} className={ui.stateToggle} data-active={form.active!==false} disabled={!canEdit||saving} onClick={()=>{const active=form.active===false;requestPolicyChange({...form,active,is_default:active?Boolean(currentDefault&&form.visible_in_booking_engine!==false||form.is_default):false},"deactivate")}}><span className={ui.switchTrack} aria-hidden="true"/><b>{form.active!==false?"Activa":"Inactiva"}</b></button><label className={ui.defaultToggle} title="Usar esta política por defecto en el motor."><input type="checkbox" disabled={!canEdit||saving||form.active===false||form.visible_in_booking_engine===false} checked={Boolean(form.is_default)&&form.active!==false&&form.visible_in_booking_engine!==false} onChange={e=>requestPolicyChange({...form,is_default:e.target.checked},"unmark")}/>Predeterminada</label></div>
           </div>
 
           {error ? <div role="alert" className={`${ui.message} ${ui.error}`}>{error}</div> : null}
           
           <nav className={ui.editorTabs} aria-label="Secciones de la política">{[["general","Datos generales"],["rules","Cancelaciones y penalidades"],["payment","Seña y vigencia"]].map(([id,label])=><button key={id} type="button" aria-pressed={editorTab===id} onClick={()=>setEditorTab(id)}>{label}</button>)}</nav>
-          <div className={ui.editorBody}>{needsReplacement&&canEdit?<div className={ui.replacementBox} role="group" aria-label="Reemplazo de política predeterminada"><b>{removeRequested?"Eliminar política predeterminada":"Cambiar política predeterminada"}</b><small>Elegí otra política activa y visible. Ambos cambios se aplicarán juntos al confirmar.</small>{replacements.length?<label className={ui.field}>Nueva política predeterminada<select value={replacementId} disabled={saving} onChange={e=>setReplacementId(e.target.value)}><option value="">Seleccioná una política</option>{replacements.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>:<small role="alert">No hay otra política activa y visible. Reactivá o creá una antes de continuar.</small>}{removeRequested&&<button type="button" disabled={saving} onClick={resetLifecycle}>Cancelar eliminación</button>}</div>:currentDefault&&canEdit&&<small className={ui.lifecycleHint}>Podés desactivar o eliminar esta política eligiendo su reemplazo al confirmar.</small>}
+          <div className={ui.editorBody}>
           {editorTab==="general"&&<>
 
           <div className={ui.formGrid}>
@@ -268,7 +311,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
 
           <div className={ui.softCard}>
             <label className={ui.toggleRow}>
-              <input type="checkbox" disabled={!canEdit||saving||removeRequested} checked={form.visible_in_booking_engine !== false} onChange={e => setForm({ ...form, visible_in_booking_engine: e.target.checked, is_default: e.target.checked ? form.is_default : false })} />
+              <input type="checkbox" disabled={!canEdit||saving} checked={form.visible_in_booking_engine !== false} onChange={e => requestPolicyChange({ ...form, visible_in_booking_engine: e.target.checked, is_default: e.target.checked ? form.is_default : false },"hide")} />
               Visible en motor de reservas
             </label>
             <small>Si la ocultás, seguirá disponible para el equipo dentro del PMS. Las políticas sólo internas no pueden ser predeterminadas del motor.</small>
@@ -320,11 +363,12 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
           </>}
           </div>
           {canEdit ? <div className={ui.actions+" hl-save-footer"}><small className={ui.saveHint}>{dirty?"Cambios sin guardar. Se aplican a nuevas reservas.":"Los cambios se aplican a nuevas reservas."}</small>
-            {form.id ? <button type="button" className={ui.deleteButton} onClick={remove} disabled={saving||(removeRequested&&!replacementReady)} title="Eliminar esta política"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></svg> {removeRequested?"Confirmar eliminación":"Eliminar"}</button> : null}
-            <SaveChanges className={ui.saveButton} dirty={formDirty} busy={saving} onClick={save} disabled={removeRequested||!replacementReady||Boolean(ruleError)||!String(form.name||"").trim()||!String(form.code||"").trim()} label="Guardar política"/>
+            {form.id ? <button type="button" className={ui.deleteButton} onClick={()=>remove()} disabled={saving} title="Eliminar esta política"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></svg> Eliminar</button> : null}
+            <SaveChanges className={ui.saveButton} dirty={formDirty} busy={saving} onClick={save} disabled={!replacementReady||Boolean(ruleError)||!String(form.name||"").trim()||!String(form.code||"").trim()} label="Guardar política"/>
           </div> : null}
         </>}
       </section>
+      {pendingLifecycle && <DefaultPolicyDialog pending={pendingLifecycle} options={replacements} onConfirm={confirmLifecycle} onCancel={()=>{setPendingLifecycle(null);setError("")}} saving={saving} error={error}/>}
     </div>
   )
 }
