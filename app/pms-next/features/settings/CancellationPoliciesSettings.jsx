@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{SaveChanges,usePendingChanges,useDraftChanges,confirmLeave,confirmDiscard}from"../../core/SaveChanges"
 import{changed}from"../../core/editState.mjs"
 
@@ -78,7 +79,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
-  const [notice, setNotice] = useState("")
+
   const [editorTab, setEditorTab] = useState("general")
   const [baseline,setBaseline]=useState(null);const dirty=Boolean(canEdit&&form&&(!form.id||changed(form,baseline)));const clearDirty=usePendingChanges("settings",dirty)
 
@@ -114,7 +115,6 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
     setSelectedId(row.id)
     setForm(structuredClone(row));setBaseline(structuredClone(row))
     setError("")
-    setNotice("")
   }
 
   function newPolicy() {
@@ -124,7 +124,6 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
     setSelectedId("")
     setForm(next);setBaseline(null)
     setError("")
-    setNotice("")
   }
 
   function updateRule(index, patch) {
@@ -138,7 +137,6 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
     if (!canEdit || !form || !dirty || saving) return
     setSaving(true)
     setError("")
-    setNotice("")
     try {
       if (!String(form.name || "").trim()) throw new Error("Ingresá un nombre para la política.")
       if (!String(form.code || "").trim()) throw new Error("Ingresá un código identificador.")
@@ -207,7 +205,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
       }
       if (result.error) throw result.error
       setSelectedId(result.data.id);setForm(structuredClone(result.data));setBaseline(structuredClone(result.data));clearDirty()
-      setNotice("Política guardada. Las reservas existentes conservan su copia histórica.")
+      notifyPms("Política guardada. Las reservas existentes conservan su copia histórica.")
       await load(result.data.id)
     } catch (err) {
       setError(err?.message || "No se pudo guardar la política.")
@@ -276,7 +274,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
           </div>
 
           {error ? <div role="alert" className={`${ui.message} ${ui.error}`}>{error}</div> : null}
-          {notice ? <div role="status" className={`${ui.message} ${ui.notice}`}>{notice}</div> : null}
+          
           <nav className={ui.editorTabs} aria-label="Secciones de la política">{[["general","Datos generales"],["rules","Cancelaciones y penalidades"],["payment","Seña y vigencia"]].map(([id,label])=><button key={id} type="button" aria-pressed={editorTab===id} onClick={()=>setEditorTab(id)}>{label}</button>)}</nav>
           <div className={ui.editorBody}>
           {editorTab==="general"&&<>

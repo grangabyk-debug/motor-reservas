@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{SaveChanges,usePendingChanges,confirmDiscard,confirmLeave}from"../../core/SaveChanges"
 
 import{useEffect,useMemo,useRef,useState}from"react"
@@ -25,7 +26,7 @@ function Button({children,onClick,primary=false,disabled=false,title}){return <b
 
 export default function ReservationAttachmentsPanel({item,propertyId}){
   const[open,setOpen]=useState(false),[rows,setRows]=useState([]),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[removing,setRemoving]=useState("")
-  const[error,setError]=useState(""),[notice,setNotice]=useState(""),[pending,setPending]=useState(null),[kind,setKind]=useState("guest_file"),[displayName,setDisplayName]=useState(""),[note,setNote]=useState("")
+  const[error,setError]=useState(""),[pending,setPending]=useState(null),[kind,setKind]=useState("guest_file"),[displayName,setDisplayName]=useState(""),[note,setNote]=useState("")
   const fileRef=useRef(null),cameraRef=useRef(null),triggerRef=useRef(null)
   const count=rows.length
   const sorted=useMemo(()=>[...rows].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)),[rows])
@@ -39,11 +40,11 @@ export default function ReservationAttachmentsPanel({item,propertyId}){
   }
   useEffect(()=>{load({quiet:true})},[item?.id,propertyId])
   useEffect(()=>{if(!open)return;load();const channel=supabase.channel(`reservation-attachments-${propertyId}-${item?.id}`).on("postgres_changes",{event:"*",schema:"public",table:"hotel_reservation_documents",filter:`property_id=eq.${propertyId}`},payload=>{const row=payload.new||payload.old;if(Number(row?.reserva_id)===Number(item?.id))load({quiet:true})}).subscribe();return()=>{supabase.removeChannel(channel)}},[open,item?.id,propertyId])
-  useEffect(()=>{setOpen(false);setRows([]);setPending(null);setKind("guest_file");setDisplayName("");setNote("");setError("");setNotice("");load({quiet:true})},[item?.id,propertyId])
+  useEffect(()=>{setOpen(false);setRows([]);setPending(null);setKind("guest_file");setDisplayName("");setNote("");setError("");load({quiet:true})},[item?.id,propertyId])
 
   function choose(file){
     if(!file)return
-    setError("");setNotice("")
+    setError("");void 0
     if(file.size>MAX_BYTES){setError("El archivo supera el máximo de 12 MB.");return}
     if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)){setError("Formato no admitido. Usá PDF, JPG, PNG o WebP.");return}
     setPending(file);setDisplayName(file.name.replace(/\.[^.]+$/,""));if(file.type.startsWith("image/"))setKind("image")
@@ -53,7 +54,7 @@ export default function ReservationAttachmentsPanel({item,propertyId}){
   async function upload(){
     if(!pending||saving)return
     const custom=displayName.trim();if(!custom)return setError("Poné un nombre para identificar el archivo.")
-    setSaving(true);setError("");setNotice("")
+    setSaving(true);setError("");void 0
     let storagePath=""
     try{
       const{data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError
@@ -63,7 +64,7 @@ export default function ReservationAttachmentsPanel({item,propertyId}){
       const stored=await supabase.storage.from(BUCKET).upload(storagePath,pending,{contentType:pending.type,upsert:false,cacheControl:"3600"});if(stored.error)throw stored.error
       const payload={property_id:propertyId,reserva_id:Number(item.id),kind,file_name:`${custom}.${extension}`,storage_path:storagePath,mime_type:pending.type,original_size_bytes:pending.size,stored_size_bytes:pending.size,uploaded_by:userData?.user?.id||null,holder_role:"reservation",holder_name:item.nombre_huesped||null,metadata:{label:custom,note:note.trim()||null,source:"pms_reservation_attachments"}}
       const inserted=await supabase.from("hotel_reservation_documents").insert(payload).select().single();if(inserted.error)throw inserted.error
-      setRows(current=>[inserted.data,...current]);clearPending();setKind("guest_file");setNotice("Archivo guardado en la reserva.");window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["hotel_reservation_documents"]}}))
+      setRows(current=>[inserted.data,...current]);clearPending();setKind("guest_file");notifyPms("Archivo guardado en la reserva.");window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["hotel_reservation_documents"]}}))
     }catch(err){if(storagePath)await supabase.storage.from(BUCKET).remove([storagePath]).catch(()=>{});setError(err?.message||"No se pudo cargar el archivo.")}
     finally{setSaving(false)}
   }
@@ -71,8 +72,8 @@ export default function ReservationAttachmentsPanel({item,propertyId}){
   async function openFile(row){try{setError("");const url=await signedUrl(row);window.open(url,"_blank","noopener,noreferrer")}catch(err){setError(err?.message||"No se pudo abrir el archivo.")}}
   async function remove(row){
     if(removing||!window.confirm(`Eliminar “${row.file_name}” de esta reserva?`))return
-    setRemoving(row.id);setError("");setNotice("")
-    try{const deleted=await supabase.from("hotel_reservation_documents").delete().eq("id",row.id).eq("property_id",propertyId).eq("reserva_id",Number(item.id));if(deleted.error)throw deleted.error;await supabase.storage.from(BUCKET).remove([row.storage_path]);setRows(current=>current.filter(item=>item.id!==row.id));setNotice("Adjunto eliminado.");window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["hotel_reservation_documents"]}}))}catch(err){setError(err?.message||"No se pudo eliminar el archivo.")}finally{setRemoving("")}
+    setRemoving(row.id);setError("");void 0
+    try{const deleted=await supabase.from("hotel_reservation_documents").delete().eq("id",row.id).eq("property_id",propertyId).eq("reserva_id",Number(item.id));if(deleted.error)throw deleted.error;await supabase.storage.from(BUCKET).remove([row.storage_path]);setRows(current=>current.filter(item=>item.id!==row.id));notifyPms("Adjunto eliminado.");window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["hotel_reservation_documents"]}}))}catch(err){setError(err?.message||"No se pudo eliminar el archivo.")}finally{setRemoving("")}
   }
 
   const overlay={position:"fixed",inset:0,zIndex:315,display:"grid",placeItems:"center",padding:14,background:"rgba(10,18,34,.42)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"}
@@ -82,7 +83,7 @@ export default function ReservationAttachmentsPanel({item,propertyId}){
     <button ref={triggerRef} type="button" onClick={()=>setOpen(true)} title="Archivos adjuntos de la reserva" style={{position:"static",minHeight:36,padding:"0 11px",display:"inline-flex",alignItems:"center",gap:7,border:"1px solid var(--line)",borderRadius:9,background:"var(--panelSolid)",color:"var(--text)",font:"inherit",fontSize:10.5,fontWeight:900,cursor:"pointer"}}><Icon/>Adjuntos{count?<span style={{minWidth:19,height:19,padding:"0 5px",display:"grid",placeItems:"center",borderRadius:999,background:"color-mix(in srgb,var(--accent) 12%,var(--panelSolid))",color:"var(--accent)",fontSize:10}}>{count}</span>:null}</button>
     {open?createPortal(<div style={{...overlay,zIndex:10000}} onMouseDown={event=>event.target===event.currentTarget&&!saving&&closeAttachments()}><section style={panel} role="dialog" aria-modal="true" aria-label="Adjuntos de la reserva">
       <header style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,marginBottom:14}}><div><small style={{display:"block",fontSize:10,fontWeight:900,letterSpacing:".1em",color:"var(--accent)"}}>RESERVA {item.numero_reserva||item.id}</small><h2 style={{margin:"4px 0 0",fontSize:20,letterSpacing:"-.02em"}}>Adjuntos</h2><p style={{margin:"5px 0 0",fontSize:10.5,lineHeight:1.45,color:"var(--muted)"}}>Contratos, autorizaciones, comprobantes y otros archivos vinculados a esta estadía.</p></div><button type="button" onClick={closeAttachments} aria-label="Cerrar" style={{width:36,height:36,display:"grid",placeItems:"center",border:"1px solid var(--line)",borderRadius:10,background:"var(--panelSolid)",color:"var(--text)",cursor:"pointer"}}><Icon kind="close"/></button></header>
-      {error?<div style={{marginBottom:10,padding:"9px 11px",border:"1px solid color-mix(in srgb,#d24a4a 32%,var(--line))",borderRadius:10,background:"color-mix(in srgb,#d24a4a 6%,var(--panelSolid))",color:"#b33a3a",fontSize:10.5,fontWeight:750}}>{error}</div>:null}{notice?<div style={{marginBottom:10,padding:"9px 11px",border:"1px solid color-mix(in srgb,#2e9d63 30%,var(--line))",borderRadius:10,background:"color-mix(in srgb,#2e9d63 6%,var(--panelSolid))",color:"#287a4e",fontSize:10.5,fontWeight:750}}>{notice}</div>:null}
+      {error?<div style={{marginBottom:10,padding:"9px 11px",border:"1px solid color-mix(in srgb,#d24a4a 32%,var(--line))",borderRadius:10,background:"color-mix(in srgb,#d24a4a 6%,var(--panelSolid))",color:"#b33a3a",fontSize:10.5,fontWeight:750}}>{error}</div>:null}
       <div style={{padding:13,border:"1px solid var(--line)",borderRadius:15,background:"color-mix(in srgb,var(--bg) 26%,var(--panelSolid))",marginBottom:14}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><div><b style={{fontSize:12}}>Agregar archivo</b><small style={{display:"block",marginTop:2,color:"var(--muted)",fontSize:10}}>PDF, JPG, PNG o WebP · hasta 12 MB</small></div><div style={{display:"flex",gap:7,flexWrap:"wrap"}}><input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden onChange={event=>choose(event.target.files?.[0])}/><input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={event=>choose(event.target.files?.[0])}/><Button onClick={()=>fileRef.current?.click()}><Icon kind="upload"/>Elegir archivo</Button><Button onClick={()=>cameraRef.current?.click()}><Icon kind="camera"/>Tomar foto</Button></div></div>
         {pending?<div style={{display:"grid",gridTemplateColumns:"minmax(0,1.3fr) minmax(140px,.7fr)",gap:9,marginTop:12}}><label style={{display:"grid",gap:5,fontSize:10,fontWeight:850,color:"var(--muted)"}}>NOMBRE<input value={displayName} onChange={event=>setDisplayName(event.target.value)} maxLength={100} style={field}/></label><label style={{display:"grid",gap:5,fontSize:10,fontWeight:850,color:"var(--muted)"}}>TIPO<select value={kind} onChange={event=>setKind(event.target.value)} style={field}>{Object.entries(TYPES).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label style={{display:"grid",gap:5,gridColumn:"1/-1",fontSize:10,fontWeight:850,color:"var(--muted)"}}>NOTA OPCIONAL<input value={note} onChange={event=>setNote(event.target.value)} maxLength={180} placeholder="Ej. firmado al check-in" style={field}/></label><div style={{gridColumn:"1/-1",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap",paddingTop:2}}><small style={{fontSize:10,color:"var(--muted)"}}>{pending.name} · {sizeLabel(pending.size)}</small><div style={{display:"flex",gap:7}}><Button onClick={()=>{if(confirmDiscard(Boolean(pending)))clearPending()}} disabled={saving}>Cancelar</Button><SaveChanges dirty={Boolean(pending)} busy={saving} onClick={upload} label="Guardar adjunto" style={{minHeight:36,padding:"0 11px",borderRadius:10,border:"1px solid var(--line)",font:"inherit",fontSize:10.5}}/></div></div></div>:null}</div>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:8}}><div><b style={{fontSize:12.5}}>Archivos de la reserva</b><small style={{display:"block",marginTop:2,color:"var(--muted)",fontSize:10}}>{count?`${count} archivo${count===1?"":"s"} guardado${count===1?"":"s"}`:"Todavía no hay adjuntos"}</small></div></div>

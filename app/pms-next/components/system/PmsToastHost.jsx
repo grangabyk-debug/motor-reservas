@@ -1,64 +1,16 @@
 "use client"
-
 import{useEffect,useRef,useState}from"react"
 import PmsLiveFeedbackBridge from"./PmsLiveFeedbackBridge"
+import{toneOf,toastDuration,upsertToast}from"../../core/pmsFeedback.mjs"
 import s from"./pms-toast.module.css"
-
+function ToastIcon({tone}){if(tone==="olivia")return null;if(tone==="ota")return "OTA";return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tone==="success"?<path d="m5 12 4 4L19 6"/>:["error","danger"].includes(tone)?<><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></>:tone==="warning"?<><path d="M10.3 4.8 2.7 18a1.5 1.5 0 0 0 1.3 2.2h16a1.5 1.5 0 0 0 1.3-2.2L13.7 4.8a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/></>:<><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></>}</svg>}
 export default function PmsToastHost(){
-  const[toasts,setToasts]=useState([]),timers=useRef(new Map())
-
-  function clearTimers(id){
-    const entry=timers.current.get(id)
-    if(!entry)return
-    if(entry.leave)window.clearTimeout(entry.leave)
-    if(entry.dismiss)window.clearTimeout(entry.dismiss)
-    timers.current.delete(id)
-  }
-
-  function dismiss(id){
-    clearTimers(id)
-    setToasts(list=>list.filter(item=>item.id!==id))
-  }
-
-  useEffect(()=>{
-    const show=event=>{
-      const detail=event?.detail||{}
-      const id=detail.id||`${Date.now()}-${Math.random().toString(36).slice(2)}`
-      const tone=detail.tone||"success"
-      const toast={
-        id,
-        tone,
-        phase:"enter",
-        title:detail.title||"Listo",
-        message:detail.message||"Cambio guardado.",
-        actionLabel:detail.actionLabel||"",
-        onAction:typeof detail.onAction==="function"?detail.onAction:null,
-      }
-      for(const activeId of [...timers.current.keys()])clearTimers(activeId)
-      setToasts([toast])
-      window.requestAnimationFrame(()=>window.requestAnimationFrame(()=>setToasts(list=>list.map(item=>item.id===id?{...item,phase:"stable"}:item))))
-      const duration=Math.max(1800,Number(detail.duration)||3200)
-      const leave=window.setTimeout(()=>setToasts(list=>list.map(item=>item.id===id?{...item,phase:"leave"}:item)),Math.max(900,duration-460))
-      const remove=window.setTimeout(()=>dismiss(id),duration)
-      timers.current.set(id,{leave,dismiss:remove})
-    }
-    window.addEventListener("hl:pms-toast",show)
-    return()=>{
-      window.removeEventListener("hl:pms-toast",show)
-      for(const entry of timers.current.values()){
-        if(entry.leave)window.clearTimeout(entry.leave)
-        if(entry.dismiss)window.clearTimeout(entry.dismiss)
-      }
-      timers.current.clear()
-    }
-  },[])
-
-  return <><PmsLiveFeedbackBridge/>{toasts.length?<div className={s.host} aria-live="polite">{toasts.map(toast=>{
-    const alertTone=toast.tone==="danger"||toast.tone==="warning"||toast.tone==="ota"
-    return <div key={toast.id} className={s.toast} data-tone={toast.tone} data-phase={toast.phase} role={alertTone?"alert":"status"}>
-      <span className={s.icon} aria-hidden="true">{toast.tone==="olivia"?"":toast.tone==="danger"||toast.tone==="error"?"!":toast.tone==="warning"?"•":toast.tone==="ota"?"OTA":toast.tone==="info"?"i":"✓"}</span>
-      <div className={s.body}><b>{toast.title}</b><p>{toast.message}</p>{toast.actionLabel&&toast.onAction?<button type="button" className={s.action} onClick={()=>{try{toast.onAction()}finally{dismiss(toast.id)}}}>{toast.actionLabel}</button>:null}</div>
-      <button type="button" className={s.close} onClick={()=>dismiss(toast.id)} aria-label="Cerrar aviso">×</button>
-    </div>
-  })}</div>:null}</>
+ const[toasts,setToasts]=useState([]),timers=useRef(new Map()),sequence=useRef(0)
+ function clear(id){const e=timers.current.get(id);if(e){clearTimeout(e.leave);clearTimeout(e.remove);timers.current.delete(id)}}
+ function dismiss(id){clear(id);setToasts(list=>list.filter(t=>t.id!==id))}
+ function schedule(id,duration){clear(id);if(duration===null)return;const leave=setTimeout(()=>setToasts(list=>list.map(t=>t.id===id?{...t,phase:"leave"}:t)),Math.max(0,duration-230));const remove=setTimeout(()=>dismiss(id),duration);timers.current.set(id,{leave,remove})}
+ function pause(id){clear(id);setToasts(list=>list.map(t=>t.id===id?{...t,phase:"stable"}:t))}
+ useEffect(()=>{function show(event){const detail=event.detail||{},tone=toneOf(detail.tone||"success"),id=detail.id||"toast-"+Date.now()+"-"+(++sequence.current),duration=toastDuration(detail);const toast={id,tone,duration,phase:"stable",title:detail.title||"Listo",message:detail.message||"Cambio guardado.",actionLabel:detail.actionLabel||"",onAction:typeof detail.onAction==="function"?detail.onAction:null};setToasts(list=>upsertToast(list,toast));schedule(id,duration)}
+ window.addEventListener("hl:pms-toast",show);return()=>{window.removeEventListener("hl:pms-toast",show);for(const id of [...timers.current.keys()])clear(id)}},[])
+ return <><PmsLiveFeedbackBridge/>{toasts.length>0&&<div className={s.host} aria-label="Avisos del PMS">{toasts.map(t=><div key={t.id} className={s.toast} data-tone={t.tone} data-phase={t.phase} role={["danger","error","warning","ota"].includes(t.tone)?"alert":"status"} onMouseEnter={()=>pause(t.id)} onMouseLeave={()=>schedule(t.id,t.duration)} onFocusCapture={()=>pause(t.id)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))schedule(t.id,t.duration)}}><span className={s.icon} aria-hidden="true"><ToastIcon tone={t.tone}/></span><div className={s.body}><b>{t.title}</b><p>{t.message}</p>{t.actionLabel&&t.onAction&&<button type="button" className={s.action} onClick={()=>{try{t.onAction()}finally{dismiss(t.id)}}}>{t.actionLabel}</button>}</div><button type="button" className={s.close} onClick={()=>dismiss(t.id)} aria-label="Cerrar aviso"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>)}</div>}</>
 }
