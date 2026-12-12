@@ -77,3 +77,19 @@ export function compareRooms(a,b,typeById,floorById){
 
 export const sortRoomTypesByHotelCategory=types=>[...(types||[])].sort(compareRoomTypes)
 export const sortRoomsByHotelCategory=(rooms,typeById,floorById)=>[...(rooms||[])].sort((a,b)=>compareRooms(a,b,typeById,floorById))
+
+export const ROOM_VIEW_ORDERS=Object.freeze([["category","Por categoría"],["floor","Por piso"],["number","Por habitación"]])
+export function normalizeRoomViewOrder(value){return ROOM_VIEW_ORDERS.some(([id])=>id===value)?value:"category"}
+const roomNumber=(a,b)=>collator.compare(a?.nombre||a?.name||"",b?.nombre||b?.name||"")||collator.compare(String(a?.id||""),String(b?.id||""))
+export function sortRoomsForView(rooms,mode="category"){
+  const order=normalizeRoomViewOrder(mode)
+  if(order==="category")return sortRoomsByHotelCategory(rooms)
+  return [...(rooms||[])].sort((a,b)=>order==="floor"?floorOrder(a)-floorOrder(b)||collator.compare(floorName(a),floorName(b))||numericOrder(a?.sort_order)-numericOrder(b?.sort_order)||roomNumber(a,b):roomNumber(a,b))
+}
+export function groupRoomsForView(rooms,mode="category"){
+  const order=normalizeRoomViewOrder(mode),sorted=sortRoomsForView(rooms,order)
+  if(order==="number")return sorted.length?[{name:"Habitaciones",rooms:sorted,flat:true}]:[]
+  const groups=new Map()
+  for(const room of sorted){const name=order==="floor"?floorName(room)||"Sin piso":String(room.tipo||"Sin categoría").trim()||"Sin categoría";if(!groups.has(name))groups.set(name,{name,rooms:[]});groups.get(name).rooms.push(room)}
+  return [...groups.values()]
+}

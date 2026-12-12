@@ -51,3 +51,6 @@ Mientras Gabriel no tenga acceso a la preview de Vercel y hasta que indique expr
 
 ## Aviso de puesta en marcha
 Una sola definición de checklist y lectura de datos guardados, compartida entre puesta en marcha y aviso de sesión. Se muestra a roles de gestión autorizados cuando falta algún requisito (incluido calendario comercial), una vez por inicio de sesión y propiedad; no fuerza navegación ni bloquea el acceso. Cerrar no altera el progreso. Nunca mostrar a roles sin permiso ni mezclar propiedades.
+
+## Orden visual compartido de habitaciones
+Planning, Calendario de tarifas y Tarifas base reutilizan roomOrder y una preferencia visual por propiedad en el navegador. Categoría hotelera es la predeterminada; piso y número son alternativas. La selección no cambia inventario, tarifas, permisos ni datos comerciales. El calendario tarifario abre un período móvil de 30 días con zoom visual ajustable; importes abreviados muestran el valor exacto en accesibilidad y tooltip.

@@ -2,7 +2,6 @@
 
 import{useEffect,useMemo,useState}from"react"
 import usePlanningWheelZoom from"./usePlanningWheelZoom"
-import{sortRoomsByHotelCategory}from"../../core/roomOrder"
 import{ReservationBlock}from"./PlanningPieces"
 import{PlanningBlockDialog,PlanningRoomBlock,usePlanningBlocks}from"./PlanningBlocks"
 import PlanningUnassigned from"./PlanningUnassigned"
@@ -86,7 +85,7 @@ export default function PlanningCalendar({property,days,today,settings,rooms,ava
   const[referenceOpen,setReferenceOpen]=useState(false),[selectionPointer,setSelectionPointer]=useState({active:false,x:0,y:0}),propertyId=property?.id||property?.property_id||null
   const{blocks,availabilityItems,dialog,setDialog,createBlock,releaseBlock}=usePlanningBlocks({propertyId,days,availabilityReservations,rangeSelection,onCancelRange})
   const calendarRef=usePlanningWheelZoom({zoom:settings.zoom,onZoom,locked:zoomLocked||Boolean(dragging)||selectionPointer.active||Boolean(dialog)||referenceOpen});
-  const orderedRooms=useMemo(()=>sortRoomsByHotelCategory(rooms),[rooms])
+  const orderedRooms=rooms
   const grid={gridTemplateColumns:`repeat(${days.length},var(--day-width))`},months=monthSegments(days),selectedRangeIds=new Set((rangeSelection?.roomIds||[]).map(String)),rangeConflictRooms=rangeSelection?orderedRooms.filter(room=>selectedRangeIds.has(String(room.id))&&availabilityItems.some(item=>roomHas(item,room.id)&&overlaps(item,rangeSelection.start,rangeSelection.end))):[],rangeBlocked=rangeConflictRooms.length>0,rangeBlockedMessage=rangeBlocked?`${rangeConflictRooms.length===1?`La habitación ${rangeConflictRooms[0].nombre} ya está ocupada o bloqueada`:`Las habitaciones ${rangeConflictRooms.slice(0,3).map(room=>room.nombre).join(", ")}${rangeConflictRooms.length>3?"…":""} no están disponibles`} en parte de ese rango.`:""
   function startSelection(event){setSelectionPointer({active:true,x:event.clientX,y:event.clientY})}
   function moveSelection(event){if((event.buttons&1)!==1){setSelectionPointer(current=>current.active?{...current,active:false}:current);return}setSelectionPointer({active:true,x:event.clientX,y:event.clientY})}
