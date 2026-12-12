@@ -3,7 +3,7 @@ import{useEffect,useRef}from"react"
 import{playNotificationSound,unlockSound}from"./notificationSound"
 
 const important=item=>!item.read&&(item.reservationAlert||item.priority==="critical")
-const announceable=item=>item.reservationAlert||item.kind==="ota"||item.target==="maintenance"
+const announceable=item=>item.reservationAlert||item.kind==="ota"||item.kind==="withdrawal"||item.target==="maintenance"
 
 export function useNotificationDelivery({propertyId,items,loaded,sound,ready,onAction}){
   const latest=useRef({items,loaded,sound,ready,onAction}),clock=useRef({scope:"",known:new Set(),primed:false,last:0,played:false})
