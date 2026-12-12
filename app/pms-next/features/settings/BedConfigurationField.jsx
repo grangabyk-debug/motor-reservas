@@ -1,0 +1,8 @@
+"use client"
+import{bedOptions,possibleBeds,bedKey,bedLabel,serializeBeds}from"../../../../lib/bookingBeds.mjs"
+import s from"./propertyRooms.module.css"
+export default function BedConfigurationField({value,capacity,inherited,onChange,disabled=false}){
+ const options=possibleBeds(capacity),selected=bedOptions(value,capacity),inheritedOptions=bedOptions(inherited,capacity),unknown=Boolean(String(value||"").trim()&&!selected.length)
+ function toggle(bed){const key=bedKey(bed),next=selected.some(x=>bedKey(x)===key)?selected.filter(x=>bedKey(x)!==key):[...selected,bed];onChange(serializeBeds(next),next[0]?next[0].matrimonial+next[0].individual:0)}
+ return <div className={s.bedConfig}><div className={s.bedConfigHead}><b>Configuraciones de camas</b>{value&&<button type="button" disabled={disabled} onClick={()=>onChange("",0)}>Quitar configuración propia</button>}</div><small>Seleccioná solo los armados que la habitación puede ofrecer físicamente. Más de uno indica camas convertibles.</small>{unknown&&<small role="alert">Configuración anterior: {value}. Revisala y seleccioná un armado válido.</small>}{!value&&inheritedOptions.length>0&&<small>Heredada de la categoría: {serializeBeds(inheritedOptions)}</small>}<div className={s.bedChoices}>{options.map(bed=><label key={bedKey(bed)}><input type="checkbox" disabled={disabled} checked={selected.some(x=>bedKey(x)===bedKey(bed))} onChange={()=>toggle(bed)}/><span>{bedLabel(bed)}</span></label>)}</div>{!options.length&&<small>No hay combinaciones compatibles con esa capacidad.</small>}{!value&&!inheritedOptions.length&&<small>Sin configurar: el motor no prometerá un armado específico.</small>}</div>
+}

@@ -2,6 +2,7 @@
 
 import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import{bedOptions}from"../../../../lib/bookingBeds.mjs"
 
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:0}).format(Number(value)||0)
 const roomCapacity=room=>Math.max(1,Number(room?.capacidad)||1)
@@ -10,21 +11,7 @@ const clamp=(value,min,max)=>Math.min(max,Math.max(min,Number(value)||0))
 const clean=value=>String(value||"").trim()
 const normalize=value=>clean(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
 
-function configuredBeds(room){
-  const capacity=roomCapacity(room),text=normalize(room?.bed_configuration)
-  if(!text)return null
-  const sumMatches=regex=>{let total=0;for(const match of text.matchAll(regex))total+=Math.max(0,Number(match[1])||0);return total}
-  let matrimonial=sumMatches(/(\d+)\s*(?:camas?\s*)?(?:matrimoniales?|dobles?|queens?|kings?)/g)
-  let individual=sumMatches(/(\d+)\s*(?:camas?\s*)?(?:individual(?:es)?|twins?|singles?)/g)
-  const hasMatrimonial=/(?:matrimonial|doble|queen|king)/.test(text),hasIndividual=/(?:individual|twin|single)/.test(text)
-  if(!matrimonial&&!individual){
-    if(hasIndividual&&!hasMatrimonial)individual=capacity
-    else if(hasMatrimonial&&!hasIndividual)matrimonial=Math.min(1,Math.floor(capacity/2))
-    else if(hasMatrimonial&&hasIndividual){matrimonial=Math.min(1,Math.floor(capacity/2));individual=Math.max(0,capacity-matrimonial*2)}
-  }
-  matrimonial=clamp(matrimonial,0,Math.floor(capacity/2));individual=clamp(individual,0,capacity-matrimonial*2)
-  return matrimonial||individual?{matrimonial,individual}:null
-}
+function configuredBeds(room){return bedOptions(room?.bed_configuration,roomCapacity(room))[0]||null}
 function defaultBeds(room,guests){
   const capacity=roomCapacity(room),g=clamp(guests,0,capacity)
   if(g===0)return{matrimonial:0,individual:0}
