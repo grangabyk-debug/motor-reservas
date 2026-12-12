@@ -6,3 +6,6 @@
 @media(max-width:1120px){.controls{flex-basis:100%}.folders{flex:0 1 auto}.toolbar{gap:7px}.attentionTools{justify-content:flex-start}.table{min-width:850px}}@media(max-width:640px){.controls{flex-wrap:wrap}.search{flex-basis:100%}.controls .control{flex:1}.folders{width:100%;justify-content:space-between}.folder{flex:1;padding:0 5px}.attentionStatus{flex-wrap:wrap}.page h1.title{font-size:22px!important}}@media(max-width:760px){.page{padding:11px 10px 24px}}
 
 .actions>.action[data-icon=record]{grid-column:2}.actions>.action[data-icon=noshow]{grid-column:3}.actions>.action[data-icon=cancel]{grid-column:4}.actions>.action{grid-row:1}.primarySlot{grid-column:1;grid-row:1}.toolbar .controls{flex-wrap:wrap}.controls .search{min-width:160px}.attentionHead .control{height:36px;min-height:36px}.folder{min-height:33px}.guest:focus-visible{outline-offset:3px}.tableWrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Leave room for the administrators' private rail without changing customer layouts. */
+:global(body:has(.hl-admin-tools-host)) .page{padding-right:42px}.page .guest{font-weight:750!important}.page .folder[aria-pressed=true]{font-weight:750!important}.page .primarySlot .action{font-weight:700!important}@media(max-width:760px){:global(body:has(.hl-admin-tools-host)) .page{padding-right:38px}}
