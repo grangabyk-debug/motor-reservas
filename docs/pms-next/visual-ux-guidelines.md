@@ -1,0 +1,92 @@
+# Habitación Llena — Manual interno de diseño y UX
+Versión 1.0 · 12/12/2026 · Norma transversal del producto
+
+## 1. Propósito y prioridades
+Habitación Llena debe sentirse moderno, profesional, tecnológico, práctico e intuitivo. La tecnología reduce esfuerzo, no agrega complejidad. El usuario debe poder identificar qué hacer, dónde y con qué resultado sin capacitación innecesaria. Prioridad: completar y validar el plan básico antes de ampliar adicionales. Los módulos nuevos heredan esta misma identidad, componentes y patrones. Aplicar conjuntamente AGENTS.md y el contrato multitenant; este manual no modifica permisos ni alcance comercial.
+
+## 2. Identidad visual vigente
+Paleta extraída del código existente, no una propuesta de rebranding. En caso de discrepancia entre CSS base y overrides, la referencia efectiva del modo claro es el checkpoint de marca de app/pms-next/page.jsx y los estilos compartidos. Migrar duplicaciones a tokens comunes de manera controlada, sin alterar la identidad visual ni estados existentes.
+
+| Rol | Color | Uso |
+|---|---|---|
+| Azul marino | #19283E | Inicio del degradado de navegación |
+| Azul profundo | #14243A | Final del degradado de navegación |
+| Azul tinta de acción | #142338 | Texto sobre dorado |
+| Dorado cálido | #FFCF71 | Acción primaria y navegación activa |
+| Dorado hover | #FFC15A | Interacción de acción principal |
+| Ocre | #92570C | Acento de texto, selección y foco claro |
+| Ocre secundario | #A06417 | Acento complementario |
+| Fondo general claro | #F5F3EF | Lienzo efectivo |
+| Fondos auxiliares | #F7F5F0 / #F0EEE9 | Tokens bg y bg2 |
+| Blanco | #FFFFFF | Paneles sólidos y formularios |
+| Texto | #19283D | Contenido principal |
+| Texto secundario | #58687A | Metadatos y aclaraciones |
+| Línea | #DCE1E7 | Divisores y bordes |
+| Línea fuerte | #C7D0DA | Bordes de mayor contraste |
+| Borde dorado | #D8AC57 | Acción primaria de tarifas |
+| Fondo lateral de controles | #22364D | Paneles internos de navegación |
+| Texto lateral | #F2F6FC | Navegación sobre azul |
+
+Modo oscuro: conservar los tokens efectivos del tema, incluyendo fondo #070C16, fondo secundario #0B1220, panel #111A2B, texto #EEF4FF, secundario #9AA9BF, dorado de foco #FFCF71. Comprobar contraste en ambos modos; no copiar colores de fondo claro dentro de componentes oscuros. Reutilizar --bg, --bg2, --panel, --panelSolid, --text, --muted, --line, --lineStrong, --accent, --accent2, --green, --red y --gold según su rol. No inventar paletas por hotel ni por módulo. El dorado señala acción o selección, no éxito, deuda o estado de habitación.
+
+### Estados operativos: preservar semántica existente
+- Planning (planningLifecycle.module.css): preventa #18D82A; venta #087D1E; check-in #1538E8; in-house #FF7A35; check-out #EF1E25; postventa #929292; no-show #111111. No cambiar estos colores silenciosamente ni usar el dorado para sustituirlos.
+- Pagos del Planning (planningPayment.module.css): sin pago #4F5867; parcial #E2AA24; pagado #10B8C8; revisión patrón #9B66E8 / #D9C6F8. Mantener la banda de pago diferenciada del estado de reserva.
+- Housekeeping (PlanningCalendarCore.jsx): sucia #D75555; en limpieza #D9902F; limpia #3B82F6; inspeccionada #2D9F62. Preservar correspondencia con el módulo; no confundir limpieza con ocupación.
+- Tarifas (rates.module.css): libre #39946B; ocupada/bloqueada #8D99AA; venta cerrada #C95060; sin tarifa/ambigua #CE922E. Conservar colores y leyenda contextual. El significado de los colores pertenece a su dominio, no todos los verdes significan lo mismo. Acompañar con texto, icono o patrón accesible; no depender únicamente del color.
+
+## 3. Sistema de componentes y jerarquía
+- Una acción primaria destacada por contexto (sin competir con la acción global Nueva reserva); dorado cálido, texto oscuro, verbo claro. Secundarias neutras, discretas; destructivas diferenciadas, no doradas. No usar flechas decorativas ni iconos ambiguos.
+- Priorizar el área de trabajo. Encabezados compactos, sin descripciones repetidas; filtros y preferencias secundarios agrupados, desplegables en su contexto, ayuda mediante información/tooltip con alternativa accesible en táctil. No esconder acciones frecuentes o errores importantes.
+- Tipografía Inter con fallbacks actuales. Referencia de pms-visual-system.module.css: cuerpo 15 px, controles 14 px, secundarios 12 px, tabla 13 px; en matrices densas mantener legibilidad y piso de 10 px exigido por el guard. No lograr densidad reduciendo todo a texto ilegible.
+- Bordes redondeados moderados: 8–12 px en controles, 12–16 px en paneles (recomendación coherente con código existente, no reemplazar tokens a ciegas). Espaciados consistentes de 4/8/12/16 px. Sombras suaves para jerarquía y flotantes; referencia --hl-surface-shadow: 0 16px 44px rgba(27,39,66,.07). Evitar cajas dentro de cajas, sombras fuertes, gradientes decorativos excesivos y glassmorphism sobre datos densos.
+- Reusar PmsIcon, shell, navegación, botones de guardado, toasts, búsqueda, controles de filtros, zoom y orden compartidos donde existan. Antes de crear un componente revisar equivalentes; no duplicar estilos globales ni alterar todos los módulos por un ajuste local.
+- Estados vacíos útiles, carga sin saltos, errores recuperables y feedback real. Nunca botones ficticios, éxito prematuro ni ocultar fallos.
+
+## 4. Interacción: directa, moderna y segura
+- Click/tap sobre el objeto para abrir su detalle; edición en contexto o panel lateral si evita perder el lugar. Usar modal solo cuando la tarea requiere atención exclusiva o confirmación. Mantener foco, retorno, selección y posición de scroll cuando sea posible.
+- Planning como referencia de manipulación directa: arrastrar reservas, extender estadía desde el borde y seleccionar rangos. Mostrar destino/fecha/importe, estados válidos e inválidos, cancelar con Escape, confirmar cambios sensibles y mantener alternativas por teclado y toque. No imponer arrastre si una acción simple es más clara.
+- Push/pop: feedback táctil visual suave, hover -1 px y press scale ~.982, transición compartida 170 ms cubic-bezier(.2,.78,.24,1), entradas de paneles ~200 ms según CSS vigente. Animación funcional, no espectáculo; respetar prefers-reduced-motion. Evitar que la animación mueva el objetivo durante una acción o provoque scroll/solapamientos.
+- Las acciones que cambian disponibilidad, reservas, precios, dinero o permisos deben conservar validaciones, autorización de servidor, relectura de conflictos, revisión de impacto y guardado confirmado. No sacrificar seguridad por reducir clics. Mostrar antes/después en cambios masivos. Deshacer cuando sea seguro y realmente soportado; no prometerlo si no existe.
+- Diferenciar edición no guardada, guardando, guardado y error. Prevenir doble envío y pérdida de cambios; conservar guard de navegación. Preferencias visuales no alteran datos comerciales.
+
+## 5. Coherencia entre pantallas
+| Área | Patrón de referencia |
+|---|---|
+| Dashboard | Información prioritaria de hoy, acciones directas y alertas reales; no saturar con tarjetas. |
+| Planning | Calendario protagonista, navegación temporal y zoom, encabezado y habitación fijos, leyenda contextual, movimiento directo. |
+| Calendario de tarifas | 30 días cargados, aproximadamente 15 visibles al 100% en escritorio, scroll horizontal, precio exacto accesible, edición por celda/intervalo con revisión. |
+| Tarifas base | Mismo orden de habitaciones; referencias de categoría/unidad claramente separadas del calendario comercial. |
+| Reservas y huéspedes | Búsqueda y filtros discretos, ficha clara, resumen y acciones según estado y permiso. |
+| Housekeeping | Estados reconocibles, habitación y tarea visibles; actualización clara y feedback real. |
+| Caja y finanzas | Totales, moneda, saldos y estados inequívocos; revisar cobros y operaciones sensibles. |
+| Configuración y puesta en marcha | Secciones claras, guardado coherente, pasos y estado real de avance. |
+| Informes y soporte | Filtros y resultados protagonistas, exportación/contexto y mensajes accesibles. |
+Orden común categoría por defecto, piso y habitación como alternativas. La preferencia es local por propiedad y compartida entre Planning y las dos pestañas de tarifas; selector mínimo junto al encabezado de habitaciones cuando sea viable. No cambiar el orden por una transición de vista. Mantener 30 días cargados aunque el zoom cambie.
+
+## 6. Accesibilidad, rendimiento y dispositivos
+- Verificar notebook 1280×720, escritorio, tablet y móvil; son tamaños objetivo de QA, no tamaños de pantalla exclusivos. Priorizar superficie de trabajo y evitar scroll global horizontal; permitir desplazamiento interno intencional en matrices.
+- Controles compactos con área táctil suficiente (objetivo 44×44 CSS px en móvil donde sea viable), etiquetas accesibles y foco visible; no confundir icono pequeño con zona clicable pequeña. Menús deben abrir sin quedar recortados por overflow o debajo de cabeceras; Escape y retorno de foco en flotantes.
+- Contraste objetivo WCAG AA: 4.5:1 texto normal, 3:1 texto grande y elementos gráficos funcionales según corresponda. No se afirma que la interfaz actual cumpla íntegramente; comprobar durante QA. Teclado, lectores de pantalla, zoom del navegador y estados de carga/error.
+- No cargar datos ni ejecutar mutaciones innecesarias por cambios de zoom, orden o filtros visuales. Evitar renders pesados y animaciones que traben el trabajo. No exponer datos de otro tenant ni degradar Base al habilitar módulos.
+
+## 7. Checklist obligatorio de aceptación por área
+1. ¿Se entiende la tarea principal en pocos segundos? ¿Se puede completar sin capacitación innecesaria?
+2. ¿Se eliminaron controles redundantes sin ocultar funciones necesarias? ¿Se mantiene una jerarquía clara y espacio útil?
+3. ¿Respeta azul/dorado, tipografía, iconos, componentes compartidos y semántica de estados, en claro y oscuro?
+4. ¿Navegación, orden, filtros, edición, retorno y feedback coinciden con las otras áreas?
+5. ¿Acciones directas tienen validaciones y alternativa teclado/táctil? ¿Se preservan permisos y guardado real?
+6. ¿Funciona en notebook, escritorio y móvil sin solapamientos, recortes ni problemas de contraste? ¿Responde fluidamente?
+7. ¿Se probaron éxito, error, vacío, carga, permisos y cambios sin guardar? ¿Todos los hoteles con el mismo plan y rol tienen las mismas capacidades?
+8. ¿Se revisó código, guard visual, pruebas automáticas y comportamiento real en entorno autorizado? ¿Se documentaron pruebas no realizadas? Una captura o build no certifica por sí solo el circuito funcional.
+No cerrar el básico como 100% hasta completar la revisión de sus 19 áreas con evidencia funcional. Adicionales deben extender la base sin sustituirla.
+
+## 8. Fuentes técnicas y mantenimiento
+- app/pms-next/page.jsx (checkpoint de marca, overrides de navegación y acciones)
+- app/pms-next/pms-next.module.css, pms-visual-system.module.css (tokens, tipografía, interacción)
+- app/pms-next/components/shell/pmsGlassShell.module.css, CompactResponsiveStyles.jsx (shell, responsive)
+- app/pms-next/features/planning/planningControls.module.css, planningCanvas.module.css, planningLifecycle.module.css, planningPayment.module.css, PlanningCalendarCore.jsx
+- app/pms-next/features/rates/rates.module.css, RateMatrixView.jsx, rateViewport.mjs
+- app/pms-next/core/roomOrder.js, useRoomViewOrder.js y RoomOrderSelect.jsx
+- AGENTS.md, docs/pms-next/multitenant-product-contract.md, docs/PLAN-BASICO.md, docs/ENTORNOS-Y-RELEASES.md.
+Actualizar este manual cuando se apruebe un cambio de identidad o patrón transversal. No sustituye las reglas de producto, seguridad y release. No es una certificación de implementación completa; las metas de UX y accesibilidad son criterios de aceptación futuros.

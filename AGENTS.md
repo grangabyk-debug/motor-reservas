@@ -29,3 +29,6 @@ Mientras Gabriel no tenga acceso a la preview de Vercel y hasta que indique expr
 Inicio, Precios, Impulso Hotelero y futuras páginas comerciales deben utilizar el mismo MarketingHeader y marketingNavigation.mjs (marca, orden de navegación, enlace al PMS, versión móvil y comportamiento flotante). No crear cabeceras por página ni cambiar estilos localmente. Los enlaces a secciones de Inicio deben funcionar desde cualquier página. Preservar el estado del cotizador.
 
 La adaptación cromática contextual de la cabecera también es centralizada: las secciones declaran data-header-theme, MarketingHeader decide la paleta y controla fondo completo, tipografía, botón PMS y menú móvil. No usar overrides globales desde secciones (incluida OlivIA).
+
+## Manual obligatorio de diseño y UX
+Antes de crear o modificar cualquier interfaz del PMS (Base o adicionales), leer [Manual interno de diseño y UX](docs/pms-next/visual-ux-guidelines.md). Reutilizar la identidad azul marino/dorado, tokens, semántica de estados y patrones compartidos. Aplicar su checklist de aceptación junto con las reglas multitenant y de release; no declarar QA completo por una captura o un build. Las mejoras visuales no pueden cambiar permisos, tarifas, disponibilidad o estados operativos sin autorización y validación.

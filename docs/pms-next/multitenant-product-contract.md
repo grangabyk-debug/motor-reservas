@@ -54,3 +54,6 @@ Una sola definición de checklist y lectura de datos guardados, compartida entre
 
 ## Orden visual compartido de habitaciones
 Planning, Calendario de tarifas y Tarifas base reutilizan roomOrder y una preferencia visual por propiedad en el navegador. Categoría hotelera es la predeterminada; piso y número son alternativas. La selección no cambia inventario, tarifas, permisos ni datos comerciales. El calendario tarifario abre un período móvil de 30 días, con unas 15 columnas visibles al 100% y desplazamiento horizontal para el resto. El selector de orden en las dos pestañas de tarifas se integra al encabezado de habitaciones; importes abreviados muestran el valor exacto en accesibilidad y tooltip.
+
+## Identidad visual y experiencia de usuario
+[Manual interno de diseño y UX](visual-ux-guidelines.md) es norma transversal para las 19 áreas Base y todos los adicionales. Mantener una única identidad y componentes comunes; priorizar claridad, densidad legible, interacción directa segura, accesibilidad y coherencia. Las diferencias por propiedad no justifican estilos ni flujos específicos. Aplicar su checklist antes de cada publicación.
