@@ -90,3 +90,6 @@ No cerrar el básico como 100% hasta completar la revisión de sus 19 áreas con
 - app/pms-next/core/roomOrder.js, useRoomViewOrder.js y RoomOrderSelect.jsx
 - AGENTS.md, docs/pms-next/multitenant-product-contract.md, docs/PLAN-BASICO.md, docs/ENTORNOS-Y-RELEASES.md.
 Actualizar este manual cuando se apruebe un cambio de identidad o patrón transversal. No sustituye las reglas de producto, seguridad y release. No es una certificación de implementación completa; las metas de UX y accesibilidad son criterios de aceptación futuros.
+
+## Guía contextual de puesta en marcha
+En modo guiado usar una acción siguiente claramente destacada (anillo dorado estático, sin parpadeo) y una instrucción breve. Incluir identidad, preferencias, impuestos, pisos, tipos, habitaciones, calendario, equipo y finalización. Respetar validación y estados deshabilitados; no forzar avances que impidan cargar múltiples registros. Fuera de puesta en marcha no mostrar el resaltado especial. La tarifa base de categoría se ingresa una vez; calendario comercial se genera desde puesta en marcha y mantiene desde Tarifas y disponibilidad.
