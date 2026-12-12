@@ -1,7 +1,7 @@
 "use client"
-import{useState}from"react"
+import{useState,useEffect}from"react"
 import Link from"next/link"
-import{ADDONS,normalizeQuote,formatMoney,BASE_FEATURES}from"./planQuote.mjs"
+import{ADDONS,normalizeQuote,initialPlanQuote,formatMoney,BASE_FEATURES}from"./planQuote.mjs"
 import s from"./plan-builder.module.css"
 
 const included=BASE_FEATURES
@@ -12,7 +12,8 @@ function Icon({name,size=18}){
 }
 
 export default function PlanBuilder(){
- const [rooms,setRooms]=useState(10),[extras,setExtras]=useState([]);
+ const [rooms,setRooms]=useState(10),[extras,setExtras]=useState([]),[maxRooms,setMaxRooms]=useState(50);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search),draft=initialPlanQuote(params.get("habitaciones"),(params.get("extras")||"").split(","));if(draft){setRooms(draft.rooms);setExtras(draft.extras);setMaxRooms(Math.max(50,draft.rooms))}},[]);
  const q=normalizeQuote(rooms,extras),params=new URLSearchParams({habitaciones:String(rooms),extras:extras.join(",")});
  const selected=ADDONS.filter(a=>extras.includes(a.id));
  return <section className={s.section} id="plan" aria-labelledby="plan-title">
@@ -25,8 +26,8 @@ export default function PlanBuilder(){
     <div className={s.roomBlock}>
      <div className={s.step}><span>Tu alojamiento</span></div>
      <div className={s.label}><label htmlFor="plan-room-count">¿Cuántas habitaciones tenés?</label><output htmlFor="plan-room-count" className={s.roomCount}><b>{rooms}</b><small>hab.</small></output></div>
-     <input id="plan-room-count" className={s.range} type="range" aria-label="Cantidad de habitaciones" aria-valuetext={rooms+" habitaciones"} min="1" max="50" step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/49*100)+"%"}}/>
-     <div className={s.scale} aria-hidden="true"><span>1</span><span>15</span><span>30</span><span>50</span></div>
+     <input id="plan-room-count" className={s.range} type="range" aria-label="Cantidad de habitaciones" aria-valuetext={rooms+" habitaciones"} min="1" max={maxRooms} step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/(maxRooms-1)*100)+"%"}}/>
+     <div className={s.scale} aria-hidden="true"><span>1</span><span>15</span><span>30</span><span>{maxRooms}</span></div>
     </div>
     <div className={s.toolsBlock}>
      <div className={s.step}><span>Personalizá tu sistema</span></div>

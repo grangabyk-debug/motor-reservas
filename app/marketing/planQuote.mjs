@@ -28,3 +28,7 @@ export const BASE_FEATURES=Object.freeze([
  ["OlivIA incluida","Resumen diario, consultas, informes y borradores; hasta 300 consultas mensuales, sujeto a disponibilidad y permisos."],
  ["Puesta en marcha y soporte","Guías, configuración inicial, ayuda y consulta del plan contratado."]
 ].map(Object.freeze))
+
+// Only an explicitly selected, valid room count creates a registration quote.
+export function initialPlanQuote(rooms,extras=[]){if(typeof rooms!=="string"&&typeof rooms!=="number")return null;if(typeof rooms==="string"&&!/^\d+$/.test(rooms))return null;return normalizeQuote(rooms,extras)}
+export function quoteEditHref(q){const p=new URLSearchParams({habitaciones:String(q.rooms),extras:q.extras.join(",")});return "/?"+p.toString()+"#plan"}
