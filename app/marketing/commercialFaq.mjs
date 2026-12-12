@@ -2,6 +2,7 @@ import {ADDONS,BASE_FEATURES,BASE_TIERS,formatMoney,normalizeQuote} from "./plan
 export function commercialAnswer(input){
  const q=String(input||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()
  const human={text:"Para consultas particulares, migraciones o contratación, nuestro equipo puede asesorarte. Dejá una solicitud de contacto y coordinaremos la respuesta. No es atención humana en vivo.",human:true}
+ if(/impulso hotelero|gerenciam|gestion hotelera|baja ocupacion|pocas reservas|aumentar reservas|mas reservas/.test(q))return {text:"Impulso Hotelero ofrece diagnóstico inicial, asesoría comercial y gerenciamiento remoto, con reuniones y seguimiento según alcance acordado. No garantiza ocupación. Podemos coordinar una conversación personalizada.",impulse:true,human:true}
  if(!q||/contrat|asesor|humano|persona|demo|migr|videollam|contact|hablar|soporte tecnico|reclamo/.test(q))return human
  const exact=ADDONS.filter(a=>{const name=a.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return q.includes(name)||q.includes(a.id.replaceAll("_"," "))})
  if(exact.length)return {text:exact.map(a=>a.name+": "+a.description+" Estado: "+a.status+". Precio orientativo: ARS "+formatMoney(a.monthly)+"/mes antes de impuestos. Activación a confirmar.").join("\n\n"),pricing:true}
