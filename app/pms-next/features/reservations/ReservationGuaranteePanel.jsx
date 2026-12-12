@@ -5,16 +5,7 @@ import{SaveChanges,usePendingChanges,confirmDiscard,confirmLeave}from"../../core
 import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 
-const fmtExpiry=(m,y)=>m&&y?`${String(m).padStart(2,"0")}/${String(y).slice(-2)}`:"—"
-const fmtDateTime=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(value)).replace(".",""):"—"
-const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(Number(value)||0)
-const only4=value=>String(value||"").replace(/\D/g,"").slice(-4)
-const OTA_PATTERN=/booking|expedia|despegar|airbnb|agoda|hotelbeds|travelgate|priceline|hotels\.com/i
-const isOtaChannel=value=>OTA_PATTERN.test(String(value||""))
-const isOtaGuarantee=row=>String(row?.provider||"").toLowerCase()==="channel"||isOtaChannel(row?.source_channel)
-const providerLabel=value=>{const v=String(value||"").toLowerCase();if(v.includes("mercado"))return"Mercado Pago";if(v==="channel")return"Channel manager";if(v==="manual")return"Hotel";return value||"Garantía"}
-const statusLabel=value=>({available:"Disponible",pending:"Pendiente",authorized:"Autorizada",captured:"Cobrada",expired:"Vencida",cancelled:"Cancelada"}[String(value||"").toLowerCase()]||value||"Registrada")
-const depositStatusLabel=value=>({held:"Retenido",applied:"Aplicado a cuenta",refunded:"Devuelto",forfeited:"Retenido por el hotel",cancelled:"Cancelado"}[String(value||"").toLowerCase()]||value||"Registrado")
+import{fmtExpiry,fmtDateTime,money,only4,OTA_PATTERN,isOtaChannel,isOtaGuarantee,providerLabel,statusLabel,depositStatusLabel}from"./guaranteeDisplayUtils.mjs"
 
 function Button({children,onClick,disabled=false,primary=false,danger=false}){return <button type="button" disabled={disabled} onClick={onClick} style={{height:36,padding:"0 12px",border:`1px solid ${primary?"var(--accent)":danger?"color-mix(in srgb,var(--red) 42%,var(--line))":"var(--line)"}`,borderRadius:9,background:primary?"var(--accent)":danger?"color-mix(in srgb,var(--red) 7%,var(--panelSolid))":"var(--panelSolid)",color:primary?"#fff":danger?"var(--red)":"var(--text)",font:"inherit",fontSize:10.5,fontWeight:850,cursor:disabled?"not-allowed":"pointer",opacity:disabled?.55:1}}>{children}</button>}
 
