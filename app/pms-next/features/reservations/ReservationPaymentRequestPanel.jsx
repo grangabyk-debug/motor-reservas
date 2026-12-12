@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 
 import{useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
@@ -29,7 +30,7 @@ function SmallButton({children,onClick,disabled=false,primary=false,title}){retu
 
 export default function ReservationPaymentRequestPanel({item,propertyId,onChanged}){
   const[open,setOpen]=useState(false),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[verifying,setVerifying]=useState("")
-  const[error,setError]=useState(""),[notice,setNotice]=useState(""),[requests,setRequests]=useState([]),[finance,setFinance]=useState(null),[config,setConfig]=useState(null)
+  const[error,setError]=useState(""),[requests,setRequests]=useState([]),[finance,setFinance]=useState(null),[config,setConfig]=useState(null)
   const[amount,setAmount]=useState(""),[expiresHours,setExpiresHours]=useState("72"),[message,setMessage]=useState("")
   const approvedRef=useRef(new Set())
   const connected=Boolean(config?.platform_ready&&config?.connection?.connected),currency=finance?.currency||item?.moneda||"ARS",balance=Number(finance?.balance||0)
@@ -45,13 +46,13 @@ export default function ReservationPaymentRequestPanel({item,propertyId,onChange
       approvedRef.current=nowApproved;setRequests(rows);setFinance(data?.finance||null);setConfig(cfg)
       const freshBalance=Number(data?.finance?.balance||0)
       if(!amount&&freshBalance>0)setAmount(String(freshBalance).replace(".",","))
-      if(hadNew){setNotice("Pago confirmado y conciliado automáticamente en la reserva.");onChanged?.()}
+      if(hadNew){notifyPms("Pago confirmado y conciliado automáticamente en la reserva.");onChanged?.()}
       setError("")
     }catch(err){if(!quiet)setError(err?.message||"No se pudieron cargar los enlaces de pago.")}
     finally{if(!quiet)setLoading(false)}
   }
 
-  useEffect(()=>{if(!open)return;approvedRef.current=new Set();setNotice("");setError("");setAmount("");load();const timer=setInterval(()=>load({quiet:true}),8000);return()=>clearInterval(timer)},[open,item?.id,propertyId])
+  useEffect(()=>{if(!open)return;approvedRef.current=new Set();setError("");setAmount("");load();const timer=setInterval(()=>load({quiet:true}),8000);return()=>clearInterval(timer)},[open,item?.id,propertyId])
   useEffect(()=>{setOpen(false);setRequests([]);setFinance(null);setConfig(null);setAmount("");approvedRef.current=new Set()},[item?.id,propertyId])
 
   async function createRequest(){
@@ -60,10 +61,10 @@ export default function ReservationPaymentRequestPanel({item,propertyId,onChange
     if(!Number.isFinite(parsed)||parsed<=0)return setError("Ingresá un importe válido.")
     if(parsed>balance+.01)return setError(`El importe supera el saldo pendiente de ${money(balance,currency)}.`)
     if(currency!=="ARS")return setError("Mercado Pago emite este enlace en ARS. Esta reserva está expresada en otra moneda.")
-    setSaving(true);setError("");setNotice("")
+    setSaving(true);setError("");void 0
     try{
       const data=await apiFetch("/api/hotel/mercadopago/payment-request",{method:"POST",body:JSON.stringify({property_id:propertyId,reservation_id:Number(item.id),amount:parsed,currency:"ARS",expires_hours:Number(expiresHours),message:message.trim()||null})})
-      setRequests(current=>[data.request,...current.filter(row=>row.id!==data.request?.id)]);setNotice("Enlace creado. Podés copiarlo o compartirlo con el huésped.")
+      setRequests(current=>[data.request,...current.filter(row=>row.id!==data.request?.id)]);notifyPms("Enlace creado. Podés copiarlo o compartirlo con el huésped.")
       await load({quiet:true})
     }catch(err){setError(err?.message||"No se pudo generar el enlace de pago.")}
     finally{setSaving(false)}
@@ -71,11 +72,11 @@ export default function ReservationPaymentRequestPanel({item,propertyId,onChange
 
   async function verify(row){
     if(verifying)return
-    setVerifying(row.id);setError("");setNotice("")
+    setVerifying(row.id);setError("");void 0
     try{
       const data=await apiFetch("/api/hotel/mercadopago/payment-request",{method:"PATCH",body:JSON.stringify({property_id:propertyId,request_id:row.id,action:"verify"})})
-      if(data?.approved){setNotice("Pago confirmado y registrado automáticamente en la reserva.");onChanged?.()}
-      else setNotice("Mercado Pago todavía no informa un pago aprobado para este enlace.")
+      if(data?.approved){notifyPms("Pago confirmado y registrado automáticamente en la reserva.");onChanged?.()}
+      else notifyPms("Mercado Pago todavía no informa un pago aprobado para este enlace.",{tone:"info"})
       await load({quiet:true})
     }catch(err){setError(err?.message||"No se pudo verificar el pago.")}
     finally{setVerifying("")}
@@ -83,7 +84,7 @@ export default function ReservationPaymentRequestPanel({item,propertyId,onChange
 
   async function copyLink(row){
     const link=checkoutUrl(row);if(!link)return
-    try{await navigator.clipboard.writeText(link);setNotice("Enlace copiado al portapapeles.")}catch{setError("No se pudo copiar automáticamente. Abrí el enlace y copialo desde el navegador.")}
+    try{await navigator.clipboard.writeText(link);notifyPms("Enlace copiado al portapapeles.")}catch{setError("No se pudo copiar automáticamente. Abrí el enlace y copialo desde el navegador.")}
   }
   function shareWhatsApp(row){const link=checkoutUrl(row);if(!link)return;const text=`Hola ${finance?.guest_name||item?.nombre_huesped||""}. Te compartimos el enlace seguro de Mercado Pago por ${money(row.amount,row.currency)} para tu reserva ${finance?.reservation_number||item?.numero_reserva||item?.id}: ${link}`;window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,"_blank","noopener,noreferrer")}
   function shareEmail(row){const link=checkoutUrl(row);if(!link)return;const subject=`Pago de reserva ${finance?.reservation_number||item?.numero_reserva||item?.id}`,body=`Hola ${finance?.guest_name||item?.nombre_huesped||""},\n\nTe compartimos el enlace seguro de Mercado Pago por ${money(row.amount,row.currency)}:\n${link}\n\nEl enlace vence el ${fmtDateTime(row.expires_at)}.`;window.location.href=`mailto:${encodeURIComponent(item?.email_huesped||"")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
@@ -99,7 +100,7 @@ export default function ReservationPaymentRequestPanel({item,propertyId,onChange
         <header style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,marginBottom:15}}><div><div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}><h2 style={{margin:0,fontSize:19,letterSpacing:"-.02em"}}>Solicitar pago</h2><span style={{padding:"4px 8px",borderRadius:999,border:"1px solid var(--line)",background:connected?"color-mix(in srgb,#2e9d63 10%,var(--panelSolid))":"color-mix(in srgb,#d08b26 10%,var(--panelSolid))",color:connected?"#287a4e":"#9a681d",fontSize:9,fontWeight:900}}>{connected?"Mercado Pago conectado":"Mercado Pago sin conectar"}</span></div><p style={{margin:"5px 0 0",color:"var(--muted)",fontSize:10.5,lineHeight:1.45}}>Reserva {finance?.reservation_number||item?.numero_reserva||item?.id}. El pago aprobado se imputa al folio y actualiza el saldo automáticamente.</p></div><button type="button" onClick={()=>setOpen(false)} aria-label="Cerrar" style={{width:36,height:36,display:"grid",placeItems:"center",border:"1px solid var(--line)",borderRadius:10,background:"var(--panelSolid)",color:"var(--text)",cursor:"pointer"}}><Icon kind="close"/></button></header>
 
         {error?<div style={{marginBottom:11,padding:"10px 12px",border:"1px solid color-mix(in srgb,#d24a4a 35%,var(--line))",borderRadius:11,background:"color-mix(in srgb,#d24a4a 7%,var(--panelSolid))",color:"#b33a3a",fontSize:10.5,fontWeight:700}}>{error}</div>:null}
-        {notice?<div style={{marginBottom:11,padding:"10px 12px",border:"1px solid color-mix(in srgb,#2e9d63 32%,var(--line))",borderRadius:11,background:"color-mix(in srgb,#2e9d63 7%,var(--panelSolid))",color:"#287a4e",fontSize:10.5,fontWeight:700}}>{notice}</div>:null}
+        
 
         {loading?<div style={{padding:18,border:"1px solid var(--line)",borderRadius:14,color:"var(--muted)",fontSize:11}}>Cargando saldo y configuración…</div>:<>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:9,marginBottom:12}}>

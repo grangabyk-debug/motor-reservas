@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{SaveChanges,usePendingChanges,confirmDiscard,confirmLeave}from"../../core/SaveChanges"
 
 import{useEffect,useMemo,useState}from"react"
@@ -52,8 +53,8 @@ export default function ReservationGuaranteePanel({item,propertyId,onClose,onCha
       const payload={property_id:propertyId,reserva_id:Number(item.id),provider:"manual",guarantee_type:"card",status:"available",card_brand:form.card_brand||null,last_four:last,expiration_month:month,expiration_year:year,currency:item.moneda||"ARS",cardholder_name:form.cardholder_name.trim()||item.nombre_huesped||null,source_channel:form.source_channel.trim()||"Hotel",source_reference:form.source_reference.trim()||null,created_by:user?.id||null,metadata:{manual_descriptor:true,full_card_stored:false}}
       const{error:insertError}=await supabase.from("hotel_guarantees").insert(payload)
       if(insertError)throw insertError
-      setFormOpen(false);setForm({cardholder_name:item?.nombre_huesped||"",card_brand:"Visa",last_four:"",expiration_month:"",expiration_year:"",source_channel:"Hotel",source_reference:""});await load();onChanged?.()
-    }catch(err){setError(err?.message||"No se pudo registrar la garantía.")}
+      setFormOpen(false);setForm({cardholder_name:item?.nombre_huesped||"",card_brand:"Visa",last_four:"",expiration_month:"",expiration_year:"",source_channel:"Hotel",source_reference:""});await load();notifyPms("Garantía registrada.");onChanged?.()
+    }catch(err){notifyPms(err?.message||"No se pudo registrar la garantía.",{tone:"error"});setError(err?.message||"No se pudo registrar la garantía.")}
     finally{setSaving(false)}
   }
 
@@ -69,8 +70,8 @@ export default function ReservationGuaranteePanel({item,propertyId,onClose,onCha
       if(insertError)throw insertError
       setDeposits(current=>[data,...current]);setCash({amount:"",reference:"",notes:""})
       await supabase.from("hotel_reservation_events").insert({property_id:propertyId,reservation_id:Number(item.id),event_type:"deposit_registered",title:"Depósito de garantía en efectivo",detail:`Se retuvieron ${money(amount,item.moneda||"ARS")} como garantía.`,payload:{deposit_id:data.id,amount,currency:item.moneda||"ARS",method:"Efectivo",status:"held"}})
-      onChanged?.()
-    }catch(err){setError(err?.message||"No se pudo registrar el depósito en efectivo.")}
+      notifyPms("Depósito de garantía registrado.");onChanged?.()
+    }catch(err){notifyPms(err?.message||"No se pudo registrar el depósito en efectivo.",{tone:"error"});setError(err?.message||"No se pudo registrar el depósito en efectivo.")}
     finally{setSaving(false)}
   }
 

@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{SaveChanges,usePendingChanges,useDraftChanges,confirmLeave,confirmDiscard}from"../../core/SaveChanges"
 import{changed}from"../../core/editState.mjs"
 
@@ -46,8 +47,8 @@ export default function GuestsWorkspace({propertyId}){
   function chooseSegment(id){setActiveSegment(id);setOverlay("")}
   const newDirty=Boolean(formOpen&&draft&&Object.entries(draft).some(([k,v])=>v!==({full_name:"",email:"",phone:"",country:"Argentina",nationality:"Argentina",language:"es",vip_level:"standard",notes:""})[k]));usePendingChanges("guests",newDirty);const closeNew=()=>{if(!saving&&confirmLeave("guests"))setFormOpen(false)};
   function openNew(){setDraft({full_name:"",email:"",phone:"",country:"Argentina",nationality:"Argentina",language:"es",vip_level:"standard",notes:""});data.setError("");setFormOpen(true)}
-  async function saveNew(){if(!draft.full_name.trim())return data.setError("Ingresá el nombre del huésped.");setSaving(true);data.setError("");try{await data.createGuest(draft);setFormOpen(false)}catch(err){data.setError(err?.message||"No se pudo crear el huésped.")}finally{setSaving(false)}}
-  async function saveProfile(patch){if(!selected)return;setSaving(true);data.setError("");try{const updated=await data.updateGuest(selected.id,patch);setSelected(current=>({...current,...updated}))}catch(err){data.setError(err?.message||"No se pudo actualizar el huésped.")}finally{setSaving(false)}}
+  async function saveNew(){if(!draft.full_name.trim())return data.setError("Ingresá el nombre del huésped.");setSaving(true);data.setError("");try{await data.createGuest(draft);notifyPms("Huésped creado.");setFormOpen(false)}catch(err){notifyPms(err?.message||"No se pudo crear el huésped.",{tone:"error"});data.setError(err?.message||"No se pudo crear el huésped.")}finally{setSaving(false)}}
+  async function saveProfile(patch){if(!selected)return;setSaving(true);data.setError("");try{const updated=await data.updateGuest(selected.id,patch);setSelected(current=>({...current,...updated}));notifyPms("Datos del huésped guardados.")}catch(err){notifyPms(err?.message||"No se pudo actualizar el huésped.",{tone:"error"});data.setError(err?.message||"No se pudo actualizar el huésped.")}finally{setSaving(false)}}
   async function saveMarketing(channel,value){if(!selected)return;const nextPreferences={...(selected.preferences||{}),marketing:{...(selected.preferences?.marketing||{}),[channel]:value,updated_at:new Date().toISOString(),source:"pms"}};await saveProfile({preferences:nextPreferences})}
 
   const marketing=selected?marketingState(selected):{email:false,whatsapp:false},suggestion=selected?loyaltySuggestion(selected):null

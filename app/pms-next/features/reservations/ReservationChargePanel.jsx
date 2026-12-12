@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 
 import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
@@ -66,9 +67,9 @@ export default function ReservationChargePanel({reservation,propertyId,onClose,o
       const{data:event}=await supabase.from("hotel_reservation_events").insert({property_id:propertyId,reservation_id:reservation.id,event_type:"charge",title:`Cargo agregado · ${selected.name}`,detail:`${detailParts.length?`${detailParts.join(" · ")} · `:""}${money(taxEnabled?finalPriceFromNet(total,{enabled:true,vat_rate:vatRate,price_tax_mode:taxes.price_tax_mode}):total,currency)}`,payload:{catalog_id:selected.id,name:selected.name,category:selected.category,charge_mode:selected.charge_mode,unit_price:unitPrice,quantity:units,nights:timed?chargedNights:null,from:timed?from:null,to:timed?to:null,folio_id:selectedFolio?.id||null,room_id:selectedFolio?.room_id||null,total,currency}}).select("id,event_type,title,detail,payload,actor_name,created_at").maybeSingle()
       Object.assign(reservation,updated)
       if(typeof window!=="undefined"){window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:Number(reservation.id)}}));window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["reservas","hotel_folio_items"]}}))}
-      onSaved?.({reservation:updated,event:event||null,charge})
+      notifyPms("Cargo registrado en la reserva.");onSaved?.({reservation:updated,event:event||null,charge})
       onClose?.()
-    }catch(err){setError(err?.message||"No se pudo agregar el cargo a la reserva.")}
+    }catch(err){notifyPms(err?.message||"No se pudo agregar el cargo a la reserva.",{tone:"error"});setError(err?.message||"No se pudo agregar el cargo a la reserva.")}
     finally{setSaving(false)}
   }
 

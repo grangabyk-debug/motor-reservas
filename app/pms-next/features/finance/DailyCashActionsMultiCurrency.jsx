@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{SaveChanges,usePendingChanges,confirmDiscard,confirmLeave}from"../../core/SaveChanges"
 
 import{useEffect,useMemo,useState}from"react"
@@ -88,7 +89,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
       if(updateError)throw updateError
       setMode(null);onChanged?.()
       window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"Libro de novedades actualizado",message:"Los cambios quedaron guardados para este turno."}}))
-    }catch(err){setError(err?.message||"No se pudo guardar el libro de novedades.")}finally{setSaving(false)}
+    }catch(err){notifyPms(err?.message||"No se pudo guardar el libro de novedades.",{tone:"error"});setError(err?.message||"No se pudo guardar el libro de novedades.")}finally{setSaving(false)}
   }
   async function openSession(){
     setSaving(true);setError("")
@@ -101,8 +102,8 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
       const notes=serializeCashSessionMeta({openerName,shift:openingShift,closeNote:"",handoverNote:"",handoverPending:[]})
       const{error:insertError}=await supabase.from("hotel_cash_sessions").insert({property_id:propertyId,opened_by:user.id,closed_by:null,opened_at:new Date().toISOString(),closed_at:null,opening_amount:ars,opening_amount_usd:usd,closing_amount:null,closing_amount_usd:null,expected_amount:null,expected_amount_usd:null,status:"open",notes})
       if(insertError)throw insertError
-      setOpeningArs("0");setOpeningUsd("0");setOpeningName("");setOpeningShift(suggestedCashShift());finish()
-    }catch(err){setError(err?.message||"No se pudo abrir la caja.")}finally{setSaving(false)}
+      setOpeningArs("0");setOpeningUsd("0");setOpeningName("");setOpeningShift(suggestedCashShift());notifyPms("Caja abierta.");finish()
+    }catch(err){notifyPms(err?.message||"No se pudo abrir la caja.",{tone:"error"});setError(err?.message||"No se pudo abrir la caja.")}finally{setSaving(false)}
   }
   async function addMovement(){
     setSaving(true);setError("")
@@ -116,8 +117,8 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
       const user=await currentUser()
       const{error:insertError}=await supabase.from("hotel_cash_movements").insert({property_id:propertyId,session_id:session.id,reservation_id:null,movement_type:movementType,method:form.method,amount,currency:form.currency,concept:form.concept.trim(),reference:form.reference.trim()||null,created_by:user.id})
       if(insertError)throw insertError
-      setForm(current=>({...current,amount:"",concept:"",reference:""}));finish()
-    }catch(err){setError(err?.message||"No se pudo registrar el movimiento.")}finally{setSaving(false)}
+      setForm(current=>({...current,amount:"",concept:"",reference:""}));notifyPms("Movimiento de caja registrado.");finish()
+    }catch(err){notifyPms(err?.message||"No se pudo registrar el movimiento.",{tone:"error"});setError(err?.message||"No se pudo registrar el movimiento.")}finally{setSaving(false)}
   }
   async function showReport(closedSession){
     setSaving(true);setError("")

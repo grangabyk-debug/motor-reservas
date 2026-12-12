@@ -1,4 +1,5 @@
 "use client"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
 
 import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
@@ -169,8 +170,8 @@ export default function ReservationFolioBilling({reservation,propertyId,property
   async function moveItem(item,target){
     if(!target||target===item.folio_id)return
     setSaving(true);setError("")
-    try{const res=await supabase.rpc("hl_move_folio_item",{p_item_id:item.id,p_target_folio_id:target});if(res.error)throw res.error;setSelectedItems(current=>{const next=new Set(current);next.delete(item.id);return next});await load(true)}
-    catch(err){setError(err?.message||"No se pudo mover el consumo.")}
+    try{const res=await supabase.rpc("hl_move_folio_item",{p_item_id:item.id,p_target_folio_id:target});if(res.error)throw res.error;setSelectedItems(current=>{const next=new Set(current);next.delete(item.id);return next});notifyPms("Consumo movido al folio.");await load(true)}
+    catch(err){notifyPms(err?.message||"No se pudo mover el consumo.",{tone:"error"});setError(err?.message||"No se pudo mover el consumo.")}
     finally{setSaving(false)}
   }
 
@@ -178,8 +179,8 @@ export default function ReservationFolioBilling({reservation,propertyId,property
     if(!selected||selected.folio_type!=="master")return
     if(!window.confirm("¿Mover al Folio maestro todos los consumos todavía no facturados de las habitaciones?"))return
     setSaving(true);setError("")
-    try{const res=await supabase.rpc("hl_consolidate_folio",{p_target_folio_id:selected.id});if(res.error)throw res.error;await load(true)}
-    catch(err){setError(err?.message||"No se pudieron consolidar los consumos.")}
+    try{const res=await supabase.rpc("hl_consolidate_folio",{p_target_folio_id:selected.id});if(res.error)throw res.error;notifyPms("Consumos consolidados.");await load(true)}
+    catch(err){notifyPms(err?.message||"No se pudieron consolidar los consumos.",{tone:"error"});setError(err?.message||"No se pudieron consolidar los consumos.")}
     finally{setSaving(false)}
   }
 
@@ -189,9 +190,9 @@ export default function ReservationFolioBilling({reservation,propertyId,property
     try{
       const res=await supabase.rpc("hl_create_reservation_folio",{p_reservation_id:Number(reservation.id),p_label:newDraft.label.trim(),p_payer_type:newDraft.payer_type,p_payer_name:newDraft.payer_name.trim()||null})
       if(res.error)throw res.error
-      setNewOpen(false);setNewDraft({label:"",payer_type:"guest",payer_name:""});await load(true)
+      setNewOpen(false);setNewDraft({label:"",payer_type:"guest",payer_name:""});notifyPms("Folio creado.");await load(true)
       if(res.data?.id)setSelectedId(res.data.id)
-    }catch(err){setError(err?.message||"No se pudo crear el folio.")}
+    }catch(err){notifyPms(err?.message||"No se pudo crear el folio.",{tone:"error"});setError(err?.message||"No se pudo crear el folio.")}
     finally{setSaving(false)}
   }
 
@@ -200,8 +201,8 @@ export default function ReservationFolioBilling({reservation,propertyId,property
     const due=Math.max(0,balance),amount=due>0?Math.min(payment.remaining,due):payment.remaining
     if(amount<=0)return
     setSaving(true);setError("")
-    try{const res=await supabase.rpc("hl_allocate_payment_to_folio",{p_payment_id:Number(payment.id),p_folio_id:selected.id,p_amount:amount});if(res.error)throw res.error;await load(true)}
-    catch(err){setError(err?.message||"No se pudo asignar el pago al folio.")}
+    try{const res=await supabase.rpc("hl_allocate_payment_to_folio",{p_payment_id:Number(payment.id),p_folio_id:selected.id,p_amount:amount});if(res.error)throw res.error;notifyPms("Pago asignado al folio.");await load(true)}
+    catch(err){notifyPms(err?.message||"No se pudo asignar el pago al folio.",{tone:"error"});setError(err?.message||"No se pudo asignar el pago al folio.")}
     finally{setSaving(false)}
   }
 
@@ -271,9 +272,9 @@ export default function ReservationFolioBilling({reservation,propertyId,property
         const mark=await supabase.from("hotel_folio_items").update({invoice_document_id:res.data.id}).eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).in("id",itemIds)
         if(mark.error)throw mark.error
       }
-      setInvoiceOpen(false);setSelectedItems(new Set());setInvoicePaymentId("");setInvoiceLines([]);await load(true)
+      setInvoiceOpen(false);setSelectedItems(new Set());setInvoicePaymentId("");setInvoiceLines([]);notifyPms("Documento registrado.");await load(true)
       window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["hotel_finance_documents","hotel_folio_items"]}}))
-    }catch(err){setError(err?.message||"No se pudo crear el documento.")}
+    }catch(err){notifyPms(err?.message||"No se pudo crear el documento.",{tone:"error"});setError(err?.message||"No se pudo crear el documento.")}
     finally{setSaving(false)}
   }
 
