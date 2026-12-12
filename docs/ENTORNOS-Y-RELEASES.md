@@ -3,7 +3,7 @@
 - Producción: main, Vercel motor-reservas-app, www.habitacionllena.com, Supabase motor-reservas. Sólo datos reales autorizados.
 - Staging: rama staging existente; al inicio de esta auditoría estaba 396 commits detrás de main, sin deployment verificado ni DB independiente. La actualización de rama no constituye un entorno habilitado.
 - Preview: URLs temporales de ramas de trabajo; deben apuntar exclusivamente a base de pruebas y no a producción.
-- Supabase staging: pendiente crear rama/instancia sin datos productivos con aprobación de costo. No reutilizar el proyecto de Comercio Lleno. No copiar secretos ni datos personales.
+- Supabase staging: creada con autorización de costo (0,01344/h), project ref wgoolznprwrjiwlgwrdo, sin datos productivos. Estado MIGRATIONS_FAILED: no hay tablas públicas; falta reparar inicialización y validar conexión/variables, por lo que aún no es apta para QA. No reutilizar el proyecto de Comercio Lleno ni copiar secretos o datos personales.
 ## Procedimiento de cada cambio
 1. Leer AGENTS, contrato, plan básico, catálogo, estado y este documento. Verificar SHA de main, staging, versión real y DB de destino.
 2. Sincronizar staging con main mediante fast-forward/merge revisado, nunca force-push ni borrar trabajo pendiente. Crear rama de trabajo desde staging actualizado, actualizar documentación y pruebas.
@@ -15,3 +15,6 @@
 ## Controles requeridos antes de considerar staging habilitado
 DB/proyecto ref distinto, variables Preview branch-scoped, prueba de identidad, login y dos tenants ficticios, separación Auth/Storage, proveedores sandbox/off, cron/webhooks aislados, build exitoso y URL verificada. Confirmar protección de main y gate de promoción; no asumir que reglas documentadas están técnicamente impuestas. Si herramienta exige autorización de costo o permisos, declarar bloqueo y no sortearlo.
 Ver también docs/PMS_RELEASE_RUNBOOK.md.
+
+## Excepción temporal autorizada por Gabriel (12/12/2026)
+Mientras Gabriel no tenga acceso a la preview de Vercel y hasta que indique expresamente que se retoma el procedimiento completo, se permite publicar directamente en producción cambios expresamente autorizados, después de revisión y pruebas automáticas, con rollback identificado y comprobación desde www.habitacionllena.com. No elimina la obligación de mantener staging sincronizado ni de preparar su DB aislada; no permite pruebas destructivas, escrituras de prueba en datos reales, habilitar módulos no validados, publicar cambios no autorizados, ni omitir controles de seguridad. Para migraciones o cambios sensibles, exigir validación aislada o detener el cambio y explicar el bloqueo. Restablecer el gate de staging cuando Gabriel lo indique. Esta excepción prevalece temporalmente sobre el requisito de preview previa de las secciones anteriores.

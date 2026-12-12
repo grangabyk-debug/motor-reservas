@@ -1,4 +1,5 @@
 import {LAUNCH_PLAN} from "../../../pms-next/core/releaseProfile.mjs";
+import {BASE_TIERS,baseTierFor} from "../../../marketing/planQuote.mjs";
 const clean=(v,fallback="")=>typeof v==="string"?v.trim():fallback;
 const numeric=v=>typeof v==="number"?v:typeof v==="string"&&v.trim()!==""?Number(v):NaN;
 const empty=v=>v==null||typeof v==="string"&&!v.trim();
@@ -14,9 +15,10 @@ export function validateOnboardClient(body){
  if(!["monthly","annual"].includes(billingCycle))return error("Ciclo de facturación inválido.");
  if(!["ARS","USD","EUR"].includes(priceCurrency))return error("Moneda inválida.");
  const launch=planCode===LAUNCH_PLAN.code;
- const roomLimit=launch?LAUNCH_PLAN.roomLimit:empty(body.roomLimit)?null:numeric(body.roomLimit);
+ const roomLimit=empty(body.roomLimit)?(launch?LAUNCH_PLAN.roomLimit:null):numeric(body.roomLimit);
+ if(launch&&!BASE_TIERS.some(([limit])=>limit===roomLimit))return error("Elegí un tramo de habitaciones Base válido.");
  if(roomLimit!=null&&(!Number.isSafeInteger(roomLimit)||roomLimit<1))return error("El límite de habitaciones debe ser un número entero mayor a cero.");
- const priceAmount=empty(body.priceAmount)?(launch?LAUNCH_PLAN.monthlyPrice:null):numeric(body.priceAmount);
+ const priceAmount=empty(body.priceAmount)?(launch?baseTierFor(roomLimit)?.[1]:null):numeric(body.priceAmount);
  if(priceAmount!=null&&(!Number.isFinite(priceAmount)||priceAmount<0||priceAmount>999999999999||Math.abs(priceAmount*100-Math.round(priceAmount*100))>0.0001))return error("El precio no es válido.");
  const trialDays=empty(body.trialDays)?(launch?LAUNCH_PLAN.trialDays:0):numeric(body.trialDays);
  if(!Number.isSafeInteger(trialDays)||trialDays<0||trialDays>90||(launch&&trialDays!==0&&trialDays!==LAUNCH_PLAN.trialDays))return error(launch?"La prueba de Habitación Llena debe ser de 14 días o estar deshabilitada.":"El período de prueba debe ser de 0 a 90 días.");

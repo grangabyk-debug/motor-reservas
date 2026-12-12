@@ -8,9 +8,18 @@ Actualizado 12/12/2026. No equivale a disponibilidad comercial. Un módulo debe 
 | OlivIA Ventas 24/7 | whatsapp | 149.900 | En desarrollo; sin grant dedicado observado. WhatsApp oficial, consentimiento y proveedor confiable. |
 | OlivIA Agents | ai | 89.900 | En desarrollo; no confundir con OlivIA incluida. |
 | Tarifas inteligentes | revenue | 149.900 | Grant existente; verificar recomendaciones, autorización y aplicación sin cambios no consentidos. |
-Precios orientativos ya definidos en el cotizador; no habilitar ni cobrar automáticamente.
+| Mantenimiento | maintenance | 24.900 | En desarrollo. Órdenes de trabajo, incidencias y seguimiento de reparaciones. |
+| Inventario y compras | purchasing | 34.900 | En desarrollo. Control de stock, proveedores, movimientos y compras. |
+| CRM de huéspedes | guest_crm | 49.900 | En desarrollo. Segmentación, historial comercial y seguimiento de oportunidades. |
+| Inteligencia y multipropiedad | intelligence | 59.900 | En desarrollo. Indicadores avanzados y visión consolidada de propiedades autorizadas. |
+| Automatizaciones operativas | automations | 39.900 | En desarrollo. Rutinas, tareas, alertas y seguimiento de procesos. |
+| Grupos y eventos | groups | 29.900 | En desarrollo. Gestión avanzada de contingentes, cupos y coordinación grupal. |
+| Llaves y accesos | keys_access | 24.900 | En desarrollo. Gestión de accesos e integraciones compatibles; hardware no incluido. |
+| Servicios y venta adicional | upselling | 24.900 | En desarrollo. Catálogo de extras y servicios vinculados a la estadía. |
+| Sitio web del hotel | website_booking | 39.900 | En desarrollo. Sitio propio personalizable conectado al motor de reservas incluido en Base. |
+Precios orientativos; no habilitar ni cobrar automáticamente. Referencias de mercado consultadas el 12/12/2026: https://www.pxsol.com/es-ar/precios (PMS 98.000 / 162.500 ARS + IVA según funciones); https://www.todoalojamiento.ar/tarifario (sitio web 48.600 ARS); https://hotelsync.com/pricing/ (adicionales USD 2 por unidad/mes); https://www.helloshift.com/pricing (operaciones y mensajería desde USD 1,25 por habitación/mes, mínimos aplicables). Precios propios estimados, no equivalencias exactas ni cotizaciones de proveedores.
 ## Catálogo técnico adicional
-Los 12 códigos adicionales actuales son: ai, automations, channel_manager, groups, guest_crm, intelligence, keys_access, maintenance, purchasing, revenue, upselling, website_booking. Además de los cinco comerciales, existen capacidades internas que no se deben anunciar como productos terminados sin definir alcance, precio y QA.
+Los 12 códigos adicionales actuales son: ai, automations, channel_manager, groups, guest_crm, intelligence, keys_access, maintenance, purchasing, revenue, upselling, website_booking. Los 12 códigos técnicos se muestran en el catálogo comercial, junto a ARCA y WhatsApp (14 propuestas); no equivale a habilitación efectiva.
 | Código | Alcance a validar |
 |---|---|
 | ai | Agentes y asistencia avanzada, separados del asistente Base. |
@@ -32,6 +41,6 @@ Los 12 códigos adicionales actuales son: ai, automations, channel_manager, grou
 - WhatsApp: autorización propia, alta oficial, consentimiento, plantillas, trazabilidad, derivación humana y prevención de envíos cruzados.
 - Agents: aprobación humana para acciones sensibles, permisos, límites, auditoría, sin acciones inventadas.
 - Revenue: cálculo verificable, precios comerciales e IVA, revisión humana y reglas de aplicación.
-- El catálogo técnico de 12 y los 5 comerciales no son equivalentes 1:1. Resolver arca/whatsapp con grants explícitos, migraciones, protección backend y pruebas antes de comercializar. No crear códigos por hotel.
+- El catálogo técnico de 12 y las 14 propuestas comerciales no son equivalentes 1:1. Resolver arca/whatsapp con grants explícitos, migraciones, protección backend y pruebas antes de comercializar. No crear códigos por hotel.
 ## Orden
 Primero cerrar Base, seguridad y pipeline. Luego desarrollar y validar cada adicional individualmente; combinaciones y Full. Actualizar este catálogo, landing y estado por cada release.

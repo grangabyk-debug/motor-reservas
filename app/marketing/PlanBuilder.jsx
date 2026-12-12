@@ -30,8 +30,8 @@ export default function PlanBuilder(){
     </div>
     <div className={s.toolsBlock}>
      <div className={s.step}><span>Personalizá tu sistema</span></div>
-     <h3>Módulos opcionales</h3>
-     <p className={s.addonNote}>Sumá solo las herramientas que necesitás. Precios mensuales en ARS, antes de impuestos aplicables.</p>
+     <h3>Módulos opcionales <small className={s.moduleCount}>{ADDONS.length}</small></h3>
+     <p className={s.addonNote}>Explorá las herramientas que podrás sumar a tu plan. Precios mensuales orientativos en ARS, antes de impuestos. Los módulos en desarrollo o validación aún no están disponibles para activación automática.</p>
      <div className={s.addonList}>{ADDONS.map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b>{a.status&&<span className={s.addonStatus}>{a.status}</span>}<small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div>
     </div>
    </div>

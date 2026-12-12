@@ -86,3 +86,5 @@
 .extras>small{margin-top:6px;line-height:1.4}
 
 .addonStatus{display:inline-block;font-size:10px;font-weight:650;color:#76551e;background:#f5eddd;border:1px solid #e9dcc5;border-radius:4px;padding:2px 5px;margin-top:3px;line-height:1.35}
+
+.moduleCount{display:inline-flex;vertical-align:middle;font-size:11px;color:var(--plan-muted);font-weight:650;padding:3px 7px;border-radius:999px;background:var(--plan-warm);margin-left:5px}.addonStatus{white-space:nowrap}.addonCopy{overflow-wrap:anywhere}
