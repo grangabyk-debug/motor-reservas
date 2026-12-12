@@ -1,5 +1,6 @@
 "use client"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
+import{usePendingChanges}from"../../core/SaveChanges"
 
 import{useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
@@ -40,6 +41,7 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const roomById=useMemo(()=>new Map(data.rooms.map(room=>[Number(room.id),room])),[data.rooms])
   const defaultRoomId=useMemo(()=>[...data.rooms].filter(room=>room.activa!==false&&room.estado!=="mantenimiento").sort((a,b)=>(Number(a.precio)||0)-(Number(b.precio)||0)||String(a.nombre||"").localeCompare(String(b.nombre||""),"es",{numeric:true}))[0]?.id||data.rooms[0]?.id||null,[data.rooms])
   const defaultPolicyId=useMemo(()=>data.cancellationPolicies?.find(policy=>policy.is_default)?.id||data.cancellationPolicies?.[0]?.id||"",[data.cancellationPolicies])
+  usePendingChanges("planning",Boolean(formOpen&&draft),discardDraft);
   const draftKey=propertyId?`hl:pms-next:reservation-draft:${propertyId}`:"",settingsKey=propertyId?`hl:pms-next:planning-settings:${propertyId}`:"",quoteSeedKey=propertyId?`hl:pms-next:quote-reservation-seed:${propertyId}`:""
   const roomTypes=useMemo(()=>[...new Set(data.rooms.map(room=>room.tipo||"Sin tipo"))].sort(),[data.rooms]),channels=useMemo(()=>[...new Set(data.reservations.filter(item=>!item.no_show).map(item=>item.canal_reserva||"Walk-in"))].sort(),[data.reservations])
   const availabilityReservations=useMemo(()=>data.reservations.filter(item=>!item.no_show),[data.reservations])
