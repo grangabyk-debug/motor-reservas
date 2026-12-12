@@ -1,10 +1,10 @@
 "use client"
 import{useState}from"react"
 import Link from"next/link"
-import{ADDONS,normalizeQuote,formatMoney}from"./planQuote.mjs"
+import{ADDONS,normalizeQuote,formatMoney,BASE_FEATURES}from"./planQuote.mjs"
 import s from"./plan-builder.module.css"
 
-const included=[["Planning y reservas","Recepción, huéspedes, disponibilidad y tarifas."],["Caja y housekeeping","Pagos, folios, limpieza, informes y equipo."],["Motor de reservas directas","Tu enlace de reservas personalizable."],["Presupuestos convertibles","Cotizá y convertí en reserva sin volver a cargar."],["Correos para huéspedes","Plantillas y vista previa; envíos automáticos pendientes de habilitación."],["OlivIA incluida","Resumen diario y hasta 300 consultas mensuales, sujeto a disponibilidad."]]
+const included=BASE_FEATURES
 
 function Icon({name,size=18}){
  const paths={check:"m5 12 4 4 10-10",arrow:"M4 12h15m-6-6 6 6-6 6",calendar:"M7 3v4m10-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"};
@@ -45,7 +45,7 @@ export default function PlanBuilder(){
      {selected.length>0&&<div className={s.extras}>
        <div className={s.extraRow}><span>Plan base</span><b>{q.base===null?"A medida":"$"+formatMoney(q.base)}</b></div>
        {selected.map(a=><div className={s.extraRow} key={a.id}><span>{a.name}</span><b>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)}</b></div>)}
-       {q.pending.length>0&&<small>El importe mostrado no incluye los módulos pendientes de cotización.</small>}{selected.some(a=>a.status)&&<small>Los módulos en desarrollo se incluyen solo para estimar tu futuro plan. Todavía no se activan ni se cobran.</small>}
+       {q.pending.length>0&&<small>El importe mostrado no incluye los módulos pendientes de cotización.</small>}{selected.some(a=>a.status)&&<small>Los adicionales en desarrollo o validación se muestran para estimar tu futuro plan. Su disponibilidad debe confirmarse antes de activar o cobrar.</small>}
      </div>}
     </div>
     <div className={s.includedTitle}>Incluido en el plan Base</div>

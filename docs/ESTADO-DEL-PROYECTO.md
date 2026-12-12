@@ -20,3 +20,6 @@ staging encontrada 396 commits detrás de main y sin despliegue Vercel verificad
 3. Cerrar Base mediante recorrido funcional completo de dos hoteles y uno Full, altas nuevas, roles, responsive y Opera; registrar evidencia y errores. No declarar 100% por compilar.
 4. Desarrollar módulos adicionales de uno en uno y validar sus combinaciones.
 5. Actualizar estado con SHA, entorno, migraciones, pruebas, limitaciones, release/rollback y pendientes. No duplicar la fuente de verdad ni dejar listas desactualizadas.
+
+## Candidato preparado en staging
+Se sincronizó staging por fast-forward con main sin perder historial. Se prepararon cambios en la landing/cotizador para describir mejor Base, reconciliar alcance por cantidad de habitaciones, distinguir adicionales en validación y corregir la referencia de precio de Mi suscripción. No modifica precios ni suscripciones existentes. Pendiente build, pruebas y QA en staging aislado; no publicado en producción.
