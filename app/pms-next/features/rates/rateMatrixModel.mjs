@@ -31,3 +31,6 @@ export function ratePatch({room,day,index,mode,value,toNet,toFinal,percentage}){
 }
 export function dateWindow(start,count){if(!/^\d{4}-\d{2}-\d{2}$/.test(start||"")||!Number.isInteger(count)||count<1||count>365)return [];const d=new Date(start+"T12:00:00Z");if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==start)return [];return Array.from({length:count},(_,i)=>new Date(+d+i*86400000).toISOString().slice(0,10))}
 export function rangeDates(start,end,weekdays=[0,1,2,3,4,5,6]){const count=Math.round((Date.parse(end+"T12:00:00Z")-Date.parse(start+"T12:00:00Z"))/86400000)+1;return dateWindow(start,count).filter(d=>weekdays.includes(new Date(d+"T12:00:00Z").getUTCDay()))}
+
+// Extending the existing room and arrival must use the additive extension RPC.
+export function isNightExtension(previous,roomId,start,end){return Boolean(previous&&(!previous.tipo_estadia||previous.tipo_estadia==="overnight")&&String(previous.habitacion_id)===String(roomId)&&previous.fecha_entrada===start&&end>previous.fecha_salida)}
