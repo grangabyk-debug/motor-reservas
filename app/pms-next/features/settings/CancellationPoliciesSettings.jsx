@@ -1,4 +1,6 @@
 "use client"
+import{SaveChanges,usePendingChanges,useDraftChanges,confirmLeave,confirmDiscard}from"../../core/SaveChanges"
+import{changed}from"../../core/editState.mjs"
 
 import { useCallback, useEffect, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
@@ -78,6 +80,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [editorTab, setEditorTab] = useState("general")
+  const [baseline,setBaseline]=useState(null);const dirty=Boolean(canEdit&&form&&(!form.id||changed(form,baseline)));const clearDirty=usePendingChanges("settings",dirty)
 
   const load = useCallback(async (preferredId = selectedId) => {
     if (!propertyId) return
@@ -95,7 +98,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
       setPolicies(rows)
       const chosen = rows.find(row => String(row.id) === String(preferredId)) || rows[0] || null
       setSelectedId(chosen?.id || "")
-      setForm(chosen ? structuredClone(chosen) : null)
+      setForm(chosen ? structuredClone(chosen) : null);setBaseline(chosen ? structuredClone(chosen) : null)
     } catch (err) {
       setError(err?.message || "No se pudieron cargar las políticas.")
     } finally {
@@ -106,20 +109,20 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
   useEffect(() => { load() }, [propertyId])
 
   function choose(row) {
-    if (saving) return
+    if (saving || !confirmDiscard(dirty)) return
     setEditorTab("general")
     setSelectedId(row.id)
-    setForm(structuredClone(row))
+    setForm(structuredClone(row));setBaseline(structuredClone(row))
     setError("")
     setNotice("")
   }
 
   function newPolicy() {
-    if (saving) return
+    if (saving || !confirmDiscard(dirty)) return
     setEditorTab("general")
     const next = blank(currency)
     setSelectedId("")
-    setForm(next)
+    setForm(next);setBaseline(null)
     setError("")
     setNotice("")
   }
@@ -132,7 +135,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
   }
 
   async function save() {
-    if (!canEdit || !form) return
+    if (!canEdit || !form || !dirty || saving) return
     setSaving(true)
     setError("")
     setNotice("")
@@ -203,7 +206,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
           .single()
       }
       if (result.error) throw result.error
-      setSelectedId(result.data.id)
+      setSelectedId(result.data.id);setForm(structuredClone(result.data));setBaseline(structuredClone(result.data));clearDirty()
       setNotice("Política guardada. Las reservas existentes conservan su copia histórica.")
       await load(result.data.id)
     } catch (err) {
@@ -341,9 +344,9 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
 
           </>}
           </div>
-          {canEdit ? <div className={ui.actions}><small className={ui.saveHint}>Los cambios se aplican a nuevas reservas.</small>
+          {canEdit ? <div className={ui.actions+" hl-save-footer"}><small className={ui.saveHint}>{dirty?"Cambios sin guardar. Se aplican a nuevas reservas.":"Los cambios se aplican a nuevas reservas."}</small>
             {form.id && !form.is_default ? <button type="button" className={ui.deleteButton} onClick={remove} disabled={saving}>Eliminar</button> : null}
-            <button type="button" className={ui.saveButton} onClick={save} disabled={saving||!String(form.name||"").trim()||!String(form.code||"").trim()}>{saving ? "Guardando…" : "Guardar política"}</button>
+            <SaveChanges className={ui.saveButton} dirty={dirty} busy={saving} onClick={save} disabled={Boolean(ruleError)||!String(form.name||"").trim()||!String(form.code||"").trim()} label="Guardar política"/>
           </div> : null}
         </>}
       </section>
