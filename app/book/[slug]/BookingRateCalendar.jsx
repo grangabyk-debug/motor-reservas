@@ -8,18 +8,18 @@ const fullDate=value=>new Intl.DateTimeFormat("es-AR",{dateStyle:"long",timeZone
 const shortDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(value+"T12:00:00Z")):"Elegí fecha"
 const monthLabel=value=>{const [y,m]=value.split("-").map(Number);return months[m-1]+" de "+y}
 const weekdays=["Lu","Ma","Mi","Ju","Vi","Sá","Do"]
-export default function BookingRateCalendar({slug,engine,form,stayNights,minDate,maxDate,onSelect,preferredType,onCategoryChange,disabled,pending,onSearch}){
+export default function BookingRateCalendar({slug,engine,form,stayNights,minDate,maxDate,onSelect,preferredType,onCategoryChange,disabled,pending,onSearch,preview=false}){
  const [month,setMonth]=useState(()=>monthKey(form.checkIn||minDate)),[data,setData]=useState(null),[status,setStatus]=useState("loading"),[retry,setRetry]=useState(0),[hover,setHover]=useState(""),[quote,setQuote]=useState(null),[quoteError,setQuoteError]=useState("")
  const minStay=Math.max(1,Number(engine.min_nights)||1),maxStay=Math.max(30,minStay),length=Math.max(minStay,stayNights||minStay),guests=Math.min(20,Math.max(1,Math.trunc(Number(form.guests)||1)))
  const requestKey=[slug,month,guests,length,retry].join("|")
  useEffect(()=>{if(form.checkIn)setMonth(monthKey(form.checkIn))},[form.checkIn])
  useEffect(()=>{setHover("")},[form.checkIn,form.checkOut,pending,month])
  useEffect(()=>{
-   const controller=new AbortController();setStatus("loading");setData(null)
+   if(preview){setStatus("preview");setData(null);return}const controller=new AbortController();setStatus("loading");setData(null)
    if(length>30){setStatus("long");return()=>controller.abort()}
    const timer=setTimeout(async()=>{try{const qs=new URLSearchParams({month,guests:String(guests),nights:String(length)}),r=await fetch("/api/public/booking/"+encodeURIComponent(slug)+"/calendar?"+qs,{signal:controller.signal,cache:"no-store"}),j=await r.json();if(!r.ok)throw Error(j.error);if(!controller.signal.aborted){setData({...j,key:requestKey});setStatus("ready")}}catch(e){if(!controller.signal.aborted)setStatus("error")}},180)
    return()=>{clearTimeout(timer);controller.abort()}
- },[slug,month,guests,length,retry,requestKey])
+ },[slug,month,guests,length,retry,requestKey,preview])
  const current=data?.key===requestKey?data:null,days=current?.days||[],currency=current?.currency||engine.currency||"ARS"
  const formatter=useMemo(()=>new Intl.NumberFormat("es-AR",{maximumFractionDigits:2}),[])
  const money=useMemo(()=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}),[currency])
@@ -30,7 +30,7 @@ export default function BookingRateCalendar({slug,engine,form,stayNights,minDate
  const activeLength=current?.nights||length
  const endLimit=pending?datePlus(form.checkIn,maxStay):latest,navLimit=pending&&endLimit>latest?endLimit:latest
  const proposedEnd=pending?hover:form.checkOut,proposedNights=rangeNights(form.checkIn,proposedEnd)
- const validQuote=Boolean(form.checkIn&&proposedEnd&&proposedNights>=minStay&&dateInRange(form.checkIn,earliest,latest)&&proposedNights<=maxStay)
+ const validQuote=!preview&&Boolean(form.checkIn&&proposedEnd&&proposedNights>=minStay&&dateInRange(form.checkIn,earliest,latest)&&proposedNights<=maxStay)
  const quoteKey=validQuote?[slug,form.checkIn,proposedEnd,guests,preferredType,retry].join("|"):""
  const monthlyQuote=validQuote&&ready&&proposedNights===activeLength&&selectedDayData?{room:calendarOption(selectedDayData,preferredType),currency}:null
  useEffect(()=>{
@@ -52,7 +52,7 @@ export default function BookingRateCalendar({slug,engine,form,stayNights,minDate
        const label=fullDate(date)+(states.start?", entrada":states.end?", salida":"")+(option?", desde "+money.format(option.price)+" por noche"+(isBest?", mejor precio del mes":"")+(option.limited?", poca disponibilidad en la categoría":""):unavailable?", sin disponibilidad como entrada para esta búsqueda":!allowed?", fuera del período de entradas":", consultando tarifa")+(canEnd?", elegir como salida":canStart?", elegir como entrada":"");
        return <button key={date} type="button" className={s.calDay} data-best={Boolean(isBest)} data-selected={states.start||states.end} data-start={states.start} data-end={states.end} data-range={states.inside} data-preview={states.preview} data-unavailable={unavailable} data-checkout={canEnd} disabled={disabled||!selectable} aria-label={label} aria-pressed={states.start||states.end} onClick={()=>selectDay(date)} onMouseEnter={()=>previewDay(date)} onFocus={()=>previewDay(date)} onBlur={()=>setHover("")}><span className={s.calDayNum}>{Number(date.slice(-2))}{option?.limited&&<i aria-hidden="true"/>}</span><span className={s.calPrice}>{states.end?"Salida":option?formatter.format(option.price):unavailable?"Sin cupo":canEnd?"Salida":allowed&&status==="loading"?"…":"—"}</span></button>})}</div>
      <div className={s.calLegend}><span><i data-kind="best"/> Mejor precio</span><span><i data-kind="limited"/> Poca disponibilidad</span><span><i data-kind="none"/> Sin disponibilidad</span></div>
-     {status==="loading"&&<p className={s.calNotice} role="status">Actualizando tarifas…</p>}
+     {preview&&<p className={s.calNotice}>Vista previa del diseño. Las tarifas se muestran al habilitar el motor y cargar disponibilidad.</p>}{!preview&&status==="loading"&&<p className={s.calNotice} role="status">Actualizando tarifas…</p>}
      {status==="error"&&<p className={s.calNotice} role="alert">No pudimos cargar el calendario. <button type="button" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></p>}
      {status==="long"&&<p className={s.calNotice}>Para estadías de más de 30 noches, consultá con el buscador.</p>}
      {ready&&best===null&&<p className={s.calNotice}>No hay opciones para esta búsqueda en el mes. Podés elegir otra duración o categoría.</p>}
