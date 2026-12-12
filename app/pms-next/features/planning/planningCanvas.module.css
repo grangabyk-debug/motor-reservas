@@ -123,10 +123,12 @@
 :global([data-theme="dark"]) .calendarShell .calendar[data-planning-zoom-grid]{--planning-scroll-thumb:#d4ad63;--planning-scroll-track:#1d2a3c;--planning-scroll-hover:#f0ca78;--planning-scroll-active:#ffe0a0}
 @supports selector(::-webkit-scrollbar){
  .calendarShell .calendar[data-planning-zoom-grid]{scrollbar-width:auto;scrollbar-color:auto}
- .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar{width:9px;height:9px}
+ .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar{width:9px;height:16px}
  .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-track{background:var(--planning-scroll-track);border-radius:8px}
  .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-thumb{background:var(--planning-scroll-thumb);border:1px solid var(--planning-scroll-track);border-radius:8px;background-clip:padding-box;min-height:28px;min-width:28px}
  .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-thumb:hover{background:var(--planning-scroll-hover);background-clip:padding-box}
  .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-thumb:active{background:var(--planning-scroll-active);background-clip:padding-box}
  .calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-corner{background:var(--planning-scroll-track)}
 }
+
+@supports selector(::-webkit-scrollbar){.calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-thumb:horizontal{border:2px solid var(--planning-scroll-track);min-width:44px}.calendarShell .calendar[data-planning-zoom-grid]::-webkit-scrollbar-track:horizontal{border-top:1px solid var(--line)}}
