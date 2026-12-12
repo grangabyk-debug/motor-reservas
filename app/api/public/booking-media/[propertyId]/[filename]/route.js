@@ -1,0 +1,6 @@
+import{createClient}from"@supabase/supabase-js"
+import{MEDIA_BUCKET,mediaPath,publishedMediaMatches}from"../../../../../../lib/directBookingMedia.mjs"
+export const runtime="nodejs"
+export const dynamic="force-dynamic"
+const fail=()=>new Response(null,{status:404,headers:{"Cache-Control":"no-store"}})
+export async function GET(request,{params}){try{const{propertyId,filename}=await params,path=mediaPath(propertyId,filename);if(!path)return fail();const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;if(!url||!key)return fail();const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});const{data,error}=await admin.from("hotel_booking_engines").select("property_id,enabled,logo_url,hero_url").eq("property_id",propertyId).eq("enabled",true).maybeSingle();if(error||!publishedMediaMatches(data,propertyId,filename))return fail();const image=await admin.storage.from(MEDIA_BUCKET).download(path);if(image.error||!image.data)return fail();const type=filename.endsWith(".png")?"image/png":filename.endsWith(".webp")?"image/webp":"image/jpeg";return new Response(image.data,{headers:{"Content-Type":type,"Cache-Control":"public, max-age=60, must-revalidate","X-Content-Type-Options":"nosniff"}})}catch{return fail()}}
