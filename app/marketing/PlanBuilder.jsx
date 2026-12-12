@@ -1,7 +1,7 @@
 "use client"
 import{useState,useEffect}from"react"
 import Link from"next/link"
-import{ADDONS,normalizeQuote,initialPlanQuote,formatMoney,BASE_FEATURES}from"./planQuote.mjs"
+import{ADDONS,normalizeQuote,initialPlanQuote,formatMoney,BASE_FEATURES,MODULE_GROUPS}from"./planQuote.mjs"
 import s from"./plan-builder.module.css"
 
 const included=BASE_FEATURES
@@ -12,29 +12,27 @@ function Icon({name,size=18}){
 }
 
 export default function PlanBuilder(){
- const [rooms,setRooms]=useState(10),[extras,setExtras]=useState([]),[maxRooms,setMaxRooms]=useState(50);
+ const [rooms,setRooms]=useState(10),[extras,setExtras]=useState([]),[maxRooms,setMaxRooms]=useState(50),[group,setGroup]=useState("base");
  useEffect(()=>{const params=new URLSearchParams(window.location.search),draft=initialPlanQuote(params.get("habitaciones"),(params.get("extras")||"").split(","));if(draft){setRooms(draft.rooms);setExtras(draft.extras);setMaxRooms(Math.max(50,draft.rooms))}},[]);
  const q=normalizeQuote(rooms,extras),params=new URLSearchParams({habitaciones:String(rooms),extras:extras.join(",")});
- const selected=ADDONS.filter(a=>extras.includes(a.id));
+ const selected=ADDONS.filter(a=>extras.includes(a.id)),current=MODULE_GROUPS.find(g=>g.id===group);
  return <section className={s.section} id="plan" aria-labelledby="plan-title">
   <header className={s.heading}>
    <div><span className={s.eyebrow}>Armá tu plan</span><h2 id="plan-title">Tu hotel. Tu sistema. <em>Tu precio.</em></h2></div>
    <p>Elegí las habitaciones y las herramientas que necesitás. Pagá solo por lo que usás.</p>
   </header>
-  <div className={s.grid}>
-   <div className={s.controls}>
-    <div className={s.roomBlock}>
+  <div className={s.roomBar}>    <div className={s.roomBlock}>
      <div className={s.step}><span>Tu alojamiento</span></div>
      <div className={s.label}><label htmlFor="plan-room-count">¿Cuántas habitaciones tenés?</label><output htmlFor="plan-room-count" className={s.roomCount}><b>{rooms}</b><small>hab.</small></output></div>
      <input id="plan-room-count" className={s.range} type="range" aria-label="Cantidad de habitaciones" aria-valuetext={rooms+" habitaciones"} min="1" max={maxRooms} step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/(maxRooms-1)*100)+"%"}}/>
      <div className={s.scale} aria-hidden="true"><span>1</span><span>15</span><span>30</span><span>{maxRooms}</span></div>
     </div>
-    <div className={s.toolsBlock}>
-     <div className={s.step}><span>Personalizá tu sistema</span></div>
-     <h3>Módulos opcionales <small className={s.moduleCount}>{ADDONS.length}</small></h3>
-     <p className={s.addonNote}>Explorá las herramientas que podrás sumar a tu plan. Precios mensuales orientativos en ARS, antes de impuestos. Los módulos en desarrollo o validación aún no están disponibles para activación automática.</p>
-     <div className={s.addonList}>{ADDONS.map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b>{a.status&&<span className={s.addonStatus}>{a.status}</span>}<small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div>
-    </div>
+<div className={s.roomHint}><b>Tu base, siempre incluida</b><span>14 días de prueba previa aprobación · adicionales opcionales</span></div></div>
+  <div className={s.grid}>
+   <nav className={s.catalogNav} aria-label="Categorías de productos"><span className={s.eyebrow}>EXPLORÁ EL CATÁLOGO</span><button type="button" aria-pressed={group==="base"} onClick={()=>setGroup("base")}><span className={s.navGlyph}>▦</span><span>Plan básico <small>Siempre incluido</small></span></button>{MODULE_GROUPS.map(g=><button key={g.id} type="button" aria-pressed={group===g.id} onClick={()=>setGroup(g.id)}><span className={s.navGlyph}>{({spark:"✦",globe:"◎",chart:"↗",tool:"⚙",people:"♧",wallet:"▤"})[g.icon]}</span><span>{g.name}<small>{g.ids.filter(id=>extras.includes(id)).length} de {g.ids.length} elegidos</small></span></button>)}</nav>
+   <div className={s.controls}>
+    <div className={s.catalogIntro}><span className={s.eyebrow}>{current?"MÓDULOS OPCIONALES":"EL NÚCLEO DE TU HOTEL"}</span><h3>{current?.name||"Todo lo esencial, en un solo PMS."}</h3><p>{current?.copy||"El plan Base incluye la operación diaria, sin necesidad de contratar adicionales."}</p></div>
+    {current?<><p className={s.addonNote}>Precios mensuales orientativos. Funciones previstas, sujetas a validación y confirmación de activación.</p>     <div className={s.addonList}>{ADDONS.filter(a=>current?.ids.includes(a.id)).map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b>{a.status&&<span className={s.addonStatus}>{a.status}</span>}<small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div></>:<div className={s.included}>{included.map(([name,copy])=><div key={name}><span className={s.check}><Icon name="check" size={13}/></span><span><b>{name}</b><small>{copy}</small></span></div>)}</div>}
    </div>
    <aside className={s.summary} aria-label="Resumen del plan">
     <div className={s.summaryTop}><span className={s.eyebrow}>Tu plan personalizado</span><span className={s.planTag}>Base</span></div>
@@ -49,8 +47,7 @@ export default function PlanBuilder(){
        {q.pending.length>0&&<small>El importe mostrado no incluye los módulos pendientes de cotización.</small>}{selected.some(a=>a.status)&&<small>Los adicionales en desarrollo o validación se muestran para estimar tu futuro plan. Su disponibilidad debe confirmarse antes de activar o cobrar.</small>}
      </div>}
     </div>
-    <div className={s.includedTitle}>Incluido en el plan Base</div>
-    <div className={s.included}>{included.map(([name,copy])=><div key={name}><span className={s.check}><Icon name="check" size={13}/></span><span><b>{name}</b><small>{copy}</small></span></div>)}</div>
+    <p className={s.selectionCount}>{selected.length} de {ADDONS.length} módulos adicionales seleccionados</p>
     <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar mi plan <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Agendar una videollamada</Link></div>
     <p className={s.fine}>Simulación orientativa en ARS, antes de impuestos aplicables. Activación y precio final sujetos a confirmación. Sin cobro al solicitar.</p>
    </aside>

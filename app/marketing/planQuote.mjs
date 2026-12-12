@@ -31,4 +31,13 @@ export const BASE_FEATURES=Object.freeze([
 
 // Only an explicitly selected, valid room count creates a registration quote.
 export function initialPlanQuote(rooms,extras=[]){if(typeof rooms!=="string"&&typeof rooms!=="number")return null;if(typeof rooms==="string"&&!/^\d+$/.test(rooms))return null;return normalizeQuote(rooms,extras)}
-export function quoteEditHref(q){const p=new URLSearchParams({habitaciones:String(q.rooms),extras:q.extras.join(",")});return "/?"+p.toString()+"#plan"}
+export function quoteEditHref(q){const p=new URLSearchParams({habitaciones:String(q.rooms),extras:q.extras.join(",")});return "/precios?"+p.toString()+"#plan"}
+
+export const MODULE_GROUPS=Object.freeze([
+ {id:"ia",name:"Inteligencia artificial",icon:"spark",ids:["ai","whatsapp"],copy:"Asistencia comercial y agentes para la operación hotelera."},
+ {id:"distribution",name:"Distribución y web",icon:"globe",ids:["channel_manager","website_booking"],copy:"Herramientas para ampliar los canales de venta directa e indirecta."},
+ {id:"revenue",name:"Ingresos",icon:"chart",ids:["revenue","upselling"],copy:"Herramientas previstas para optimizar ingresos y servicios adicionales."},
+ {id:"operations",name:"Operación",icon:"tool",ids:["maintenance","automations","keys_access"],copy:"Coordinación de tareas, incidencias y accesos."},
+ {id:"commercial",name:"Gestión comercial",icon:"people",ids:["guest_crm","groups"],copy:"Relaciones con huéspedes y organización de grupos."},
+ {id:"administration",name:"Administración",icon:"wallet",ids:["arca","purchasing","intelligence"],copy:"Administración, compras y análisis de propiedades autorizadas."}
+].map(g=>Object.freeze({...g,ids:Object.freeze(g.ids)})))

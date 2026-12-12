@@ -48,7 +48,7 @@ export default function OliviaShowcase(){
      <article className={s.extensionCard}><div className={s.extensionMeta}><Icon name="spark"/><span>{agents.status}</span></div><h4>{agents.name}</h4><p>Un equipo de agentes inteligentes para coordinar rutinas internas, detectar alertas y asistir a recepción, administración y operaciones, con supervisión humana.</p><div className={s.extensionPrice}>${formatMoney(agents.monthly)}<small> ARS / mes + IVA</small></div></article>
      <article className={s.extensionCard}><div className={s.extensionMeta}><Icon name="message"/><span>{sales.status}</span></div><h4>{sales.name}</h4><p>Un agente comercial para atender consultas de potenciales huéspedes y dar seguimiento a oportunidades de reserva por WhatsApp.</p><div className={s.extensionPrice}>${formatMoney(sales.monthly)}<small> ARS / mes, antes de impuestos</small></div></article>
     </div>
-    <div className={s.extensionBottom}><span>Funciones previstas. Disponibilidad y límites de uso a confirmar antes del alta.</span><a href="#plan">Ver módulos y armar mi plan <Icon name="arrow" size={17}/></a></div>
+    <div className={s.extensionBottom}><span>Funciones previstas. Disponibilidad y límites de uso a confirmar antes del alta.</span><a href="/precios">Ver módulos y armar mi plan <Icon name="arrow" size={17}/></a></div>
    </div>
    <div className={s.trust}><span><Icon name="shield" size={19}/> Acceso según permisos del equipo</span><span><Icon name="spark" size={19}/> Hasta 300 consultas mensuales por alojamiento, sujeto a disponibilidad del servicio</span><span><Icon name="message" size={19}/> Vos mantenés el control de las decisiones</span></div>
   </div>
