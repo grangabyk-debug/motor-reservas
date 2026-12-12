@@ -69,11 +69,11 @@ export default function ReservationAttachmentsPanel({item,propertyId}){
     finally{setSaving(false)}
   }
   async function signedUrl(row){const result=await supabase.storage.from(BUCKET).createSignedUrl(row.storage_path,180);if(result.error)throw result.error;return result.data.signedUrl}
-  async function openFile(row){try{setError("");const url=await signedUrl(row);window.open(url,"_blank","noopener,noreferrer")}catch(err){setError(err?.message||"No se pudo abrir el archivo.")}}
+  async function openFile(row){try{setError("");const url=await signedUrl(row);window.open(url,"_blank","noopener,noreferrer")}catch(err){notifyPms(err?.message||"No se pudo abrir el archivo.",{tone:"error"});setError(err?.message||"No se pudo abrir el archivo.")}}
   async function remove(row){
     if(removing||!window.confirm(`Eliminar “${row.file_name}” de esta reserva?`))return
     setRemoving(row.id);setError("");void 0
-    try{const deleted=await supabase.from("hotel_reservation_documents").delete().eq("id",row.id).eq("property_id",propertyId).eq("reserva_id",Number(item.id));if(deleted.error)throw deleted.error;await supabase.storage.from(BUCKET).remove([row.storage_path]);setRows(current=>current.filter(item=>item.id!==row.id));notifyPms("Adjunto eliminado.");window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["hotel_reservation_documents"]}}))}catch(err){setError(err?.message||"No se pudo eliminar el archivo.")}finally{setRemoving("")}
+    try{const deleted=await supabase.from("hotel_reservation_documents").delete().eq("id",row.id).eq("property_id",propertyId).eq("reserva_id",Number(item.id));if(deleted.error)throw deleted.error;await supabase.storage.from(BUCKET).remove([row.storage_path]);setRows(current=>current.filter(item=>item.id!==row.id));notifyPms("Adjunto eliminado.");window.dispatchEvent(new CustomEvent("hl:pms-data-updated",{detail:{propertyId,tables:["hotel_reservation_documents"]}}))}catch(err){notifyPms(err?.message||"No se pudo eliminar el archivo.",{tone:"error"});setError(err?.message||"No se pudo eliminar el archivo.")}finally{setRemoving("")}
   }
 
   const overlay={position:"fixed",inset:0,zIndex:315,display:"grid",placeItems:"center",padding:14,background:"rgba(10,18,34,.42)",backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"}

@@ -208,7 +208,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
       notifyPms("Política guardada. Las reservas existentes conservan su copia histórica.")
       await load(result.data.id)
     } catch (err) {
-      setError(err?.message || "No se pudo guardar la política.")
+      notifyPms(err?.message || "No se pudo guardar la política.",{tone:"error"});setError(err?.message || "No se pudo guardar la política.")
     } finally {
       setSaving(false)
     }
@@ -230,7 +230,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
       setForm(null)
       await load()
     } catch (err) {
-      setError(err?.message || "No se pudo eliminar la política.")
+      notifyPms(err?.message || "No se pudo eliminar la política.",{tone:"error"});setError(err?.message || "No se pudo eliminar la política.")
     } finally {
       setSaving(false)
     }
