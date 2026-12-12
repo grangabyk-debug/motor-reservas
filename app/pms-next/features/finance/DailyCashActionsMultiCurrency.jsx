@@ -1,4 +1,5 @@
 "use client"
+import{SaveChanges,usePendingChanges,confirmDiscard,confirmLeave}from"../../core/SaveChanges"
 
 import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
@@ -18,6 +19,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
   const[handoverNote,setHandoverNote]=useState(""),[handoverPending,setHandoverPending]=useState("")
   const[history,setHistory]=useState([]),[report,setReport]=useState(null),[previousTurn,setPreviousTurn]=useState(null)
   const[form,setForm]=useState({kind:"expense",other_direction:"expense",method:"Efectivo",amount:"",currency:"ARS",concept:"",reference:""})
+  const savedHandover=parseCashSessionMeta(session?.notes),handoverDirty=mode==="handover"&&(handoverNote.trim()!==(savedHandover.handoverNote||"").trim()||handoverPending.trim()!==(savedHandover.handoverPending||[]).join("\n").trim());usePendingChanges("dailycash",handoverDirty);const closeMode=()=>{if(!saving&&confirmDiscard(handoverDirty))setMode(null)};
   const differenceArs=Number(countedArs||0)-Number(expectedArs||0)
   const differenceUsd=Number(countedUsd||0)-Number(expectedUsd||0)
 
@@ -76,6 +78,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
     setError("");setMode("close")
   }
   async function saveHandover(){
+    if(saving||!handoverDirty)return;
     setSaving(true);setError("")
     try{
       if(!session)throw new Error("No hay una caja abierta.")
@@ -190,7 +193,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
               <label className={`${s.field} ${s.fieldFull}`}><span>Pendientes para el próximo turno · uno por línea</span><textarea maxLength={3000} value={handoverPending} onChange={event=>setHandoverPending(event.target.value)} placeholder={"Cobrar saldo Hab. 204\nConfirmar reparación Hab. 108\nPreparar early breakfast Hab. 305"}/></label>
             </div>
           </div>
-          <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>setMode(null)}>Cancelar</button><button type="button" className={s.save} disabled={saving} onClick={saveHandover}>{saving?"Guardando…":"Guardar novedades"}</button></div>
+          <div className={s.footer}><button type="button" className={s.secondary} onClick={closeMode}>Cancelar</button><SaveChanges className={s.save} dirty={handoverDirty} busy={saving} onClick={saveHandover} label="Guardar novedades"/></div>
         </>:mode==="close"?<>
           <div className={s.reconcile}>
             <div className={s.reconcileRow}><span>Efectivo esperado ARS</span><b>{cashMoney(expectedArs,"ARS")}</b></div>
