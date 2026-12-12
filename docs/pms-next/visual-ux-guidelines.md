@@ -93,3 +93,6 @@ Actualizar este manual cuando se apruebe un cambio de identidad o patrón transv
 
 ## Guía contextual de puesta en marcha
 En modo guiado usar una acción siguiente claramente destacada (anillo dorado estático, sin parpadeo) y una instrucción breve. Incluir identidad, preferencias, impuestos, pisos, tipos, habitaciones, calendario, equipo y finalización. Respetar validación y estados deshabilitados; no forzar avances que impidan cargar múltiples registros. Fuera de puesta en marcha no mostrar el resaltado especial. La tarifa base de categoría se ingresa una vez; calendario comercial se genera desde puesta en marcha y mantiene desde Tarifas y disponibilidad.
+
+## Menús flotantes de sesión y acciones contextuales
+Los portales del PMS deben heredar la tipografía, tokens y tema del contenedor del PMS (no del body público). Mantener filas compactas, iconos compartidos, alineación con el disparador y márgenes seguros en viewport. Evitar tooltips nativos redundantes sobre controles que abren un menú. El cierre de sesión conserva su acción explícita; no se ejecuta al pasar el cursor.
