@@ -80,3 +80,5 @@ QA final de publicación: dpl_94qzRtssFErRVFetnpaMyAjR35vt, commit a9521b652b952
 
 ## Aviso de puesta en marcha
 Se reemplaza auto-redirección antigua (limitada a primeros 30 días y sin cobertura de tarifas) por diálogo no bloqueante compartido con el checklist real de siete pasos. Roles de gestión con permiso de onboarding, una vez por login y propiedad; cerrar o navegar voluntariamente, banner en dashboard. Sin cambios DB. Pendiente build/QA Opera.
+
+Publicado: dpl_GJy8nVYYud4WKTsbx3b1JLc2HeEk, commit funcional a2cfa0f8fd8dc8a748b2f72f32e3638626308b00, READY y dominio oficial verificado. Opera autenticado Durazno: diálogo visible 86%, 6/7 pasos, calendario comercial inicial pendiente, X y ambos botones visibles; banner en Dashboard. Pruebas automáticas de progreso y elegibilidad, sin errores de compilación. Sin cambios de datos. No se hicieron clics ni logout/login real con Opera por limitación del conector; quedan pendientes estas pruebas y casos de otras propiedades. Rollback anterior dpl_94qzRtssFErRVFetnpaMyAjR35vt.
