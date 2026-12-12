@@ -1,0 +1,20 @@
+# AGENTS.md — Reglas obligatorias de Habitación Llena
+
+Antes de modificar el PMS, motor de reservas, integraciones, permisos, alta de hoteles, base de datos o módulos, leer íntegramente [el contrato multitenant](docs/pms-next/multitenant-product-contract.md). Es la referencia de arquitectura y producto para cualquier desarrollador o agente de IA. Si una solicitud contradice este contrato, señalar el conflicto y resolverlo explícitamente antes de modificar el sistema.
+
+## Invariantes no negociables
+- Un único producto, código compartido y base Supabase multitenant. Nunca crear versiones, componentes duplicados, condiciones por nombre/ID de hotel ni parches particulares para corregir un defecto general.
+- El plan básico es idéntico para todas las propiedades con acceso vigente y permisos equivalentes: áreas, solapas, orden, controles, textos, diseños, lógica, estados y valores iniciales. Durazno es referencia funcional, no fuente de datos a copiar.
+- Base = core_pms + finance + housekeeping. Los adicionales amplían la base, no la sustituyen ni degradan. Todos los hoteles con la misma combinación de módulos y permisos tienen las mismas capacidades.
+- Las variaciones legítimas son datos, configuración editable, permisos de roles, estado operativo y módulos contratados. No sobrescribir configuraciones elegidas, reservas, tarifas, fotos o datos históricos ni reactivar elementos eliminados.
+- Cada módulo debe poder activarse individualmente y combinarse con otros sin romper la base; dependencias explícitas, autorización en servidor, navegación y configuración coherentes, datos aislados por property_id y RLS. No activar servicios externos, enviar comunicaciones o abrir ventas reales como efecto de pruebas.
+- Antes de publicar, ejecutar las pruebas del proyecto, revisar regresiones y verificar el circuito real del cambio, con Base, Base + módulo relevante y Full cuando corresponda. Declarar lo no probado; no confundir una prueba de menú con una prueba de integración. Si el navegador no permite probar, dejarlo pendiente de forma explícita.
+
+## Referencias canónicas
+- app/pms-next/core/publicLaunchMenu.mjs: áreas y solapas del básico; navegación adicional.
+- app/pms-next/core/releaseProfile.mjs y autorización de Supabase: acceso comercial y módulos.
+- app/pms-next/core/productDefaults.mjs y migraciones/funciones de alta: valores iniciales.
+- scripts/test-public-launch-menu.mjs: regresiones de acceso y combinaciones.
+- docs/pms-next/multitenant-product-contract.md: contrato completo y criterios de aceptación.
+
+Actualizar contrato y pruebas cuando cambie deliberadamente una regla común del producto. No dejar excepciones temporales por hotel en producción. Informar cambios, pruebas, publicación y limitaciones al finalizar.
