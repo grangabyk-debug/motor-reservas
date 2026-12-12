@@ -21,7 +21,7 @@ export default function LoginPage(){
   try{
    const{data,error}=await supabase.auth.signInWithPassword({email:email.trim(),password})
    if(error||!data?.user){setMessage(error?.message==="Invalid login credentials"?"Email o contraseña incorrectos.":"No pudimos iniciar sesión. Revisá tus datos o intentá nuevamente.");setKind("error");return}
-   try{window.sessionStorage.removeItem("hl:pms:boot:"+data.user.id)}catch{}
+   try{window.sessionStorage.removeItem("hl:pms:boot:"+data.user.id);const prefix="hl:pms:setup-reminder:"+data.user.id+":";for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key?.startsWith(prefix))sessionStorage.removeItem(key)}}catch{}
    location.replace(await loginDestination());return
   }catch{setMessage("No pudimos conectarnos. Revisá tu conexión e intentá nuevamente.");setKind("error")}
   finally{pending.current=false;setLoading(false)}

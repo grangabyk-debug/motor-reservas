@@ -19,7 +19,7 @@ Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseP
 | Actividad | Registro de cambios autorizado. |
 | Equipo | Usuarios, roles y permisos. |
 | Configuración | Propiedad, Habitaciones, Preferencias, Impuestos, Políticas, Correos automáticos, Roles y permisos. |
-| Puesta en marcha | Checklist de configuración y comprobación de cobertura del calendario comercial. |
+| Puesta en marcha | Checklist de configuración y comprobación de cobertura del calendario comercial. Aviso de inicio de sesión no bloqueante para roles de gestión autorizados con pasos pendientes. |
 | Centro de ayuda | Guías de uso. |
 | Ayuda y soporte | Consultas, seguimiento y feedback. |
 | Mi suscripción | Consulta de condiciones registradas; no contratación ni cobro automático. |
