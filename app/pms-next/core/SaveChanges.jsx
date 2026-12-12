@@ -7,6 +7,7 @@ const warning="Tenés cambios sin guardar. ¿Querés salir sin guardarlos?"
 export function hasPending(scope){return pendingEntries(pending,scope).length>0}
 export function confirmLeave(scope,onDiscard){return confirmPending(pending,scope,()=>window.confirm(warning),onDiscard)}
 export function confirmDiscard(dirty){return !dirty||window.confirm(warning)}
+export function clearAllPendingChanges(){pending.clear()}
 export function clearPendingScope(scope){for(const [id,e] of pending)if(e.scope===scope)pending.delete(id)}
 export function usePendingChanges(scope,dirty,discard){const id=useId(),callback=useRef(discard);callback.current=discard;useLayoutEffect(()=>{pending.set(id,{scope,dirty,discard:()=>callback.current?.()});return()=>pending.delete(id)},[id,scope,dirty]);return()=>pending.delete(id)}
 export function useDraftChanges(scope,draft,initial,{enabled=true,newRecord=false}={}){const base=useRef(initial),dirty=enabled&&(newRecord||changed(draft,base.current));const clear=usePendingChanges(scope,dirty);return{dirty,close:fn=>{if(confirmDiscard(dirty))fn?.()},reset:value=>{base.current=value;clear()}}}

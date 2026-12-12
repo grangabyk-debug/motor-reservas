@@ -1,5 +1,6 @@
 export default function PmsIcon({name,size=17,className=""}){
   const common={width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.8",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",className}
+  if(name==="power")return <svg {...common}><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
   if(name==="sun")return <svg {...common}><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2M12 19.5v2M4.5 4.5l1.4 1.4M18.1 18.1l1.4 1.4M2.5 12h2M19.5 12h2M4.5 19.5l1.4-1.4M18.1 5.9l1.4-1.4"/></svg>
   if(name==="moon")return <svg {...common}><path d="M20.3 15.2A8.4 8.4 0 0 1 8.8 3.7a8.5 8.5 0 1 0 11.5 11.5Z"/></svg>
   if(name==="bell")return <svg {...common}><path d="M18 8.7a6 6 0 0 0-12 0c0 7-2.5 7-2.5 8.8h17C20.5 15.7 18 15.7 18 8.7Z"/><path d="M9.6 20a2.7 2.7 0 0 0 4.8 0"/></svg>
