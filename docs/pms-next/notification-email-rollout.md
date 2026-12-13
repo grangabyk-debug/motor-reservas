@@ -35,3 +35,6 @@ Gabriel aprobó continuar con franquicia de 1.000 y referencia de ARS 500 por ca
 
 ## Publicación del contador
 Producción fab92f653 / dpl_5AZ3Un5wwtbdchq6rRp416VuEqEi READY; Opera confirmó lectura real en las dos pantallas de Durazno. Candidato de administración agrega consumo por hotel, sin cargos. Siguen pendientes la entrega real de ambos remitentes, reconciliación y worker programado; no declarar envíos automáticos activos.
+
+## Candidato de automatización programada
+Ledger único property/reservation/tipo; claim atómico, relectura antes de enviar, estado del proveedor y registro de consumo en transacción. Opt-in explícito y fecha local ART, supresión confirmaciones web/manuales, no-show y cancelación. Worker sin ruta ni cron, deshabilitado por defecto y limitado a una propiedad piloto explícita, suscripción vigente y cuenta habilitada; sin reintentos automáticos ambiguos. No publicar ni activar hasta QA integrado, política de conciliación, interfaz de opt-in autorizada y programación verificada. No se enviaron correos reales.
