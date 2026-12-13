@@ -40,3 +40,6 @@ El motor directo permanece incluido en Base. Objetivo de desarrollo: 1) rediseñ
 
 ## Alcance de correo transaccional aprobado (13/12/2026)
 Starter debe incluir avisos esenciales de operación del hotel y comunicación de estadía (pendiente, confirmación, modificación, cancelación, pago, llegada y agradecimiento); resumen diario opcional, respuesta de soporte y alta asistida. Avisos comerciales/soporte de plataforma son internos, no un grant del hotel. Catálogo y criterios en [notification-email-rollout](pms-next/notification-email-rollout.md). Alcance objetivo aprobado, todavía no operativo de punta a punta; no modificar oferta pública hasta QA. Campañas y secuencias comerciales avanzadas fuera de Base.
+
+## Acceso y activación
+Objetivo aprobado: alta asistida, invitación segura de uso único, creación de contraseña, recuperación, recuerdo opcional del correo y visibilidad de contraseña. Plantillas Auth y QA en docs/auth-email-templates/README.md. No declarar el circuito operativo hasta validar SMTP, controles del servidor y alta real en staging.

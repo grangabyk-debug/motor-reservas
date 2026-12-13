@@ -1,3 +1,4 @@
+import{brandedTextEmail}from"../../../../lib/transactionalEmail/brand.mjs"
 import{NextResponse}from"next/server"
 import{createClient}from"@supabase/supabase-js"
 
@@ -25,7 +26,7 @@ export async function POST(request){
     if(!Number.isFinite(age)||age>15*60*1000||age< -60000)return NextResponse.json({ok:true,emailConfigured:true,emailSent:false,reason:"message_expired"})
     const subject="Habitación Llena · Nueva consulta de soporte"
     const text=`Recibiste un mensaje de ${String(property.name||"un alojamiento").replace(/[\r\n]/g," ").slice(0,160)}.\n\nIngresá al panel privado para responder: https://www.habitacionllena.com/pms-admin#soporte\n\nNo se incluye el contenido del mensaje para proteger la información del hotel.`
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json","Idempotency-Key":"hotel-support/"+message.id},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM||"onboarding@resend.dev",to:[supportEmail],subject,text}),signal:AbortSignal.timeout(10000)})
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json","Idempotency-Key":"hotel-support/"+message.id},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM||"onboarding@resend.dev",to:[supportEmail],subject,text,html:brandedTextEmail("Habitación Llena",text)}),signal:AbortSignal.timeout(10000)})
     const result=await response.json().catch(()=>({}))
     if(!response.ok)return NextResponse.json({ok:true,emailConfigured:true,emailSent:false,error:"El proveedor de correo rechazó el aviso."})
     return NextResponse.json({ok:true,emailConfigured:true,emailSent:true,id:result?.id||null})

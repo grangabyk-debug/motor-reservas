@@ -1,3 +1,4 @@
+import{brandedTextEmail}from"../../../../../../lib/transactionalEmail/brand.mjs"
 import{createHash}from"node:crypto"
 import{createClient}from"@supabase/supabase-js"
 import{bookingContactIssues}from"../../../../../../lib/publicBookingValidation.mjs"
@@ -22,7 +23,7 @@ async function sendConfirmation(client,slug,payload,booking,baseUrl){
     lines.push("",...policyLines(booking.cancellation_policy||config?.default_cancellation_policy,currency))
     if(config?.contact_phone||config?.contact_email)lines.push("",`Contacto del hotel: ${[config.contact_phone,config.contact_email].filter(Boolean).join(" · ")}`)
     if(baseUrl&&booking?.manage_token)lines.push("",`Ver o gestionar la reserva: ${baseUrl}/book/${encodeURIComponent(slug)}/manage/${booking.manage_token}`)
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM,to:[payload.email],subject,text:lines.join("\n"),reply_to:config?.contact_email||process.env.HOTEL_EMAIL_REPLY_TO||undefined})})
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:process.env.HOTEL_EMAIL_FROM,to:[payload.email],subject,text:lines.join("\n"),html:brandedTextEmail(hotel,lines.join("\n")),reply_to:config?.contact_email||process.env.HOTEL_EMAIL_REPLY_TO||undefined})})
     return response.ok
   }catch(error){console.error("booking confirmation email",error);return false}
 }
