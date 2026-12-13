@@ -1,7 +1,7 @@
 "use client"
 import{useState,useRef,useEffect}from"react"
 import Link from"next/link"
-import{normalizeQuote,initialPlanQuote,quoteEditHref,formatMoney,argentinaDay,TIMES,validConsultation,ADDONS}from"../marketing/planQuote.mjs"
+import{normalizeQuote,initialPlanQuote,quoteEditHref,formatMoney,validConsultation,ADDONS}from"../marketing/planQuote.mjs"
 import ui from"./registro.module.css"
 import{agendaBounds,meetingType,MEETING_TYPES}from"../marketing/commercialAgenda.mjs"
 import{IMPULSE_SERVICES,impulseService}from"../marketing/impulseOffer.mjs"
