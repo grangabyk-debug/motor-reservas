@@ -32,3 +32,6 @@ Gabriel solicita continuar después de 1.000. Sustituye el candidato anterior de
 
 ## Activación informativa del contador
 Gabriel aprobó continuar con franquicia de 1.000 y referencia de ARS 500 por cada 100 adicionales iniciados. Migración 20261213230852 aplicada en producción; verificados RLS, backend autorizado y roles públicos denegados, registro inicial vacío. QA SQL aislada con rollback y 1.101 registros, deduplicación e aislamiento. FK cascade mantiene eliminación de propiedades: este registro no es factura fiscal. Contador compartido en Configuración y Mi suscripción. Se inicia el conteo con la nueva aplicación, sin reconstruir envíos históricos ni cobrar. Pendiente reconciliación de errores y facturación, consentimiento contractual, control antiabuso y automatización. No declarar entrega real por respuesta del proveedor.
+
+## Publicación del contador
+Producción fab92f653 / dpl_5AZ3Un5wwtbdchq6rRp416VuEqEi READY; Opera confirmó lectura real en las dos pantallas de Durazno. Candidato de administración agrega consumo por hotel, sin cargos. Siguen pendientes la entrega real de ambos remitentes, reconciliación y worker programado; no declarar envíos automáticos activos.
