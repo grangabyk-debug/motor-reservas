@@ -160,3 +160,6 @@ Decisión Gabriel: eliminar adicional $24.900 del cotizador, agregar vista servi
 
 ## Catálogo Starter — ajuste de densidad visual
 Sustituye tarjetas grandes por tabla compacta adaptable, filtros por estado con conteo, búsqueda, importes alineados y modal reducido. No modifica permisos, persistencia, precios ni cargos. Candidato pendiente de CI y QA visual; rollback aplicación dpl_4iWuPQn6YvjS19Wz7JMs7ULZZnL7. PR 124 de extras al alta sigue separado.
+
+## QA visual modo oscuro (13/12/2026)
+Opera: recorrido de 20 vistas Base y 7 solapas de Configuración en escritorio, algunas capturas en carga inicial. Detectados paneles blancos con texto claro en Reservas directas, acento ocre de bajo contraste en navegación/estados, controles nativos claros, indicadores de disponibilidad y estado poco legibles y botón de guardado claro. Candidato corrige tokens de superficie/contraste y color-scheme, estilos de componentes y preserva muestras públicas/correos claras con texto propio. No cambia estados semánticos de Planning, ni datos/roles/pagos. No se ha validado interacción, cada subsolapa, Full ni móvil; requiere segunda pasada tras publicación. Rollback dpl_9r1geESBZDyMBeiG1HuxHNNmn1cZ.
