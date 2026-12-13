@@ -63,3 +63,6 @@ Los defaults guardados por alta no acreditan confirmación del hotel. Preferenci
 
 ## Guía de inventario en puesta en marcha
 Al entrar a categorías desde puesta en marcha, abrir Pisos; la guía resalta la acción pertinente y permite continuar después de guardar al menos un piso activo, tipos válidos y habitaciones válidas, sin avanzar automáticamente al guardar la primera unidad (permite cargar varias). No altera requisitos de operación para propiedades históricas ni impone pisos fuera de la guía. La referencia inicial de categoría se carga una sola vez; las unidades nuevas en modo guiado la heredan.
+
+## Servicios y extras en Base (13/12/2026)
+La vista services se autoriza con core_pms y se agrupa con Configuración, sin exigir upselling. Las políticas existentes de catálogo limitan escritura a owner/manager/revenue y lectura a acceso de propiedad. Conservar historial y datos de cada hotel, precios contratados y código legado upselling. Nueva reserva, antes/durante estadía y revisión previa al checkout usarán un único catálogo y folios; se debe validar atomicidad, moneda, IVA, cantidades, relectura y no duplicación antes de modificar escrituras financieras. Sin cambios de pagos ni automatizaciones en este lote.

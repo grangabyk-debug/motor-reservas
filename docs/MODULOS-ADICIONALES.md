@@ -15,7 +15,6 @@ Actualizado 12/12/2026. No equivale a disponibilidad comercial. Un módulo debe 
 | Automatizaciones operativas | automations | 39.900 | En desarrollo. Rutinas, tareas, alertas y seguimiento de procesos. |
 | Grupos y eventos | groups | 29.900 | En desarrollo. Gestión avanzada de contingentes, cupos y coordinación grupal. |
 | Llaves y accesos | keys_access | 24.900 | En desarrollo. Gestión de accesos e integraciones compatibles; hardware no incluido. |
-| Servicios y venta adicional | upselling | 24.900 | En desarrollo. Catálogo de extras y servicios vinculados a la estadía. |
 | Sitio web del hotel | website_booking | 39.900 | En desarrollo. Sitio propio personalizable conectado al motor de reservas incluido en Base. |
 Precios orientativos; no habilitar ni cobrar automáticamente. Referencias de mercado consultadas el 12/12/2026: https://www.pxsol.com/es-ar/precios (PMS 98.000 / 162.500 ARS + IVA según funciones); https://www.todoalojamiento.ar/tarifario (sitio web 48.600 ARS); https://hotelsync.com/pricing/ (adicionales USD 2 por unidad/mes); https://www.helloshift.com/pricing (operaciones y mensajería desde USD 1,25 por habitación/mes, mínimos aplicables). Precios propios estimados, no equivalencias exactas ni cotizaciones de proveedores.
 ## Catálogo técnico adicional
@@ -32,7 +31,7 @@ Los 12 códigos adicionales actuales son: ai, automations, channel_manager, grou
 | maintenance | Órdenes de trabajo y fuera de servicio. |
 | purchasing | Inventario y compras. |
 | revenue | Gestión avanzada de tarifas e ingresos. |
-| upselling | Servicios y extras. |
+| upselling | Código histórico: catálogo y cargos incluidos en Base; conservar datos y grants históricos, no vender como adicional. |
 | website_booking | Sitio web del alojamiento; el motor de reservas directas es Base. |
 ## Integración modular obligatoria
 - Base + un adicional, varios o Full: misma implementación por capacidad y aislamiento por property_id, RLS y servidor. Dependencias explícitas, navegación y permisos; evitar efectos colaterales al activar/desactivar.
@@ -50,3 +49,6 @@ Base incluye calendario, generación inicial, identificación informativa de fin
 
 ## Límite con Base: comunicación por correo (13/12/2026)
 Los correos transaccionales esenciales corresponden a Starter (ver PLAN-BASICO y notification-email-rollout). CRM y automatizaciones adicionales podrán ampliar con segmentación, campañas consentidas, secuencias avanzadas, venta adicional y métricas comerciales. No condicionar las confirmaciones de reserva ni los avisos esenciales a un módulo pago. No activar adicionales en este lote.
+
+## Cambio comercial 13/12/2026
+Servicios y venta adicional sale del cotizador (13 propuestas pagas); el código técnico upselling se conserva por compatibilidad, sin condicionar el catálogo de Base. No cambiar contratos históricos. Cualquier automatización comercial avanzada futura será una capacidad distinta, sin volver a cobrar el catálogo básico.

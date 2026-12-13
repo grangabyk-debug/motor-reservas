@@ -154,3 +154,6 @@ Franquicia 1.000 por mes calendario ART; referencia ARS 500 por bloque de 100 in
 
 ## Contador de correos publicado y siguiente etapa de pagos (13/12/2026)
 Producción fab92f653dc4b70fed76cf4ec81a042b1ed20393 / dpl_5AZ3Un5wwtbdchq6rRp416VuEqEi READY, alias oficial verificado, CI ambos checks OK. Opera Durazno confirma contador real en Configuración y Mi suscripción: 0, 1.000 incluidos, ARS 0, renovación 01/01/2027. No hubo envío real de QA. Candidato siguiente: consulta de consumo por hotel en Centro de correos, lectura exclusiva platform admin, contrato pagos SaaS separado de cobros a huéspedes y cálculo preliminar sin cargos. Ver docs/pms-next/platform-billing-contract.md. Rollback contador dpl_Bc5R3HrdHpcq3uJBcTyTHS2etGFW (conservar migración).
+
+## Servicios y extras pasa al Starter (candidato, 13/12/2026)
+Decisión Gabriel: eliminar adicional $24.900 del cotizador, agregar vista services a core_pms, catálogo existente con permisos de lectura/escritura, enlace desde ficha de reserva y navegación bajo Configuración. No tocar pagos ni automatización. La creación PMS actual inserta servicios vacíos; selección anticipada y validación de cargo/folio concurrente pendientes. Sin cambios de DB ni contratos históricos. QA y publicación pendientes.
