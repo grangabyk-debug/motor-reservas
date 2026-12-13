@@ -1,0 +1,16 @@
+"use client"
+import{useEffect,useState}from"react"
+import{supabase}from"../../../../lib/supabase"
+import{EXTRA_MODES,calculateReservationExtras,extraSelectionIssue}from"./reservationExtraModel.mjs"
+import{finalPriceFromNet}from"../../core/priceTax"
+import s from"./reservationExtrasPicker.module.css"
+const money=(v,c)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:c||"ARS",maximumFractionDigits:2}).format(v)
+export default function ReservationExtrasPicker({propertyId,draft,setDraft,nights,taxes}){
+ const [catalog,setCatalog]=useState(null),[error,setError]=useState(""),[retry,setRetry]=useState(0),[choice,setChoice]=useState("")
+ const rows=draft.selectedExtras||[],issue=extraSelectionIssue(draft,nights),group=(draft.roomIds?.length||1)>1
+ useEffect(()=>{let live=true;setCatalog(null);setError("");setChoice("");if(!propertyId)return;supabase.from("hotel_charge_catalog").select("id,name,amount,charge_mode").eq("property_id",propertyId).eq("active",true).order("sort_order").order("name").then(({data,error})=>{if(!live)return;if(error){setError("No pudimos cargar los servicios.");return}setCatalog(data||[])});return()=>{live=false}},[propertyId,retry])
+ const update=fn=>setDraft(d=>({...d,selectedExtras:fn(d.selectedExtras||[])}))
+ const available=(catalog||[]).filter(x=>Object.hasOwn(EXTRA_MODES,x.charge_mode)&&!rows.some(r=>r.id===x.id))
+ function add(){const item=available.find(x=>x.id===choice);if(!item)return;update(list=>[...list,{id:item.id,name:item.name,unitPrice:Number(item.amount),mode:item.charge_mode,quantity:item.charge_mode.includes("person")?Math.min(99,Math.max(1,Number(draft.guests)||1)):1}]);setChoice("")}
+ return <section className={s.section}><header><b>Servicios y extras (opcional)</b><small>Se suman a la reserva; no registran un pago.</small></header>{draft.quoteId||group?<p>Agregá estos consumos después de confirmar, desde Cargos y extras, para conservar el presupuesto o elegir el folio.</p>:<>{error?<p role="alert">{error} <button type="button" onClick={()=>setRetry(v=>v+1)}>Reintentar</button></p>:catalog===null?<p>Consultando catálogo…</p>:!catalog.length?<p>No hay servicios activos. Configuralos desde Servicios y extras.</p>:<div className={s.add}><select aria-label="Elegir servicio" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Elegí un servicio</option>{available.map(x=><option key={x.id} value={x.id}>{x.name} · {money(finalPriceFromNet(x.amount,taxes),draft.currency)} · {EXTRA_MODES[x.charge_mode]}</option>)}</select><button type="button" disabled={!choice||rows.length>=30} onClick={add}>Agregar</button></div>}</>}{rows.map((row,i)=><div className={s.row} key={row.id}><div><b>{row.name}</b><small>{EXTRA_MODES[row.mode]}</small></div><label>Cantidad<input type="number" min="1" max="99" step="1" value={row.quantity} onChange={e=>update(a=>a.map((x,j)=>j===i?{...x,quantity:Number(e.target.value)}:x))}/></label><b>{(()=>{try{return money(finalPriceFromNet(calculateReservationExtras([row],nights),taxes),draft.currency)}catch{return "Revisar"}})()}</b><button type="button" aria-label={"Quitar "+row.name} onClick={()=>update(a=>a.filter((_,j)=>j!==i))}>×</button></div>)}{issue&&<p role="alert">{issue} Quitá los extras seleccionados para continuar.</p>}</section>
+}
