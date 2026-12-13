@@ -4,3 +4,5 @@
 .quotaCount{display:flex;justify-content:space-between;align-items:center;gap:8px}.quotaCount b{font-size:18px}.quotaProgress{width:100%;height:10px;accent-color:#29966c}
 
 .usageEstimate{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panelSolid);font-size:13px}.usageEstimate b{font-size:20px;color:var(--text)}
+
+.preview{--text:#1b2535;--muted:#475569;--accentText:#92570c;color-scheme:light}.preview h4{color:#1b2535!important}:global([data-theme="dark"]) .error{color:var(--red)!important}:global([data-theme="dark"]) .quotaProgress{color-scheme:dark;accent-color:#69d69a}
