@@ -1,0 +1,10 @@
+"use client"
+import{useEffect,useState}from"react"
+import{supabase}from"../../../lib/supabase"
+import s from"./email-center.module.css"
+const fmt=n=>Number(n).toLocaleString("es-AR")
+export default function EmailUsageTable(){
+ const[page,setPage]=useState(0),[revision,setRevision]=useState(0),[data,setData]=useState(null),[error,setError]=useState(false)
+ useEffect(()=>{let live=true;setData(null);setError(false);async function load(){try{const{data}=await supabase.auth.getSession(),r=await fetch("/api/platform/email-usage?page="+page,{headers:{Authorization:"Bearer "+(data.session?.access_token||"")},cache:"no-store"}),j=await r.json();if(!r.ok)throw Error("usage");if(live)setData(j)}catch{if(live)setError(true)}}load();return()=>{live=false}},[page,revision])
+ return <section className={s.usagePanel}><header><div><h2>Consumo por alojamiento</h2><p>Mes calendario actual · estimaciones sin facturar · sólo correos a huéspedes aceptados por el proveedor.</p></div><button type="button" onClick={()=>setRevision(v=>v+1)}>Actualizar</button></header>{error?<p role="alert">No pudimos consultar el consumo.</p>:!data?<p role="status">Consultando consumo…</p>:<><div className={s.usageScroll}><table><thead><tr><th>Alojamiento</th><th>Enviados</th><th>Adicionales</th><th>Bloques</th><th>Importe estimado ARS</th></tr></thead><tbody>{data.rows.map(row=><tr key={row.id}><td>{row.name}</td>{row.usage?<><td>{fmt(row.usage.used)}</td><td>{fmt(row.usage.extra)}</td><td>{fmt(row.usage.blocks)}</td><td>$ {fmt(row.usage.estimatedArs)}</td></>:<td colSpan={4}>No disponible</td>}</tr>)}</tbody></table>{!data.rows.length&&<p>No hay alojamientos en esta página.</p>}</div><footer><span>{data.total} alojamientos · Página {page+1} de {Math.max(1,Math.ceil(data.total/data.size))}</span><button type="button" disabled={!page} onClick={()=>setPage(v=>v-1)}>Anterior</button><button type="button" disabled={(page+1)*data.size>=data.total} onClick={()=>setPage(v=>v+1)}>Siguiente</button></footer></>}</section>
+}
