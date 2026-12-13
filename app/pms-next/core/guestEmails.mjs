@@ -1,3 +1,4 @@
+import{normalizeHotelIdentity}from"../../../lib/transactionalEmail/hotelIdentity.mjs"
 export const GUEST_EMAIL_TYPES=Object.freeze([
  {id:"confirmation",title:"Confirmación de reserva",timing:"Al confirmar una nueva reserva",subject:"Tu reserva en {{hotel}} está confirmada",body:"Hola {{guest}},\n\nConfirmamos tu reserva {{reservation}} en {{hotel}}.\nEntrada: {{arrival}}\nSalida: {{departure}}\nTotal: {{total}}\n{{conditions}}\n\n¡Te esperamos!"},
  {id:"arrival",title:"Recordatorio de llegada",timing:"El día anterior al check-in",subject:"Te esperamos mañana en {{hotel}}",body:"Hola {{guest}},\n\nMañana te esperamos en {{hotel}}.\nReserva: {{reservation}}\nEntrada: {{arrival}}\nHorario de check-in: {{checkin}}\n{{address}}\n\n¡Buen viaje!"},
@@ -10,7 +11,7 @@ export function normalizeGuestEmails(value={}){
  for(const t of GUEST_EMAIL_TYPES){const input=value.templates?.[t.id]||{};templates[t.id]={enabled:input.enabled===true,subject:clip(input.subject,180)||t.subject,body:clip(input.body,2500)||t.body}}
  const review=clip(value.review_url,500);let review_url=""
  try{const u=new URL(review);if(u.protocol==="https:"&&!u.username&&!u.password)review_url=u.href}catch{}
- return {templates,review_url,address:clip(value.address,300),checkin:clip(value.checkin,60),updated_at:value.updated_at||null}
+ return {templates,identity:normalizeHotelIdentity(value.identity),review_url,address:clip(value.address,300),checkin:clip(value.checkin,60),updated_at:value.updated_at||null}
 }
 export function renderGuestEmail(type,settings,context={}){
  const cfg=normalizeGuestEmails(settings),template=cfg.templates[type];if(!template)throw Error("Tipo de correo inválido")

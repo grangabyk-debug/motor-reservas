@@ -145,3 +145,6 @@ Login con modo recuperación separado, recuerdo opt-in de correo (no contraseña
 
 ## Acceso y correo Starter — actualización 13/12/2026
 Gabriel confirmó recepción de recuperación vía SMTP Resend con logo. Candidato de marca 80×80 en catálogo y plantillas Auth/avisos existentes. Login y creación de contraseña en PR 118; staging MIGRATIONS_FAILED, sin tablas base. No modificar datos ni configuración Auth de producción; falta validación real de alta, reglas servidor, y automatizaciones.
+
+## Identidad de correos Starter (candidato)
+Dos modalidades, vista previa, logo y color, prueba de correo de cuenta de gestión confirmada; alias exclusivo y protección contra suplantación. Sin migración, no activar programador, pruebas reales pendientes. El correo de otra casilla que no sea cuenta del hotel requiere verificación independiente aún no implementada. Rollback versión previa dpl_77qNUGjm7kPTQyDv1t3d6LayeJ7o.
