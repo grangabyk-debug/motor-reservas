@@ -2,3 +2,5 @@
 .identityOptions{display:grid;gap:8px;border:0;padding:0;margin:0}.identityOptions legend{font-size:13px;font-weight:700;margin-bottom:8px}.wrap .choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.choice:has(input:checked){border-color:var(--accent)}.choice span{display:grid;gap:4px}.wrap .choice input{width:18px;accent-color:var(--accent);padding:0}.mailHeader{margin-top:12px;padding:16px;border-radius:9px;display:grid;justify-items:center;gap:8px}.mailHeader img{object-fit:contain}.wrap .primary{background:#ffcf71;color:#142338}.wrap input[type=color]{height:42px;padding:4px}
 
 .quotaCount{display:flex;justify-content:space-between;align-items:center;gap:8px}.quotaCount b{font-size:18px}.quotaProgress{width:100%;height:10px;accent-color:#29966c}
+
+.usageEstimate{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panelSolid);font-size:13px}.usageEstimate b{font-size:20px;color:var(--text)}

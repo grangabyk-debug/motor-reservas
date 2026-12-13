@@ -1,7 +1,7 @@
--- Candidate only. Requires versioned migration and reconciliation QA before billing.
+-- Starter informational email usage ledger. No automatic charges.
 create table public.hl_guest_email_usage (
  provider_id uuid primary key,
- property_id uuid not null references public.properties(id) on delete restrict,
+ property_id uuid not null references public.properties(id) on delete cascade,
  accepted_at timestamptz not null default now()
 );
 create index hl_guest_email_usage_property_time on public.hl_guest_email_usage(property_id,accepted_at);
