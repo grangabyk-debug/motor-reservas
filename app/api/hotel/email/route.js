@@ -1,3 +1,4 @@
+import{guestQuota}from"../../../../lib/transactionalEmail/guestQuota.mjs"
 import{resolveHotelMail}from"../../../../lib/transactionalEmail/hotelIdentityServer.mjs"
 import{hotelLogoUrl}from"../../../../lib/transactionalEmail/hotelIdentity.mjs"
 import{brandedTextEmail}from"../../../../lib/transactionalEmail/brand.mjs"
@@ -112,6 +113,8 @@ export async function POST(request){
       return NextResponse.json({mode:"mailto",mailto,reason:"provider_not_configured"})
     }
 
+    let quota;try{quota=await guestQuota(admin,r.property_id,true)}catch(e){return NextResponse.json({error:e.message},{status:503})}
+    if(!quota.allowed)return NextResponse.json({error:"Alcanzaste los 1.000 envíos del Starter de este mes. Podés seguir operando y comunicarte por tu correo habitual.",code:"EMAIL_QUOTA_EXCEEDED"},{status:429})
     const resendAttachments=attachments.map(row=>({filename:row.filename,content:row.content,content_type:row.content_type}))
     const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:actualFrom,to:[r.email_huesped],subject,text,html,reply_to:validEmail(chosenReply)?chosenReply:undefined,attachments:resendAttachments.length?resendAttachments:undefined})})
     const result=await response.json().catch(()=>({}))

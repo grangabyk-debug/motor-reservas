@@ -1,3 +1,4 @@
+import{guestQuota}from"../../../../../../lib/transactionalEmail/guestQuota.mjs"
 import{resolveHotelMail}from"../../../../../../lib/transactionalEmail/hotelIdentityServer.mjs"
 import{hotelLogoUrl}from"../../../../../../lib/transactionalEmail/hotelIdentity.mjs"
 import{brandedTextEmail}from"../../../../../../lib/transactionalEmail/brand.mjs"
@@ -26,6 +27,7 @@ async function sendConfirmation(client,slug,payload,booking,baseUrl){
     if(config?.contact_phone||config?.contact_email)lines.push("",`Contacto del hotel: ${[config.contact_phone,config.contact_email].filter(Boolean).join(" · ")}`)
     if(baseUrl&&booking?.manage_token)lines.push("",`Ver o gestionar la reserva: ${baseUrl}/book/${encodeURIComponent(slug)}/manage/${booking.manage_token}`)
     const admin=bookingServerClient(),propertyId=booking.property_id;const [set,engine]=await Promise.all([admin.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),admin.from("hotel_booking_engines").select("property_id,enabled,logo_url").eq("property_id",propertyId).eq("slug",slug.toLowerCase()).eq("enabled",true).maybeSingle()]);if(set.error||engine.error||!engine.data)return false;const sender=await resolveHotelMail({admin,secret:process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY,propertyId,hotel,identity:set.data?.settings?.guest_emails?.identity,configuredFrom:process.env.HOTEL_EMAIL_FROM,legacyReply:config?.contact_email||process.env.HOTEL_EMAIL_REPLY_TO});
+    const quota=await guestQuota(admin,propertyId,true);if(!quota.allowed)return false;
     const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:sender.from,to:[payload.email],subject,text:lines.join("\n"),html:brandedTextEmail(hotel,lines.join("\n"),{color:sender.color,logo:hotelLogoUrl(propertyId,engine.data)}),reply_to:sender.replyTo})})
     return response.ok
   }catch(error){console.error("booking confirmation email",error);return false}
