@@ -39,7 +39,7 @@ jobs:
             sleep 1
           done
           test -s /tmp/hl-home.html
-          for path in / /login /pms-next /pms-admin /pms-admin/nuevo /pms-admin/solicitudes; do
+          for path in / /login /pms-next /pms-admin /pms-admin/nuevo /pms-admin/solicitudes /pms-admin/correos; do
             code=$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /tmp/hl-route.html -w '%{http_code}' "http://127.0.0.1:3010$path")
             test "$code" = 200
           done
@@ -49,3 +49,6 @@ jobs:
             code=$(curl --max-time 10 -sS -X "$method" -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://127.0.0.1:3010$path")
             test "$code" = 401
           done
+
+          code=$(curl --max-time 10 -sS -H 'Host: www.habitacionllena.com' -o /dev/null -w '%{http_code}' "http://127.0.0.1:3010/api/platform/email-test")
+          test "$code" = 403
