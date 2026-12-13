@@ -157,3 +157,6 @@ Producción fab92f653dc4b70fed76cf4ec81a042b1ed20393 / dpl_5AZ3Un5wwtbdchq6rRp41
 
 ## Servicios y extras pasa al Starter (candidato, 13/12/2026)
 Decisión Gabriel: eliminar adicional $24.900 del cotizador, agregar vista services a core_pms, catálogo existente con permisos de lectura/escritura, enlace desde ficha de reserva y navegación bajo Configuración. No tocar pagos ni automatización. La creación PMS actual inserta servicios vacíos; selección anticipada y validación de cargo/folio concurrente pendientes. Sin cambios de DB ni contratos históricos. QA y publicación pendientes.
+
+## Catálogo Starter publicado; extras al alta candidato
+PR 123 publicado 9d687653 / dpl_4iWuPQn6YvjS19Wz7JMs7ULZZnL7, CI OK, Opera Durazno verifica catálogo con cinco activos y Precios sin adicional upselling. Rollback dpl_8GHZTi6hVzUxfcrsEW4S6BXBZUzY. Candidato de selección opcional al paso final de reserva individual, validación de catálogo, cantidad, moneda y precio en servidor, transacción única de creación y cargo al folio. No aplicar SQL ni desplegar hasta validar triggers reales, impuestos/folio, modificaciones y permisos en staging aislado. Reservas grupales y conversiones de presupuestos siguen agregando extras desde ficha posterior para asignar folio y preservar precio acordado. No se alteraron pagos ni correos.
