@@ -1,3 +1,4 @@
+import{brandedTextEmail}from"../../../../lib/transactionalEmail/brand.mjs"
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 
@@ -90,7 +91,7 @@ export async function POST(request){
     if(settings?.motto)textLines.push("",settings.motto)
     const defaultText=textLines.join("\n")
     const subject=customSubject||defaultSubject
-    const html=customHtml||textToHtml(customText||defaultText)
+    const html=customHtml||brandedTextEmail(hotel,customText||defaultText)
     const text=customText||htmlToText(customHtml)||defaultText
     if(!subject||!text)return NextResponse.json({error:"Completá asunto y mensaje antes de enviar."},{status:400})
 
