@@ -47,3 +47,6 @@ Primero cerrar Base, seguridad y pipeline. Luego desarrollar y validar cada adic
 
 ## Límite con Base: centro tarifario
 Base incluye calendario, generación inicial, identificación informativa de fines de semana/feriados nacionales AR y ajustes porcentuales confirmados. Revenue amplía ese mismo calendario con recomendaciones basadas en ocupación, demanda, competencia, velocidad de reservas y automatización autorizada; no duplica el modelo de tarifas. Estas capacidades avanzadas siguen sujetas a desarrollo y validación. Temporadas/eventos locales persistentes aún pendientes.
+
+## Límite con Base: comunicación por correo (13/12/2026)
+Los correos transaccionales esenciales corresponden a Starter (ver PLAN-BASICO y notification-email-rollout). CRM y automatizaciones adicionales podrán ampliar con segmentación, campañas consentidas, secuencias avanzadas, venta adicional y métricas comerciales. No condicionar las confirmaciones de reserva ni los avisos esenciales a un módulo pago. No activar adicionales en este lote.
