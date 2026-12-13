@@ -61,7 +61,7 @@ export const NAV_LABELS=[...PRIMARY_NAV,...RECEPTION_NAV,...HOUSEKEEPING_NAV,...
 export const VIEW_MODULES={
   dashboard:"core_pms",portfolio:"intelligence",tasks:"automations",planning:"core_pms",reservations:"core_pms",quotes:"core_pms",guests:"core_pms",messages:"guest_crm",
   dailycash:"core_pms",dailycontrol:"automations",finance:"finance",receptionreports:"core_pms",
-  housekeeping:"housekeeping",maintenance:"maintenance",inventory:"purchasing",services:"upselling",rates:"core_pms",
+  housekeeping:"housekeeping",maintenance:"maintenance",inventory:"purchasing",services:"core_pms",rates:"core_pms",
   onboarding:"core_pms",directbooking:"core_pms",website:"website_booking",growth:"guest_crm",revenue:"revenue",intelligence:"intelligence",channelmanager:"channel_manager",
   reports:"core_pms",audit:"core_pms",staff:"core_pms",settings:"core_pms",help:"core_pms",support:"core_pms",
   integrations:"automations",integrationapi:"automations",integrationmessages:"automations",integrationpayments:"automations",

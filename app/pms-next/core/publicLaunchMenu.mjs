@@ -1,5 +1,5 @@
 // Public launch navigation; full modules are preserved in the development branch.
-export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","directbooking","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription"]);
+export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","directbooking","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services"]);
 export const PUBLIC_LAUNCH_GROUPS=Object.freeze([
  {label:"Principal",items:[["dashboard","Dashboard","grid"],["planning","Planning","calendar"],["reservations","Reservas","booking"],["quotes","Presupuestos","quote"],["directbooking","Reservas directas","link"],["guests","Huéspedes","guest"]]},
  {label:"Operación",items:[["dailycash","Caja y finanzas","cash"],["housekeeping","Housekeeping","clean"],["rates","Tarifas y disponibilidad","rates"],["reports","Informes","report"]]},
@@ -21,7 +21,7 @@ export const RELATED_GROUPS=Object.freeze({
 });
 const relatedAliases=Object.fromEntries(Object.entries(RELATED_GROUPS).flatMap(([parent,items])=>items.filter(([id])=>id!==parent).map(([id])=>[id,parent])));
 export const PUBLIC_LAUNCH_ALIASES=Object.freeze(relatedAliases);
-const optionalViews=new Set(["portfolio","tasks","requests","messages","dailycontrol","maintenance","inventory","services","growth","revenue","intelligence","website","channelmanager","integrations","integrationmessages","integrationpayments"]);
+const optionalViews=new Set(["portfolio","tasks","requests","messages","dailycontrol","maintenance","inventory","growth","revenue","intelligence","website","channelmanager","integrations","integrationmessages","integrationpayments"]);
 export function isOptionalView(id){return optionalViews.has(id)}
 export function relatedViewItems(view,allowedViews){
   const parent=PUBLIC_LAUNCH_ALIASES[view]||view;
