@@ -148,3 +148,6 @@ Gabriel confirmó recepción de recuperación vía SMTP Resend con logo. Candida
 
 ## Identidad de correos Starter (candidato)
 Dos modalidades, vista previa, logo y color, prueba de correo de cuenta de gestión confirmada; alias exclusivo y protección contra suplantación. Sin migración, no activar programador, pruebas reales pendientes. El correo de otra casilla que no sea cuenta del hotel requiere verificación independiente aún no implementada. Rollback versión previa dpl_77qNUGjm7kPTQyDv1t3d6LayeJ7o.
+
+## Consumo de correos Starter — contador informativo (13/12/2026)
+Franquicia 1.000 por mes calendario ART; referencia ARS 500 por bloque de 100 iniciado. Sin bloqueo ni cargos. Migración 20261213230852_hl_guest_email_usage_meter aplicada; RLS y permisos comprobados en producción, SQL aislada con 1.101 registros y rollback. Componente compartido en Configuración y Mi suscripción. Pendiente publicación de este lote y prueba real de entrega/conciliación; no facturar hasta validar. Rollback app dpl_Bc5R3HrdHpcq3uJBcTyTHS2etGFW (conservar tabla).

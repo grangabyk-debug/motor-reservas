@@ -1,3 +1,4 @@
+import{recordGuestEmail}from"../../../../lib/transactionalEmail/guestQuota.mjs"
 import{resolveHotelMail}from"../../../../lib/transactionalEmail/hotelIdentityServer.mjs"
 import{hotelLogoUrl}from"../../../../lib/transactionalEmail/hotelIdentity.mjs"
 import{brandedTextEmail}from"../../../../lib/transactionalEmail/brand.mjs"
@@ -117,6 +118,7 @@ export async function POST(request){
     const result=await response.json().catch(()=>({}))
     if(!response.ok)return NextResponse.json({error:result?.message||`El proveedor de correo respondió ${response.status}.`},{status:502})
 
+    if(!await recordGuestEmail(admin,r.property_id,result?.id))console.error("guest_email_usage_unreconciled")
     await client.from("reservas").update({email_resumen_enviado_at:new Date().toISOString()}).eq("id",r.id).eq("property_id",r.property_id)
     await client.from("hotel_reservation_messages").insert({property_id:r.property_id,reservation_id:r.id,channel:"email",status:"sent",recipient:r.email_huesped,subject,body:text,metadata:{provider:"resend",provider_id:result?.id||null,from_name:senderName,from_email:sender?.address||emailOnly(configuredFrom),attachments:attachments.map(row=>({filename:row.filename,content_type:row.content_type}))},created_by:user.id})
     return NextResponse.json({mode:"sent",id:result?.id||null})
