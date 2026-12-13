@@ -11,13 +11,14 @@ import PrivateAdminTools from"./PrivateAdminTools"
 import{AdminTeamProvider,AdminIdentity}from"./AdminTeam"
 import CustomerChatDock from"./CustomerChatDock"
 import"./admin-glass.css"
+import"./admin-design.css"
 
 function Icon({name}){const p={width:19,height:19,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.7",strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":true};const shapes={grid:<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,users:<><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5"/></>,message:<path d="M4 4h16v13H9l-5 4V4Z M8 9h8M8 13h5"/>,hotel:<path d="M3 21V7l9-4v18M12 10h9v11M2 21h20M7 9h1M7 13h1M7 17h1M16 14h2M16 18h2"/>,layers:<path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>,history:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></>,back:<path d="M19 12H5M10 7l-5 5 5 5"/>,plus:<path d="M12 5v14M5 12h14"/>,lock:<><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></>,logout:<path d="M9 4H4v16h5M10 12h11m-4-4 4 4-4 4"/>};return <svg {...p}>{shapes[name]}</svg>}
 
 export default function PlatformAdminLayout({children}){
   const path=usePathname(),creating=path==="/pms-admin/nuevo",section=useAdminSection()
-  const[mobileOpen,setMobileOpen]=useState(false),[collapsed,setCollapsed]=useState(true)
-  useEffect(()=>{try{const saved=localStorage.getItem("hl:admin-nav-expanded");if(saved==="1"&&window.innerWidth>=1200)setCollapsed(false)}catch{}},[])
+  const[mobileOpen,setMobileOpen]=useState(false),[collapsed,setCollapsed]=useState(false)
+  useEffect(()=>{try{const saved=localStorage.getItem("hl:admin-nav-expanded");if(window.innerWidth>=761)setCollapsed(saved==="0"||window.innerWidth<1100&&saved!=="1")}catch{}},[])
   function toggleNav(){setCollapsed(v=>{try{localStorage.setItem("hl:admin-nav-expanded",v?"1":"0")}catch{}return !v})}
   useEffect(()=>setMobileOpen(false),[path,section])
   const [check,setCheck]=useState(null)

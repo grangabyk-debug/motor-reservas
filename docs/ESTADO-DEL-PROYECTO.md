@@ -133,3 +133,6 @@ Google FreeBusy real operativo en df93a6c / dpl_4Xoiot7sMaHbJ8Ag9Zp8HTtf1daF; pr
 
 ## Piloto controlado de escritura comercial (13/12/2026)
 Gabriel autorizó publicar y probar en producción con una solicitud ficticia interna. Se incorpora el candidato de confirmación al panel visual sin permitir escrituras de terceros: ID y correo interno explícitos, sesión admin, verificación de destinatario, flags DB y Google. Verificación OAuth por lectura sin efecto externo. Sin cambios de hoteles. Staging general sigue MIGRATIONS_FAILED, pruebas SQL aisladas de agenda aprobadas previamente. Reprogramación, recordatorios y rate limit público completo pendientes. Rollback dpl_BrWn5wQeHeTg4az6MPfbcDLFLne3.
+
+## Administración central — rediseño visual (13/12/2026)
+Rediseño transversal privado: paleta PMS azul marino/dorado, jerarquía tipográfica, estados reales con texto, botones destacados y navegación. Solicitudes comerciales separadas en Agenda y Solicitudes; agenda en Disponibilidad, Próximas citas y Confirmación interna. Mantiene piloto allowlist, API, consentimiento, controles y guardados existentes; no nuevas escrituras Google ni migraciones. Cuenta y mantenimiento usan selección explícita con guardado existente y confirmación de restricciones. Pruebas y publicación sujetas al build; rollback dpl_FGKiJtXXUyRbLhSffnkLWpg2Rbnj.
