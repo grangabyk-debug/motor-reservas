@@ -1,5 +1,6 @@
 "use client"
 import{useEffect,useState}from"react"
+import AgendaControls from"./AgendaControls"
 import{AGENDA,MEETING_TYPES,agendaBounds,shiftAgendaDay}from"../../marketing/commercialAgenda.mjs"
 function firstDate(){const b=agendaBounds();let day=b.min;while([0,6].includes(new Date(day+"T12:00:00Z").getUTCDay()))day=shiftAgendaDay(day,1);return day}
 export default function CommercialAgendaPanel({upcoming,fmt,interest}){
@@ -12,5 +13,6 @@ export default function CommercialAgendaPanel({upcoming,fmt,interest}){
  <div role="status" aria-live="polite" className="hl-agenda-result"><span className="hl-admin-request-state" data-status={real?"converted":preferred?"new":undefined}>{!date?"Elegí una fecha":!current?"Consultando…":real?"Google Calendar · lectura conectada":preferred?"Preferencias sin verificar":closed?"Sin horarios para esta fecha":"No se pudo consultar la agenda"}</span><small>{real?"Disponibilidad consultada; no equivale a una cita confirmada.":preferred?"Confirmación manual necesaria.":closed?"Elegí otro día hábil.":current?"Volvé a consultar.":""}</small></div>
  {date&&!unknown&&<div className="hl-agenda-times" aria-label="Horarios de la agenda">{AGENDA.starts.map(time=>{const offered=current.slots.includes(time);return <div key={time} data-state={offered?(real?"free":"preference"):"closed"}><b>{time}</b><small>{offered?(real?"Disponible":"Preferido"):"No disponible"}</small></div>})}</div>}
  <div className="hl-agenda-requests"><header><h3>Próximas solicitudes</h3><span>{upcoming.length} pendientes</span></header>{!upcoming.length?<p className="hl-admin-empty">No hay solicitudes de reunión próximas en la bandeja.</p>:upcoming.map(r=><article className="hl-admin-request-row" key={r.id}><div className="hl-admin-request-main"><b>{fmt(r.consultation_at)} · {r.property_name}</b><p>{r.notes?.split("\n").find(n=>n.startsWith("Reunión solicitada · "))||interest(r.interest)}</p><small>Pendiente de confirmar · {r.owner_name}</small></div><div className="hl-admin-request-contact"><a href={"mailto:"+r.email}>{r.email}</a></div></article>)}</div>
+ <AgendaControls requests={upcoming} fmt={fmt}/>
  <p className="hl-agenda-note">Las solicitudes se coordinan manualmente. La confirmación automática, Meet e invitaciones desde el sistema siguen en validación.</p></section>
 }
