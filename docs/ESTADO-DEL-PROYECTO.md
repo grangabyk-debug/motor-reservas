@@ -142,3 +142,6 @@ Separación acceso al PMS / reunión / consulta en formulario compartido; calend
 
 ## Candidato de acceso Starter (13/12/2026)
 Login con modo recuperación separado, recuerdo opt-in de correo (no contraseña), retorno al centro de correos, nueva contraseña con requisitos y visibilidad en reset, redirección de invitaciones de personal a reset, ampliación del aviso hotel_access y plantillas Auth de invitación/recuperación propuestas. Sin aplicar SMTP ni política de Auth ni publicar. Opera confirmó versión previa de login; QA aislado y entrega real pendientes por staging MIGRATIONS_FAILED. Ver docs/auth-email-templates/README.md.
+
+## Acceso y correo Starter — actualización 13/12/2026
+Gabriel confirmó recepción de recuperación vía SMTP Resend con logo. Candidato de marca 80×80 en catálogo y plantillas Auth/avisos existentes. Login y creación de contraseña en PR 118; staging MIGRATIONS_FAILED, sin tablas base. No modificar datos ni configuración Auth de producción; falta validación real de alta, reglas servidor, y automatizaciones.
