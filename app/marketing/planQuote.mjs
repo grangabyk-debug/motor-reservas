@@ -10,9 +10,10 @@ export function quoteDescription(q){
  const total=q.subtotal===null?"":q.extras.length?" · "+(q.pending.length?"Subtotal estimado, sin adicionales pendientes":"Total mensual estimado")+": ARS "+formatMoney(q.subtotal)+"/mes":"";
  const full="Cotización orientativa: "+q.rooms+" habitaciones · Base "+base+additions+total+" · Impuestos, disponibilidad y condiciones a confirmar; módulos en desarrollo o validación sujetos a confirmación de activación.";return full.length<=950?full:"Cotización orientativa: "+q.rooms+" hab. · Base "+base+" · Adicionales: "+selected.map(a=>a.name+" $"+formatMoney(a.monthly)).join("; ")+total+" · ARS/mes, adicionales pendientes de activación; impuestos y condiciones a confirmar.";
 }
-export const argentinaDay=(date=new Date())=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).format(date)
-export const TIMES=["10:00","10:30","11:00","11:30","15:00","15:30","16:00","16:30"]
-export function validConsultation(date,time,now=new Date()){if(!/^\d{4}-\d{2}-\d{2}$/.test(date||"")||!TIMES.includes(time))return false;const t=new Date(date+"T"+time+":00-03:00");const today=argentinaDay(now),limit=new Date(today+"T12:00:00-03:00");limit.setDate(limit.getDate()+30);return Number.isFinite(+t)&&argentinaDay(t)===date&&t>now&&date<=argentinaDay(limit)&&![0,6].includes(new Date(date+"T12:00:00-03:00").getUTCDay())}
+export {argentinaDay,validConsultation} from "./commercialAgenda.mjs"
+export {AGENDA as COMMERCIAL_AGENDA} from "./commercialAgenda.mjs"
+import {AGENDA} from "./commercialAgenda.mjs"
+export const TIMES=AGENDA.starts
 
 // Public summary of the shared Base contract; keep aligned with docs/PLAN-BASICO.md.
 export const BASE_FEATURES=Object.freeze([
