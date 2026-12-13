@@ -31,7 +31,7 @@ export async function POST(request){
       if(error)return json({error:"No se pudo comprobar el acceso del usuario."},500)
       if(membership)return json({error:"Ese usuario ya tiene acceso a este alojamiento."},409)
     }else{
-      const{data,error}=await adminClient.auth.admin.inviteUserByEmail(email)
+      const{data,error}=await adminClient.auth.admin.inviteUserByEmail(email,{redirectTo:new URL("/reset-password?next=%2Fpms-next",request.url).toString()})
       if(error)return json({error:error.message||"No se pudo enviar la invitación."},400)
       userId=data.user.id
     }
