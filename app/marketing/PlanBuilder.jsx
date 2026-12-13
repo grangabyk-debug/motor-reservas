@@ -49,7 +49,7 @@ export default function PlanBuilder(){
      </div>}
     </div>
     <p className={s.selectionCount}>{selected.length} de {ADDONS.length} módulos adicionales seleccionados</p>
-    <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar mi plan <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Agendar una videollamada</Link></div>
+    <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar acceso al PMS <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Solicitar videollamada</Link></div>
     <p className={s.fine}>Simulación orientativa en ARS, antes de impuestos aplicables. Activación y precio final sujetos a confirmación. Sin cobro al solicitar.</p>
    </aside>
   </div>

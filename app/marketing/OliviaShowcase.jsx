@@ -28,7 +28,7 @@ export default function OliviaShowcase(){
     <div className={s.identity}><span className={s.brandIcon}><Icon name="spark" size={24}/></span><strong>OlivIA</strong><span className={s.tag}>IA integrada al PMS</span></div>
     <h2 id="olivia-title">Tu hotel tiene<br/>mucho que decirte.<br/><em>Ahora podés preguntarle.</em></h2>
     <p>Conocé a OlivIA, la asistente de inteligencia artificial de Habitación Llena. Interpreta los datos de tu alojamiento, te ayuda a organizar el turno y convierte los informes en decisiones más claras.</p>
-    <div className={s.actions}><Link href="/registro" className={s.cta}>Quiero probar OlivIA <Icon name="arrow"/></Link><span>Incluida desde el plan Base</span></div>
+    <div className={s.actions}><Link href="/registro" className={s.cta}>Solicitar acceso con OlivIA <Icon name="arrow"/></Link><span>Incluida desde el plan Base</span></div>
    </div>
    <div className={s.experience}>
     <div className={s.selector} aria-label="Ejemplos de OlivIA">{examples.map((item,i)=><button key={item.key} type="button" aria-pressed={active===i} onClick={()=>setActive(i)}><span className={s.tileIcon}><Icon name={item.icon}/></span><span><strong>{item.label}</strong><small>{item.description}</small></span><Icon name="arrow" size={16}/></button>)}</div>
