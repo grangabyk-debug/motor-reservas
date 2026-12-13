@@ -1,5 +1,5 @@
 "use client"
-import{useMemo,useState}from"react"
+import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../lib/supabase"
 import{useCommercialRequestInbox}from"../CommercialRequestInbox"
 import{AdminSignature}from"../AdminTeam"
@@ -10,6 +10,7 @@ const interest=value=>value==="pms"?"Prueba PMS":value==="gestion"?"Gestión":"P
 const fmt=value=>new Intl.DateTimeFormat("es-AR",{dateStyle:"short",timeStyle:"short",timeZone:"America/Argentina/Buenos_Aires"}).format(new Date(value))
 export default function CommercialRequests(){
  const inbox=useCommercialRequestInbox(),[query,setQuery]=useState(""),[filter,setFilter]=useState("all"),[saving,setSaving]=useState(""),[error,setError]=useState(""),[tab,setTab]=useState("agenda")
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get("tab")==="solicitudes"){setTab("solicitudes");setFilter("new")}},[])
  const rows=inbox?.rows||[],upcoming=useMemo(()=>rows.filter(r=>r.consultation_at&&Date.parse(r.consultation_at)>=Date.now()&&!["closed","converted"].includes(r.status)).sort((a,b)=>Date.parse(a.consultation_at)-Date.parse(b.consultation_at)),[rows]),counts=useMemo(()=>Object.fromEntries(Object.keys(labels).map(key=>[key,rows.filter(r=>r.status===key).length])),[rows])
  const visible=useMemo(()=>{const q=query.trim().toLocaleLowerCase("es-AR");return rows.filter(r=>(filter==="all"||r.status===filter)&&(!q||[r.property_name,r.city,r.owner_name,r.email,r.phone].join(" ").toLocaleLowerCase("es-AR").includes(q))).sort((a,b)=>Number(b.status==="new")-Number(a.status==="new")||Date.parse(b.created_at)-Date.parse(a.created_at))},[rows,filter,query])
  async function update(id,status,previous){if(saving)return;setSaving(id);setError("");try{const{error}=await supabase.from("hl_commercial_requests").update({status}).eq("id",id).eq("status",previous).select("id").single();if(error)throw error;await inbox.refresh()}catch{setError("No se pudo actualizar el estado.")}finally{setSaving("")}}
