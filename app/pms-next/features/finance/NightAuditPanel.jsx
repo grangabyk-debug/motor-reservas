@@ -59,7 +59,7 @@ export default function NightAuditPanel({propertyId,context}){
   if(inFlight.current||loading||loadedDay!==day||!day)return
   inFlight.current=true;setBusy(phase);setError("")
   try{const {data,error:err}=await supabase.rpc("hl_night_audit_run_phase",{p_property_id:propertyId,p_phase:phase,p_date:day});if(err||!data?.attempt)throw err||new Error("Respuesta inválida");setLoading(true);setRefresh(x=>x+1)}
-  catch{setError("No se pudo confirmar la ejecución. Consultá el historial antes de reintentar.")}
+  catch{setLoadedDay(null);setError("No se pudo confirmar la ejecución. Consultá el historial antes de reintentar.")}
   finally{inFlight.current=false;setBusy("")}
  }
  const available=day===today?["preventive"]:day<today?["review","summary"]:[]
