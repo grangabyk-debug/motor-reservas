@@ -174,3 +174,6 @@ Diagnóstico privado: PR 128 integrado a53c065e / dpl_F1rzN8sgUDCoftxA6p7KFETf1L
 
 ## Mercado Pago SaaS — diagnóstico confirmado y ledger candidato
 PR 129 publicado 7fe4e29c / dpl_CT57xfZQV4kntACYjZYmbGB1SQDu; Opera comprobó ruta y menú. Gabriel confirmó en captura conexión autenticada e indicador de vendedor de prueba y dos cuentas de Argentina. SQL candidato de ledger independiente probado con transacción reversible en staging sin tablas de producción; no instalar ni activar. Staging aún MIGRATIONS_FAILED y sin properties/hotel_subscriptions. No se creó suscripción ni enlace ni se movió dinero. Falta verificar identidades exactas, consentimiento, alta sandbox, conciliación y baseline completo.
+
+## Piloto checkout y consulta de pagos — candidato
+PR 130 ampliado con flujo completo de alta pending y lectura manual de estado/cobros, UI privada de prueba, pruebas con respuestas simuladas. Deshabilitado por defecto, sin DB productiva, sin POST real. Sin publicación hasta validar sandbox completo y verificación de identidades. Falta resolver acceso a entorno aislado y credencial verificadora del comprador; webhook continúa diagnóstico, sin reconciliación persistente. No se toca Mi suscripción comercial ni pagos de huéspedes.
