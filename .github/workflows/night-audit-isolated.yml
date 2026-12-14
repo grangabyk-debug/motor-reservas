@@ -4,10 +4,10 @@ on:
     paths:
       - 'docs/pms-next/qa/night-audit-*'
       - 'app/pms-next/features/finance/**'
-      - 'supabase/migrations/20261214195000_night_audit_manual_review.sql'
+      - 'supabase/migrations/*night_audit*.sql'
       - '.github/workflows/night-audit-isolated.yml'
   push:
-    branches: ['feat/starter-night-audit']
+    branches: ['feat/starter-night-audit','feat/night-audit-automatic-review']
 permissions:
   contents: read
 jobs:
@@ -65,5 +65,7 @@ jobs:
         run: bash docs/pms-next/qa/night-audit-isolated-concurrency.sh
       - name: Verify canonical financial source fixtures
         run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-canonical-source-assertions.sql
+      - name: Verify automatic review release and worker health
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-automatic-release-assertions.sql
       - name: Verify audit notification and assistant data presentation
         run: node --test scripts/test-night-audit-digest.mjs
