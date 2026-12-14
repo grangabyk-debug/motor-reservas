@@ -297,7 +297,7 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
 
           {error ? <div role="alert" className={`${ui.message} ${ui.error}`}>{error}</div> : null}
           
-          <nav className={ui.editorTabs} aria-label="Secciones de la política">{[["general","Datos generales"],["rules","Cancelaciones y penalidades"],["payment","Seña y vigencia"]].map(([id,label])=><button key={id} type="button" aria-pressed={editorTab===id} onClick={()=>setEditorTab(id)}>{label}</button>)}</nav>
+          <nav className={ui.editorTabs} data-hl-tabs="compact" aria-label="Secciones de la política">{[["general","Datos generales"],["rules","Cancelaciones y penalidades"],["payment","Seña y vigencia"]].map(([id,label])=><button key={id} type="button" aria-pressed={editorTab===id} onClick={()=>setEditorTab(id)}>{label}</button>)}</nav>
           <div className={ui.editorBody}>
           {editorTab==="general"&&<>
 

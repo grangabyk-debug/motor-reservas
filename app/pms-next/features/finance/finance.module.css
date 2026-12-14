@@ -6,3 +6,6 @@
 
 /* Consistencia con las superficies de suscripción, sin cambiar indicadores. */
 .page{gap:10px;padding:12px 20px 24px}.financeBody{gap:12px}.periods{justify-content:flex-start;flex-wrap:wrap}.glass,.expenseStats article,.cashHero article,.docStats article{background:var(--panelSolid);border:1px solid var(--lineStrong);border-radius:13px;box-shadow:0 5px 18px #18263806;backdrop-filter:none}.expenseStats article:after,.cashHero article:after,.docStats article:after{display:none}.kpis>div,.snapshot>div{background:var(--bg2);border-radius:10px;box-shadow:none}
+
+/* Gold is reserved for the actual primary action. Finance uses the same PMS palette. */
+.primary{background:#ffcf71;color:#142338!important;border:1px solid #d8ac57;border-radius:9px;box-shadow:none}.primary:not(:disabled):hover{background:#ffc15a}.secondaryAction{min-height:38px;padding:8px 12px;background:var(--panelSolid);color:var(--text);border:1px solid var(--lineStrong);border-radius:9px;font:inherit;cursor:pointer}.secondaryAction:hover{border-color:var(--accent)}.expenseTop{align-items:flex-end}.expenseTop .primary{min-height:40px}.analyticsGrid{align-items:start}.expenseStats article{padding:14px}.expenseStats article b{font-variant-numeric:tabular-nums}
