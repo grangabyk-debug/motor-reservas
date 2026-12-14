@@ -13,7 +13,7 @@ begin
  and (i.service_date>=p_start or (i.source_type='lodging' and r.fecha_salida>p_start))
  and r.estado in ('alojado','finalizada') and not coalesce(r.no_show,false)
  loop
-  if coalesce(f.currency,'') !~ '^[A-Z]{3} or f.total is null or f.tax is null or f.subtotal is null or abs(f.total-f.subtotal-f.tax)>0.005 then raise exception using errcode='22023',message='Cargo sin importes conciliados.';end if;
+  if coalesce(f.currency,'') !~ '^[A-Z]{3}$' or f.total is null or f.tax is null or f.subtotal is null or abs(f.total-f.subtotal-f.tax)>0.005 then raise exception using errcode='22023',message='Cargo sin importes conciliados.';end if;
   if f.source_type='lodging' then
    if coalesce(f.metadata,'{}'::jsonb) ? 'variable_occupancy' or f.metadata ? 'room_change_base_frozen' then raise exception using errcode='22023',message='El traslado u ocupación variable requiere desglose explícito.';end if;
    select count(*),min(coalesce(nullif(d->>'fecha_entrada','')::date,f.fecha_entrada)),max(coalesce(nullif(d->>'fecha_salida','')::date,f.fecha_salida))
