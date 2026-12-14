@@ -74,3 +74,15 @@ end $fn$;
 
 revoke all on function public.hl_night_audit_run_phase(uuid,text,date),public.hl_night_audit_phase_history(uuid,date) from public,anon,authenticated;
 grant execute on function public.hl_night_audit_run_phase(uuid,text,date),public.hl_night_audit_phase_history(uuid,date) to authenticated;
+
+-- Capability handshake: hide the tab if the server contract is unavailable or the user is unauthorized.
+create or replace function public.hl_night_audit_context(p_property_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $fn$
+begin
+ if p_property_id is null or auth.uid() is null or not coalesce(private.hl_operational_property_role(p_property_id,array['owner','admin','manager','night_audit']::text[]),false) or not coalesce(private.property_has_module(p_property_id,'finance'),false) then
+  raise exception using errcode='42501',message='No tenés permisos para acceder a la auditoría.';
+ end if;
+ return jsonb_build_object('property_id',p_property_id,'local_date',private.hl_night_audit_local_date(p_property_id),'capability','manual_review_v1','automatic_enabled',false,'financial_closure_enabled',false);
+end $fn$;
+revoke all on function public.hl_night_audit_context(uuid) from public,anon,authenticated;
+grant execute on function public.hl_night_audit_context(uuid) to authenticated;
