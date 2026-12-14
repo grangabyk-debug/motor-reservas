@@ -1,5 +1,5 @@
 # Habitación Llena — Manual interno de diseño y UX
-Versión 1.0 · 12/12/2026 · Norma transversal del producto
+Versión 1.1 · 14/12/2026 · Norma transversal del producto
 
 ## 1. Propósito y prioridades
 Habitación Llena debe sentirse moderno, profesional, tecnológico, práctico e intuitivo. La tecnología reduce esfuerzo, no agrega complejidad. El usuario debe poder identificar qué hacer, dónde y con qué resultado sin capacitación innecesaria. Prioridad: completar y validar el plan básico antes de ampliar adicionales. Los módulos nuevos heredan esta misma identidad, componentes y patrones. Aplicar conjuntamente AGENTS.md y el contrato multitenant; este manual no modifica permisos ni alcance comercial.
@@ -99,3 +99,11 @@ Los portales del PMS deben heredar la tipografía, tokens y tema del contenedor 
 
 ## Botones secundarios comunes
 Las acciones de navegación entre módulos y recuperación de errores deben utilizar un control secundario del sistema (pmsAction.module.css), con fondo de panel, borde neutro, Inter y foco visible. No usar botones HTML con apariencia nativa. El sistema visual incorpora una base de especificidad cero para botones de texto sin clase ni estilo; los controles especializados conservan sus reglas propias. El dorado sólido se reserva para la acción principal del contexto.
+
+
+## Encabezados únicos, densidad y contraste contextual (14/12/2026)
+- El título que ya figura en la cabecera fija del PMS es suficiente. No repetirlo como título de workspace ni añadir una segunda descripción genérica. Los títulos de secciones internas sí deben distinguir su contenido.
+- Agrupar solapas, estado y acciones de ayuda en una misma fila cuando haya ancho disponible. Usar una segunda fila sólo si hace falta por responsive; evitar cabeceras vacías o filas con una única acción alineada al extremo. Priorizar mostrar contenido operativo a zoom 100%, especialmente en notebook de 1280×720.
+- En superficies oscuras dentro de un workspace claro, redefinir localmente tokens de texto principal y secundario según el fondo; un color heredado del tema general no basta porque los estilos globales pueden aplicarlo directamente a h1/h2/h3. Comprobar los colores efectivos, no sólo los declarados, en ambos temas y con los extremos de gradientes. Mantener al menos 4.5:1 para texto normal.
+- Evitar duplicar controles que hacen exactamente lo mismo: un único icono de información con nombre accesible y foco visible por tarjeta; conservar acción comercial independiente y operativa. Alinear nombre, icono, precio y acciones entre tarjetas sin reducir la legibilidad.
+- Revisar este manual y las capturas reales antes de publicar cualquier cambio visual. Agregar guardas de regresión de código y contraste donde sea viable; distinguir verificaciones calculadas, captura real y pruebas de interacción. No alterar permisos, precios ni alcance comercial por ajustes de presentación.

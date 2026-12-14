@@ -217,3 +217,7 @@ PR 142 publicado eb288386 / dpl_HiULgSh9eiDAzM9jN7QdytGCcjDs, CI aprobado y resu
 
 ## Explorador de módulos — 14/12/2026
 PR 143 publicado 478ba5b / dpl_BzG6wczman8JZqg4jzWtbP6FDw9o, CI aprobado y precios comprobados en Opera. Nuevo candidato: explora las mismas seis categorías, nombres, descripciones y precios de /precios; tarjetas con explicación de alcance, requisitos, info accesible, acceso habilitado real y consulta de activación que abre soporte. Se ocultan etiquetas técnicas de desarrollo del PMS, no se cambia disponibilidad comercial ni la landing. No se simula contratación; consultar no cobra. Sin cambios de datos ni permisos. PR 144 de activación por pago continúa separado, no publicado; faltan ledger/checkout/reconciliación y QA aislada. Rollback visual dpl_BzG6wczman8JZqg4jzWtbP6FDw9o.
+
+
+## Compactación y contraste de suscripción — 14/12/2026
+PR 145 publicado e7835d1 / dpl_Dn1aTxF6gL37BRmkFR59AQbEnwVL; ambos CI aprobaron. Gabriel confirmó visualmente el catálogo y detectó título duplicado y encabezado azul ilegible. Candidato: quitar título repetido y fila de ayuda, agrupar navegación/estado/ayuda, acortar hero con tokens inversos que respetan estilos globales, compactar tarjetas, alinear precios y dejar un único botón de info accesible. Enlace opcional subscriptionTab=addons para comprobación directa. Manual UX v1.1 actualizado y guardas de contraste/estructura. No cambia precios, permisos, datos ni estado comercial. Rollback: dpl_Dn1aTxF6gL37BRmkFR59AQbEnwVL. PR 144 sigue independiente, sin cobros habilitados.
