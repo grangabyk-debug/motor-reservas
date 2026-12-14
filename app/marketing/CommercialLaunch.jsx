@@ -5,7 +5,7 @@ import {LAUNCH_PLAN} from "../pms-next/core/releaseProfile.mjs"
 import s from "./commercial-launch.module.css"
 import OliviaShowcase from "./OliviaShowcase"
 import CommercialChat from "./CommercialChat"
-import MarketingHeader,{MarketingBrand as Brand} from "./MarketingHeader"
+import MarketingHeader from "./MarketingHeader"
 import MarketingFooter from "./MarketingFooter"
 import {initialPlanQuote,quoteEditHref,BASE_TIERS,formatMoney} from "./planQuote.mjs"
 
@@ -55,7 +55,7 @@ export default function CommercialLaunch({email=null}){
  <section className={s.support} id="soporte"><div><span className={s.eyebrow}>Soporte dentro del PMS</span><h2>Soporte con personas.</h2></div><div><p>Enviá tus consultas, seguí las respuestas del equipo y proponé mejoras desde tu cuenta. El historial queda disponible para tu hotel.</p><Link href="/login" className={s.textLink}>Acceder a mi cuenta <Arrow diagonal/></Link></div></section>
  <section className={s.faq} id="preguntas"><div><span className={s.eyebrow}>Antes de empezar</span><h2>Preguntas frecuentes.</h2></div><div className={s.questions}>{questions.map(([q,a])=><details key={q}><summary>{q}<span aria-hidden="true">+</span></summary><p>{a}</p></details>)}</div></section>
  <section className={s.final}><div><span>HABITACIÓN LLENA</span><h2>Conocé Habitación Llena.</h2></div><Link href="/registro" className={s.primary}>Solicitar demo <Arrow/></Link></section>
- <MarketingFooter><p>Capturas y recorrido del PMS con datos de demostración. Fotografía ilustrativa: <a href="https://www.pexels.com/photo/wooden-rental-vacation-house-23999340/" target="_blank" rel="noreferrer">Vladimir Srajber / Pexels</a>. Cabañas: <a href="https://www.pexels.com/photo/cabin-for-a-holiday-rent-14699951/" target="_blank" rel="noreferrer">Ayşegül Aytören / Pexels</a>. Fotografías ilustrativas, no representan clientes.</p><p><Link href="/cookies">Política de cookies</Link></p></MarketingFooter>
+ <MarketingFooter><p>Capturas y recorrido del PMS con datos de demostración. Fotografía ilustrativa: <a href="https://www.pexels.com/photo/wooden-rental-vacation-house-23999340/" target="_blank" rel="noreferrer">Vladimir Srajber / Pexels</a>. Cabañas: <a href="https://www.pexels.com/photo/cabin-for-a-holiday-rent-14699951/" target="_blank" rel="noreferrer">Ayşegül Aytören / Pexels</a>. Fotografías ilustrativas, no representan clientes.</p></MarketingFooter>
  <CommercialChat/>
  </main>
 }
