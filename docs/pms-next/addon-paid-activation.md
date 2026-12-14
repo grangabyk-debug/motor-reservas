@@ -16,3 +16,7 @@ Cada contratación de un módulo mensual debe ampliar únicamente el PMS de la p
 
 ## Estado
 No hay endpoint de contratación de módulos ni migración aplicada en este lote. La decisión de activación y las regresiones están en rama de trabajo; ningún módulo se habilita, no se cobra, no se cambian flags ni contratos productivos. La DB de staging no está apta para validar el circuito integral. El alta real de un módulo se habilitará sólo después de revisión y QA aislada, cuando exista al menos un módulo comercialmente disponible.
+
+
+## Segundo lote candidato — 14/12/2026
+Se incorpora `addon-paid-ledger-candidate.sql` con catálogo de 13 módulos (venta y operación deshabilitadas por defecto), órdenes, períodos y observaciones de pagos independientes, claim con titular y precio exacto, RLS y privilegios cerrados, y un predicado de acceso por período abonado que conserva overrides manuales. El workflow Billing SQL aislado del commit 13d04341 aprobó los fixtures sintéticos; no hay instalación en Supabase. Se incorpora `addonCheckout.mjs` con referencia HL-ADDON, consentimiento y flags de habilitación separados, validación del proveedor, resultado incierto sin reintento y persistencia antes de entregar URL. Las pruebas del último lote deben completarse. Restan adapter de checkout/conciliación con el webhook existente, calendario y cancelación de adicionales, actualización del resolver canónico y snapshot, revisión de grants cruzados y QA de extremo a extremo. No se habilita cobro ni acceso comercial hasta cerrar esos puntos. No se modifica Starter.
