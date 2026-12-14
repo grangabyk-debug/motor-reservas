@@ -71,5 +71,7 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-nightly-allocation-assertions.sql
       - name: Verify real source write coordination and immutable journal
         run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-financial-write-assertions.sql
+      - name: Verify sequential protected journal closure
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-journal-close-assertions.sql
       - name: Verify audit notification and assistant data presentation
         run: node --test scripts/test-night-audit-digest.mjs
