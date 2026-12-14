@@ -67,9 +67,9 @@ export default function GuestsWorkspace({propertyId}){
     <nav className={s.dock} aria-label="Accesos de huéspedes">{dock.filter(item=>["all","loyal","upcoming"].includes(item.id)).map(item=><button type="button" key={item.id} onClick={item.action} className={(item.id===activeSegment||item.id==="all"&&!activeSegment)?s.dockActive:""}><span className={s.dockIcon}><Icon name={item.icon}/></span><span className={s.dockText}><b>{item.label}</b><small>{item.detail}</small></span><strong>{item.value}</strong><Icon name="arrow"/></button>)}</nav>
 
     <section className={s.directory}>
-      <div className={s.directoryHead}>
+      <div className={s.directoryHead} data-hl-filterbar>
         <div className={s.directoryTitle}><div><b>{segment?segment.label:"Directorio"}</b><span>{filtered.length} {filtered.length===1?"huésped":"huéspedes"}</span></div>{segment?<button type="button" onClick={()=>setActiveSegment("")}><Icon name="close"/>Quitar filtro</button>:null}</div>
-        <label className={s.search}><Icon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nombre, email, teléfono o canal"/><kbd>⌘ K</kbd></label><button type="button" className={s.primary} onClick={openNew}><Icon name="plus"/>Agregar huésped</button>
+        <label className={s.search}><Icon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nombre, email, teléfono o canal"/><kbd>⌘ K</kbd></label><button type="button" className={s.primary} data-hl-primary onClick={openNew}><Icon name="plus"/>Agregar huésped</button>
       </div>
       <div className={s.guestScroller}>
         {data.loading?<div className={s.empty}>Cargando huéspedes…</div>:filtered.length?<div className={s.guestGrid}>{filtered.map(item=>{const contact=marketingState(item);return <button type="button" className={s.guestCard} key={item.id} onClick={()=>openProfile(item)}>
