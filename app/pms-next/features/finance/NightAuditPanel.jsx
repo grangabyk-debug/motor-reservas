@@ -29,7 +29,7 @@ function FinancialReview({source}){
  const charges=source?.dated_charges, ledger=source?.ledger, cash=source?.cash_sessions
  return <details><summary>Detalle de Caja y Finanzas</summary>
  <h4>Cargos registrados por fecha de servicio</h4>{Array.isArray(charges)?charges.length?<dl className={s.counts}>{charges.map((r,i)=><div key={i}><dt>{r.currency||"Moneda no indicada"} · {r.items} cargos · Impuestos: {money(r.tax,r.currency)}</dt><dd>{money(r.gross,r.currency)}</dd></div>)}</dl>:<p className={s.muted}>No hay cargos fechados registrados.</p>:<p className={s.muted}>Datos no disponibles.</p>}
- <h4>Diario contable vigente (sin congelar)</h4>{Array.isArray(ledger)?ledger.length?<dl className={s.counts}>{ledger.map((r,i)=><div key={i}><dt>{r.currency||"Moneda no indicada"} · Debe: {money(r.debit,r.currency)}</dt><dd>Haber: {money(r.credit,r.currency)}</dd></div>)}</dl>:<p className={s.muted}>No hay movimientos registrados en el diario para esta fecha.</p>:<p className={s.muted}>Datos no disponibles.</p>}
+ <h4>Diario contable vigente (fecha UTC, sin congelar)</h4>{Array.isArray(ledger)?ledger.length?<dl className={s.counts}>{ledger.map((r,i)=><div key={i}><dt>{r.currency||"Moneda no indicada"} · Debe: {money(r.debit,r.currency)}</dt><dd>Haber: {money(r.credit,r.currency)}</dd></div>)}</dl>:<p className={s.muted}>No hay movimientos registrados en el diario para esta fecha.</p>:<p className={s.muted}>Datos no disponibles.</p>}
  <h4>Turnos de caja consultados</h4>{Array.isArray(cash)?cash.length?<div className={s.issueList}>{cash.map((r,i)=><div key={r.id||i}><b>{r.status==="open"?"Caja abierta":r.status==="closed"?"Caja cerrada":r.status||"Estado no disponible"}</b><span>Apertura: {displayTime(r.opened_at)} · Cierre: {displayTime(r.closed_at)}</span><span>ARS · Esperado: {money(r.expected_amount,"ARS")} · Declarado: {money(r.closing_amount,"ARS")}</span><span>USD · Esperado: {money(r.expected_amount_usd,"USD")} · Declarado: {money(r.closing_amount_usd,"USD")}</span></div>)}</div>:<p className={s.muted}>No hay turnos que coincidan con esta revisión.</p>:<p className={s.muted}>Datos no disponibles.</p>}
  <p className={s.muted}>Los cargos, asientos y cobros no son equivalentes. No se suman monedas ni se acredita conciliación definitiva.</p></details>
 }
@@ -41,7 +41,7 @@ function Result({row,onOpenReservation}){
  const source=row.phase==="review"?(p.preview||p.review?.snapshot):p
  const counts=source?.counts??source?.issue_counts
  const issues=Array.isArray(source?.issues)?source.issues:[]
- return <><Counts counts={counts}/>{row.phase==="review"&&<p className={s.muted}>Cajas abiertas: {source?.open_cash_sessions??"No disponible"} · Reservas sin habitación: {source?.unassigned_reservations??"No disponible"}. Esta revisión no cierra el día contable.</p>}
+ return <><Counts counts={counts}/>{row.phase==="review"&&<p className={s.muted}>Cajas abiertas: {source?.open_cash_sessions??"No disponible"} · Reservas sin habitación: {source?.unassigned_reservations??"No disponible"}. Se revisa el estado actual con la fecha seleccionada como referencia; no reconstruye la situación histórica ni cierra el día contable.</p>}
  {row.phase==="review"&&<FinancialReview source={source}/>}
  {issues.length>0&&<details><summary>Ver incidencias ({issues.length}{source?.truncated?"+":""})</summary><div className={s.issueList}>{issues.map((issue,i)=><div key={i}><b>{label(issue.kind)}</b><span>Reserva {issue.numero_reserva||issue.reservation_id||issue.id||"sin número"}{issue.room_id?" · Habitación "+issue.room_id:""}{issue.payment_id?" · Pago "+issue.payment_id:""}</span>{issue.folio_balance!=null&&<span>{money(issue.folio_balance,issue.currency)}</span>}{(issue.fecha_salida||issue.due)&&<span>Fecha: {displayDate(issue.fecha_salida||issue.due)}</span>}{onOpenReservation&&Number.isSafeInteger(Number(issue.reservation_id||issue.id))&&Number(issue.reservation_id||issue.id)>0&&<button className={s.primary} type="button" onClick={()=>onOpenReservation(Number(issue.reservation_id||issue.id))}>Ver reserva</button>}</div>)}</div></details>}</>
 }
@@ -105,7 +105,7 @@ export default function NightAuditPanel({propertyId,context,canOpenOlivia=false,
  const latest=Object.fromEntries(PHASES.map(([phase])=>[phase,ready?rows.find(r=>r.phase===phase):null]))
  return <div className={s.panel}>
   <div className={s.toolbar} data-hl-filterbar><label>Fecha a revisar <input type="date" value={day} max={today} required disabled={!!busy} onChange={e=>{if(e.target.value){setLoading(true);setDay(e.target.value)}}}/></label><button type="button" disabled={loading||!!busy} onClick={()=>{setLoading(true);setRefresh(x=>x+1)}}>Actualizar historial</button></div>
-  <p className={s.notice}>El cierre contable efectivo y la programación automática aún no están habilitados.</p>
+  <p className={s.notice}>Revisión manual disponible. El cierre contable efectivo y la programación automática no están habilitados.</p>
   <AuditSchedule key={propertyId} propertyId={propertyId}/>
   {canOpenOlivia&&<div className={s.toolbar}><button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"audit"}}))}>Consultar resumen en OlivIA</button></div>}
   {error&&<p role="alert" className={s.error}>{error}</p>}
