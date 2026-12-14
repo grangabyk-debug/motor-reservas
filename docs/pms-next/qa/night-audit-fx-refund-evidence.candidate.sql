@@ -52,6 +52,7 @@ begin
   select id into v_session from public.hotel_cash_sessions where property_id=p_property_id and status='open' order by opened_at desc limit 1 for update;
   if not found then raise exception using errcode='22023',message='Abrí una caja para registrar el reintegro en efectivo.';end if;
  end if;
+ set constraints private.hl_audit_post_source_event deferred;
  insert into private.hl_night_audit_fx_refunds(property_id,payment_id,operation_key,posting_date,accounting_amount,accounting_currency,settlement_amount,settlement_currency,fx_rate,asset_key,reference,actor_id)
  values(p_property_id,p_payment_id,p_operation_key,v_date,p_accounting_amount,p.moneda,p_settlement_amount,p.payment_currency,p_fx_rate,p_asset_key,trim(p_reference),v_actor) returning * into e;
  update public.pagos set refunded_amount=v_existing_accounting+p_accounting_amount,updated_at=now() where property_id=p_property_id and id=p_payment_id;
