@@ -9,6 +9,8 @@ create table public.hl_platform_billing_orders (
  subscription_id uuid not null,
  consent_actor uuid not null,
  consent_at timestamptz not null default now(),
+ payer_email text not null check(char_length(payer_email) between 3 and 254),
+ consent_version text not null check(char_length(consent_version) between 1 and 80),
  amount_cents bigint not null check(amount_cents between 1 and 9007199254740991),
  currency text not null check(currency='ARS'),
  cycle text not null check(cycle='monthly'),
@@ -90,4 +92,77 @@ grant select,insert on public.hl_platform_billing_periods,public.hl_platform_bil
 grant select,insert,update on public.hl_platform_billing_payments to service_role;
 -- No policies for browser roles. All access must pass a server-side property/admin guard.
 -- No status updates or grants to hotel_subscriptions are made here.
+-- The server must authenticate the actor, use their verified email, show the exact
+-- terms and require explicit consent before invoking this service-role-only function.
+create function public.hl_platform_billing_claim(
+ p_property uuid,p_actor uuid,p_email text,p_amount_cents bigint,p_trial_ends_at timestamptz,
+ p_seller text,p_app text,p_consent_version text
+) returns uuid language plpgsql security invoker set search_path=public,pg_temp as $
+declare s public.hotel_subscriptions%rowtype; result_id uuid;
+begin
+ if p_actor is null or p_email is null or char_length(p_email)>254
+    or p_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+
+    or lower(p_email) like '%@testuser.com'
+    or p_consent_version is distinct from 'starter-monthly-v1'
+ then raise exception 'invalid_consent'; end if;
+ -- Ownership, not editable JWT metadata. Restrict to owners for first release.
+ if not exists(select 1 from public.properties p where p.id=p_property and p.owner_id=p_actor)
+    and not exists(select 1 from public.property_members m where m.property_id=p_property and m.user_id=p_actor and m.role='owner')
+ then raise exception 'forbidden'; end if;
+ select * into s from public.hotel_subscriptions where property_id=p_property for update;
+ if not found or s.plan_code<>'base' or s.billing_cycle<>'monthly'
+    or s.price_currency<>'ARS' or s.price_amount is null or s.price_amount<=0
+    or s.price_amount*100 is distinct from p_amount_cents::numeric
+    or s.trial_ends_at is distinct from p_trial_ends_at
+    or s.status not in ('trialing','active','grace','past_due')
+    or s.external_subscription_ref is not null
+ then raise exception 'contract_changed_or_linked'; end if;
+ if exists(select 1 from public.hl_platform_billing_orders where subscription_id=s.id
+   and state in ('claimed','uncertain','pending','authorized','paused'))
+ then raise exception 'existing_order_review'; end if;
+ insert into public.hl_platform_billing_orders(property_id,subscription_id,consent_actor,payer_email,consent_version,amount_cents,currency,cycle,trial_ends_at,seller_id,application_id)
+ values(p_property,s.id,p_actor,lower(p_email),p_consent_version,p_amount_cents,'ARS','monthly',s.trial_ends_at,p_seller,p_app)
+ returning id into result_id;
+ return result_id;
+end $;
+revoke all on function public.hl_platform_billing_claim(uuid,uuid,text,bigint,timestamptz,text,text,text) from public,anon,authenticated;
+grant execute on function public.hl_platform_billing_claim(uuid,uuid,text,bigint,timestamptz,text,text,text) to service_role;
+
+-- Called only with normalized, verified provider observations. Never replace a
+-- newer payment state with a stale webhook; do not change the immutable linkage.
+create function public.hl_platform_billing_record_payment(
+ p_payment_id text,p_charge_id text,p_period uuid,p_order uuid,p_property uuid,
+ p_amount bigint,p_refunded bigint,p_state text,p_modified timestamptz
+) returns text language plpgsql security invoker set search_path=public,pg_temp as $
+declare existing public.hl_platform_billing_payments%rowtype; wrote_id text;
+begin
+ if p_modified is null or not exists(
+   select 1 from public.hl_platform_billing_periods x where x.id=p_period and x.order_id=p_order
+    and x.property_id=p_property and x.amount_cents=p_amount and x.currency='ARS'
+ ) then raise exception 'period_mismatch'; end if;
+ insert into public.hl_platform_billing_payments(provider_payment_id,provider_charge_id,period_id,order_id,property_id,amount_cents,refunded_cents,currency,state,provider_modified_at)
+ values(p_payment_id,p_charge_id,p_period,p_order,p_property,p_amount,p_refunded,'ARS',p_state,p_modified)
+ on conflict(provider_payment_id) do update set state=excluded.state,
+   refunded_cents=excluded.refunded_cents,provider_modified_at=excluded.provider_modified_at,observed_at=now()
+ where hl_platform_billing_payments.provider_charge_id=excluded.provider_charge_id
+   and hl_platform_billing_payments.period_id=excluded.period_id
+   and hl_platform_billing_payments.order_id=excluded.order_id
+   and hl_platform_billing_payments.property_id=excluded.property_id
+   and hl_platform_billing_payments.amount_cents=excluded.amount_cents
+   and hl_platform_billing_payments.currency=excluded.currency
+   and hl_platform_billing_payments.provider_modified_at<excluded.provider_modified_at
+ returning provider_payment_id into wrote_id;
+ if wrote_id is not null then return 'recorded'; end if;
+ select * into existing from public.hl_platform_billing_payments where provider_payment_id=p_payment_id;
+ if existing.provider_charge_id is distinct from p_charge_id or existing.period_id is distinct from p_period
+    or existing.order_id is distinct from p_order or existing.property_id is distinct from p_property
+    or existing.amount_cents is distinct from p_amount
+ then raise exception 'payment_identity_mismatch'; end if;
+ if existing.provider_modified_at>p_modified then return 'stale'; end if;
+ if existing.provider_modified_at=p_modified and existing.state=p_state and existing.refunded_cents=p_refunded
+ then return 'duplicate'; end if;
+ raise exception 'payment_conflict';
+end $;
+revoke all on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) from public,anon,authenticated;
+grant execute on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) to service_role;
 commit;
