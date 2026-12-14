@@ -56,6 +56,7 @@ begin
       c_skipped:=c_skipped+1;c_warning:=c_warning+1;continue;
     end if;
     if lower(trim(coalesce(v_norm->>'status',''))) not in ('','confirmada','confirmado','confirmed','booked','reservada','reserved','pendiente','pending','tentative','tentativa','tentativo') then v_errors:=v_errors||jsonb_build_array('Estado no compatible. Revisá la reserva antes de importar.');end if;
+    if length(coalesce(v_external,''))>160 then v_errors:=v_errors||jsonb_build_array('Referencia externa demasiado larga.');end if;
     if v_guest='' then v_errors:=v_errors||jsonb_build_array('Falta el nombre del huésped.'); end if;
     begin v_room_id:=nullif(v_norm->>'room_id','')::bigint; exception when others then v_room_id:=null; end;
     if v_room_id is null then
@@ -71,6 +72,10 @@ begin
     begin
       if coalesce(v_norm->>'check_out','')~'^\d{4}-\d{2}-\d{2}$' then v_checkout:=(v_norm->>'check_out')::date; end if;
     exception when others then v_checkout:=null; end;
+    if v_checkin is not null and v_checkout is not null and v_checkout>v_checkin and v_checkout<=private.hl_night_audit_local_date(v_batch.property_id) then
+      update public.hotel_import_rows set row_hash=null,validation=jsonb_build_object('valid',true,'action','skip_past','errors','[]'::jsonb,'warnings',jsonb_build_array('Estadía histórica: omitida.')),import_status='skipped',updated_at=now() where id=r.id;
+      c_skipped:=c_skipped+1;c_warning:=c_warning+1;continue;
+    end if;
     if v_checkin is null then v_errors:=v_errors||jsonb_build_array('Fecha de entrada inválida. Usá AAAA-MM-DD.'); end if;
     if v_checkout is null then v_errors:=v_errors||jsonb_build_array('Fecha de salida inválida. Usá AAAA-MM-DD.'); end if;
     if v_checkin is not null and v_checkout is not null and v_checkout<=v_checkin then v_errors:=v_errors||jsonb_build_array('La salida debe ser posterior a la entrada.'); end if;
