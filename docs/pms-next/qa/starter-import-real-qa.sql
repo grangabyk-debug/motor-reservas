@@ -1,0 +1,44 @@
+do $qa$
+declare p uuid:='74000000-0000-0000-0000-000000000001';p2 uuid:='74000000-0000-0000-0000-000000000002';u uuid:='74100000-0000-0000-0000-000000000001';u2 uuid:='74100000-0000-0000-0000-000000000002';d date;h bigint;a bigint;b uuid;b2 uuid;bad uuid;conflict uuid;v jsonb;row1 jsonb;row2 jsonb;row3 jsonb;result jsonb;
+begin
+ if exists(select 1 from public.properties) or exists(select 1 from auth.users) then raise exception 'QA requires empty staging';end if;
+ begin
+ insert into auth.users(id,email,aud,role) values(u,'import-qa-a@example.invalid','authenticated','authenticated'),(u2,'import-qa-b@example.invalid','authenticated','authenticated');
+ insert into public.hotel_module_catalog(module_code,label,category,base_required,active) values('core_pms','PMS QA','base',true,true),('finance','Finance QA','base',true,true),('housekeeping','Housekeeping QA','base',true,true);
+ insert into public.properties(id,name,owner_id) values(p,'QA importación A',u),(p2,'QA importación B',u2);
+ insert into public.property_members(property_id,user_id,role) values(p,u,'owner'),(p2,u2,'owner') on conflict do nothing;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ d:=private.hl_night_audit_local_date(p)+3;
+ insert into public.alojamientos(property_id,nombre,user_id) values(p,'QA',u) returning id into a;
+ insert into public.habitaciones(property_id,alojamiento_id,nombre,tipo,capacidad,precio,user_id) values(p,a,'101','Doble',2,1000,u) returning id into h;
+ row1:=jsonb_build_object('normalized',jsonb_build_object('external_ref','QA-001','guest_name','Persona QA Uno','email','qa-one@example.invalid','check_in',d,'check_out',d+2,'room_id',h,'pax','2','total','2420','paid_amount','0','currency','ARS','status','confirmed'));
+ row2:=jsonb_build_object('normalized',jsonb_build_object('external_ref','QA-002','guest_name','Persona QA Dos','check_in',d+2,'check_out',d+3,'room_id',h,'pax','1','total','120','paid_amount','0','currency','USD','status','pending'));
+ row3:=jsonb_build_object('normalized',jsonb_build_object('external_ref','QA-003','status','cancelled'));
+ set local role authenticated;
+ b:=public.hl_import_stage_batch(p,'QA PMS','qa.csv','{}',jsonb_build_array(row1,row2,row3,row1));
+ begin perform public.hl_import_stage_batch(p2,'QA PMS','qa.csv','{}',jsonb_build_array(row1));raise exception 'cross tenant stage allowed';exception when insufficient_privilege then null;end;
+ reset role;
+ select stats into v from public.hotel_import_batches where id=b;
+ if (v->>'valid')::int<>2 or (v->>'duplicates')::int<>1 or (v->>'skipped')::int<>1 then raise exception 'validation mismatch: %',v;end if;
+ if exists(select 1 from public.reservas where property_id=p) then raise exception 'preview wrote reservations';end if;
+ set local role authenticated;
+ v:=public.hl_import_commit_batch(b);
+ if (v->>'imported')::int<>2 then raise exception 'commit: %',v;end if;
+ b2:=public.hl_import_stage_batch(p,'QA PMS','again.csv','{}',jsonb_build_array(row1,row2));
+ bad:=public.hl_import_stage_batch(p,'QA PMS','paid.csv','{}',jsonb_build_array(jsonb_set(row1,'{normalized,paid_amount}','"100"')));
+ conflict:=public.hl_import_stage_batch(p,'QA PMS','conflict.csv','{}',jsonb_build_array(jsonb_set(jsonb_set(row1,'{normalized,external_ref}','"QA-004"'),'{normalized,guest_name}','"Otro QA"')));
+ reset role;
+ if (select count(*) from public.reservas where property_id=p)<>2 or (select count(*) from public.reservas where property_id=p and guest_profile_id is not null)<>2 or not exists(select 1 from public.reservas where property_id=p and precio_total=2420 and moneda='ARS' and estado='confirmada') or not exists(select 1 from public.reservas where property_id=p and precio_total=120 and moneda='USD' and estado='pendiente') then raise exception 'reservation totals/status/profile mismatch';end if;
+ if exists(select 1 from public.reservas r where r.property_id=p and (select round(coalesce(sum(i.total),0),2) from public.hotel_folio_items i where i.property_id=p and i.reservation_id=r.id and i.status='active') is distinct from r.precio_total) then raise exception 'folio differs';end if;
+ if exists(select 1 from public.pagos where property_id=p) then raise exception 'unexpected payments';end if;
+ if (select (stats->>'duplicates')::int from public.hotel_import_batches where id=b2)<>2 or (select (stats->>'invalid')::int from public.hotel_import_batches where id=bad)<>1 or (select (stats->>'invalid')::int from public.hotel_import_batches where id=conflict)<>1 then raise exception 'dedupe/paid/conflict mismatch';end if;
+ set local role authenticated;
+ begin perform public.hl_import_commit_batch(bad);raise exception 'paid committed';exception when invalid_parameter_value then null;end;
+ perform set_config('request.jwt.claim.sub',u2::text,true);
+ begin perform public.hl_import_commit_batch(b2);raise exception 'cross tenant commit allowed';exception when insufficient_privilege then null;end;
+ reset role;
+ result:=jsonb_build_object('imported',2,'profiles',2,'totals_preserved',true,'folios_preserved',true,'duplicate_omitted',true,'cancelled_omitted',true,'paid_blocked',true,'conflict_blocked',true,'no_new_payments',true,'cross_tenant_denied',true,'preview_no_writes',true,'rolled_back',true);
+ raise exception using errcode='ZX001',message='rollback successful QA';
+ exception when sqlstate 'ZX001' then perform set_config('hl.qa_result',result::text,true);end;
+end $qa$;
+select current_setting('hl.qa_result',true)::jsonb as qa_result;
