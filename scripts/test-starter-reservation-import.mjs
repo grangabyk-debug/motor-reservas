@@ -18,6 +18,8 @@ test("CSV quoting, limit and malformed columns are not silently discarded",()=>{
 test("cancelled room omitted, malformed money not silently treated as zero",()=>{
  assert.deepEqual(uniqueSourceRooms([{room:"old",status:"cancelled"},{room:"101",status:"confirmed"}],{room:"room",status:"status"}),["101"])
  assert.equal(normalizeNumber("abc123"),"INVALID")
+ assert.equal(normalizeNumber("1.000"),"INVALID")
+ assert.equal(normalizeNumber("12,34.56"),"INVALID")
  assert.equal(normalizeNumber("USD 1,250.25"),"1250.25")
  assert.equal(normalizeNumber("$ 1.250,25"),"1250.25")
 })
