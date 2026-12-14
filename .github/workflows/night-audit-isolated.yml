@@ -47,13 +47,13 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-fixtures.sql
           psql -X -v ON_ERROR_STOP=1 -1 -f ../../../supabase/migrations/20261214195000_night_audit_manual_review.sql
           psql -X -v ON_ERROR_STOP=1 <<'SQL'
-          do $begin
+          do $gate$ begin
            begin
             insert into private.hl_night_audit_schedule(property_id,enabled,start_date,changed_by) values ('00000000-0000-0000-0000-000000000001',true,current_date,'10000000-0000-0000-0000-000000000001');
             raise exception 'Release gate failed';
            exception when check_violation then null;
            end;
-          end$;
+          end $gate$;
           -- Only in the disposable fixture DB: exercise candidate scheduler independently.
           alter table private.hl_night_audit_schedule drop constraint night_audit_manual_release_only;
           SQL
