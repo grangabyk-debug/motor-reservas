@@ -29,3 +29,6 @@ Referencias oficiales verificadas 13/12/2026:
 - https://www.mercadopago.com.ar/developers/es/docs/subscriptions/additional-content/your-integrations/notifications/webhooks
 
 Estado: diseño aprobado como propuesta técnica; no se han creado suscripciones, cobrado dinero ni configurado credenciales nuevas. Staging aún sin baseline completo.
+
+## Receptor diagnóstico de Mercado Pago
+Variables de prueba PUBLIC_KEY, ACCESS_TOKEN y WEBHOOK_SECRET con prefijo HL_BILLING_MP_TEST_ confirmadas por metadatos de Vercel Production (Sensitive). URL de prueba /api/platform/billing/mercadopago/webhook. GET describe modo diagnóstico; POST valida HMAC SHA-256, id de query, request-id, timestamp (10 min), cuerpo acotado y tópico. Sólo acusa recibo y registra tópico sin datos personales. No consulta proveedor, no persiste, no modifica suscripciones, no cobra ni concilia. Un 200 de simulador prueba transporte/firma, no acredita pago. Retirar modo diagnóstico antes de configurar webhook productivo. Próxima etapa requiere integración aislada, registros idempotentes y consulta de recursos autorizados. Documentación: https://www.mercadopago.com.ar/developers/es/docs/subscriptions/additional-content/your-integrations/notifications/webhooks
