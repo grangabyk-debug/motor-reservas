@@ -28,7 +28,7 @@ export default function PlanBuilder(){
      <input id="plan-room-count" className={s.range} type="range" aria-label="Cantidad de habitaciones" aria-valuetext={rooms+" habitaciones"} min="1" max={maxRooms} step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/(maxRooms-1)*100)+"%"}}/>
      <div className={s.scale} aria-hidden="true"><span>1</span><span>15</span><span>30</span><span>{maxRooms}</span></div>
     </div>
-<div className={s.roomHint}><b>Tu base, siempre incluida</b><span>14 días de prueba previa aprobación · adicionales opcionales</span></div></div>
+<div className={s.roomHint}><b>Tu base, siempre incluida</b><span>Demo personalizada · adicionales opcionales</span></div></div>
   <div className={s.grid}>
    <nav className={s.catalogNav} aria-label="Categorías de productos"><span className={s.eyebrow}>EXPLORÁ EL CATÁLOGO</span><button type="button" aria-pressed={group==="base"} onClick={()=>setGroup("base")}><span className={s.navGlyph}>▦</span><span>Plan básico <small>Siempre incluido</small></span></button>{MODULE_GROUPS.map(g=><button key={g.id} type="button" aria-pressed={group===g.id} onClick={()=>setGroup(g.id)}><span className={s.navGlyph}>{({spark:"✦",globe:"◎",chart:"↗",tool:"⚙",people:"♧",wallet:"▤"})[g.icon]}</span><span>{g.name}<small>{g.ids.filter(id=>extras.includes(id)).length} de {g.ids.length} elegidos</small></span></button>)}</nav>
    <div className={s.controls}>
@@ -41,7 +41,7 @@ export default function PlanBuilder(){
     <div className={s.priceBox} aria-live="polite">
      <span className={s.priceLabel}>{q.base===null?"Cotización personalizada":q.pending.length?"Subtotal mensual estimado":selected.length?"Total mensual estimado":"Abono mensual base"}</span>
      <div className={s.price}>{q.subtotal===null?"A medida":"$"+formatMoney(q.subtotal)}{q.base!==null&&<small>ARS / mes</small>}</div>
-     <p>{rooms} habitaciones · 14 días de prueba previa aprobación</p>
+     <p>{rooms} habitaciones · Demo personalizada</p>
      {selected.length>0&&<div className={s.extras}>
        <div className={s.extraRow}><span>Plan base</span><b>{q.base===null?"A medida":"$"+formatMoney(q.base)}</b></div>
        {selected.map(a=><div className={s.extraRow} key={a.id}><span>{a.name}</span><b>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)}</b></div>)}
@@ -49,7 +49,7 @@ export default function PlanBuilder(){
      </div>}
     </div>
     <p className={s.selectionCount}>{selected.length} de {ADDONS.length} módulos adicionales seleccionados</p>
-    <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar acceso al PMS <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Solicitar videollamada</Link></div>
+    <div className={s.actions}><Link className={s.primary} href={"/registro?"+params.toString()}>Solicitar demo <Icon name="arrow"/></Link><Link className={s.secondary} href={"/registro?"+params.toString()+"&asesoria=1"}><Icon name="calendar" size={16}/> Solicitar videollamada</Link></div>
     <p className={s.fine}>Simulación orientativa en ARS, antes de impuestos aplicables. Activación y precio final sujetos a confirmación. Sin cobro al solicitar.</p>
    </aside>
   </div>
