@@ -25,3 +25,13 @@ select public.qa_assert((select min(entry_date) from private.hl_night_audit_cano
 select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='advance-clear:101')=750,'no cross-currency advance application');
 select public.qa_assert(not exists(select 1 from private.hl_night_audit_canonical_source group by property_id,entry_key,currency having sum(debit-credit)<>0),'fixture journal balanced per entry and currency');
 select public.qa_assert(not has_table_privilege('authenticated','private.hl_night_audit_canonical_source','SELECT'),'candidate source stays private');
+
+-- Two partial invoices at identical timestamps: the same advance cannot be consumed twice.
+insert into public.pagos(id,property_id,reserva_id,estado,monto,refunded_amount,created_at,moneda,metodo)
+values(106,'00000000-0000-0000-0000-000000000001',2,'confirmado',900,0,'2026-12-13 12:00+00','ARS','efectivo');
+insert into public.hotel_finance_documents(id,property_id,reservation_id,document_type,status,currency,total,tax,created_at) values
+(102,'00000000-0000-0000-0000-000000000001',2,'invoice','issued','ARS',600,0,'2026-12-14 03:00+00'),
+(103,'00000000-0000-0000-0000-000000000001',2,'invoice','issued','ARS',600,0,'2026-12-14 03:00+00');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='advance-clear:102')=600,'first document consumes only its total');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='advance-clear:103')=300,'second document consumes remaining advance only');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key in ('advance-clear:102','advance-clear:103'))=900,'same timestamp cannot duplicate advance');
