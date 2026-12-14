@@ -7,3 +7,5 @@
 @media(max-width:1100px){.serviceBlock .formGrid{grid-template-columns:1fr}.tabs button{padding:8px 10px}}@media(max-width:760px){.header{gap:12px}.tabs button{flex:1 1 30%;font-size:12px}.formGrid,.serviceGrid,.propertyLayout{grid-template-columns:1fr}.serviceBlock .formGrid{grid-template-columns:1fr 1fr}.panel footer .primary{width:100%}.photoFrame{min-height:245px}.formGroup{margin-top:18px;padding-top:18px}}@media(max-width:420px){.serviceBlock .formGrid{grid-template-columns:1fr}.tabs button{flex-basis:45%}}
 
 :global([data-theme="dark"]) .tabs .active{background:#ffcf71;color:#142338;box-shadow:none}
+
+.page{padding:12px 20px 24px}.panel,.photoPanel{border-radius:13px;padding:16px;box-shadow:0 5px 18px #18263806}.panel>.groupHeading{margin-top:18px}.panel footer{margin-top:14px;padding-top:12px}@media(max-width:650px){.page{padding:10px 12px}.panel,.photoPanel{padding:12px}}
