@@ -33,12 +33,22 @@ async function offer(ctx){
  if(readError)throw readError;
  return {amountCents,currency:"ARS",cycle:"monthly",trialEndsAt:s.trial_ends_at,consentVersion:"starter-monthly-v1",existing:attempt?.state??(s.external_subscription_ref?"linked":null)};
 }
+async function history(ctx){
+ const rows=await ctx.db.from("hl_platform_billing_orders").select("id,state,provider_subscription_id").eq("property_id",ctx.propertyId).order("created_at",{ascending:false}).limit(20);
+ if(rows.error)throw rows.error;
+ const ids=(rows.data||[]).map(x=>x.id);
+ if(!ids.length)return [];
+ const p=await ctx.db.from("hl_platform_billing_payments").select("provider_payment_id,state,amount_cents,refunded_cents,currency,provider_modified_at").eq("property_id",ctx.propertyId).in("order_id",ids).order("provider_modified_at",{ascending:false}).limit(30);
+ if(p.error)throw p.error;
+ return (p.data||[]).map(x=>({reference:x.provider_payment_id,status:x.state,amountCents:Number(x.amount_cents),refundedCents:Number(x.refunded_cents),currency:x.currency,updatedAt:x.provider_modified_at}));
+}
 export async function GET(req){
  if(!config())return json({enabled:false});
  try{
  const ctx=await context(req,new URL(req.url).searchParams.get("property_id"));
  if(!ctx)return json({error:"Acceso restringido."},403);
- return json({enabled:true,offer:await offer(ctx)});
+ const [terms,payments]=await Promise.all([offer(ctx),history(ctx)]);
+ return json({enabled:true,offer:terms,payments});
  }catch{return json({error:"Contratación no disponible."},503)}
 }
 export async function POST(req){
