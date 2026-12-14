@@ -17,14 +17,15 @@ const TABS=[["overview","Resumen","grid"],["email","Consumo de correos","message
 function Glyph({name}){return <span className={s.glyph}><PmsIcon name={name} size={19}/></span>}
 function Status({text,tone="muted"}){return <span className={s.status} data-tone={tone}><i/>{text}</span>}
 export default function SubscriptionPanel({propertyId,onSupport}){
- const[state,setState]=useState({loading:true,snapshot:null,rooms:0,error:""}),[tab,setTab]=useState("overview")
+ const[state,setState]=useState({propertyId:null,loading:true,snapshot:null,rooms:0,error:""}),[tab,setTab]=useState("overview")
  const tabId=useId()
  const revision=useRef(0)
  const selectTab=(next)=>setTab(next)
  function tabKeys(e,index){const n=TABS.length;const next=e.key==="ArrowRight"?(index+1)%n:e.key==="ArrowLeft"?(index+n-1)%n:e.key==="Home"?0:e.key==="End"?n-1:-1;if(next<0)return;e.preventDefault();selectTab(TABS[next][0]);e.currentTarget.parentElement?.children[next]?.focus()}
- const load=useCallback(async()=>{const id=++revision.current;setState(prev=>({...prev,loading:true,error:""}));if(!propertyId){setState({loading:false,snapshot:null,rooms:0,error:"No hay una propiedad seleccionada."});return}try{const[a,b]=await Promise.all([supabase.rpc("hl_property_subscription_snapshot",{p_property_id:propertyId}),supabase.from("habitaciones").select("id",{count:"exact",head:true}).eq("property_id",propertyId).eq("activa",true)]);if(a.error||a.data?.error||b.error||!a.data)throw Error("No se pudo consultar el plan de esta propiedad.");if(id===revision.current)setState({loading:false,snapshot:a.data,rooms:b.count??0,error:""})}catch(e){if(id===revision.current)setState({loading:false,snapshot:null,rooms:0,error:e.message||"No se pudo consultar la suscripción."})}},[propertyId])
- useEffect(()=>{load();return()=>{revision.current++}},[load])
+ const load=useCallback(async()=>{const id=++revision.current;setState(prev=>prev.propertyId===propertyId?{...prev,loading:true,error:""}:{propertyId,loading:true,snapshot:null,rooms:0,error:""});if(!propertyId){setState({propertyId,loading:false,snapshot:null,rooms:0,error:"No hay una propiedad seleccionada."});return}try{const[a,b]=await Promise.all([supabase.rpc("hl_property_subscription_snapshot",{p_property_id:propertyId}),supabase.from("habitaciones").select("id",{count:"exact",head:true}).eq("property_id",propertyId).eq("activa",true)]);if(a.error||a.data?.error||b.error||!a.data)throw Error("No se pudo consultar el plan de esta propiedad.");if(id===revision.current)setState({propertyId,loading:false,snapshot:a.data,rooms:b.count??0,error:""})}catch(e){if(id===revision.current)setState({propertyId,loading:false,snapshot:null,rooms:0,error:e.message||"No se pudo consultar la suscripción."})}},[propertyId])
+ useEffect(()=>{setTab("overview");load();return()=>{revision.current++}},[load])
  usePmsAutoRefresh(propertyId,load,["hotel_subscriptions","hotel_feature_entitlements","habitaciones"])
+ if(state.propertyId!==propertyId)return <div className={s.notice} role="status">Consultando tu suscripción…</div>
  if(state.error)return <div className={s.notice} role="alert"><b>{state.error}</b><button type="button" onClick={load}>Reintentar</button></div>
  if(!state.snapshot)return <div className={s.notice} role="status">Consultando tu suscripción…</div>
  const sub=state.snapshot.subscription||null,base=sub?.plan_code===LAUNCH_PLAN.code,commercial=resolveCommercial(state.snapshot),modules=commercial?.modules
