@@ -19,7 +19,7 @@ export async function GET(request){
  if(error||data?.error||!Array.isArray(data?.properties))return json({error:"No se pudieron consultar los contratos."},503)
  return json({contracts:summarizeContracts(data.properties),chargesEnabled:false})
  }
- if(section==="live")return json(await liveReadiness(env))
+ if(section==="live")return json({...await liveReadiness(env),checkoutEnabled:env.HL_BILLING_LIVE_ENABLED==="true"&&env.HL_BILLING_LIVE_RECONCILIATION_READY==="true",reconciliationEnabled:env.HL_BILLING_LIVE_RECONCILIATION_READY==="true",webhookEnabled:env.HL_BILLING_LIVE_WEBHOOK_ENABLED==="true"})
  const [merchant,sandbox]=await Promise.all([checkTestMerchant(env.HL_BILLING_MP_TEST_ACCESS_TOKEN,fetch,env.HL_BILLING_TEST_SELLER_ID),checkSandbox(env,createClient)])
  return json({mode:"diagnostic_only",chargesEnabled:false,configuration:{publicKey:!!env.HL_BILLING_MP_TEST_PUBLIC_KEY,accessToken:!!env.HL_BILLING_MP_TEST_ACCESS_TOKEN,webhook:!!env.HL_BILLING_MP_TEST_WEBHOOK_SECRET},merchant,sandbox,buyerConfigured:buyerConfigured(env)})
  }catch{return json({error:"Diagnóstico no disponible."},503)}

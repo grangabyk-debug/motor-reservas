@@ -1,0 +1,36 @@
+name: Billing SQL · aislado
+on:
+  pull_request:
+    paths:
+      - 'docs/pms-next/platform-billing-ledger-candidate.sql'
+      - 'scripts/sql/billing-*.sql'
+      - '.github/workflows/billing-sql-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: billing_fixture
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Apply candidate to synthetic schema and verify
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          for file in scripts/sql/billing-fixture.sql docs/pms-next/platform-billing-ledger-candidate.sql scripts/sql/billing-ledger-regression.sql; do
+            docker exec -i "$CONTAINER" psql -U postgres -d billing_fixture -v ON_ERROR_STOP=1 < "$file"
+          done

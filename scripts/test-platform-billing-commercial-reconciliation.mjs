@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {verifyRecurringCharge,latestPayment,periodBalance} from "../lib/platformBilling/commercialReconciliation.mjs";
+const due="2027-01-10T03:00:00.000Z";
+const order={id:"order",propertyId:"property",providerSubscriptionId:"sub",sellerId:"1",applicationId:"2",payerId:"3",currency:"ARS",amountCents:5990000};
+const period={id:"period",orderId:order.id,propertyId:order.propertyId,dueAt:due,currency:"ARS",amountCents:order.amountCents};
+const subscription={id:"sub",external_reference:"HL-SUB-order",collector_id:1,application_id:2,payer_id:3,status:"authorized",last_modified:due,auto_recurring:{currency_id:"ARS",transaction_amount:59900,frequency:1,frequency_type:"months"}};
+const charge={id:10,preapproval_id:"sub",type:"scheduled",currency_id:"ARS",transaction_amount:"59900.00",debit_date:due,payment:{id:11}};
+const payment={id:11,collector_id:1,payer:{id:3},live_mode:true,currency_id:"ARS",status:"approved",transaction_amount:59900,transaction_amount_refunded:0,date_last_updated:due};
+const fixture={order,period,subscription,charge,payment};
+test("require verified subscription, scheduled charge and actual payment",()=>{const x=verifyRecurringCharge(fixture);assert.equal(x.payment.state,"approved");assert.equal(periodBalance(order.amountCents,[x.payment]).state,"paid");assert.equal(verifyRecurringCharge({...fixture,payment:null}).payment,null)});
+test("reject foreign seller, app, payer, subscription, period and test payment",()=>{for(const f of [{subscription:{...subscription,application_id:99}},{payment:{...payment,collector_id:2}},{payment:{...payment,payer:{id:5}}},{payment:{...payment,live_mode:false}},{charge:{...charge,preapproval_id:"other"}},{period:{...period,propertyId:"other"}},{period:{...period,dueAt:"2027-02-10T03:00:00Z"}},{payment:{...payment,description:"Recurring payment validation"}},{payment:{...payment,transaction_amount:1}}])assert.throws(()=>verifyRecurringCharge({...fixture,...f}))});
+test("repeated payment is counted once; distinct duplicate payment is review",()=>{const p=verifyRecurringCharge(fixture).payment;assert.equal(periodBalance(order.amountCents,[p,p]).receivedCents,order.amountCents);assert.equal(periodBalance(order.amountCents,[p,{...p,id:"12"}]).state,"review")});
+test("refund and stale event cannot restore paid state",()=>{const p=verifyRecurringCharge(fixture).payment;const newer={...p,state:"refunded",refundedCents:p.amountCents,modifiedAt:"2027-01-11T03:00:00Z"};assert.equal(latestPayment(newer,p),newer);assert.equal(periodBalance(order.amountCents,[newer,p]).state,"unpaid");assert.equal(periodBalance(order.amountCents,[{...newer,state:"approved",refundedCents:100}]).state,"partial");assert.equal(periodBalance(order.amountCents,[{...newer,state:"charged_back"}]).state,"review");assert.throws(()=>latestPayment(p,{...p,state:"rejected"}))});
