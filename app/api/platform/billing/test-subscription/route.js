@@ -1,6 +1,6 @@
 import{createClient}from"@supabase/supabase-js"
 import{platformAdminAccess}from"../../../../../lib/platformAdminAccess.mjs"
-import{sandboxConfig,createTestCheckout,readTestSubscription,verifyTestPair,inspectUncertainAttempt}from"../../../../../lib/platformBilling/testCheckoutFlow.mjs"
+import{sandboxConfig,createTestCheckout,readTestSubscription,verifyTestPair,inspectUncertainAttempt,recoverTestCheckout}from"../../../../../lib/platformBilling/testCheckoutFlow.mjs"
 export const runtime="nodejs",dynamic="force-dynamic"
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}})
 async function context(req){
@@ -26,6 +26,17 @@ export async function POST(req){
  try{if(req.headers.get("origin")!=="https://www.habitacionllena.com")return json({error:"Origen no permitido."},403)
  const c=await context(req);if(!c)return json({error:"Acceso restringido."},403);if(!c.config)return json({error:"Piloto deshabilitado."},503)
  const raw=await req.text();if(raw.length>256)return json({error:"Solicitud inválida."},400);let b;try{b=JSON.parse(raw)}catch{return json({error:"Solicitud inválida."},400)}
+ if(b?.confirmed===true&&b.action==="recover"&&Object.keys(b).length===2){
+ const {data,error}=await c.db.from("hl_billing_test_attempts").select("id,seller_id,buyer_id,amount_cents,provider_id,state").eq("seller_id",c.config.seller).eq("buyer_id",c.config.buyer).order("created_at",{ascending:false}).limit(1).maybeSingle()
+ if(error)throw error
+ const ledger={adopt:async(attempt,providerId)=>{
+ const r=await c.db.from("hl_billing_test_attempts").update({state:"pending",provider_id:providerId,updated_at:new Date().toISOString()}).eq("id",attempt.id).eq("seller_id",c.config.seller).eq("buyer_id",c.config.buyer).eq("amount_cents",attempt.amount_cents).eq("state","uncertain").is("provider_id",null).select("id").maybeSingle()
+ if(r.error)throw r.error
+ return r.data?.id===attempt.id
+ }}
+ const result=await recoverTestCheckout({config:c.config,attempt:data,confirmed:true,ledger})
+ return json(result,result.status==="recovered"?200:409)
+ }
  if(b?.confirmed!==true||Object.keys(b).length!==1)return json({error:"Confirmación requerida."},400)
  const ledger={claim:async p=>{const r=await c.db.rpc("hl_billing_test_claim",{p_actor:p.actor,p_seller:p.seller,p_buyer:p.buyer,p_amount_cents:p.amountCents,p_consent:true});if(r.error)throw r.error;return r.data},finish:async(id,state,providerId)=>{const r=await c.db.rpc("hl_billing_test_finish",{p_id:id,p_state:state,p_provider_id:providerId});if(r.error||r.data!==true)throw Error("No se pudo registrar el resultado.")}}
  return json(await createTestCheckout({config:c.config,actor:c.actor,confirmed:true,ledger}))
