@@ -66,3 +66,19 @@ create function public.hl_update_reservation_guest_stay_atomic(uuid, bigint, dat
 
 create function private.hl_checkin_rooms_confirmed_core(bigint,bigint[],boolean) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
 create function public.hl_merge_reservations_atomic_impl_v1(bigint,bigint) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+
+create function public.hl_assign_channel_booking_room_atomic(uuid, bigint) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_charge_to_partner_account_atomic(bigint, uuid, jsonb, date, text) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_housekeeping_assign_task(uuid, uuid) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_import_commit_batch(uuid) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_move_inhouse_group_room_segment_atomic_legacy_folios_v1(bigint, bigint, bigint, date, boolean) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_move_inhouse_room_segment_atomic(bigint, bigint, bigint, date, boolean, text) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_move_inhouse_same_day_room_atomic(bigint, bigint, bigint, boolean) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_set_reservation_room_movement_lock(bigint,bigint,boolean,text) returns boolean language plpgsql security definer set search_path='' as $f$
+declare v_res record;v_assigned_ids bigint[];
+begin
+ select current_setting('fixture.property')::uuid as property_id into v_res;
+ if not private.user_has_property_access(v_res.property_id) then return false;end if;
+  v_assigned_ids := array(select 1::bigint);
+ return true;
+end;$f$;
