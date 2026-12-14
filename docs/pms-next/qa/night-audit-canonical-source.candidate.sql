@@ -31,7 +31,7 @@ WITH issued_docs AS (
             GREATEST(COALESCE(d.total, 0::numeric) - COALESCE(d.tax, 0::numeric), 0::numeric) AS revenue_amount,
             d.document_type = 'credit_note'::text AS is_credit
            FROM public.hotel_finance_documents d
-          WHERE d.status in ('issued','paid','partial') AND (d.document_type = ANY (ARRAY['invoice'::text, 'invoice_draft'::text, 'fiscal_invoice'::text, 'credit_note'::text]))
+          WHERE d.status in ('issued','paid','partial') AND (d.document_type = ANY (ARRAY['invoice'::text, 'invoice_draft'::text, 'fiscal_invoice'::text, 'credit_note'::text, 'debit_note'::text]))
         ), deposit_receipts AS (
  SELECT d.*, case when lower(trim(coalesce(d.method,''))) in ('efectivo','cash') then 'cash'
  when lower(trim(coalesce(d.method,''))) in ('transferencia','transferencia bancaria','bank transfer') then 'bank'
@@ -60,7 +60,7 @@ WITH issued_docs AS (
             GREATEST(COALESCE(p.monto, 0::numeric) - COALESCE(p.refunded_amount, 0::numeric), 0::numeric) AS net_amount,
             (EXISTS ( SELECT 1
                    FROM issued_docs d
-                  WHERE d.property_id = p.property_id AND d.reservation_id = p.reserva_id AND d.currency = p.moneda AND COALESCE(d.issued_at, d.created_at) <= p.created_at AND NOT d.is_credit)) AS invoiced_before
+                  WHERE d.property_id = p.property_id AND d.reservation_id = p.reserva_id AND d.currency = p.moneda AND COALESCE(d.issued_at, d.created_at) <= p.created_at AND NOT d.is_credit AND d.document_type<>'debit_note')) AS invoiced_before
            FROM public.pagos p
           WHERE lower(trim(coalesce(p.estado,''))) in ('confirmado','approved')
  AND (p.source IS DISTINCT FROM 'deposit' OR EXISTS (select 1 from deposit_receipts d where d.property_id=p.property_id and d.reserva_id=p.reserva_id and d.currency=p.moneda and p.external_ref='deposit:'||d.id::text and p.provider='internal' and d.status='applied' and d.amount=p.monto and d.asset_key is not null))
@@ -68,7 +68,7 @@ WITH issued_docs AS (
  SELECT d.*, least(greatest(coalesce(d.total,0),0), greatest(
   coalesce((select sum(p.net_amount) from payment_base p where p.property_id=d.property_id and p.reserva_id=d.reservation_id and p.moneda=d.currency and not p.invoiced_before and p.created_at<coalesce(d.issued_at,d.created_at)),0)
   -coalesce(sum(greatest(coalesce(d.total,0),0)) over(partition by d.property_id,d.reservation_id,d.currency order by coalesce(d.issued_at,d.created_at),d.id rows between unbounded preceding and 1 preceding),0),0)) as applied_advance
- FROM issued_docs d where not d.is_credit and d.reservation_id is not null
+ FROM issued_docs d where not d.is_credit and d.document_type<>'debit_note' and d.reservation_id is not null
  ), ledger AS (
          SELECT d.property_id,
             'doc:'::text || d.id::text AS entry_key,
