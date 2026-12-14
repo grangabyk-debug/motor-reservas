@@ -53,6 +53,7 @@ jobs:
           hashes=dict(line.split('|',1) for line in pathlib.Path('/tmp/final-hashes').read_text().splitlines())
           s=pathlib.Path('docs/pms-next/platform-billing-access-final-candidate.sql').read_text()
           s=re.sub(r"\('([^']+)','[a-f0-9]{32}'\)",lambda m:"('"+m[1]+"','"+hashes[m[1]]+"')",s)
+          s=s.replace('b9467db8ac60fb8ef4ebd39772e1fd17',hashes['public.hl_set_reservation_room_movement_lock(bigint, bigint, boolean, text)'])
           pathlib.Path('/tmp/final-fixture.sql').write_text(s)
           PY
           docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < /tmp/final-fixture.sql
