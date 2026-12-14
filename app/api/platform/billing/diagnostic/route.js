@@ -2,6 +2,7 @@ import{createClient}from"@supabase/supabase-js"
 import{platformAdminAccess}from"../../../../../lib/platformAdminAccess.mjs"
 import{checkTestMerchant}from"../../../../../lib/platformBilling/mercadoPagoTest.mjs"
 import{checkSandbox,buyerConfigured}from"../../../../../lib/platformBilling/sandboxPreflight.mjs"
+import{liveReadiness,summarizeContracts}from"../../../../../lib/platformBilling/commercialReadiness.mjs"
 export const runtime="nodejs",dynamic="force-dynamic"
 const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}})
 export async function GET(request){
@@ -12,6 +13,13 @@ export async function GET(request){
  const client=createClient(url,key,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}})
  if(await platformAdminAccess(client)!=="allowed")return json({error:"Acceso restringido."},403)
  const env=process.env
+ const section=new URL(request.url).searchParams.get("section")
+ if(section==="commercial"){
+ const {data,error}=await client.rpc("hl_platform_admin_properties");
+ if(error||data?.error||!Array.isArray(data?.properties))return json({error:"No se pudieron consultar los contratos."},503)
+ return json({contracts:summarizeContracts(data.properties),chargesEnabled:false})
+ }
+ if(section==="live")return json(await liveReadiness(env))
  const [merchant,sandbox]=await Promise.all([checkTestMerchant(env.HL_BILLING_MP_TEST_ACCESS_TOKEN,fetch,env.HL_BILLING_TEST_SELLER_ID),checkSandbox(env,createClient)])
  return json({mode:"diagnostic_only",chargesEnabled:false,configuration:{publicKey:!!env.HL_BILLING_MP_TEST_PUBLIC_KEY,accessToken:!!env.HL_BILLING_MP_TEST_ACCESS_TOKEN,webhook:!!env.HL_BILLING_MP_TEST_WEBHOOK_SECRET},merchant,sandbox,buyerConfigured:buyerConfigured(env)})
  }catch{return json({error:"Diagnóstico no disponible."},503)}

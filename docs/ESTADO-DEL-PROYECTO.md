@@ -192,3 +192,6 @@ PR 130 publicado 41400b0 / dpl_H1jV8g7k59eQDtRpg7HhBEfroqoK. Opera verificó int
 
 ## Piloto: recuperación de aplicación de prueba
 PR 132 publicado 1efdcf6 / dpl_71T9NinDxs4LE6QXXGDb19DQLzcT. Opera confirmó recurso existente y único desacuerdo de aplicación. Gabriel mostró la aplicación test de Suscripciones en el panel del vendedor; se ajusta la variable de aplicación test. Candidato recupera el recurso existente mediante GET y actualización condicional en staging con acción explícita. Sin nueva suscripción ni cobro. Rollback dpl_71T9NinDxs4LE6QXXGDb19DQLzcT (restaurar configuración anterior sólo si necesario). CI y verificación efectiva pendientes.
+
+## Preparación comercial definitiva — 14/12/2026
+Base principal activa, staging anterior no disponible. Producción 640fca51 / dpl_7eXFyQ4mE8pygvs82iDCj8q5jcRX; piloto bloqueado correctamente en Opera. Candidato: contratos reales en panel, diagnóstico credenciales comerciales separado, construcción pura de checkout con importe pactado y período de prueba restante. Sin escrituras financieras ni cambios de acceso, no habilita cargos. Ver platform-billing-contract.md. CI y publicación del candidato pendientes. No contratar Supabase adicional.
