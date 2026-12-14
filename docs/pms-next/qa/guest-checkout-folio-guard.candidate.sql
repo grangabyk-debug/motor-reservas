@@ -15,7 +15,6 @@ declare
   v_active_total integer:=0;
   v_details jsonb;
   v_checkout_dates jsonb;
-  v_room_name text;
   v_room_result jsonb;
   v_reservation_id bigint;
   v_guest_property_id uuid;
@@ -40,6 +39,15 @@ begin
 
   v_local_date:=public.hl_operational_date(r.property_id);
 
+  if g.room_id is not null and (coalesce(r.room_checkout_dates,'{}'::jsonb) ? g.room_id::text) then
+    if g.checked_out_at is null then
+      raise exception using errcode='P0001',message='La habitación ya está liberada pero este pasajero figura activo. Revisá la reserva antes de continuar.';
+    end if;
+    select count(*) into v_active_total from public.hotel_reservation_guests x
+      where x.reservation_id=r.id and x.property_id=r.property_id and x.checked_out_at is null;
+    return jsonb_build_object('guest_id',g.id,'room_id',g.room_id,'checked_out_at',g.checked_out_at,'room_empty',true,'room_released',true,'active_guests',v_active_total,'finalized',false);
+  end if;
+
   if g.checked_out_at is null then
     update public.hotel_reservation_guests
     set checked_out_at=now(),checked_out_by=auth.uid(),stay_to=greatest(coalesce(stay_from,r.fecha_entrada),v_local_date),updated_at=now()
@@ -60,11 +68,6 @@ begin
   if v_empty and g.room_id is not null and not (coalesce(r.room_checkout_dates,'{}'::jsonb) ? g.room_id::text) then
     v_room_result:=public.hl_checkout_reservation_room_atomic(r.id,g.room_id);
     return jsonb_build_object('guest_id',g.id,'room_id',g.room_id,'checked_out_at',g.checked_out_at,'room_empty',true,'room_released',true,'active_guests',v_active_total,'finalized',coalesce((v_room_result->>'finalized')::boolean,false));
-  end if;
-
-  if v_empty and g.room_id is not null then
-    -- Previously released room: do not write a new release date or duplicate housekeeping.
-    return jsonb_build_object('guest_id',g.id,'room_id',g.room_id,'checked_out_at',g.checked_out_at,'room_empty',true,'room_released',true,'active_guests',v_active_total,'finalized',false);
   end if;
 
   select coalesce(jsonb_agg(case when coalesce(e->>'habitacion_id','')~'^\d+$' and (e->>'habitacion_id')::bigint=g.room_id and coalesce(e->>'segment_role','active_room')<>'previous_room' then e||jsonb_build_object('huespedes',v_active_room) else e end order by ord),'[]'::jsonb)
