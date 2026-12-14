@@ -10,3 +10,12 @@
 .system:global([data-theme="dark"]) :global([data-workspace]) :is(input[type="checkbox"],input[type="radio"]){accent-color:#ffcf71;min-height:0}
 .system:global([data-theme="dark"]) :global([data-workspace]) :is(input[type="date"],input[type="time"],input[type="datetime-local"]){color-scheme:dark}
 .system:global([data-theme="dark"]) :global([data-workspace]) input[type="file"]::file-selector-button{background:var(--bg2);color:var(--text);border:1px solid var(--lineStrong);border-radius:6px}
+
+/* Opt-in common navigation. Keep operational matrices and state colors intact. */
+.system :global([data-hl-tabs]){display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
+.system :global([data-hl-tabs])>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 11px;border:1px solid transparent!important;border-radius:8px;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;font-weight:650;white-space:nowrap}
+.system :global([data-hl-tabs])>button:not(:disabled):hover{background:var(--bg2)!important;color:var(--text)!important}
+.system :global([data-hl-tabs])>button:is([aria-pressed=true],[aria-selected=true],[aria-current=page]){background:color-mix(in srgb,var(--accent) 12%,var(--panelSolid))!important;border-color:var(--accent)!important;color:var(--accentText,var(--text))!important;font-weight:700}
+.system :global([data-hl-tabs="compact"])>button{min-height:30px;padding:5px 9px}
+.system :global([data-hl-primary]){background:#ffcf71!important;color:#142338!important;border-color:#d8ac57!important;box-shadow:none}
+@media(max-width:650px){.system :global([data-hl-tabs])>button{min-height:40px;white-space:normal}}
