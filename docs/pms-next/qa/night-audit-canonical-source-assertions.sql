@@ -17,6 +17,7 @@ insert into public.pagos(id,property_id,reserva_id,estado,monto,refunded_amount,
 (105,'00000000-0000-0000-0000-000000000001',1,'unknown',900,0,'2026-12-14 01:00+00','ARS','efectivo');
 insert into public.hotel_finance_documents(id,property_id,reservation_id,document_type,status,currency,total,tax,created_at) values
 (101,'00000000-0000-0000-0000-000000000001',1,'invoice','issued','ARS',1000,0,'2026-12-14 03:00+00');
+alter table public.hotel_deposits add column id uuid,add column currency text,add column method text,add column reference text,add column held_at timestamptz;
 \ir night-audit-canonical-source.candidate.sql
 select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='pay:101')=750,'net confirmed payment after refund');
 select public.qa_assert(not exists(select 1 from private.hl_night_audit_canonical_source where entry_key in ('pay:102','pay:103','pay:105')),'void, pending, unknown excluded');
@@ -25,3 +26,24 @@ select public.qa_assert((select min(entry_date) from private.hl_night_audit_cano
 select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='advance-clear:101')=750,'no cross-currency advance application');
 select public.qa_assert(not exists(select 1 from private.hl_night_audit_canonical_source group by property_id,entry_key,currency having sum(debit-credit)<>0),'fixture journal balanced per entry and currency');
 select public.qa_assert(not has_table_privilege('authenticated','private.hl_night_audit_canonical_source','SELECT'),'candidate source stays private');
+
+-- Two partial invoices at identical timestamps: the same advance cannot be consumed twice.
+insert into public.pagos(id,property_id,reserva_id,estado,monto,refunded_amount,created_at,moneda,metodo)
+values(106,'00000000-0000-0000-0000-000000000001',2,'confirmado',900,0,'2026-12-13 12:00+00','ARS','efectivo');
+insert into public.hotel_finance_documents(id,property_id,reservation_id,document_type,status,currency,total,tax,created_at) values
+(102,'00000000-0000-0000-0000-000000000001',2,'invoice','issued','ARS',600,0,'2026-12-14 03:00+00'),
+(103,'00000000-0000-0000-0000-000000000001',2,'invoice','issued','ARS',600,0,'2026-12-14 03:00+00');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='advance-clear:102')=600,'first document consumes only its total');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='advance-clear:103')=300,'second document consumes remaining advance only');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key in ('advance-clear:102','advance-clear:103'))=900,'same timestamp cannot duplicate advance');
+
+-- Deposit cash is recorded on receipt; applying to an invoice consumes liability, not cash.
+insert into public.hotel_deposits(property_id,reserva_id,status,amount,id,currency,method,held_at) values
+('00000000-0000-0000-0000-000000000001',2,'held',200,'20000000-0000-0000-0000-000000000001','ARS','Efectivo','2026-12-12 12:00+00');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='deposit-hold:20000000-0000-0000-0000-000000000001' and account_code='cash')=200,'deposit receipt cash once');
+update public.hotel_deposits set status='applied' where id='20000000-0000-0000-0000-000000000001';
+insert into public.pagos(id,property_id,reserva_id,estado,monto,refunded_amount,created_at,moneda,metodo,source,provider,external_ref) values
+(107,'00000000-0000-0000-0000-000000000001',2,'confirmado',200,0,'2026-12-15 12:00+00','ARS','Depósito aplicado','deposit','internal','deposit:20000000-0000-0000-0000-000000000001');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='pay:107' and account_code='guest_advances')=200,'application consumes liability');
+select public.qa_assert(not exists(select 1 from private.hl_night_audit_canonical_source where entry_key='pay:107' and account_code in ('cash','bank','wallets')),'application not second cash inflow');
+select public.qa_assert((select sum(debit) from private.hl_night_audit_canonical_source where entry_key='deposit-hold:20000000-0000-0000-0000-000000000001')=200,'original held receipt preserved');

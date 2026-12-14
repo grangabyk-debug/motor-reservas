@@ -22,3 +22,5 @@
 .healthDot[data-ready="true"]{background:var(--green)}
 @media(max-width:700px){.scheduleForm{gap:12px}.scheduleActivation{flex-basis:100%}.scheduleTimes{flex-basis:100%}.scheduleActions .primary,.scheduleFooter button,.scheduleActivation .switchButton{min-height:44px}.scheduleTimes input[type="time"]{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.switchButton span,.switchButton span:after{transition:none}}
+
+.journalConfirm{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--line);padding-top:12px}.journalConfirm label{display:flex;align-items:center;gap:9px;flex:1 1 260px;font-size:13px}.journalConfirm input{accent-color:var(--gold);width:18px;height:18px;flex:0 0 18px}.journalConfirm input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.journalActions{display:flex;justify-content:flex-end;gap:8px}.journalConfirm .primary{white-space:normal}@media(max-width:600px){.journalConfirm label{min-height:44px}.journalConfirm .primary{min-height:44px}}

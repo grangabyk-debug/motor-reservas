@@ -67,5 +67,15 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-canonical-source-assertions.sql
       - name: Verify automatic review release and worker health
         run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-automatic-release-assertions.sql
+      - name: Verify historical nightly allocation and exact cents
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-nightly-allocation-assertions.sql
+      - name: Verify real source write coordination and immutable journal
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-financial-write-assertions.sql
+      - name: Verify sequential protected journal closure
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-journal-close-assertions.sql
+      - name: Verify nightly service accrual and invoice offsets
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-service-accrual-assertions.sql
+      - name: Verify protected closed-date report
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-closed-report-assertions.sql
       - name: Verify audit notification and assistant data presentation
         run: node --test scripts/test-night-audit-digest.mjs
