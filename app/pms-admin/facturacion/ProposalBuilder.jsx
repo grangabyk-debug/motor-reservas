@@ -1,14 +1,19 @@
 "use client"
-import{useState,useMemo}from"react"
+import{useState,useMemo,useEffect,useRef}from"react"
 import{ADDONS,normalizeQuote}from"../../marketing/planQuote.mjs"
 import{makeProposal,proposalText}from"../../../lib/platformBilling/commercialProposal.mjs"
+import{supabase}from"../../../lib/supabase"
 import s from"./billing.module.css"
 const money=n=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2}).format(n)
 const cents=v=>/^\d+(?:[.,]\d{1,2})?$/.test(v)?Math.round(Number(v.replace(",","."))*100):NaN
 export default function ProposalBuilder(){
- const[name,setName]=useState(""),[rooms,setRooms]=useState("10"),[extras,setExtras]=useState([]),[custom,setCustom]=useState(""),[once,setOnce]=useState(""),[concept,setConcept]=useState(""),[feedback,setFeedback]=useState("")
+ const[name,setName]=useState(""),[rooms,setRooms]=useState("10"),[extras,setExtras]=useState([]),[custom,setCustom]=useState(""),[once,setOnce]=useState(""),[concept,setConcept]=useState(""),[feedback,setFeedback]=useState(""),[links,setLinks]=useState([]),[enabled,setEnabled]=useState(false),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[created,setCreated]=useState(""),[linkError,setLinkError]=useState("");const requestId=useRef(null),lock=useRef(false)
  const quote=useMemo(()=>normalizeQuote(rooms,extras),[rooms,extras]),monthly=custom===""?(quote?.subtotal??NaN)*100:cents(custom)
  let proposal=null;try{proposal=makeProposal({propertyName:name,rooms:Number(rooms),extras,monthlyCents:monthly,oneTimeCents:once===""?0:cents(once),concept})}catch{}
+ async function api(body){const {data}=await supabase.auth.getSession();const res=await fetch("/api/platform/billing/links",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+(data.session?.access_token||""),...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:"no-store"});const j=await res.json();if(!res.ok)throw Error(j.error||"No disponible.");return j}
+ async function refreshLinks(){try{const j=await api();setLinks(j.links||[]);setEnabled(j.enabled===true)}catch{setEnabled(false)}}
+ useEffect(()=>{refreshLinks()},[])
+ async function generate(){if(lock.current||!proposal||!confirm||!enabled||!proposal.oneTimeCents)return;lock.current=true;setBusy(true);setLinkError("");setCreated("");requestId.current??=crypto.randomUUID();try{const j=await api({requestId:requestId.current,confirmed:true,proposal:{propertyName:name,rooms:Number(rooms),extras,monthlyCents:monthly,oneTimeCents:proposal.oneTimeCents,concept}});if(j.status!=="ready")throw Error("Enlace no confirmado.");setCreated(j.url)}catch(e){setLinkError(e.message)}finally{setBusy(false);setConfirm(false);await refreshLinks()}}
  async function copy(){if(!proposal)return;try{await navigator.clipboard.writeText(proposalText(proposal));setFeedback("Detalle copiado.")}catch{setFeedback("No pudimos copiar. Seleccioná el detalle del borrador.")}}
  return <section className={s.card}><div className={s.top}><div><h2>Armar propuesta comercial</h2><p>Starter, adicionales y condiciones a medida. El borrador no contrata ni cobra.</p></div></div>
  <div className={s.proposalFields}><label>Nombre del alojamiento<input value={name} maxLength={160} onChange={e=>setName(e.target.value)} placeholder="Nombre del cliente"/></label><label>Habitaciones<input type="number" min="1" max="1000" value={rooms} onChange={e=>setRooms(e.target.value)}/></label></div>
@@ -17,7 +22,12 @@ export default function ProposalBuilder(){
  <div className={s.proposalFields}><label>Abono mensual acordado (ARS)<input inputMode="decimal" value={custom} onChange={e=>setCustom(e.target.value)} placeholder={quote?.subtotal!=null?String(quote.subtotal):"Ingresá el importe"}/></label><label>Pago único opcional (ARS)<input inputMode="decimal" value={once} onChange={e=>setOnce(e.target.value)} placeholder="0"/></label>{once&&<label>Concepto del pago único<input maxLength={200} value={concept} onChange={e=>setConcept(e.target.value)} placeholder="Ej.: implementación o asesoramiento"/></label>}</div>
  <div className={s.proposalTotal}><span>Abono mensual propuesto</span><strong>{Number.isFinite(monthly)?money(monthly/100):"—"}</strong></div>
  {extras.length>0&&<p className={s.note}>Los módulos aún en desarrollo o validación no se habilitan ni cobran automáticamente.</p>}
- <div className={s.top}><button type="button" disabled={!proposal} onClick={copy}>Copiar propuesta</button><small>El enlace de pago se habilitará al completar el circuito comercial.</small></div>
+ <div className={s.top}><button type="button" disabled={!proposal} onClick={copy}>Copiar propuesta</button><small>La propuesta mensual no se cobra con un enlace de pago único.</small></div>
+ {enabled&&proposal?.oneTimeCents>0&&<div className={s.note}><label className={s.consent}><input type="checkbox" checked={confirm} disabled={busy||lock.current} onChange={e=>setConfirm(e.target.checked)}/> Confirmo generar un enlace de pago único por {money(proposal.oneTimeCents/100)}. No es una suscripción.</label><button type="button" disabled={!confirm||busy||lock.current} onClick={generate}>{busy?"Generando…":"Generar enlace de pago"}</button></div>}
+ {!enabled&&<p className={s.note}>Los enlaces reales todavía no están habilitados.</p>}
+ {linkError&&<p role="alert">{linkError} No repitas la solicitud sin revisar el historial.</p>}
+ {created&&<p role="status"><a href={created} target="_blank" rel="noreferrer">Abrir enlace de Mercado Pago</a> · <button type="button" onClick={()=>navigator.clipboard.writeText(proposalText(proposal)+"\n"+created).then(()=>setFeedback("Propuesta y enlace copiados.")).catch(()=>setFeedback("Copiá el enlace manualmente."))}>Copiar propuesta y enlace</button></p>}
+ {links.length>0&&<details className={s.proposalDetails}><summary>Enlaces registrados ({links.length})</summary><div className={s.paymentScroll}><table><thead><tr><th>Cliente / concepto</th><th>Importe único</th><th>Estado del enlace</th><th>Pagos registrados</th><th>Enlace</th></tr></thead><tbody>{links.map(l=><tr key={l.id}><td>{l.client_name}<br/><small>{l.concept}</small></td><td>{money(Number(l.amount_cents)/100)}</td><td>{l.state==="ready"?"Generado":"En revisión"}</td><td>{l.hl_platform_link_payments?.length||0}</td><td>{l.checkout_url&&Date.parse(l.expires_at)>Date.now()?<a href={l.checkout_url} target="_blank" rel="noreferrer">Abrir</a>:"—"}</td></tr>)}</tbody></table></div></details>}
  {feedback&&<p role="status">{feedback}</p>}{proposal&&<details className={s.proposalDetails}><summary>Ver detalle para el cliente</summary><pre className={s.proposalPreview}>{proposalText(proposal)}</pre></details>}
  </section>
 }
