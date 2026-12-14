@@ -177,3 +177,6 @@ PR 129 publicado 7fe4e29c / dpl_CT57xfZQV4kntACYjZYmbGB1SQDu; Opera comprobó ru
 
 ## Piloto checkout y consulta de pagos — candidato
 PR 130 ampliado con flujo completo de alta pending y lectura manual de estado/cobros, UI privada de prueba, pruebas con respuestas simuladas. Deshabilitado por defecto, sin DB productiva, sin POST real. Sin publicación hasta validar sandbox completo y verificación de identidades. Falta resolver acceso a entorno aislado y credencial verificadora del comprador; webhook continúa diagnóstico, sin reconciliación persistente. No se toca Mi suscripción comercial ni pagos de huéspedes.
+
+## Aislamiento del piloto preparado
+Ambos CI del commit 026d29a0 aprobados. Supabase staging: ledger instalado (migración 20261214023058), prueba reversible de claim/finish/duplicados, RLS activa, permisos públicos denegados, 0 intentos; consulta de producción confirma ausencia de ledger. No se reparó el baseline del PMS. Se adapta candidato al checkout oficial sin token comprador obligatorio, con atestación explícita de identidad exacta, validación vendedor y verificación estricta del resultado. Nuevas pruebas pendientes de CI. Sin POST al proveedor ni deploy de generador; no hubo cobros. Restan correo verificado del comprador, credencial de staging y confirmación de app/titular vendedor.

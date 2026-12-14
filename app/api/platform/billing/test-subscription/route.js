@@ -1,6 +1,6 @@
 import{createClient}from"@supabase/supabase-js"
 import{platformAdminAccess}from"../../../../../lib/platformAdminAccess.mjs"
-import{sandboxConfig,createTestCheckout,readTestSubscription}from"../../../../../lib/platformBilling/testCheckoutFlow.mjs"
+import{sandboxConfig,createTestCheckout,readTestSubscription,verifyTestPair}from"../../../../../lib/platformBilling/testCheckoutFlow.mjs"
 export const runtime="nodejs",dynamic="force-dynamic"
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}})
 async function context(req){
@@ -16,7 +16,7 @@ export async function GET(req){
  try{const c=await context(req);if(!c)return json({error:"Acceso restringido."},403);if(!c.config)return json({enabled:false,testOnly:true})
  const {data,error}=await c.db.from("hl_billing_test_attempts").select("id,seller_id,buyer_id,amount_cents,provider_id,state,created_at").eq("seller_id",c.config.seller).eq("buyer_id",c.config.buyer).order("created_at",{ascending:false}).limit(1).maybeSingle()
  if(error)throw error
- if(!data)return json({enabled:true,testOnly:true,attempt:null})
+ if(!data){const verified=await verifyTestPair(c.config);return json({enabled:verified,testOnly:true,attempt:null,...(!verified?{reason:"test_identity_unverified"}:{buyerEvidence:c.config.buyerToken?"provider_api":"operator_attestation"})})}
  const detail=data.state==="pending"?await readTestSubscription({config:c.config,attempt:data}):null
  return json({enabled:true,testOnly:true,attempt:{id:data.id,state:data.state,createdAt:data.created_at},detail})
  }catch{return json({error:"No se pudo verificar el piloto."},503)}
