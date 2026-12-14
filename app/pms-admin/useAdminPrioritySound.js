@@ -1,38 +1,16 @@
 "use client"
-import{useEffect,useRef}from"react"
-import{playNotificationSound,unlockSound}from"../pms-next/components/system/notificationSound"
-import{adminRingDue}from"./adminAlertPolicy.mjs"
-
-// Separate scope from every hotel; shared reception tone, enabled by default.
-const SCOPE="platform-admin"
-export function useAdminPrioritySound({enabled,pending,notice,urgentNotice}){
- const latest=useRef({enabled,pending}),state=useRef({last:null,busy:false,epoch:0}),seen=useRef({notice:null,urgentNotice:null})
- async function ring(force=false){
-  const s=state.current,epoch=s.epoch,now=Date.now()
-  if(s.busy||!adminRingDue({...latest.current,last:s.last,now,force}))return
-  s.busy=true
-  try{
-   const played=await playNotificationSound(SCOPE,{kind:"urgent"})
-   if(s.epoch===epoch&&played&&latest.current.enabled&&latest.current.pending>0)s.last=Date.now()
-  }finally{if(s.epoch===epoch)s.busy=false}
- }
- useEffect(()=>{
-  latest.current={enabled,pending}
-  const fresh=Boolean(notice&&notice!==seen.current.notice||urgentNotice&&urgentNotice!==seen.current.urgentNotice)
-  seen.current={notice,urgentNotice}
-  if(!enabled||!pending){state.current.last=null;state.current.epoch++;state.current.busy=false;return}
-  void ring(fresh)
- },[enabled,pending,notice,urgentNotice])
- useEffect(()=>{
-  if(!enabled)return
-  let active=true
-  const gesture=async()=>{if(await unlockSound()&&active)void ring()}
-  const resume=()=>{void ring()}
-  const interval=window.setInterval(resume,15000)
-  window.addEventListener("pointerdown",gesture,true)
-  window.addEventListener("keydown",gesture,true)
-  window.addEventListener("focus",resume)
-  document.addEventListener("visibilitychange",resume)
-  return()=>{active=false;window.clearInterval(interval);window.removeEventListener("pointerdown",gesture,true);window.removeEventListener("keydown",gesture,true);window.removeEventListener("focus",resume);document.removeEventListener("visibilitychange",resume);latest.current.enabled=false;state.current.epoch++;state.current.busy=false}
- },[enabled])
+import{useEffect,useRef,useState}from"react"
+import{normalizeAdminSound,adminSoundKey,adminSeenKey,collectAdminEvents,consumeAdminEvents}from"./adminAlertPolicy.mjs"
+import{playAdminAudio,unlockAdminAudio}from"./adminNotificationAudio"
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
+const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+export function useAdminPrioritySound({userId,notice,urgentNotice}){
+ const[stored,setStored]=useState(null),seen=useRef([]),queued=useRef(null),latest=useRef(null)
+ const pref=stored?.userId===userId?stored.pref:null;latest.current=pref
+ useEffect(()=>{if(!userId)return;seen.current=read(adminSeenKey(userId),[]);queued.current=null;const sync=()=>setStored({userId,pref:normalizeAdminSound(read(adminSoundKey(userId),null))});sync();const changed=e=>{if(e.key===adminSoundKey(userId))sync()};window.addEventListener("storage",changed);return()=>{window.removeEventListener("storage",changed);queued.current=null}},[userId])
+ function change(patch){if(!userId||!pref)return;const next=normalizeAdminSound({...pref,...patch});latest.current=next;write(adminSoundKey(userId),next);setStored({userId,pref:next});if(!next.enabled)queued.current=null}
+ useEffect(()=>{if(!userId||!pref)return;const events=collectAdminEvents(notice,urgentNotice);if(!events.length)return;const persisted=read(adminSeenKey(userId),[]),state=consumeAdminEvents([...seen.current,...(Array.isArray(persisted)?persisted:[])],events);seen.current=state.seen;write(adminSeenKey(userId),state.seen);if(!state.fresh.length||!pref.enabled||!pref.volume)return;if(!playAdminAudio(pref))queued.current=Date.now()},[userId,pref,notice,urgentNotice])
+ useEffect(()=>{if(!userId)return;let active=true;const gesture=async()=>{const ready=await unlockAdminAudio();if(!active||!ready)return;const time=queued.current;queued.current=null;if(time&&Date.now()-time<30000&&latest.current?.enabled)playAdminAudio(latest.current)};window.addEventListener("pointerdown",gesture,true);window.addEventListener("keydown",gesture,true);return()=>{active=false;window.removeEventListener("pointerdown",gesture,true);window.removeEventListener("keydown",gesture,true)}},[userId])
+ async function preview(){queued.current=null;return Boolean(pref&&await unlockAdminAudio()&&playAdminAudio(pref))}
+ return{pref,change,preview}
 }
