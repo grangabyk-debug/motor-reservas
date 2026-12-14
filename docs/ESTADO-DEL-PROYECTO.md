@@ -172,6 +172,9 @@ Simulación webhook 200 confirmada por captura de Gabriel. Receptor diagnóstico
 
 Diagnóstico privado: PR 128 integrado a53c065e / dpl_F1rzN8sgUDCoftxA6p7KFETf1LyD; CI y build OK, Opera detectó redirect por allowlist proxy. Candidato corrige ruta exacta y navegación admin; mantiene guard de layout y API. No hubo llamada autenticada a Mercado Pago ni escritura financiera.
 
+## Preflight de facturación aislada
+Gabriel confirmó correo del comprador y cargó clave de staging en Vercel Production Sensitive. Ledger staging instalado y validado previamente; producción sin ledger. Candidato de diagnóstico únicamente lectura permite comprobar acceso desde la web oficial, identidad exacta de vendedor y configuración comprador. Sin cambios de DB, sin POST al proveedor, sin publicación del generador PR 130. Rollback app dpl_CT57xfZQV4kntACYjZYmbGB1SQDu. CI y smoke pendientes.
+
 ## Mercado Pago SaaS — diagnóstico confirmado y ledger candidato
 PR 129 publicado 7fe4e29c / dpl_CT57xfZQV4kntACYjZYmbGB1SQDu; Opera comprobó ruta y menú. Gabriel confirmó en captura conexión autenticada e indicador de vendedor de prueba y dos cuentas de Argentina. SQL candidato de ledger independiente probado con transacción reversible en staging sin tablas de producción; no instalar ni activar. Staging aún MIGRATIONS_FAILED y sin properties/hotel_subscriptions. No se creó suscripción ni enlace ni se movió dinero. Falta verificar identidades exactas, consentimiento, alta sandbox, conciliación y baseline completo.
 
@@ -180,3 +183,6 @@ PR 130 ampliado con flujo completo de alta pending y lectura manual de estado/co
 
 ## Aislamiento del piloto preparado
 Ambos CI del commit 026d29a0 aprobados. Supabase staging: ledger instalado (migración 20261214023058), prueba reversible de claim/finish/duplicados, RLS activa, permisos públicos denegados, 0 intentos; consulta de producción confirma ausencia de ledger. No se reparó el baseline del PMS. Se adapta candidato al checkout oficial sin token comprador obligatorio, con atestación explícita de identidad exacta, validación vendedor y verificación estricta del resultado. Nuevas pruebas pendientes de CI. Sin POST al proveedor ni deploy de generador; no hubo cobros. Restan correo verificado del comprador, credencial de staging y confirmación de app/titular vendedor.
+
+## Piloto de suscripciones: preflight efectivo confirmado
+Gabriel confirma con captura de la web oficial: vendedor seleccionado coincide, cuenta test, comprador configurado, conexión de staging y cero intentos. PR 131 publicado 14e9e0e / dpl_3rrqTVoXPrGcte79pcLziNfXmE4K. PR 130 actualizado con preflight conservado, piloto exclusivamente administrativo y ledger aislado; se evita consultar cargos antes de autorizar adhesión. Sin cobros reales ni cambios comerciales. Próxima prueba: consentimiento del operador y creación sandbox; todavía requiere validación del checkout y conciliación real. Rollback a dpl_3rrqTVoXPrGcte79pcLziNfXmE4K.
