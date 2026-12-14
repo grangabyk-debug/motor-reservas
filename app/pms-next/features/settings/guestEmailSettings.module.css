@@ -6,3 +6,14 @@
 .usageEstimate{display:grid;gap:5px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panelSolid);font-size:13px}.usageEstimate b{font-size:20px;color:var(--text)}
 
 .preview{--text:#1b2535;--muted:#475569;--accentText:#92570c;color-scheme:light}.preview h4{color:#1b2535!important}:global([data-theme="dark"]) .error{color:var(--red)!important}:global([data-theme="dark"]) .quotaProgress{color-scheme:dark;accent-color:#69d69a}
+
+.quotaCopy,.quotaExplanation p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+.quotaFacts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;color:var(--muted);font-size:13px}
+.quotaFacts b{color:var(--text)}
+.quotaCount{flex-wrap:wrap}
+.quotaCount small{color:var(--muted);font-size:13px}
+.quotaExplanation{border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+.quotaExplanation b{color:var(--text)}
+.usageEstimate strong{font-size:14px}
+.usageEstimate small{color:var(--muted);font-size:12px}
+@media(max-width:650px){.quotaFacts{flex-direction:column;gap:4px}.quotaCount b{font-size:16px}}
