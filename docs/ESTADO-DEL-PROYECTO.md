@@ -171,3 +171,6 @@ Gabriel creó app Suscripciones y configuró tres variables TEST sensibles en Pr
 Simulación webhook 200 confirmada por captura de Gabriel. Receptor diagnóstico publicado 1c1ee3cb / dpl_BDifSYMneFtyTKbJMBp7Fq8aKyHK. Nuevo candidato agrega diagnóstico sólo lectura para platform admin y preparación/validación pura de checkout pending. No crea suscripciones ni pagos, no cambia DB, no toca OAuth hotelero. CI y publicación pendientes. Falta QA aislado para escrituras y conciliación. Rollback de diagnóstico al despliegue anterior citado.
 
 Diagnóstico privado: PR 128 integrado a53c065e / dpl_F1rzN8sgUDCoftxA6p7KFETf1LyD; CI y build OK, Opera detectó redirect por allowlist proxy. Candidato corrige ruta exacta y navegación admin; mantiene guard de layout y API. No hubo llamada autenticada a Mercado Pago ni escritura financiera.
+
+## Preflight de facturación aislada
+Gabriel confirmó correo del comprador y cargó clave de staging en Vercel Production Sensitive. Ledger staging instalado y validado previamente; producción sin ledger. Candidato de diagnóstico únicamente lectura permite comprobar acceso desde la web oficial, identidad exacta de vendedor y configuración comprador. Sin cambios de DB, sin POST al proveedor, sin publicación del generador PR 130. Rollback app dpl_CT57xfZQV4kntACYjZYmbGB1SQDu. CI y smoke pendientes.
