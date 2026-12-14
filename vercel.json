@@ -10,5 +10,11 @@
       "staging": true,
       "pms-rebuild-zero": true
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/platform/billing/cron",
+      "schedule": "0 9 * * *"
+    }
+  ]
 }
