@@ -10,7 +10,7 @@ function money(value,currency="ARS"){return new Intl.NumberFormat("es-AR",{style
 function startFor(period){const now=new Date();now.setHours(0,0,0,0);if(period==="today")return now;if(period==="7")return new Date(now.getTime()-6*86400000);if(period==="month")return new Date(now.getFullYear(),now.getMonth(),1);return new Date(now.getTime()-29*86400000)}
 const RECENT_STEP=5
 
-export default function FinanceDashboard({propertyId}){
+export default function FinanceDashboard({propertyId,navigation}){
   const[period,setPeriod]=useState("30")
   const[rooms,setRooms]=useState([])
   const[reservations,setReservations]=useState([])
@@ -54,9 +54,9 @@ export default function FinanceDashboard({propertyId}){
   },[rooms,reservations,payments,period])
 
   const recent=reservations.slice(0,recentLimit),hasMoreRecent=recentLimit<reservations.length,showingExpanded=recentLimit>RECENT_STEP
-  if(loading)return <div className={s.empty}>Cargando indicadores financieros…</div>
-  return <div className={s.financeBody}>
-    <div className={s.periods} data-hl-tabs="compact" aria-label="Período financiero">{[["today","Hoy"],["7","7 días"],["30","30 días"],["month","Este mes"]].map(([id,label])=><button key={id} className={period===id?s.active:""} aria-pressed={period===id} onClick={()=>setPeriod(id)}>{label}</button>)}</div>
+  const controls=<div className={s.financeControls} data-hl-bar>{navigation}<div className={s.periodControl}><span>Período</span><div className={s.periods} data-hl-tabs="compact" aria-label="Período financiero">{[["today","Hoy"],["7","7 días"],["30","30 días"],["month","Este mes"]].map(([id,label])=><button key={id} className={period===id?s.active:""} aria-pressed={period===id} onClick={()=>setPeriod(id)}>{label}</button>)}</div></div></div>
+  if(loading)return <div className={s.financeBody}>{controls}<div className={s.empty} role="status">Cargando indicadores financieros…</div></div>
+  return <div className={s.financeBody}>{controls}
     {error&&<div className={s.alert}>{error}</div>}
     <div className={s.heroMetrics}><article><span>Ocupación</span><b>{metrics.occupancy}%</b><small>{metrics.occupied} habitaciones ocupadas ahora</small></article><article><span>Cobrado</span><b>{money(metrics.collected)}</b><small>Pagos confirmados del período</small></article><article><span>Valor de reservas</span><b>{money(metrics.bookedValue)}</b><small>Reservas no canceladas del período</small></article><article><span>Reservas</span><b>{metrics.bookings}</b><small>{metrics.arrivals} llegadas · {metrics.departures} salidas hoy</small></article></div>
     <div className={s.analyticsGrid}><article className={s.glass}><header><div><small>REVENUE</small><h2>Indicadores hoteleros</h2></div></header><div className={s.kpis}><div><span>ADR</span><b>{money(metrics.adr)}</b></div><div><span>RevPAR</span><b>{money(metrics.revpar)}</b></div><div><span>Noches vendidas</span><b>{metrics.roomNights}</b></div><div><span>Habitaciones</span><b>{rooms.length}</b></div></div></article><article className={s.glass}><header><div><small>HOY</small><h2>Operación de hoy</h2></div></header><div className={s.snapshot}><div><span>→ Llegadas</span><b>{metrics.arrivals}</b></div><div><span>← Salidas</span><b>{metrics.departures}</b></div><div><span>● Alojados</span><b>{metrics.occupied}</b></div></div></article></div>
