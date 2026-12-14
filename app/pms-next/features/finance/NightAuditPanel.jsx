@@ -3,6 +3,8 @@
 import {useEffect,useRef,useState} from "react"
 import {supabase} from "../../../../lib/supabase"
 import s from "./nightAudit.module.css"
+import switchUi from "../settings/cancellation-policies.module.css"
+import controls from "../../components/system/pmsAction.module.css"
 
 const PHASES=[["preventive","Revisión preventiva"],["review","Revisión del cierre"],["summary","Resumen gerencial"]]
 const STATUS={recorded:"Registrado",pending:"Con pendientes",failed:"Error",not_recorded:"Sin registro"}
@@ -75,13 +77,19 @@ function AuditSchedule({propertyId}){
  }
  if(loading)return <p className={s.muted} role="status">Consultando horarios…</p>
  if(!saved||!draft)return error?<section className={s.stage}><p role="alert">{error}</p><button className={s.primary} onClick={()=>setRetry(n=>n+1)}>Volver a consultar</button></section>:null
- return <section className={s.stage}><header><h3>Horarios de auditoría</h3><span className={s.status}>{saved.enabled?(saved.scheduler_live_verified?"Programación activa":"Programación habilitada · servidor sin verificar"):"Programación desactivada"}</span></header>
- <p className={s.muted}>Horarios locales del hotel. Las revisiones automáticas no cierran el día contable.</p>
- {saved.last_tick_at&&<p className={s.muted}>Última revisión del programador: {displayTime(saved.last_tick_at)}{saved.last_error_code?" · Error: "+saved.last_error_code:""}</p>}
- <form className={s.scheduleForm} onSubmit={save}><label><input type="checkbox" checked={draft.enabled} disabled={busy||(!saved.scheduler_live_verified&&!draft.enabled)} onChange={e=>{setDraft(d=>({...d,enabled:e.target.checked}));setNotice("")}}/> Activar revisiones automáticas</label>{fields.map(([key,title,min,max])=><label key={key}>{title}<input type="time" min={min} max={max} required value={draft[key]} disabled={busy} onChange={e=>{setDraft(d=>({...d,[key]:e.target.value}));setNotice("")}}/></label>)}
- <button type="submit" className={s.primary} disabled={busy||!changed||!valid||(draft.enabled&&!saved.scheduler_live_verified)}>{busy?"Guardando…":"Guardar horarios"}</button></form>
+ return <section className={`${s.stage} ${s.scheduleCard}`}>
+ <header><h3>Horarios de auditoría</h3><span className={s.scheduleState} data-enabled={saved.enabled&&saved.scheduler_live_verified}>{saved.enabled?(saved.scheduler_live_verified?"Programación activa":"Servidor sin verificar"):"Programación desactivada"}</span></header>
+ <form className={s.scheduleForm} onSubmit={save}>
+  <div className={s.scheduleActivation}>
+   <button type="button" role="switch" aria-checked={draft.enabled} aria-label="Activar revisiones automáticas" className={`${switchUi.stateToggle} ${s.switchButton}`} data-active={draft.enabled} disabled={busy||(!saved.scheduler_live_verified&&!draft.enabled)} onClick={()=>{setDraft(d=>({...d,enabled:!d.enabled}));setNotice("")}}><span className={switchUi.switchTrack} aria-hidden="true"/></button>
+   <div className={s.activationText}><span>Revisiones automáticas</span><small>{draft.enabled!==saved.enabled?"Cambio sin guardar":draft.enabled?"Activadas":"Desactivadas"}</small></div>
+  </div>
+  <div className={s.scheduleTimes}>{fields.map(([key,title,min,max])=><label key={key}>{title}<input type="time" min={min} max={max} required value={draft[key]} disabled={busy} onChange={e=>{setDraft(d=>({...d,[key]:e.target.value}));setNotice("")}}/></label>)}</div>
+  <div className={s.scheduleActions}><button type="submit" className={s.primary} disabled={busy||!changed||!valid||(draft.enabled&&!saved.scheduler_live_verified)}>{busy?"Guardando…":"Guardar horarios"}</button></div>
+ </form>
+ <div className={s.scheduleFooter}><div className={s.scheduleInfo}><span className={s.healthDot} data-ready={saved.scheduler_live_verified} aria-hidden="true"/><p className={s.muted}>{saved.scheduler_live_verified?"Programador verificado · Horarios locales del hotel.":"Programador sin respuesta reciente. Podés guardar horarios desactivados."}{saved.last_tick_at&&<span> Última revisión: {displayTime(saved.last_tick_at)}{saved.last_error_code?" · Error: "+saved.last_error_code:""}.</span>}</p></div><button type="button" className={controls.secondary} disabled={busy||changed} onClick={()=>setRetry(n=>n+1)}>Actualizar estado</button></div>
  {error&&<p role="alert" className={s.error}>{error}</p>}{notice&&<p role="status">{notice}</p>}
- <p className={s.muted}>{saved.scheduler_live_verified?"Programador verificado al consultar la configuración. Los avisos se generan dentro del PMS.":"Programador sin respuesta reciente. Podés guardar horarios desactivados o volver a consultar."}</p><button type="button" className={s.primary} disabled={busy||changed} onClick={()=>setRetry(n=>n+1)}>Actualizar estado del programador</button></section>
+ </section>
 }
 
 export default function NightAuditPanel({propertyId,context,canOpenOlivia=false,onOpenReservation}){
