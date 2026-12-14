@@ -30,8 +30,9 @@ export default function FinanceWorkspace({propertyId,property}){
   useEffect(()=>{if(automationAllowed===false&&tab==="automation")setTab("dashboard")},[automationAllowed,tab])
   useEffect(()=>{if(typeof window==="undefined")return;const readUrl=()=>{const requested=new URL(window.location.href).searchParams.get("finance_tab");if(validTab(requested))setTab(requested);else setTab("dashboard")};const onRequested=event=>{if(validTab(event.detail))setTab(event.detail)};readUrl();window.addEventListener("hl:pms-finance-tab",onRequested);return()=>window.removeEventListener("hl:pms-finance-tab",onRequested)},[automationAllowed])
   function chooseTab(next){if(!validTab(next))return;setTab(next);if(typeof window!=="undefined"){const url=new URL(window.location.href);if(next==="dashboard")url.searchParams.delete("finance_tab");else url.searchParams.set("finance_tab",next);window.history.replaceState({},"",url)}}
-  return <section className={s.page}>
-    <header data-compact-controls className={s.header}><div className={s.tabs} data-hl-tabs aria-label="Finanzas">{tabs.map(([id,label])=><button key={id} className={tab===id?s.active:""} aria-pressed={tab===id} onClick={()=>chooseTab(id)}>{label}</button>)}</div></header>
-    {tab==="dashboard"?<FinanceDashboard propertyId={propertyId}/>:tab==="payments"?<PaymentsPanel propertyId={propertyId}/>:tab==="automation"&&automationAllowed!==false?<PaymentAutomationPanel propertyId={propertyId}/>:tab==="online"?<OnlinePaymentsPanel propertyId={propertyId}/>:tab==="documents"?<DocumentsPanel propertyId={propertyId}/>:tab==="fiscal"?<FiscalLatamPanel propertyId={propertyId}/>:<ExpensesPanel propertyId={propertyId}/>} 
+  const navigation=<div className={s.tabs} data-hl-tabs aria-label="Finanzas">{tabs.map(([id,label])=><button key={id} className={tab===id?s.active:""} aria-pressed={tab===id} onClick={()=>chooseTab(id)}>{label}</button>)}</div>
+  return <section className={s.page} data-hl-workspace="finance">
+    {tab!=="dashboard"&&<header data-compact-controls data-hl-bar className={s.header}>{navigation}</header>}
+    {tab==="dashboard"?<FinanceDashboard propertyId={propertyId} navigation={navigation}/>:tab==="payments"?<PaymentsPanel propertyId={propertyId}/>:tab==="automation"&&automationAllowed!==false?<PaymentAutomationPanel propertyId={propertyId}/>:tab==="online"?<OnlinePaymentsPanel propertyId={propertyId}/>:tab==="documents"?<DocumentsPanel propertyId={propertyId}/>:tab==="fiscal"?<FiscalLatamPanel propertyId={propertyId}/>:<ExpensesPanel propertyId={propertyId}/>} 
   </section>
 }
