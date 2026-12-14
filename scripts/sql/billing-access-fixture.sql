@@ -63,3 +63,6 @@ create function public.hl_set_reservation_discount_scope_atomic(bigint, jsonb, t
 create function public.hl_set_reservation_primary_guest(bigint, uuid) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
 create function public.hl_update_property_pricing_tax_contract(uuid, boolean, numeric, text) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
 create function public.hl_update_reservation_guest_stay_atomic(uuid, bigint, date, date) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+
+create function private.hl_checkin_rooms_confirmed_core(bigint,bigint[],boolean) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
+create function public.hl_merge_reservations_atomic_impl_v1(bigint,bigint) returns boolean language sql security definer set search_path='' as $f$ select private.user_has_property_role(current_setting('fixture.property')::uuid,array['owner']) $f$;
