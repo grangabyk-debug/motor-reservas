@@ -96,3 +96,13 @@ test("starter opt-in tabs share accessible selection and preserve navigation sem
  const finance=readFileSync(new URL("../app/pms-next/features/finance/FinanceDashboard.jsx",import.meta.url),"utf8")
  assert.ok(!finance.includes("s.glowChart"),"decorative bars must not resemble actual financial series")
 })
+
+test("nested Starter controls use the shared tab style without changing actions",()=>{
+ for(const file of ["features/settings/PropertyRoomsManager.jsx","features/settings/CancellationPoliciesSettings.jsx","features/settings/RolePermissionsPanel.jsx","features/finance/ExpensesPanel.jsx","features/finance/DailyCashWorkspaceMultiCurrency.jsx","features/reservations/ReservationList.jsx","features/services/ServicesWorkspace.jsx"]){
+  const content=readFileSync(new URL("../app/pms-next/"+file,import.meta.url),"utf8")
+  assert.ok(content.includes("data-hl-tabs"),file)
+  assert.ok(content.includes("aria-pressed"),file)
+ }
+ const expense=readFileSync(new URL("../app/pms-next/features/finance/ExpensesPanel.jsx",import.meta.url),"utf8")
+ assert.ok(expense.includes('className={s.secondaryAction} onClick={()=>setMode("recurring")}'))
+})
