@@ -31,7 +31,7 @@ WITH issued_docs AS (
             GREATEST(COALESCE(d.total, 0::numeric) - COALESCE(d.tax, 0::numeric), 0::numeric) AS revenue_amount,
             d.document_type = 'credit_note'::text AS is_credit
            FROM public.hotel_finance_documents d
-          WHERE d.status = 'issued'::text AND (d.document_type = ANY (ARRAY['invoice'::text, 'invoice_draft'::text, 'fiscal_invoice'::text, 'credit_note'::text]))
+          WHERE d.status in ('issued','paid','partial') AND (d.document_type = ANY (ARRAY['invoice'::text, 'invoice_draft'::text, 'fiscal_invoice'::text, 'credit_note'::text]))
         ), deposit_receipts AS (
  SELECT d.*, case when lower(trim(coalesce(d.method,''))) in ('efectivo','cash') then 'cash'
  when lower(trim(coalesce(d.method,''))) in ('transferencia','transferencia bancaria','bank transfer') then 'bank'
