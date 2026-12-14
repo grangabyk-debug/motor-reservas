@@ -5,6 +5,7 @@ on:
       - 'docs/pms-next/platform-billing-ledger-candidate.sql'
       - 'docs/pms-next/platform-billing-final-candidate.sql'
       - 'docs/pms-next/platform-billing-cancellation-candidate.sql'
+      - 'docs/pms-next/addon-paid-ledger-candidate.sql'
       - 'scripts/sql/billing-*.sql'
       - '.github/workflows/billing-sql-isolated.yml'
 permissions:
@@ -33,6 +34,6 @@ jobs:
           CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
-          for file in scripts/sql/billing-fixture.sql docs/pms-next/platform-billing-ledger-candidate.sql scripts/sql/billing-ledger-regression.sql docs/pms-next/platform-billing-final-candidate.sql scripts/sql/billing-final-regression.sql docs/pms-next/platform-billing-cancellation-candidate.sql; do
+          for file in scripts/sql/billing-fixture.sql docs/pms-next/platform-billing-ledger-candidate.sql scripts/sql/billing-ledger-regression.sql docs/pms-next/platform-billing-final-candidate.sql scripts/sql/billing-final-regression.sql docs/pms-next/platform-billing-cancellation-candidate.sql scripts/sql/billing-addon-fixture.sql docs/pms-next/addon-paid-ledger-candidate.sql scripts/sql/billing-addon-regression.sql; do
             docker exec -i "$CONTAINER" psql -U postgres -d billing_fixture -v ON_ERROR_STOP=1 < "$file"
           done
