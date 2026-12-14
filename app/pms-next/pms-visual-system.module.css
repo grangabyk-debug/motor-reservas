@@ -19,3 +19,25 @@
 .system :global([data-hl-tabs="compact"])>button{min-height:30px;padding:5px 9px}
 .system :global([data-hl-primary]){background:#ffcf71!important;color:#142338!important;border-color:#d8ac57!important;box-shadow:none}
 @media(max-width:650px){.system :global([data-hl-tabs])>button{min-height:40px;white-space:normal}}
+
+/* Workspace hierarchy v1.3. Sections, navigation and actions are distinct surfaces.
+   Subscription retains its approved toolbar; operational grids retain semantic colors. */
+.system :global([data-hl-tabs="section"]){background:linear-gradient(120deg,#19283e,#22364d);border:1px solid #34475e;border-radius:10px;padding:4px;gap:4px;align-items:center;min-height:43px}
+.system :global([data-hl-tabs="section"])>button{color:#dce6f3!important;border-color:transparent!important;background:transparent!important;font-weight:650}
+.system :global([data-hl-tabs="section"])>button:not(:disabled):hover{color:#fff!important;background:#ffffff12!important}
+.system :global([data-hl-tabs="section"])>button:is([aria-current=page],[aria-pressed=true],[aria-selected=true]){color:#142338!important;background:#ffcf71!important;border-color:#e2b65d!important;font-weight:750}
+.system :global([data-hl-tabs="section"])>button:focus-visible{outline-color:#ffcf71}
+.system :global([data-workspace]:not([data-workspace="subscription"])) :global([data-hl-tabs]:not([data-hl-tabs="section"])){background:var(--panelSolid);border:1px solid var(--lineStrong);border-radius:10px;padding:3px;gap:3px}
+.system :global([data-workspace]:not([data-workspace="subscription"])) :global([data-hl-tabs]:not([data-hl-tabs="section"]))>button:is([aria-pressed=true],[aria-selected=true],[aria-current=page]){background:color-mix(in srgb,#ffcf71 21%,var(--panelSolid))!important;color:var(--text)!important;border-color:var(--accent)!important}
+.system :global([data-hl-bar]){display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;padding:5px 8px;background:var(--panelSolid);border:1px solid var(--lineStrong);border-radius:11px;margin:0;box-shadow:0 2px 8px #19283d08}
+.system :global([data-hl-bar]) :global([data-hl-tabs]:not([data-hl-tabs="section"])){background:transparent!important;border:0!important;padding:0!important}
+.system :global([data-hl-bar="section"]){background:linear-gradient(120deg,#19283e,#22364d);border-color:#34475e;color:#f2f6fc}
+.system :global([data-hl-bar="section"]) :global([data-hl-tabs="section"]){background:transparent;border:0;padding:0;min-height:0}
+.system :global([data-hl-filterbar]){background:var(--panelSolid);border:1px solid var(--lineStrong);border-radius:11px;padding:9px 10px;min-width:0;box-shadow:0 2px 8px #19283d08}
+.system :global([data-hl-hero]){--text:#f2f6fc;--muted:#dce5ef;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(120deg,#19283e,#22364d);color:var(--text);border-radius:12px;padding:11px 16px}
+.system :global([data-hl-hero]) :is(h1,h2,h3){font-size:20px!important;color:var(--text)!important;margin:0 0 3px;line-height:1.2}
+.system :global([data-hl-hero]) small{color:var(--muted)}
+.system :global([data-hl-hero]) :is(button,a){color:#f2f6fc;background:#ffffff10;border:1px solid #ffffff45;border-radius:8px}
+.system :global([data-hl-hero]) :is(button,a):hover{background:#ffffff20}
+.system :global([data-hl-hero]) :is(button,a):focus-visible{outline-color:#ffcf71}
+@media(max-width:650px){.system :global([data-hl-bar]){padding:5px;gap:6px;justify-content:flex-start}.system :global([data-hl-hero]){padding:10px 12px}.system :global([data-hl-tabs="section"])>button{min-height:42px}.system :global([data-hl-filterbar]){padding:8px}}
