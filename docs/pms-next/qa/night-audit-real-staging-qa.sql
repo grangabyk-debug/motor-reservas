@@ -100,4 +100,42 @@ begin
  end loop;
  perform set_config('hl.qa_result',results::text,true);
 end $qa$;
+
+
+-- Actual deposit refund: the original bank receipt and later cash payout must not be conflated.
+do $depositqa$
+declare p uuid:='70000000-0000-0000-0000-000000000001';u uuid:='71000000-0000-0000-0000-000000000001';d date;v jsonb;result jsonb;a bigint;h bigint;rid bigint;dep uuid;sess uuid;cash_dep uuid; cash_debit numeric;cash_credit numeric;adv_debit numeric;
+begin
+ if to_regclass('public.hl_billing_test_attempts') is null or exists(select 1 from public.properties) or exists(select 1 from auth.users) then raise exception 'QA requires verified empty staging';end if;
+ begin
+ insert into auth.users(id,email,aud,role) values(u,'audit-qa-one@example.invalid','authenticated','authenticated');
+ insert into public.hotel_module_catalog(module_code,label,category,base_required,active) values('core_pms','PMS QA','base',true,true),('finance','Finance QA','base',true,true),('housekeeping','Housekeeping QA','base',true,true);
+ insert into public.properties(id,name,owner_id) values(p,'QA contable 1',u);
+ insert into public.property_members(property_id,user_id,role) values(p,u,'owner') on conflict do nothing;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ d:=private.hl_night_audit_local_date(p)-1;
+ insert into public.alojamientos(property_id,nombre,user_id) values(p,'QA',u) returning id into a;
+ insert into public.habitaciones(property_id,alojamiento_id,nombre,tipo,capacidad,precio,user_id) values(p,a,'101','Doble',2,1000,u) returning id into h;
+ insert into public.reservas(property_id,alojamiento_id,habitacion_id,nombre_huesped,fecha_entrada,fecha_salida,estado,user_id,tarifa_noche,noches,precio_total,subtotal,moneda,habitaciones_ids,habitaciones_detalle) values(p,a,h,'QA huésped',d+5,d+6,'confirmada',u,1000,1,1000,1000,'ARS',array[h],jsonb_build_array(jsonb_build_object('habitacion_id',h,'fecha_entrada',d+5,'fecha_salida',d+6,'tarifa_noche',1000))) returning id into rid;
+ insert into private.hl_night_audit_journal_start(property_id,first_date,authorized_by) values(p,d,u);
+ insert into public.hotel_deposits(property_id,reserva_id,amount,currency,method,held_at,created_by) values(p,rid,300,'ARS','Transferencia',(d+time '12:00') at time zone 'America/Argentina/Buenos_Aires',u) returning id into dep;
+ v:=private.hl_night_audit_close_journal(p,d);
+ if v->>'journal_closed' is distinct from 'true' then raise exception 'deposit close: %',v;end if;
+ begin perform public.hl_refund_deposit(dep,'sin evidencia');raise exception 'unsupported legacy refund accepted';exception when invalid_parameter_value then null;end;
+ insert into public.hotel_cash_sessions(property_id,opened_by,opening_amount,opening_amount_usd) values(p,u,1000,0) returning id into sess;
+ v:=private.hl_night_audit_record_deposit_refund(p,dep,'cash','QA devolución confirmada','ARS',300);
+ if v->>'recorded' is distinct from 'true' then raise exception 'refund failed: %',v;end if;
+ if private.hl_night_audit_record_deposit_refund(p,dep,'cash','QA devolución confirmada','ARS',300)->>'already_recorded' is distinct from 'true' then raise exception 'refund idempotency';end if;
+ insert into public.hotel_deposits(property_id,reserva_id,amount,currency,method,created_by) values(p,rid,200,'ARS','Efectivo',u) returning id into cash_dep;
+ set constraints all immediate;
+ select coalesce(sum((x->>'debit')::numeric) filter(where x->>'account_code'='1102'),0),coalesce(sum((x->>'credit')::numeric) filter(where x->>'account_code'='1102'),0),coalesce(sum((x->>'debit')::numeric) filter(where x->>'account_code'='2103'),0) into cash_debit,cash_credit,adv_debit from jsonb_array_elements(private.hl_night_audit_source_lines(p,d+1))x;
+ if cash_debit is distinct from 200::numeric or cash_credit is distinct from 300::numeric or adv_debit is distinct from 300::numeric then raise exception 'deposit journal amount % % %',cash_debit,cash_credit,adv_debit;end if;
+ if (select count(*) from public.hotel_cash_movements where property_id=p and session_id=sess and reference in ('deposit-refund:'||dep::text,'deposit-hold:'||cash_dep::text))<>2 then raise exception 'cash movement duplicates or missing';end if;
+ if (private.hl_night_audit_closed_report(p,d,d)->'totals'->0->>'debit')::numeric is distinct from 300::numeric then raise exception 'original deposit changed';end if;
+ if exists(select 1 from private.hl_night_audit_ledger_corrections where property_id=p) then raise exception 'original deposit receipt unexpectedly changed';end if;
+ result:=jsonb_build_object('receipt_preserved',300,'cash_deposit',cash_debit,'cash_refund',cash_credit,'advance_reversed',adv_debit,'cash_rows',2,'idempotent',true,'legacy_refund_blocked',true,'rolled_back',true);
+ raise exception using errcode='ZX001',message='rollback successful QA';
+ exception when sqlstate 'ZX001' then null;end;
+ perform set_config('hl.qa_result',(current_setting('hl.qa_result',true)::jsonb||jsonb_build_object('deposit_refund',result))::text,true);
+end $depositqa$;
 select current_setting('hl.qa_result',true)::jsonb as qa_result;
