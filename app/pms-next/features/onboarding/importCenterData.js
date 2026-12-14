@@ -13,11 +13,12 @@ export async function loadImportContext(propertyId){
 
 export async function loadImportBatch({propertyId,batchId}){
   const property=requirePropertyId(propertyId)
-  const[{data:batch,error:batchError},{data:rows,error:rowsError}]=await Promise.all([
-    supabase.from("hotel_import_batches").select("*").eq("property_id",property).eq("id",batchId).single(),
-    supabase.from("hotel_import_rows").select("id,row_number,raw_data,normalized_data,validation,import_status,imported_reservation_id").eq("property_id",property).eq("batch_id",batchId).order("row_number").range(0,99),
-  ])
-  if(batchError)throw batchError;if(rowsError)throw rowsError
+  const{data:batch,error:batchError}=await supabase.from("hotel_import_batches").select("*").eq("property_id",property).eq("id",batchId).single()
+  if(batchError)throw batchError
+  let query=supabase.from("hotel_import_rows").select("id,row_number,normalized_data,validation,import_status,imported_reservation_id").eq("property_id",property).eq("batch_id",batchId)
+  if(Number(batch.stats?.invalid)>0)query=query.eq("import_status","invalid")
+  const{data:rows,error:rowsError}=await query.order("row_number").range(0,99)
+  if(rowsError)throw rowsError
   return{batch,rows:rows||[]}
 }
 
