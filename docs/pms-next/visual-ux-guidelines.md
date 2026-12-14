@@ -1,5 +1,5 @@
 # Habitación Llena — Manual interno de diseño y UX
-Versión 1.2 · 14/12/2026 · Norma transversal del producto
+Versión 1.3 · 14/12/2026 · Norma transversal del producto
 
 ## 1. Propósito y prioridades
 Habitación Llena debe sentirse moderno, profesional, tecnológico, práctico e intuitivo. La tecnología reduce esfuerzo, no agrega complejidad. El usuario debe poder identificar qué hacer, dónde y con qué resultado sin capacitación innecesaria. Prioridad: completar y validar el plan básico antes de ampliar adicionales. Los módulos nuevos heredan esta misma identidad, componentes y patrones. Aplicar conjuntamente AGENTS.md y el contrato multitenant; este manual no modifica permisos ni alcance comercial.
@@ -113,3 +113,10 @@ Las acciones de navegación entre módulos y recuperación de errores deben util
 - Mi suscripción: cuatro solapas coherentes, encabezados azul marino compactos con tokens de contraste locales, métricas claras, tarjetas de 12–14 px de radio, icono propio plan_summary (el icono grid de Dashboard no cambia). Usar SubscriptionDesign para encabezados y métricas. Conservar el catálogo aprobado.
 - Evitar aplicar tarjetas comerciales a Planning, calendarios de tarifas, listas densas o chat cuando perjudique la operación. Los estados semánticos conservan sus colores. Eliminar visualizaciones decorativas que puedan confundirse con datos financieros (no inventar tendencias).
 - Revisar por separado vistas principales, solapas, acciones, modales, estados, temas y responsive. El acceso por URL y la lectura de captura no acreditan acciones de escritura ni todas las solapas. Registrar alcance exacto de QA.
+
+## Jerarquía de workspaces (v1.3)
+- No dejar solapas flotando sobre el lienzo. Usar navegación principal contenida (data-hl-tabs="section", azul marino con selección dorada y texto oscuro) para grupos de vistas relacionadas. En niveles internos, usar panel claro/oscuro según tema, borde, selección suave y densidad compacta. Mantener Mi suscripción como referencia aprobada; no reemplazar su navegación.
+- Agrupar categorías y acciones relacionadas en una única barra data-hl-bar. No usar una fila de cabecera con una sola acción a la derecha. Filtros, búsqueda y acciones de listas utilizan data-hl-filterbar. Mantener guardados, permisos y navegación sin cambios. En pantallas con subtítulo útil, usar data-hl-hero con colores locales contrastados; no repetir el título fijo.
+- Evitar espacios entre niveles: 8–10 px de separación, 16 px de margen horizontal en escritorio, adaptación a móvil. Los indicadores pueden llevar acentos de borde para distinguir categorías sin simular alertas. Fondos azul marino, paneles sólidos y zonas de filtros diferenciadas; no colorear todo de dorado ni introducir gradientes decorativos sobre tablas.
+- En Finanzas, pestañas y período comparten una barra incluso durante carga. En Informes, categorías y envíos comparten fila; en Equipo, acceso y navegación comparten franja, búsqueda e invitación comparten controles. En Configuración, formularios agrupados con títulos claros. Mantener matrices operativas y catálogos aprobados.
+- Revisar capturas a tamaño real, contraste, acciones y contenido visible. El CSS compartido no sustituye una evaluación de composición por módulo. No declarar perfección ni QA exhaustivo por compilación o captura.
