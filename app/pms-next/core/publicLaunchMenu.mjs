@@ -30,7 +30,7 @@ export function relatedViewItems(view,allowedViews){
   if(parent==="support"||view==="dashboard")return [];
   return items.length>1?items:[];
 }
-export const PUBLIC_FINANCE_TABS=Object.freeze(["dashboard","payments","expenses"]);
+export const PUBLIC_FINANCE_TABS=Object.freeze(["dashboard","payments","expenses","nightaudit"]);
 export const PUBLIC_SETTINGS_TABS=Object.freeze(["property","rooms","preferences","taxes","cancellation","guest-emails","roles"]);
 export const PUBLIC_RESERVATION_ACTIONS=Object.freeze(["guest","police"]);
 export function isPublicLaunchView(id){return PUBLIC_LAUNCH_VIEWS.includes(id)}

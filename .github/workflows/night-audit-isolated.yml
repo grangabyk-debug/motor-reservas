@@ -1,0 +1,69 @@
+name: Night audit isolated QA
+on:
+  pull_request:
+    paths:
+      - 'docs/pms-next/qa/night-audit-*'
+      - 'app/pms-next/features/finance/**'
+      - 'supabase/migrations/20261214195000_night_audit_manual_review.sql'
+      - '.github/workflows/night-audit-isolated.yml'
+  push:
+    branches: ['feat/starter-night-audit']
+permissions:
+  contents: read
+jobs:
+  postgres-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: night_audit_qa
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d night_audit_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_ci_only
+      PGDATABASE: night_audit_qa
+      PGTZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Install candidate schema in disposable fixture database
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/pms-next/qa
+          psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-fixtures.sql
+          psql -X -v ON_ERROR_STOP=1 -1 -f ../../../supabase/migrations/20261214195000_night_audit_manual_review.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          do $gate$ begin
+           begin
+            insert into private.hl_night_audit_schedule(property_id,enabled,start_date,changed_by) values ('00000000-0000-0000-0000-000000000001',true,current_date,'10000000-0000-0000-0000-000000000001');
+            raise exception 'Release gate failed';
+           exception when check_violation then null;
+           end;
+          end $gate$;
+          -- Only in the disposable fixture DB: exercise candidate scheduler independently.
+          alter table private.hl_night_audit_schedule drop constraint night_audit_manual_release_only;
+          SQL
+          for name in ledger-delta ledger-persistence journal ledger-reconcile; do
+            psql -X -v ON_ERROR_STOP=1 -1 -f "night-audit-${name}.candidate.sql"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-assertions.sql
+      - name: Verify concurrent review and ledger correction requests
+        run: bash docs/pms-next/qa/night-audit-isolated-concurrency.sh
+      - name: Verify canonical financial source fixtures
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-canonical-source-assertions.sql
+      - name: Verify audit notification and assistant data presentation
+        run: node --test scripts/test-night-audit-digest.mjs
