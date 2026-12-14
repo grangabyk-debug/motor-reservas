@@ -1,0 +1,50 @@
+name: Night audit isolated QA
+on:
+  pull_request:
+    paths:
+      - 'docs/pms-next/qa/night-audit-*'
+      - 'app/pms-next/features/finance/**'
+      - '.github/workflows/night-audit-isolated.yml'
+  push:
+    branches: ['feat/starter-night-audit']
+permissions:
+  contents: read
+jobs:
+  postgres-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: night_audit_qa
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d night_audit_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_ci_only
+      PGDATABASE: night_audit_qa
+      PGTZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Install candidate schema in disposable fixture database
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/pms-next/qa
+          psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-fixtures.sql
+          for name in date preview preventive persistence phase-window phase-runner scheduler schedule-settings ledger-delta ledger-persistence journal ledger-reconcile; do
+            psql -X -v ON_ERROR_STOP=1 -1 -f "night-audit-${name}.candidate.sql"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-assertions.sql
