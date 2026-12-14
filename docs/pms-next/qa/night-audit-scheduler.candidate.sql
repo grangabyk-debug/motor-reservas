@@ -11,7 +11,7 @@ create table private.hl_night_audit_schedule (
  preventive_at time not null default '22:00' check(preventive_at>='12:00' and preventive_at<'24:00'),
  review_at time not null default '02:00' check(review_at>='00:00' and review_at<'06:00'),
  summary_at time not null default '08:00' check(summary_at>='06:00' and summary_at<'24:00'),
- changed_by uuid not null,changed_at timestamptz not null default clock_timestamp(),last_tick_at timestamptz
+ changed_by uuid not null,changed_at timestamptz not null default clock_timestamp(),last_tick_at timestamptz,last_error_code text
 );
 alter table private.hl_night_audit_schedule enable row level security;
 revoke all on private.hl_night_audit_schedule from public,anon,authenticated;
@@ -204,11 +204,12 @@ begin
  return null;
 end $fn$;
 create or replace function private.hl_night_audit_tick(p_at timestamptz default now()) returns jsonb language plpgsql set search_path='' as $fn$
-declare s private.hl_night_audit_schedule%rowtype; v_zone text; v_phase text; v_date date; v_time time; v_last private.hl_night_audit_phase_attempts%rowtype; v_count integer; v_result jsonb; v_log jsonb:='[]'::jsonb;
+declare s private.hl_night_audit_schedule%rowtype; v_zone text; v_phase text; v_date date; v_time time; v_last private.hl_night_audit_phase_attempts%rowtype; v_count integer; v_result jsonb; v_log jsonb:='[]'::jsonb; v_property_log jsonb;
 begin
  if p_at is null then raise exception using errcode='22023',message='Instante inválido.';end if;
  for s in select * from private.hl_night_audit_schedule where enabled order by last_tick_at nulls first,property_id limit 20 for update skip locked loop
-  update private.hl_night_audit_schedule set last_tick_at=p_at where property_id=s.property_id;
+  update private.hl_night_audit_schedule set last_tick_at=p_at,last_error_code=null where property_id=s.property_id;
+  v_property_log:='[]'::jsonb;
   begin
    if not coalesce(private.property_has_module(s.property_id,'finance'),false) then continue;end if;
    select coalesce(nullif(settings->'preferences'->>'timezone',''),'America/Argentina/Buenos_Aires') into v_zone from public.property_settings where property_id=s.property_id;
@@ -223,9 +224,12 @@ begin
     select count(*) into v_count from private.hl_night_audit_phase_attempts where property_id=s.property_id and audit_date=v_date and phase=v_phase and execution_mode='automatic';
     if v_count>=3 or (v_count>0 and v_last.status='pending') or (v_count>0 and v_last.captured_at>p_at-interval '15 minutes') then continue;end if;
     v_result:=private.hl_night_audit_phase_core(s.property_id,v_phase,v_date,'automatic',null);
-    v_log:=v_log||jsonb_build_array(jsonb_build_object('property_id',s.property_id,'phase',v_phase,'date',v_date,'status',v_result->'attempt'->>'status','already_recorded',v_result->'already_recorded'));
+    v_property_log:=v_property_log||jsonb_build_array(jsonb_build_object('property_id',s.property_id,'phase',v_phase,'date',v_date,'status',v_result->'attempt'->>'status','already_recorded',v_result->'already_recorded'));
    end loop;
-  exception when others then v_log:=v_log||jsonb_build_array(jsonb_build_object('property_id',s.property_id,'status','failed','error_code',sqlstate));end;
+   v_log:=v_log||v_property_log;
+  exception when others then
+   update private.hl_night_audit_schedule set last_error_code=sqlstate where property_id=s.property_id;
+   v_log:=v_log||jsonb_build_array(jsonb_build_object('property_id',s.property_id,'status','failed','error_code',sqlstate));end;
  end loop;
  return jsonb_build_object('runs',v_log,'financial_day_closed',false);
 end $fn$;
