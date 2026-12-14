@@ -1,15 +1,13 @@
 create or replace function private.hl_night_audit_journal_blockers(p_property_id uuid,p_date date) returns jsonb
 language plpgsql stable set search_path='' as $fn$
-declare v_start date; v_zone text; v_result jsonb; v_error int:=0;
+declare v_start date; v_zone text; v_result jsonb; v_error int:=0; v_fx_error int:=0;
 begin
  select first_date into v_start from private.hl_night_audit_journal_start where property_id=p_property_id;
  select coalesce((select nullif(ps.settings->'preferences'->>'timezone','') from public.property_settings ps where ps.property_id=p_property_id),'America/Argentina/Buenos_Aires') into v_zone;
  begin perform private.hl_night_audit_accrual_lines(p_property_id,p_date);exception when invalid_parameter_value then v_error:=1;end;
+ begin perform private.hl_night_audit_fx_lines(p_property_id,p_date);exception when invalid_parameter_value then v_fx_error:=1;end;
  select jsonb_build_object(
- 'fx_settlement_unverified',(
-  select count(*) from public.pagos p where p.property_id=p_property_id and lower(trim(coalesce(p.estado,''))) in ('confirmado','approved') and p.payment_currency is distinct from p.moneda
-  and (p.created_at at time zone v_zone)::date between v_start and p_date
- ),
+ 'fx_settlement_unverified',v_fx_error,
  'invalid_payment_amount',(
   select count(*) from public.pagos p where p.property_id=p_property_id and lower(trim(coalesce(p.estado,''))) in ('confirmado','approved')
   and (p.created_at at time zone v_zone)::date between v_start and p_date and (p.monto<=0 or p.refunded_amount<0 or p.refunded_amount>p.monto)
