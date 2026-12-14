@@ -203,6 +203,17 @@ begin
  if v_local::time>=p_run_at and v_local::date-1>=p_start then return v_local::date-1;end if;
  return null;
 end $fn$;
+-- Service-only commercial eligibility: same current Base contract, without requiring a user session.
+-- Unsupported historical plan codes fail closed until their contract is validated.
+create or replace function private.hl_night_audit_system_allowed(p_property_id uuid)
+returns boolean language plpgsql stable set search_path='' as $fn$
+declare v_subscription public.hotel_subscriptions%rowtype;
+begin
+ if p_property_id is null or not exists(select 1 from public.properties where id=p_property_id) or not exists(select 1 from public.hotel_module_catalog where module_code='finance' and active) then return false;end if;
+ select * into v_subscription from public.hotel_subscriptions where property_id=p_property_id order by created_at desc,id desc limit 1;
+ if not found then return true;end if;
+ return coalesce(v_subscription.plan_code='base' and (v_subscription.status='active' or (v_subscription.status='trialing' and v_subscription.trial_ends_at>now()) or (v_subscription.status='grace' and v_subscription.grace_ends_at>now())),false);
+end $fn$;
 create or replace function private.hl_night_audit_tick(p_at timestamptz default now()) returns jsonb language plpgsql set search_path='' as $fn$
 declare s private.hl_night_audit_schedule%rowtype; v_zone text; v_phase text; v_date date; v_time time; v_last private.hl_night_audit_phase_attempts%rowtype; v_count integer; v_result jsonb; v_log jsonb:='[]'::jsonb; v_property_log jsonb;
 begin
@@ -211,7 +222,7 @@ begin
   update private.hl_night_audit_schedule set last_tick_at=p_at,last_error_code=null where property_id=s.property_id;
   v_property_log:='[]'::jsonb;
   begin
-   if not coalesce(private.property_has_module(s.property_id,'finance'),false) then continue;end if;
+   if not private.hl_night_audit_system_allowed(s.property_id) then continue;end if;
    select coalesce(nullif(settings->'preferences'->>'timezone',''),'America/Argentina/Buenos_Aires') into v_zone from public.property_settings where property_id=s.property_id;
    v_zone:=coalesce(v_zone,'America/Argentina/Buenos_Aires');
    foreach v_phase in array array['preventive','review','summary'] loop
@@ -233,6 +244,6 @@ begin
  end loop;
  return jsonb_build_object('runs',v_log,'financial_day_closed',false);
 end $fn$;
-revoke all on function private.hl_night_audit_review_core(uuid,date),private.hl_night_audit_preventive_core(uuid,date),private.hl_night_audit_record_core(uuid,date,text,uuid),private.hl_night_audit_phase_core(uuid,text,date,text,uuid),private.hl_night_audit_scheduled_date(text,date,text,time,timestamptz),private.hl_night_audit_tick(timestamptz) from public,anon,authenticated,service_role;
+revoke all on function private.hl_night_audit_review_core(uuid,date),private.hl_night_audit_preventive_core(uuid,date),private.hl_night_audit_record_core(uuid,date,text,uuid),private.hl_night_audit_phase_core(uuid,text,date,text,uuid),private.hl_night_audit_scheduled_date(text,date,text,time,timestamptz),private.hl_night_audit_tick(timestamptz),private.hl_night_audit_system_allowed(uuid) from public,anon,authenticated,service_role;
 revoke all on function public.hl_night_audit_preview(uuid,date),public.hl_night_audit_preventive_preview(uuid,date),public.hl_night_audit_record_review(uuid,date,text),public.hl_night_audit_run_phase(uuid,text,date) from public,anon,authenticated;
 grant execute on function public.hl_night_audit_preview(uuid,date),public.hl_night_audit_preventive_preview(uuid,date),public.hl_night_audit_record_review(uuid,date,text),public.hl_night_audit_run_phase(uuid,text,date) to authenticated;
