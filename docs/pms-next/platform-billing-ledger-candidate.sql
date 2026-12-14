@@ -109,6 +109,7 @@ begin
  if not exists(select 1 from public.properties p where p.id=p_property and p.owner_id=p_actor)
     and not exists(select 1 from public.property_members m where m.property_id=p_property and m.user_id=p_actor and m.role='owner')
  then raise exception 'forbidden'; end if;
+ if exists(select 1 from public.platform_property_controls c where c.property_id=p_property and c.account_enabled=false) then raise exception 'account_disabled'; end if;
  select * into s from public.hotel_subscriptions where property_id=p_property for update;
  if not found or s.plan_code is distinct from 'base' or s.billing_cycle is distinct from 'monthly'
     or s.price_currency is distinct from 'ARS' or s.price_amount is null or s.price_amount<=0
@@ -124,7 +125,8 @@ begin
  values(p_property,s.id,p_actor,lower(p_email),p_consent_version,p_amount_cents,'ARS','monthly',s.trial_ends_at,p_seller,p_app)
  returning id into result_id;
  return result_id;
-end $billing$;
+end;
+$billing$;
 revoke all on function public.hl_platform_billing_claim(uuid,uuid,text,bigint,timestamptz,text,text,text) from public,anon,authenticated;
 grant execute on function public.hl_platform_billing_claim(uuid,uuid,text,bigint,timestamptz,text,text,text) to service_role;
 
@@ -162,7 +164,8 @@ begin
  if existing.provider_modified_at=p_modified and existing.state=p_state and existing.refunded_cents=p_refunded
  then return 'duplicate'; end if;
  raise exception 'payment_conflict';
-end $billing$;
+end;
+$billing$;
 revoke all on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) to service_role;
 commit;
