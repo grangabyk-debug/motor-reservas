@@ -189,3 +189,6 @@ Gabriel confirma con captura de la web oficial: vendedor seleccionado coincide, 
 
 ## Piloto: primer intento incierto
 PR 130 publicado 41400b0 / dpl_H1jV8g7k59eQDtRpg7HhBEfroqoK. Opera verificó interfaz. Gabriel inició adhesión de prueba; staging registra un único intento uncertain sin provider_id. No repetir ni borrar registro. Candidato de recuperación de sólo lectura busca en Mercado Pago y distingue coincidencias y diferencias. No altera datos ni genera nuevas suscripciones. CI y deploy pendientes. Rollback de aplicación dpl_H1jV8g7k59eQDtRpg7HhBEfroqoK.
+
+## Piloto: recuperación de aplicación de prueba
+PR 132 publicado 1efdcf6 / dpl_71T9NinDxs4LE6QXXGDb19DQLzcT. Opera confirmó recurso existente y único desacuerdo de aplicación. Gabriel mostró la aplicación test de Suscripciones en el panel del vendedor; se ajusta la variable de aplicación test. Candidato recupera el recurso existente mediante GET y actualización condicional en staging con acción explícita. Sin nueva suscripción ni cobro. Rollback dpl_71T9NinDxs4LE6QXXGDb19DQLzcT (restaurar configuración anterior sólo si necesario). CI y verificación efectiva pendientes.
