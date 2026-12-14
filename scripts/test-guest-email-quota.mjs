@@ -128,3 +128,9 @@ test("workspace hierarchy groups navigation, actions and filters without changin
  for(const bg of ["#19283e","#22364d"])for(const fg of ["#f2f6fc","#dce6f3","#dce5ef"])assert.ok(contrast(bg,fg)>=4.5)
  assert.ok(contrast("#142338","#ffcf71")>=4.5)
 })
+
+test("legacy compact header reset never strips the new bar or hero surfaces",()=>{
+ const shell=readFileSync(new URL("../app/pms-next/PmsNextApp.jsx",import.meta.url),"utf8")
+ assert.ok(shell.includes("[data-compact-controls]:not([data-hl-bar]):not([data-hl-hero])"))
+ assert.ok(!shell.includes("[data-workspace] [data-compact-controls]{"))
+})
