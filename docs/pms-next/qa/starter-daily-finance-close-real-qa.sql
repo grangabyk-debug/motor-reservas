@@ -1,0 +1,45 @@
+do $qa$
+declare p uuid:='73000000-0000-0000-0000-000000000001';p2 uuid:='73000000-0000-0000-0000-000000000002';u uuid:='73100000-0000-0000-0000-000000000001';u2 uuid:='73100000-0000-0000-0000-000000000002';d date;posting date;v jsonb;result jsonb;a bigint;h bigint;rid bigint;pay bigint;
+begin
+ if exists(select 1 from public.properties) or exists(select 1 from auth.users) then raise exception 'QA requires empty staging';end if;
+ begin
+ insert into auth.users(id,email,aud,role) values(u,'daily-close-qa-a@example.invalid','authenticated','authenticated'),(u2,'daily-close-qa-b@example.invalid','authenticated','authenticated');
+ insert into public.hotel_module_catalog(module_code,label,category,base_required,active) values('core_pms','PMS QA','base',true,true),('finance','Finance QA','base',true,true),('housekeeping','Housekeeping QA','base',true,true);
+ insert into public.properties(id,name,owner_id) values(p,'QA cierre diario A',u),(p2,'QA cierre diario B',u2);
+ insert into public.property_members(property_id,user_id,role) values(p,u,'owner'),(p2,u2,'owner') on conflict do nothing;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ d:=least((now() at time zone 'UTC')::date,private.hl_night_audit_local_date(p))-1;posting:=(now() at time zone 'UTC')::date;
+ insert into public.alojamientos(property_id,nombre,user_id) values(p,'QA',u) returning id into a;
+ insert into public.habitaciones(property_id,alojamiento_id,nombre,tipo,capacidad,precio,user_id) values(p,a,'101','Doble',2,1000,u) returning id into h;
+ insert into public.reservas(property_id,alojamiento_id,habitacion_id,nombre_huesped,fecha_entrada,fecha_salida,estado,user_id,tarifa_noche,noches,precio_total,subtotal,moneda,habitaciones_ids,habitaciones_detalle) values(p,a,h,'QA huésped',d+5,d+6,'confirmada',u,1000,1,1000,1000,'ARS',array[h],jsonb_build_array(jsonb_build_object('habitacion_id',h,'fecha_entrada',d+5,'fecha_salida',d+6,'tarifa_noche',1000))) returning id into rid;
+ insert into public.pagos(property_id,user_id,reserva_id,monto,metodo,moneda,estado,source,created_at,payment_currency,payment_amount,fx_rate,created_by) values(p,u,rid,1000,'Transferencia','ARS','confirmado','manual',(d+time '12:00') at time zone 'UTC','ARS',1000,1,u) returning id into pay;
+ insert into public.hotel_accounting_expenses(property_id,occurred_on,concept,amount,currency,payment_method,created_by) values(p,d,'Gasto QA USD',20,'USD','Transferencia',u);
+ set local role authenticated;
+ v:=public.hl_daily_finance_state(p,d);
+ if v->>'status' is distinct from 'ready' then raise exception 'initial state %',v;end if;
+ begin perform public.hl_daily_finance_run(p,d,'close',false);raise exception 'no confirmation';exception when invalid_parameter_value then null;end;
+ begin perform public.hl_daily_finance_run(p,d-1,'close',true);raise exception 'skipped date';exception when invalid_parameter_value then null;end;
+ v:=public.hl_daily_finance_run(p,d,'close',true);
+ if v->>'status' is distinct from 'closed' or (select sum((x->>'debit')::numeric) from jsonb_array_elements(v->'report'->'totals')x where x->>'currency'='ARS') is distinct from 1000::numeric or (select sum((x->>'debit')::numeric) from jsonb_array_elements(v->'report'->'totals')x where x->>'currency'='USD') is distinct from 20::numeric then raise exception 'close totals %',v;end if;
+ if public.hl_daily_finance_run(p,d,'close',true)->>'already_closed' is distinct from 'true' then raise exception 'duplicate';end if;
+ begin perform public.hl_daily_finance_state(p2,d);raise exception 'cross property';exception when insufficient_privilege then null;end;
+ reset role;
+ update public.pagos set refunded_amount=250 where id=pay;
+ set local role authenticated;
+ v:=public.hl_daily_finance_run(p,d,'adjust',true);if (v->>'adjustment_batches')::int is distinct from 1 then raise exception 'refund adjustment %',v;end if;
+ if (public.hl_daily_finance_run(p,d,'adjust',true)->>'adjustment_batches')::int is distinct from 0 then raise exception 'duplicate adjustment';end if;
+ reset role;
+ update public.pagos set refunded_amount=400 where id=pay;
+ set local role authenticated;
+ v:=public.hl_daily_finance_run(p,d,'adjust',true);if (v->>'adjustment_batches')::int is distinct from 1 then raise exception 'second refund %',v;end if;
+ v:=public.hl_daily_finance_state(p,d);
+ if (select sum((x->>'debit')::numeric) from jsonb_array_elements(v->'report'->'totals')x where x->>'currency'='ARS') is distinct from 1000::numeric then raise exception 'historical total changed';end if;
+ v:=public.hl_daily_finance_state(p,posting);if (select sum((x->>'debit')::numeric) from jsonb_array_elements(v->'adjustments')b cross join lateral jsonb_array_elements(b->'lines')x) is distinct from 400::numeric then raise exception 'posting adjustment mismatch %',v;end if;
+ reset role;
+ begin update private.hl_daily_finance_closes set original_lines='[]' where property_id=p;raise exception 'mutable close';exception when object_not_in_prerequisite_state then null;end;
+ begin delete from private.hl_daily_finance_adjustments where property_id=p;raise exception 'mutable adjustment';exception when object_not_in_prerequisite_state then null;end;
+ result:=jsonb_build_object('closed_ars',1000,'closed_usd',20,'adjustments',400,'batches',2,'no_duplicate',true,'historical_unchanged',true,'cross_tenant_denied',true,'immutable',true,'confirmation_required',true,'sequence_guard',true,'rolled_back',true);
+ raise exception using errcode='ZX001',message='rollback successful QA';
+ exception when sqlstate 'ZX001' then perform set_config('hl.qa_result',result::text,true);end;
+end $qa$;
+select current_setting('hl.qa_result',true)::jsonb as qa_result;

@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState} from "react"
 import {supabase} from "../../../../lib/supabase"
 import s from "./nightAudit.module.css"
+import DailyFinanceClosePanel from "./DailyFinanceClosePanel"
 import switchUi from "../settings/cancellation-policies.module.css"
 import controls from "../../components/system/pmsAction.module.css"
 
@@ -113,8 +114,9 @@ export default function NightAuditPanel({propertyId,context,canOpenOlivia=false,
  const latest=Object.fromEntries(PHASES.map(([phase])=>[phase,ready?rows.find(r=>r.phase===phase):null]))
  return <div className={s.panel}>
   <div className={s.toolbar} data-hl-filterbar><label>Fecha a revisar <input type="date" value={day} max={today} required disabled={!!busy} onChange={e=>{if(e.target.value){setLoading(true);setDay(e.target.value)}}}/></label><button type="button" disabled={loading||!!busy} onClick={()=>{setLoading(true);setRefresh(x=>x+1)}}>Actualizar historial</button></div>
-  <p className={s.notice}>Revisiones manuales y programadas. El cierre contable efectivo todavía no está habilitado.</p>
+  <p className={s.notice}>Revisiones manuales y programadas. El cierre diario protege el informe de finanzas, sin reemplazar el diario fiscal.</p>
   <AuditSchedule key={propertyId} propertyId={propertyId}/>
+  <DailyFinanceClosePanel key={propertyId+":"+day} propertyId={propertyId} day={day} refresh={refresh}/>
   {canOpenOlivia&&<div className={s.toolbar}><button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"audit"}}))}>Consultar resumen en OlivIA</button></div>}
   {error&&<p role="alert" className={s.error}>{error}</p>}
   {loading?<p role="status" className={s.muted}>Cargando resultados…</p>:ready?<div className={s.stages}>{PHASES.map(([phase,title])=>{const row=latest[phase];return <article key={phase} className={s.stage}><header><h3>{title}</h3><span className={s.status} data-state={row?.status||"not_recorded"}>{STATUS[row?.status]||"Sin registro"}</span></header>
