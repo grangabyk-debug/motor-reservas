@@ -69,3 +69,21 @@ begin
 end;
 $test$;
 reset role;
+
+set role service_role;
+do $test$
+declare p uuid:='22222222-2222-4222-8222-222222222222'; actor uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'; o uuid; due timestamptz:='2027-01-31T03:00:00Z';
+begin
+ update public.hotel_subscriptions set trial_ends_at=due where property_id=p;
+ o:=public.hl_platform_billing_claim(p,actor,'second@example.com',3990000,due,'1','2','starter-monthly-v1');
+ update public.hl_platform_billing_orders set state='authorized',provider_subscription_id='subscription2',payer_id='4',consent_at=due-interval '14 days' where id=o;
+ if public.hl_platform_billing_schedule_period(o,p,due-interval '1 day')<>'review' then raise exception 'early debit accepted';end if;
+ if public.hl_platform_billing_schedule_period(o,p,due)<>'scheduled' then raise exception 'schedule failed';end if;
+ if public.hl_platform_billing_schedule_period(o,p,due)<>'existing' then raise exception 'duplicate period';end if;
+ if (select ends_at from public.hl_platform_billing_periods where order_id=o and starts_at=due)<>'2027-02-28T03:00:00Z'::timestamptz then raise exception 'short month';end if;
+ if public.hl_platform_billing_schedule_period(o,p,'2027-02-28T03:00:00Z')<>'scheduled' then raise exception 'renewal failed';end if;
+ if (select ends_at from public.hl_platform_billing_periods where order_id=o and starts_at='2027-02-28T03:00:00Z')<>'2027-03-31T03:00:00Z'::timestamptz then raise exception 'anchor drift';end if;
+ if public.hl_platform_billing_schedule_period(o,p,'2027-04-02T03:00:00Z')<>'review' then raise exception 'shift accepted';end if;
+end;
+$test$;
+reset role;
