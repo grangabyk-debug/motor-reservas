@@ -3,10 +3,10 @@ create or replace function public.hl_night_audit_preview(p_property_id uuid,p_da
 returns jsonb language plpgsql stable security definer set search_path='' as $fn$
 declare v_now date; v_result jsonb;
 begin
- if auth.uid() is null or not private.hl_operational_property_role(p_property_id,array['owner','admin','manager','night_audit']::text[]) then
+ if auth.uid() is null or not private.hl_operational_property_role(p_property_id,array['owner','admin','manager','night_audit']::text[]) or not private.property_has_module(p_property_id,'finance') then
   raise exception using errcode='42501',message='No tenés permisos para consultar la auditoría nocturna.';
  end if;
- v_now:=public.hl_operational_date(p_property_id);
+ v_now:=private.hl_night_audit_local_date(p_property_id);
  if p_date is null or p_date>v_now then raise exception using errcode='22023',message='Seleccioná una fecha operativa válida.';end if;
  with active_res as (
  select r.* from public.reservas r where r.property_id=p_property_id and r.estado in ('alojado','confirmada','pendiente') and not coalesce(r.no_show,false)
@@ -39,7 +39,7 @@ begin
  ), ledger as (
  select currency,sum(debit) as debit,sum(credit) as credit from public.hotel_accounting_ledger where property_id=p_property_id and entry_date=p_date group by currency
  )
- select jsonb_build_object('date',p_date,'operational_date',v_now,'generated_at',now(),'review_only',true,
+ select jsonb_build_object('date',p_date,'local_calendar_date',v_now,'operational_date',public.hl_operational_date(p_property_id),'generated_at',now(),'review_only',true,
  'issues',coalesce((select jsonb_agg(to_jsonb(i) order by due,id,room_id) from issue_rows i),'[]'::jsonb),
  'issue_counts',coalesce((select jsonb_object_agg(kind,count) from issue_counts),'{}'::jsonb),
  'unassigned_reservations',(select count(*) from active_res where habitacion_id is null and coalesce(cardinality(habitaciones_ids),0)=0 and fecha_entrada<=p_date),
