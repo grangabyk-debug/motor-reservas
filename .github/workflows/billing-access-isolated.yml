@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'docs/pms-next/platform-billing-access-guard-candidate.sql'
+      - 'docs/pms-next/platform-billing-access-final-candidate.sql'
       - 'scripts/sql/billing-access-*.sql'
       - '.github/workflows/billing-access-isolated.yml'
 permissions:
@@ -45,3 +46,14 @@ jobs:
           PY
           docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < /tmp/guard-fixture.sql
           docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < scripts/sql/billing-access-regression.sql
+
+          docker exec "$CONTAINER" psql -U postgres -d billing_access -At -F '|' -c "select n.nspname||'.'||p.proname||'('||oidvectortypes(p.proargtypes)||')',md5(pg_get_functiondef(p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private')" > /tmp/final-hashes
+          python3 - <<'PY'
+          import re,pathlib
+          hashes=dict(line.split('|',1) for line in pathlib.Path('/tmp/final-hashes').read_text().splitlines())
+          s=pathlib.Path('docs/pms-next/platform-billing-access-final-candidate.sql').read_text()
+          s=re.sub(r"\('([^']+)','[a-f0-9]{32}'\)",lambda m:"('"+m[1]+"','"+hashes[m[1]]+"')",s)
+          pathlib.Path('/tmp/final-fixture.sql').write_text(s)
+          PY
+          docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < /tmp/final-fixture.sql
+          docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < scripts/sql/billing-access-final-regression.sql
