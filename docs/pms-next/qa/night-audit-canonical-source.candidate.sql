@@ -57,7 +57,12 @@ WITH issued_docs AS (
                   WHERE d.property_id = p.property_id AND d.reservation_id = p.reserva_id AND d.currency = p.moneda AND COALESCE(d.issued_at, d.created_at) <= p.created_at AND NOT d.is_credit)) AS invoiced_before
            FROM public.pagos p
           WHERE lower(trim(coalesce(p.estado,''))) in ('confirmado','approved')
-        ), ledger AS (
+        ), advance_applications AS (
+ SELECT d.*, least(greatest(coalesce(d.total,0),0), greatest(
+  coalesce((select sum(p.net_amount) from payment_base p where p.property_id=d.property_id and p.reserva_id=d.reservation_id and p.moneda=d.currency and not p.invoiced_before and p.created_at<coalesce(d.issued_at,d.created_at)),0)
+  -coalesce(sum(greatest(coalesce(d.total,0),0)) over(partition by d.property_id,d.reservation_id,d.currency order by coalesce(d.issued_at,d.created_at),d.id rows between unbounded preceding and 1 preceding),0),0)) as applied_advance
+ FROM issued_docs d where not d.is_credit and d.reservation_id is not null
+ ), ledger AS (
          SELECT d.property_id,
             'doc:'::text || d.id::text AS entry_key,
             'document'::text AS source_type,
@@ -190,19 +195,13 @@ WITH issued_docs AS (
             'Aplicación de anticipos previos'::text,
             a.code,
             a.name,
-            LEAST(d.total, COALESCE(( SELECT sum(p.net_amount) AS sum
-                   FROM payment_base p
-                  WHERE p.property_id = d.property_id AND p.reserva_id = d.reservation_id AND p.moneda = d.currency AND p.created_at < COALESCE(d.issued_at, d.created_at)), 0::numeric)) AS "least",
+            d.applied_advance AS "least",
             0::numeric AS "numeric",
             d.reservation_id,
             d.currency
-           FROM issued_docs d
+           FROM advance_applications d
              JOIN public.hotel_chart_accounts a ON a.property_id = d.property_id AND a.system_key = 'guest_advances'::text
-          WHERE NOT d.is_credit AND d.reservation_id IS NOT NULL AND NOT (EXISTS ( SELECT 1
-                   FROM issued_docs earlier
-                  WHERE earlier.property_id = d.property_id AND earlier.reservation_id = d.reservation_id AND earlier.currency = d.currency AND NOT earlier.is_credit AND COALESCE(earlier.issued_at, earlier.created_at) < COALESCE(d.issued_at, d.created_at))) AND COALESCE(( SELECT sum(p.net_amount) AS sum
-                   FROM payment_base p
-                  WHERE p.property_id = d.property_id AND p.reserva_id = d.reservation_id AND p.moneda = d.currency AND p.created_at < COALESCE(d.issued_at, d.created_at)), 0::numeric) > 0::numeric
+          WHERE d.applied_advance > 0
         UNION ALL
          SELECT d.property_id,
             'advance-clear:'::text || d.id::text,
@@ -214,18 +213,12 @@ WITH issued_docs AS (
             a.code,
             a.name,
             0::numeric AS "numeric",
-            LEAST(d.total, COALESCE(( SELECT sum(p.net_amount) AS sum
-                   FROM payment_base p
-                  WHERE p.property_id = d.property_id AND p.reserva_id = d.reservation_id AND p.moneda = d.currency AND p.created_at < COALESCE(d.issued_at, d.created_at)), 0::numeric)) AS "least",
+            d.applied_advance AS "least",
             d.reservation_id,
             d.currency
-           FROM issued_docs d
+           FROM advance_applications d
              JOIN public.hotel_chart_accounts a ON a.property_id = d.property_id AND a.system_key = 'accounts_receivable'::text
-          WHERE NOT d.is_credit AND d.reservation_id IS NOT NULL AND NOT (EXISTS ( SELECT 1
-                   FROM issued_docs earlier
-                  WHERE earlier.property_id = d.property_id AND earlier.reservation_id = d.reservation_id AND earlier.currency = d.currency AND NOT earlier.is_credit AND COALESCE(earlier.issued_at, earlier.created_at) < COALESCE(d.issued_at, d.created_at))) AND COALESCE(( SELECT sum(p.net_amount) AS sum
-                   FROM payment_base p
-                  WHERE p.property_id = d.property_id AND p.reserva_id = d.reservation_id AND p.moneda = d.currency AND p.created_at < COALESCE(d.issued_at, d.created_at)), 0::numeric) > 0::numeric
+          WHERE d.applied_advance > 0
         UNION ALL
          SELECT m.property_id,
             'cash:'::text || m.id::text,
