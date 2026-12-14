@@ -35,7 +35,7 @@ export default function ImportCenter({propertyId,sourceSystem="",currency="ARS",
  {error&&<p role="alert" className={s.error}>{error}</p>}{notice&&<p role="status" className={s.notice}>{notice}</p>}
  {!context?<p role="status">Cargando habitaciones…</p>:<div className={s.upload}>
  <label>Origen del archivo<input value={source} maxLength={120} disabled={!!busy} onChange={e=>{setSource(e.target.value);invalidate()}}/></label>
- <label>Elegir archivo CSV o TSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" disabled={!!busy||!context.rooms.length} onChange={choose}/><small>Hasta 2500 filas · 2,5 MB. En Excel, guardá como CSV.</small></label>
+ <label>Elegir archivo CSV o TSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" disabled={!!busy||!context.rooms.length} onChange={choose}/><small>Hasta 2500 filas · 2,5 MB. En Excel, guardá como CSV. Usá importes sin separadores de miles.</small></label>
  {!context.rooms.length&&<p role="alert">Cargá las habitaciones del hotel antes de importar.</p>}
  </div>}
  {parsed&&<><section className={s.review}><h4>{fileName} · {parsed.rows.length} filas</h4><p>{missing.length?missing.length+" campos obligatorios sin reconocer":"Columnas obligatorias reconocidas"} · {unmapped.length?unmapped.length+" habitaciones por asignar":"Habitaciones reconocidas"}</p>
