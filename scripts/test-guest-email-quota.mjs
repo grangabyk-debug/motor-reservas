@@ -22,3 +22,15 @@ test("meter distinguishes email usage from estimated charges and does not promis
  for(const label of ["correos enviados","correos incluidos disponibles","El contador se reinicia","Importe estimado, no facturado","No se debita automáticamente","Podés seguir enviando."])assert.ok(meter.includes(label))
  assert.ok(meter.includes("useGuestEmailUsage(propertyId)"))
 })
+
+import{ADDONS}from"../app/marketing/planQuote.mjs"
+test("additional module prices use the canonical commercial catalog without promising sales",()=>{
+ assert.equal(ADDONS.length,13)
+ assert.equal(new Set(ADDONS.map(a=>a.id)).size,ADDONS.length)
+ for(const a of ADDONS){assert.ok(Number.isSafeInteger(a.monthly)&&a.monthly>0);assert.ok(["En desarrollo","En validación"].includes(a.status))}
+ assert.ok(subscription.includes("ADDONS.map(a=>"))
+ assert.ok(subscription.includes("money(a.monthly,LAUNCH_PLAN.currency)"))
+ assert.ok(subscription.includes("ARS / mes"))
+ assert.ok(subscription.includes("no pueden contratarse en línea"))
+ assert.ok(!ADDONS.some(a=>a.id==="upselling"))
+})
