@@ -2,6 +2,8 @@
 
 import{useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import{notifyPms}from"../../core/pmsFeedback.mjs"
+import{paidTotal,checkoutBalance}from"../../../pms-shared/core/paymentStatus.mjs"
 import useReservationsData from"./useReservationsData"
 import ReservationRecord from"./ReservationRecord"
 import ReservationEditPanel from"./ReservationEditPanel"
@@ -12,7 +14,6 @@ import ReservationCancellationDialog from"./ReservationCancellationDialog"
 import CheckoutBalanceDialog from"./CheckoutBalanceDialog"
 import ReservationList from"./ReservationList"
 
-const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(Number(value)||0)
 const roomIds=item=>[...new Set([item.habitacion_id,...(item.habitaciones_ids||[])].filter(Boolean).map(Number))]
 const dateKey=date=>{const value=date instanceof Date?date:new Date(date);return`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,"0")}-${String(value.getDate()).padStart(2,"0")}`}
 function paymentState(item,paid){const total=Number(item.precio_total)||0;if(total<=0)return"paid";if(paid<=0)return"due";if(paid>=total)return"paid";return"pending"}
@@ -52,8 +53,25 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
   async function patch(item,changes,label){setSaving(String(item.id));data.setError("");try{const updated=await data.updateReservation(item.id,changes);if(selected?.id===item.id)setSelected(current=>({...current,...updated}));return true}catch(err){data.setError(err?.message||`No se pudo ${label}.`);return false}finally{setSaving("")}}
   function requestCheckIn(item){setCheckinError("");setCheckinConfirm(item)}
   async function performCheckIn(item,confirmedDirty=false){if(!item)return;setSaving(String(item.id));data.setError("");setCheckinError("");try{const updated=await data.checkin(item.id,confirmedDirty);if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setCheckinConfirm(null);if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"Check-in realizado",message:`${item.nombre_huesped} · la reserva cambió de ${reservationStatusLabel(item.estado)} a En hotel.`}}))}catch(err){const message=err?.message||"No se pudo realizar el check-in.";setCheckinError(message);data.setError(message)}finally{setSaving("")}}
-  async function performCheckout(item,{withBalance=false}={}){setSaving(String(item.id));data.setError("");try{const total=Math.max(0,Number(item.precio_total)||0),paid=Math.max(0,Number(item.paid)||0),balance=Math.max(0,total-paid);const updated=await data.checkout(item.id);if(withBalance&&balance>0.01){const{error:eventError}=await supabase.from("hotel_reservation_events").insert({property_id:propertyId,reservation_id:Number(item.id),event_type:"checkout_with_balance",title:"Check-out con saldo pendiente",detail:`Se realizó el check-out con ${money(balance,item.moneda||"ARS")} pendiente de pago.`,payload:{total,paid,balance,currency:item.moneda||"ARS",manual_confirmation:true}});if(eventError)console.warn("No se pudo registrar el evento de saldo pendiente",eventError)}if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setCheckoutConfirm(null);if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:withBalance&&balance>0.01?"Check-out con saldo pendiente":"Check-out realizado",message:withBalance&&balance>0.01?`${item.nombre_huesped} · queda pendiente ${money(balance,item.moneda||"ARS")}.`:`${item.nombre_huesped} · estadía finalizada.`}}))}catch(err){data.setError(err?.message||"No se pudo realizar el check-out.")}finally{setSaving("")}}
-  function checkout(item){const total=Math.max(0,Number(item.precio_total)||0),paid=Math.max(0,Number(item.paid)||0),balance=Math.max(0,total-paid);if(balance>0.01){setCheckoutConfirm({...item,paid});return}performCheckout(item)}
+  async function checkout(item){
+    if(!item||saving)return
+    setSaving(String(item.id));data.setError("")
+    try{
+      const id=Number(item.id),[reservation,payments]=await Promise.all([
+        supabase.from("reservas").select("id,precio_total,moneda,estado,no_show").eq("property_id",propertyId).eq("id",id).single(),
+        supabase.from("pagos").select("id,monto,estado,refunded_amount").eq("property_id",propertyId).eq("reserva_id",id)
+      ])
+      if(reservation.error)throw reservation.error;if(payments.error)throw payments.error
+      const fresh={...item,...reservation.data,paid:paidTotal(payments.data)}
+      if(fresh.estado!=="alojado"||fresh.no_show)throw Error("La reserva ya no está alojada. Actualizá la ficha antes de continuar.")
+      if(checkoutBalance(fresh).hasBalance){setCheckoutConfirm(fresh);return}
+      const updated=await data.checkout(id)
+      if(selected?.id===item.id)setSelected(current=>({...current,...updated}))
+      setCheckoutConfirm(null)
+      notifyPms("Check-out realizado",{message:`${item.nombre_huesped} · estadía finalizada.`})
+    }catch(err){const message=err?.message||"No se pudo realizar el check-out.";data.setError(message);notifyPms(message,{tone:"error"})}
+    finally{setSaving("")}
+  }
   function payBeforeCheckout(item){setCheckoutConfirm(null);onNavigate?.("dailycash",{cashReservationId:Number(item.id),restoreScroll:false})}
   function openHousekeepingFromCheckin(){setCheckinConfirm(null);setCheckinError("");onNavigate?.("housekeeping")}
   async function requestNoShow(item){if(item.no_show){if(!window.confirm(`Reabrir la reserva ${item.numero_reserva||item.id} de ${item.nombre_huesped}? Volverá a bloquear disponibilidad si sus fechas se superponen con el Planning.`))return;setSaving(String(item.id));data.setError("");try{const updated=await data.restoreNoShow(item.id,"Reabierto manualmente desde Reservas");if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setMode("active");if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"No Show reabierto",message:`${item.nombre_huesped} volvió a reservas activas. Revisá disponibilidad antes de confirmar cambios.`}}))}catch(err){data.setError(err?.message||"No se pudo reabrir el No Show.")}finally{setSaving("")}return}setNoShowError("");setNoShowConfirm(item)}
@@ -64,7 +82,7 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
   function payBeforeCancel(item){setCancelConfirm(null);setCancelError("");onNavigate?.("dailycash",{cashReservationId:Number(item.id),restoreScroll:false})}
   async function restore(item){await patch(item,{estado:"confirmada",no_show:false},"restaurar la reserva")}
 
-  const checkoutDialog=<CheckoutBalanceDialog item={checkoutConfirm} saving={saving===String(checkoutConfirm?.id)} onClose={()=>setCheckoutConfirm(null)} onPay={()=>payBeforeCheckout(checkoutConfirm)} onConfirm={()=>performCheckout(checkoutConfirm,{withBalance:true})}/>
+  const checkoutDialog=<CheckoutBalanceDialog item={checkoutConfirm} saving={saving===String(checkoutConfirm?.id)} onClose={()=>setCheckoutConfirm(null)} onPay={()=>payBeforeCheckout(checkoutConfirm)}/>
   const checkinDialog=<ReservationCheckinDialog item={checkinConfirm} saving={saving===String(checkinConfirm?.id)} error={checkinError} onClose={()=>{setCheckinConfirm(null);setCheckinError("")}} onHousekeeping={openHousekeepingFromCheckin} onConfirm={confirmed=>performCheckIn(checkinConfirm,confirmed)}/>
   const noShowDialog=<ReservationNoShowDialog item={noShowConfirm} saving={saving===String(noShowConfirm?.id)} error={noShowError} onClose={()=>{setNoShowConfirm(null);setNoShowError("")}} onPay={()=>payBeforeNoShow(noShowConfirm)} onConfirm={options=>performNoShow(noShowConfirm,options)}/>
   const cancellationDialog=<ReservationCancellationDialog item={cancelConfirm} saving={saving===String(cancelConfirm?.id)} error={cancelError} onClose={()=>{setCancelConfirm(null);setCancelError("")}} onPay={()=>payBeforeCancel(cancelConfirm)} onConfirm={options=>performCancel(cancelConfirm,options)}/>

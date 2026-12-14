@@ -1,9 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {validPayment,netPayment,paidTotal,paidByReservation} from "../app/pms-shared/core/paymentStatus.mjs"
+import {validPayment,netPayment,paidTotal,paidByReservation,checkoutBalance} from "../app/pms-shared/core/paymentStatus.mjs"
 
 test("rejected and cancelled payments never reduce outstanding balance",()=>{
-  for(const estado of ["anulado","cancelado","void","rechazado","cancelled"," RECHAZADO "]){
+  for(const estado of ["anulado","anulada","cancelado","cancelada","void","rechazado","rechazada","rejected","cancelled"," RECHAZADO "]){
     const row={estado,monto:100,refunded_amount:0,reserva_id:1}
     assert.equal(validPayment(row),false)
     assert.equal(netPayment(row),0)
@@ -23,4 +23,11 @@ test("reservation totals match the common payment sum, separately by reservation
   assert.equal(map.get(2),50)
   assert.equal(map.get(1),paidTotal(rows.filter(row=>row.reserva_id===1)))
   assert.equal(paidTotal(rows),130)
+})
+
+test("checkout matches the existing server balance threshold",()=>{
+  assert.deepEqual(checkoutBalance({precio_total:834979.12,paid:208744.78}),{total:834979.12,paid:208744.78,balance:626234.34,hasBalance:true})
+  assert.equal(checkoutBalance({precio_total:100,paid:99.99}).hasBalance,false)
+  assert.equal(checkoutBalance({precio_total:100,paid:99.98}).hasBalance,true)
+  assert.equal(checkoutBalance({precio_total:100,paid:120}).balance,0)
 })
