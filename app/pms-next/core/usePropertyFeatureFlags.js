@@ -20,7 +20,9 @@ export default function usePropertyFeatureFlags(propertyId){
         ]);
         if(cancelled||request!==sequence)return;
         const access=resolveCommercial(commercialResult.data);
-        if(settingsResult.error||commercialResult.error||!access||access.modules.core_pms!==true)throw Error("No se pudieron verificar los permisos de esta propiedad.");
+        if(commercialResult.error||!access)throw Error("No se pudieron verificar los permisos de esta propiedad.");
+        if(access.modules.core_pms!==true){if(access.subscription&&["past_due","grace","trialing","canceled","inactive"].includes(access.subscription.status)){setState({...empty,propertyId,commercial:{subscription:access.subscription},status:"billing_restricted"});return}throw Error("No se pudieron verificar los permisos de esta propiedad.")}
+        if(settingsResult.error)throw Error("No se pudieron verificar los permisos de esta propiedad.");
         const settings=settingsResult.data?.settings||{};
         const flags={...resolveFeatureFlags(settings),__commercialReady:true,__launchProfile:access.launch,__modules:access.modules,__subscription:access.subscription};
         // Feature-level switches remain separate from commercial entitlements.
