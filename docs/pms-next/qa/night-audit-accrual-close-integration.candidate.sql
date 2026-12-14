@@ -1,12 +1,14 @@
 create or replace function private.hl_night_audit_journal_blockers(p_property_id uuid,p_date date) returns jsonb
 language plpgsql stable set search_path='' as $fn$
-declare v_start date; v_zone text; v_result jsonb; v_error int:=0; v_fx_error int:=0;
+declare v_start date; v_zone text; v_result jsonb; v_error int:=0; v_fx_error int:=0; v_deposit_error int:=0;
 begin
  select first_date into v_start from private.hl_night_audit_journal_start where property_id=p_property_id;
  select coalesce((select nullif(ps.settings->'preferences'->>'timezone','') from public.property_settings ps where ps.property_id=p_property_id),'America/Argentina/Buenos_Aires') into v_zone;
  begin perform private.hl_night_audit_accrual_lines(p_property_id,p_date);exception when invalid_parameter_value then v_error:=1;end;
  begin perform private.hl_night_audit_fx_lines(p_property_id,p_date);exception when invalid_parameter_value then v_fx_error:=1;end;
+ begin perform private.hl_night_audit_deposit_refund_lines(p_property_id,p_date);exception when invalid_parameter_value then v_deposit_error:=1;end;
  select jsonb_build_object(
+ 'deposit_refund_unverified',v_deposit_error,
  'fx_settlement_unverified',v_fx_error,
  'invalid_payment_amount',(
   select count(*) from public.pagos p where p.property_id=p_property_id and lower(trim(coalesce(p.estado,''))) in ('confirmado','approved')
@@ -26,7 +28,7 @@ begin
   and (f.service_date is null or (f.service_date between v_start and p_date and (r.id is null or r.estado not in ('alojado','finalizada') or coalesce(r.no_show,false))))
  ),
  'deposit_refund_or_release_requires_evidence',(
-  select count(*) from public.hotel_deposits d where d.property_id=p_property_id and d.status in ('refunded','released','forfeited','cancelled')
+  select count(*) from public.hotel_deposits d where d.property_id=p_property_id and (d.status in ('released','forfeited','cancelled') or (d.status='refunded' and not exists(select 1 from private.hl_night_audit_deposit_refunds r where r.property_id=d.property_id and r.deposit_id=d.id)))
  ),
  'deposit_missing_receipt',(
   select count(*) from public.hotel_deposits d where d.property_id=p_property_id and d.status in ('held','applied')
