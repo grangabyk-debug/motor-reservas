@@ -2,6 +2,7 @@
 
 import{useCallback,useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import{paidByReservation}from"../../../pms-shared/core/paymentStatus.mjs"
 
 const PAGE_SIZE=200
 const roomIds=item=>[...new Set([item?.habitacion_id,...(item?.habitaciones_ids||[])].filter(Boolean).map(Number))]
@@ -40,7 +41,7 @@ export default function useReservationsData(propertyId){
   useEffect(()=>{if(typeof window==="undefined")return;const refresh=()=>load();window.addEventListener("hl:pms-reservation-updated",refresh);window.addEventListener("hl:pms-payment-updated",refresh);return()=>{window.removeEventListener("hl:pms-reservation-updated",refresh);window.removeEventListener("hl:pms-payment-updated",refresh)}},[load])
   const loadMore=useCallback(async()=>{if(!propertyId||loading||loadingMore||!hasMore)return;setLoadingMore(true);setError("");try{await fetchPage(pageRef.current+1)}catch(err){setError(err?.message||"No se pudo cargar más historial.")}finally{setLoadingMore(false)}},[propertyId,loading,loadingMore,hasMore,fetchPage])
 
-  const paymentByReservation=useMemo(()=>{const map=new Map();for(const payment of payments){if(['anulado','cancelado','void'].includes(String(payment.estado||'').toLowerCase()))continue;const net=Math.max(0,Number(payment.monto||0)-Number(payment.refunded_amount||0));map.set(Number(payment.reserva_id),(map.get(Number(payment.reserva_id))||0)+net)}return map},[payments])
+  const paymentByReservation=useMemo(()=>paidByReservation(payments),[payments])
   const notifyUpdate=id=>{if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:Number(id)}}))}
   const updateReservation=useCallback(async(id,patch)=>{const{data,error:updateError}=await supabase.from("reservas").update(patch).eq("id",id).eq("property_id",propertyId).select().single();if(updateError)throw updateError;setReservations(list=>list.map(item=>item.id===data.id?{...item,...data}:item));notifyUpdate(id);return data},[propertyId])
   const previewMove=useCallback(async({reservationId,roomId,start,end})=>{

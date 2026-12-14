@@ -1,8 +1,6 @@
-const INVALID=new Set(["anulado","cancelado","void","rechazado","cancelled"])
-export const normalize=value=>String(value||"").trim().toLowerCase()
-export const validPayment=row=>!INVALID.has(normalize(row?.estado))
+import{normalize,validPayment,paidTotal}from"../../../pms-shared/core/paymentStatus.mjs"
+export{normalize,validPayment,paidTotal}
 export const roundMoney=value=>Math.round((Number(value)||0)*100)/100
-export const paidTotal=rows=>(rows||[]).filter(validPayment).reduce((sum,row)=>sum+Math.max(0,Number(row.monto||0)-Number(row.refunded_amount||0)),0)
 
 export function buildChargeLines(items=[],allocations=[],payments=[],reservationTotal=0){
   const validIds=new Set((payments||[]).filter(validPayment).map(row=>Number(row.id)))
