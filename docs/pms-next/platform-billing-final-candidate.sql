@@ -70,7 +70,8 @@ begin
  select coalesce(sum(amount_cents-refunded_cents) filter(where state='approved'),0),coalesce(bool_or(state in ('charged_back','in_mediation')),false) into received,disputed from public.hl_platform_billing_payments where period_id=p.id and order_id=o.id and property_id=o.property_id;
  if disputed or received>p.amount_cents then return 'review';end if;
  if received=p.amount_cents then next_status:='active';
- elsif not exists(select 1 from public.hl_platform_billing_charges where period_id=p.id and order_id=o.id) then return 'review';
+ elsif not exists(select 1 from public.hl_platform_billing_payments where period_id=p.id and order_id=o.id and state in ('rejected','cancelled','refunded')) then return 'review';
+ elsif exists(select 1 from public.hl_platform_billing_payments where period_id=p.id and order_id=o.id and state in ('pending','in_process','authorized')) then return 'review';
  elsif now()<p.due_at then return 'review';
  elsif now()<p.due_at+interval '7 days' then next_status:='grace';grace_end:=p.due_at+interval '7 days';
  else next_status:='past_due';end if;
