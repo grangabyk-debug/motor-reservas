@@ -68,7 +68,7 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
       const updated=await data.checkout(id)
       if(selected?.id===item.id)setSelected(current=>({...current,...updated}))
       setCheckoutConfirm(null)
-      notifyPms("Check-out realizado",{message:`${item.nombre_huesped} · estadía finalizada.`})
+      notifyPms(`${item.nombre_huesped} · estadía finalizada.`,{title:"Check-out realizado"})
     }catch(err){const message=err?.message||"No se pudo realizar el check-out.";data.setError(message);notifyPms(message,{tone:"error"})}
     finally{setSaving("")}
   }
