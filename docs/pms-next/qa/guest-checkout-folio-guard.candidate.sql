@@ -49,6 +49,12 @@ begin
   end if;
 
   if g.checked_out_at is null then
+    -- Never infer that a room is empty from an incomplete passenger register.
+    select count(*) into v_active_total from public.hotel_reservation_guests x
+      where x.reservation_id=r.id and x.property_id=r.property_id and x.checked_out_at is null;
+    if g.room_id is null or coalesce(r.cantidad_huespedes,0)>v_active_total then
+      raise exception using errcode='P0001',message='La lista de pasajeros está incompleta. Completá los pasajeros o gestioná el check-out de la habitación.';
+    end if;
     update public.hotel_reservation_guests
     set checked_out_at=now(),checked_out_by=auth.uid(),stay_to=greatest(coalesce(stay_from,r.fecha_entrada),v_local_date),updated_at=now()
     where id=g.id returning * into g;
