@@ -1,0 +1,16 @@
+import{createClient}from"@supabase/supabase-js"
+import{platformAdminAccess}from"../../../../../lib/platformAdminAccess.mjs"
+import{checkTestMerchant}from"../../../../../lib/platformBilling/mercadoPagoTest.mjs"
+export const runtime="nodejs",dynamic="force-dynamic"
+const json=(data,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}})
+export async function GET(request){
+ try{
+ const authorization=request.headers.get("authorization"),url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+ if(!authorization?.startsWith("Bearer "))return json({error:"Acceso restringido."},403)
+ if(!url||!key)return json({error:"Servicio no configurado."},503)
+ const client=createClient(url,key,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}})
+ if(await platformAdminAccess(client)!=="allowed")return json({error:"Acceso restringido."},403)
+ const env=process.env
+ return json({mode:"diagnostic_only",chargesEnabled:false,configuration:{publicKey:!!env.HL_BILLING_MP_TEST_PUBLIC_KEY,accessToken:!!env.HL_BILLING_MP_TEST_ACCESS_TOKEN,webhook:!!env.HL_BILLING_MP_TEST_WEBHOOK_SECRET},merchant:await checkTestMerchant(env.HL_BILLING_MP_TEST_ACCESS_TOKEN)})
+ }catch{return json({error:"Diagnóstico no disponible."},503)}
+}
