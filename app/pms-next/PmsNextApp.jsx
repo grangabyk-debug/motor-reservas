@@ -39,6 +39,7 @@ import IntelligenceWorkspace from"./features/intelligence/IntelligenceWorkspace"
 import StaffWorkspace from"./features/staff/StaffWorkspace"
 import SettingsWorkspace from"./features/settings/SettingsWorkspace"
 import SubscriptionWorkspace from"./features/settings/SubscriptionWorkspace"
+import CommercialBillingPanel from"./features/settings/CommercialBillingPanel"
 import ReportsWorkspace from"./features/reports/ReportsWorkspace"
 import ReceptionReportsWorkspace from"./features/reports/ReceptionReportsWorkspace"
 import AuditWorkspace from"./features/audit/AuditWorkspace"
@@ -98,6 +99,7 @@ export default function PmsNextApp({buildId="local"}){
   if(session.status==="loading")return <PmsBootScreen ready={false}/>
   if(session.status!=="ready")return <AccessGate status={session.status} error={session.error}/>
   if(featureState.status==="loading"||featureState.status==="idle")return <PmsBootScreen ready={false}/>
+  if(featureState.status==="billing_restricted")return <div className={`${s.app} ${visual.system}`} data-theme={theme}><div className={s.accessGate}><div className={s.accessCard}><span className={s.brandMark}>HL</span><small>HABITACIÓN LLENA</small><h1>Revisá tu suscripción</h1><p>El acceso operativo de esta propiedad no está vigente. Tus datos se conservan.</p>{role==="owner"?<CommercialBillingPanel key={session.propertyId} propertyId={session.propertyId}/>:<p>El titular de la propiedad puede gestionar la facturación.</p>}<a href="/registro?asesoria=1">Contactar a Habitación Llena</a><button type="button" onClick={()=>window.location.reload()}>Actualizar estado</button><button type="button" onClick={signOut}>Cerrar sesión</button></div></div></div>
   if(featureState.status!=="ready")return <AccessGate status="error" error="No se pudieron verificar los permisos de la propiedad."/>
   if(!bootChecked||!bootDone)return <PmsBootScreen ready={bootChecked} property={session.property} onComplete={bootChecked?completeBoot:undefined}/>
   const shared={propertyId:session.propertyId,property:session.property},isMounted=id=>mountedViews.has(id),pane=(id,node)=>allowedSet.has(id)?<WorkspacePane key={session.propertyId+":"+id+":"+(discardVersions[id]||0)} id={id} active={view===id} mounted={isMounted(id)&&(!["website","directbooking","integrationpayments"].includes(id)||view===id)}><LinkedWorkspace view={id} allowedViews={allowedViews} onNavigate={activateView}>{node}</LinkedWorkspace></WorkspacePane>:null
