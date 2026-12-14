@@ -1,0 +1,12 @@
+import test from"node:test";
+import assert from"node:assert/strict";
+import{cancelCommercialRenewal}from"../lib/platformBilling/commercialSubscriptionManagement.mjs";
+const order={id:"order",propertyId:"p",providerSubscriptionId:"sub",payerId:"3",sellerId:"1",applicationId:"2",currency:"ARS",amountCents:5990000};
+const env={HL_BILLING_LIVE_ENABLED:"true",HL_BILLING_MP_LIVE_ACCESS_TOKEN:"APP_USR-example",HL_BILLING_MP_LIVE_WEBHOOK_SECRET:"secret",HL_BILLING_MP_LIVE_SELLER_ID:"1",HL_BILLING_MP_LIVE_APP_ID:"2"};
+const sub={id:"sub",external_reference:"HL-SUB-order",collector_id:1,application_id:2,payer_id:3,status:"authorized",last_modified:"2026-12-14T03:00:00Z",auto_recurring:{currency_id:"ARS",transaction_amount:59900,frequency:1,frequency_type:"months"}};
+test("cancellation requires consent and persists confirmation without new payment",async()=>{let state="authorized",writes=0;const fetcher=async(url,opts)=>{if(url.endsWith("/users/me"))return {ok:true,json:async()=>({id:1,site_id:"MLA",tags:[]})};if(opts.method==="PUT"){writes++;assert.deepEqual(JSON.parse(opts.body),{status:"cancelled"});state="cancelled"}return{ok:true,json:async()=>({...sub,status:state})}};
+ const ledger={claimCancellation:async()=>true,recordCancellation:async(o,x)=>{assert.equal(x.state,"cancelled");return true}};
+ assert.equal((await cancelCommercialRenewal({env,order,confirmed:false,ledger,fetcher})).status,"disabled");
+ assert.equal((await cancelCommercialRenewal({env,order,confirmed:true,ledger,fetcher})).status,"cancelled");
+ assert.equal((await cancelCommercialRenewal({env,order,confirmed:true,ledger,fetcher})).status,"cancelled");assert.equal(writes,1);
+});

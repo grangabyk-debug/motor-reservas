@@ -30,3 +30,14 @@ test("unknown subscription cannot activate a property",async()=>{
  const r=await reconcileCommercialEvent({event:{topic:"subscription_preapproval",resource_id:"sub"},ledger:{orderByProviderId:async()=>null},read:async()=>({id:"sub"})});
  assert.equal(r,"review");
 });
+
+test("verified invoice preceding authorization schedules only the linked period",async()=>{
+ const order={id:"order",propertyId:"p",providerSubscriptionId:"sub",payerId:"3",sellerId:"1",applicationId:"2",currency:"ARS",amountCents:5990000};
+ const sub={id:"sub",external_reference:"HL-SUB-order",collector_id:1,application_id:2,payer_id:3,status:"authorized",last_modified:due,next_payment_date:end,auto_recurring:{currency_id:"ARS",transaction_amount:59900,frequency:1,frequency_type:"months"}};
+ const charge={id:10,preapproval_id:"sub",type:"scheduled",currency_id:"ARS",transaction_amount:"59900.00",debit_date:due,payment:{id:11}};
+ const payment={id:11,collector_id:1,payer:{id:3},live_mode:true,currency_id:"ARS",status:"approved",transaction_amount:59900,transaction_amount_refunded:0,date_last_updated:due};
+ let saved=false;const dates=[];
+ const ledger={orderByProviderId:async()=>order,periodByDue:async()=>saved?{id:"period",orderId:"order",propertyId:"p",currency:"ARS",amountCents:5990000,dueAt:due}:null,recordSubscription:async()=>{},schedulePeriod:async(o,d)=>{dates.push(d);saved=true;return "scheduled"},recordChargeAndPayment:async v=>assert.equal(v.payment.state,"approved"),applyAccess:async()=>{}};
+ const read=async p=>({"/authorized_payments/10":charge,"/preapproval/sub":sub,"/v1/payments/11":payment})[p];
+ assert.equal(await reconcileCommercialEvent({event:{topic:"subscription_authorized_payment",resource_id:"10"},ledger,read}),"processed");assert.deepEqual(dates,[due,end]);
+});
