@@ -166,3 +166,6 @@ Opera: recorrido de 20 vistas Base y 7 solapas de Configuración en escritorio, 
 
 ## Mercado Pago SaaS — receptor diagnóstico
 Gabriel creó app Suscripciones y configuró tres variables TEST sensibles en Production por falta de acceso a Preview. Candidato receptor diagnóstico firmado sin escrituras ni llamadas de pago; no habilita cobros ni modifica suscripciones. Pruebas unitarias y simulación oficial pendientes de verificación tras release. Rollback dpl_7te5wUxokwSbhSSaY2RqLiiwHgsZ. No usar webhook productivo hasta reconciliación y QA aislada.
+
+## Mercado Pago SaaS — simulación y diagnóstico privado
+Simulación webhook 200 confirmada por captura de Gabriel. Receptor diagnóstico publicado 1c1ee3cb / dpl_BDifSYMneFtyTKbJMBp7Fq8aKyHK. Nuevo candidato agrega diagnóstico sólo lectura para platform admin y preparación/validación pura de checkout pending. No crea suscripciones ni pagos, no cambia DB, no toca OAuth hotelero. CI y publicación pendientes. Falta QA aislado para escrituras y conciliación. Rollback de diagnóstico al despliegue anterior citado.
