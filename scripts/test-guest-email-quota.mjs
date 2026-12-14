@@ -23,14 +23,24 @@ test("meter distinguishes email usage from estimated charges and does not promis
  assert.ok(meter.includes("useGuestEmailUsage(propertyId)"))
 })
 
-import{ADDONS}from"../app/marketing/planQuote.mjs"
+import{ADDONS,MODULE_GROUPS}from"../app/marketing/planQuote.mjs"
+import{ADDON_DETAILS}from"../app/marketing/addonDetails.mjs"
+const explorer=readFileSync(new URL("../app/pms-next/features/settings/AddonExplorer.jsx",import.meta.url),"utf8")
 test("additional module prices use the canonical commercial catalog without promising sales",()=>{
  assert.equal(ADDONS.length,13)
  assert.equal(new Set(ADDONS.map(a=>a.id)).size,ADDONS.length)
  for(const a of ADDONS){assert.ok(Number.isSafeInteger(a.monthly)&&a.monthly>0);assert.ok(["En desarrollo","En validación"].includes(a.status))}
- assert.ok(subscription.includes("ADDONS.map(a=>"))
- assert.ok(subscription.includes("money(a.monthly,LAUNCH_PLAN.currency)"))
- assert.ok(subscription.includes("ARS / mes"))
- assert.ok(subscription.includes("no pueden contratarse en línea"))
+ assert.ok(subscription.includes("<AddonExplorer key={propertyId} modules={modules} onSupport={onSupport}/>"))
+ assert.deepEqual(MODULE_GROUPS.flatMap(g=>g.ids).sort(),ADDONS.map(a=>a.id).sort())
+ assert.deepEqual(Object.keys(ADDON_DETAILS).sort(),ADDONS.map(a=>a.id).sort())
+ for(const d of Object.values(ADDON_DETAILS)){assert.equal(d.features.length,3);assert.ok(d.setup.length>10)}
+ assert.ok(explorer.includes("formatMoney(a.monthly)"))
+ assert.ok(explorer.includes("ARS / mes"))
+ assert.ok(explorer.includes("showModal()"))
+ assert.ok(explorer.includes("onSupport?.()"))
+ assert.ok(explorer.includes("Consultar activación"))
+ assert.ok(!explorer.includes("a.status"))
+ assert.ok(!explorer.includes("Contratar módulo"))
+ assert.ok(explorer.includes("No se realiza ningún cobro"))
  assert.ok(!ADDONS.some(a=>a.id==="upselling"))
 })
