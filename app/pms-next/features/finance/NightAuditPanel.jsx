@@ -25,6 +25,15 @@ function Counts({counts}){
  const rows=Object.entries(counts)
  return rows.length?<dl className={s.counts}>{rows.map(([kind,count])=><div key={kind}><dt>{label(kind)}</dt><dd>{count}</dd></div>)}</dl>:<p className={s.muted}>Sin incidencias en los controles ejecutados.</p>
 }
+function FinancialReview({source}){
+ const charges=source?.dated_charges, ledger=source?.ledger, cash=source?.cash_sessions
+ return <details><summary>Detalle de Caja y Finanzas</summary>
+ <h4>Cargos registrados por fecha de servicio</h4>{Array.isArray(charges)?charges.length?<dl className={s.counts}>{charges.map((r,i)=><div key={i}><dt>{r.currency||"Moneda no indicada"} · {r.items} cargos · Impuestos: {money(r.tax,r.currency)}</dt><dd>{money(r.gross,r.currency)}</dd></div>)}</dl>:<p className={s.muted}>No hay cargos fechados registrados.</p>:<p className={s.muted}>Datos no disponibles.</p>}
+ <h4>Diario contable vigente (sin congelar)</h4>{Array.isArray(ledger)?ledger.length?<dl className={s.counts}>{ledger.map((r,i)=><div key={i}><dt>{r.currency||"Moneda no indicada"} · Debe: {money(r.debit,r.currency)}</dt><dd>Haber: {money(r.credit,r.currency)}</dd></div>)}</dl>:<p className={s.muted}>No hay movimientos registrados en el diario para esta fecha.</p>:<p className={s.muted}>Datos no disponibles.</p>}
+ <h4>Turnos de caja consultados</h4>{Array.isArray(cash)?cash.length?<div className={s.issueList}>{cash.map((r,i)=><div key={r.id||i}><b>{r.status==="open"?"Caja abierta":r.status==="closed"?"Caja cerrada":r.status||"Estado no disponible"}</b><span>Apertura: {displayTime(r.opened_at)} · Cierre: {displayTime(r.closed_at)}</span><span>ARS · Esperado: {money(r.expected_amount,"ARS")} · Declarado: {money(r.closing_amount,"ARS")}</span><span>USD · Esperado: {money(r.expected_amount_usd,"USD")} · Declarado: {money(r.closing_amount_usd,"USD")}</span></div>)}</div>:<p className={s.muted}>No hay turnos que coincidan con esta revisión.</p>:<p className={s.muted}>Datos no disponibles.</p>}
+ <p className={s.muted}>Los cargos, asientos y cobros no son equivalentes. No se suman monedas ni se acredita conciliación definitiva.</p></details>
+}
+
 function Result({row}){
  const p=row.payload||{}
  if(row.status==="failed")return <p role="alert">La ejecución falló. Puede volver a intentarse. Código: {p.error_code||"no disponible"}.</p>
@@ -33,6 +42,7 @@ function Result({row}){
  const counts=source?.counts??source?.issue_counts
  const issues=Array.isArray(source?.issues)?source.issues:[]
  return <><Counts counts={counts}/>{row.phase==="review"&&<p className={s.muted}>Cajas abiertas: {source?.open_cash_sessions??"No disponible"} · Reservas sin habitación: {source?.unassigned_reservations??"No disponible"}. Esta revisión no cierra el día contable.</p>}
+ {row.phase==="review"&&<FinancialReview source={source}/>}
  {issues.length>0&&<details><summary>Ver incidencias ({issues.length}{source?.truncated?"+":""})</summary><div className={s.issueList}>{issues.map((issue,i)=><div key={i}><b>{label(issue.kind)}</b><span>Reserva {issue.numero_reserva||issue.reservation_id||issue.id||"sin número"}{issue.room_id?" · Habitación "+issue.room_id:""}{issue.payment_id?" · Pago "+issue.payment_id:""}</span>{issue.folio_balance!=null&&<span>{money(issue.folio_balance,issue.currency)}</span>}{(issue.fecha_salida||issue.due)&&<span>Fecha: {displayDate(issue.fecha_salida||issue.due)}</span>}</div>)}</div></details>}</>
 }
 
