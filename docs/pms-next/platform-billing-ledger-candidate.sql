@@ -97,11 +97,11 @@ grant select,insert,update on public.hl_platform_billing_payments to service_rol
 create function public.hl_platform_billing_claim(
  p_property uuid,p_actor uuid,p_email text,p_amount_cents bigint,p_trial_ends_at timestamptz,
  p_seller text,p_app text,p_consent_version text
-) returns uuid language plpgsql security invoker set search_path=public,pg_temp as $
+) returns uuid language plpgsql security invoker set search_path=public,pg_temp as $billing$
 declare s public.hotel_subscriptions%rowtype; result_id uuid;
 begin
  if p_actor is null or p_email is null or char_length(p_email)>254
-    or p_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+
+    or p_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
     or lower(p_email) like '%@testuser.com'
     or p_consent_version is distinct from 'starter-monthly-v1'
  then raise exception 'invalid_consent'; end if;
@@ -110,8 +110,8 @@ begin
     and not exists(select 1 from public.property_members m where m.property_id=p_property and m.user_id=p_actor and m.role='owner')
  then raise exception 'forbidden'; end if;
  select * into s from public.hotel_subscriptions where property_id=p_property for update;
- if not found or s.plan_code<>'base' or s.billing_cycle<>'monthly'
-    or s.price_currency<>'ARS' or s.price_amount is null or s.price_amount<=0
+ if not found or s.plan_code is distinct from 'base' or s.billing_cycle is distinct from 'monthly'
+    or s.price_currency is distinct from 'ARS' or s.price_amount is null or s.price_amount<=0
     or s.price_amount*100 is distinct from p_amount_cents::numeric
     or s.trial_ends_at is distinct from p_trial_ends_at
     or s.status not in ('trialing','active','grace','past_due')
@@ -124,7 +124,7 @@ begin
  values(p_property,s.id,p_actor,lower(p_email),p_consent_version,p_amount_cents,'ARS','monthly',s.trial_ends_at,p_seller,p_app)
  returning id into result_id;
  return result_id;
-end $;
+end $billing$;
 revoke all on function public.hl_platform_billing_claim(uuid,uuid,text,bigint,timestamptz,text,text,text) from public,anon,authenticated;
 grant execute on function public.hl_platform_billing_claim(uuid,uuid,text,bigint,timestamptz,text,text,text) to service_role;
 
@@ -133,7 +133,7 @@ grant execute on function public.hl_platform_billing_claim(uuid,uuid,text,bigint
 create function public.hl_platform_billing_record_payment(
  p_payment_id text,p_charge_id text,p_period uuid,p_order uuid,p_property uuid,
  p_amount bigint,p_refunded bigint,p_state text,p_modified timestamptz
-) returns text language plpgsql security invoker set search_path=public,pg_temp as $
+) returns text language plpgsql security invoker set search_path=public,pg_temp as $billing$
 declare existing public.hl_platform_billing_payments%rowtype; wrote_id text;
 begin
  if p_modified is null or not exists(
@@ -162,7 +162,7 @@ begin
  if existing.provider_modified_at=p_modified and existing.state=p_state and existing.refunded_cents=p_refunded
  then return 'duplicate'; end if;
  raise exception 'payment_conflict';
-end $;
+end $billing$;
 revoke all on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) to service_role;
 commit;
