@@ -33,3 +33,18 @@ update public.reservas set habitaciones_detalle='[{"habitacion_id":51}]' where i
 do $qa$ begin begin perform private.hl_night_audit_folio_service_events('00000000-0000-0000-0000-000000000005','2026-12-12','2026-12-14');raise exception 'missing rates accepted';exception when invalid_parameter_value then null;end;end $qa$;
 rollback;
 select public.qa_assert(not has_function_privilege('authenticated','private.hl_night_audit_folio_service_events(uuid,date,date)','execute'),'private service source');
+
+-- An invoice on the second night offsets the earned first night and defers the second.
+do $qa$ declare s jsonb; all_lines jsonb; day_lines jsonb; events jsonb:='[{"service_date":"2026-12-12","net":100},{"service_date":"2026-12-13","net":200}]';
+begin
+ s:=private.hl_night_audit_service_invoice_schedule('50000000-0000-0000-0000-000000000001','ARS',events,'60000000-0000-0000-0000-000000000001','2026-12-13',300,'unbilled','deferred','lodging');
+ select jsonb_agg(l) into all_lines from jsonb_array_elements(s)d cross join lateral jsonb_array_elements(d->'lines') l;
+ perform private.hl_night_audit_ledger_delta(all_lines,all_lines);
+ perform public.qa_assert((select sum((l->>'credit')::numeric-(l->>'debit')::numeric)=0 from jsonb_array_elements(all_lines)l where l->>'account_code'='lodging'),'combined invoice revenue offset');
+ perform public.qa_assert((select sum((l->>'debit')::numeric-(l->>'credit')::numeric)=0 from jsonb_array_elements(all_lines)l where l->>'account_code'='deferred'),'deferred fully earned');
+ perform public.qa_assert((select sum((l->>'debit')::numeric-(l->>'credit')::numeric)=0 from jsonb_array_elements(all_lines)l where l->>'account_code'='unbilled'),'unbilled fully invoiced');
+ s:=private.hl_night_audit_service_invoice_schedule('50000000-0000-0000-0000-000000000001','ARS',events,'60000000-0000-0000-0000-000000000001','2026-12-11',300,'unbilled','deferred','lodging');
+ select jsonb_agg(l) into day_lines from jsonb_array_elements(s)d cross join lateral jsonb_array_elements(d->'lines') l where d->>'date'='2026-12-11';
+ perform public.qa_assert((select sum((l->>'debit')::numeric)=300 from jsonb_array_elements(day_lines)l where l->>'account_code'='lodging'),'preinvoice revenue fully deferred');
+ begin perform private.hl_night_audit_service_invoice_schedule('50000000-0000-0000-0000-000000000001','ARS',events,'60000000-0000-0000-0000-000000000001','2026-12-11',299,'unbilled','deferred','lodging');raise exception 'unreconciled invoice accepted';exception when invalid_parameter_value then null;end;
+end $qa$;
