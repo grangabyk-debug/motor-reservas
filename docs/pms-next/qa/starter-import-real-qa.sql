@@ -29,6 +29,7 @@ begin
  conflict:=public.hl_import_stage_batch(p,'QA PMS','conflict.csv','{}',jsonb_build_array(jsonb_set(jsonb_set(row1,'{normalized,external_ref}','"QA-004"'),'{normalized,guest_name}','"Otro QA"')));
  reset role;
  if (select count(*) from public.reservas where property_id=p)<>2 or (select count(*) from public.reservas where property_id=p and guest_profile_id is not null)<>2 or not exists(select 1 from public.reservas where property_id=p and precio_total=2420 and moneda='ARS' and estado='confirmada') or not exists(select 1 from public.reservas where property_id=p and precio_total=120 and moneda='USD' and estado='pendiente') then raise exception 'reservation totals/status/profile mismatch';end if;
+ if exists(select 1 from public.reservas r where r.property_id=p and (select round(coalesce(sum(i.total),0),2) from public.hotel_folio_items i where i.property_id=p and i.reservation_id=r.id and i.status='active') is distinct from r.precio_total) then raise exception 'folio differs';end if;
  if exists(select 1 from public.pagos where property_id=p) then raise exception 'unexpected payments';end if;
  if (select (stats->>'duplicates')::int from public.hotel_import_batches where id=b2)<>2 or (select (stats->>'invalid')::int from public.hotel_import_batches where id=bad)<>1 or (select (stats->>'invalid')::int from public.hotel_import_batches where id=conflict)<>1 then raise exception 'dedupe/paid/conflict mismatch';end if;
  set local role authenticated;
@@ -36,7 +37,7 @@ begin
  perform set_config('request.jwt.claim.sub',u2::text,true);
  begin perform public.hl_import_commit_batch(b2);raise exception 'cross tenant commit allowed';exception when insufficient_privilege then null;end;
  reset role;
- result:=jsonb_build_object('imported',2,'profiles',2,'totals_preserved',true,'duplicate_omitted',true,'cancelled_omitted',true,'paid_blocked',true,'conflict_blocked',true,'no_new_payments',true,'cross_tenant_denied',true,'preview_no_writes',true,'rolled_back',true);
+ result:=jsonb_build_object('imported',2,'profiles',2,'totals_preserved',true,'folios_preserved',true,'duplicate_omitted',true,'cancelled_omitted',true,'paid_blocked',true,'conflict_blocked',true,'no_new_payments',true,'cross_tenant_denied',true,'preview_no_writes',true,'rolled_back',true);
  raise exception using errcode='ZX001',message='rollback successful QA';
  exception when sqlstate 'ZX001' then perform set_config('hl.qa_result',result::text,true);end;
 end $qa$;
