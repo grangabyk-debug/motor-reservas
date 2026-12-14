@@ -14,16 +14,16 @@ alter table public.hotel_night_audit_runs enable row level security;
 revoke all on public.hotel_night_audit_runs from public,anon,authenticated;
 grant select on public.hotel_night_audit_runs to authenticated;
 create policy night_audit_read on public.hotel_night_audit_runs for select to authenticated
- using(auth.uid() is not null and private.hl_operational_property_role(property_id,array['owner','admin','manager','night_audit']::text[]));
+ using(auth.uid() is not null and private.hl_operational_property_role(property_id,array['owner','admin','manager','night_audit']::text[]) and private.property_has_module(property_id,'finance'));
 create or replace function public.hl_night_audit_record_review(p_property_id uuid,p_date date,p_mode text default 'manual')
 returns jsonb language plpgsql security definer set search_path='' as $fn$
 declare v_snapshot jsonb; v_row public.hotel_night_audit_runs%rowtype;
 begin
- if auth.uid() is null or not private.hl_operational_property_role(p_property_id,array['owner','admin','manager','night_audit']::text[]) then
+ if auth.uid() is null or not private.hl_operational_property_role(p_property_id,array['owner','admin','manager','night_audit']::text[]) or not private.property_has_module(p_property_id,'finance') then
   raise exception using errcode='42501',message='No tenés permisos para registrar la auditoría.';
  end if;
- if p_mode is null or p_mode not in ('manual','assisted') or p_date is null or p_date>=public.hl_operational_date(p_property_id) then
-  raise exception using errcode='22023',message='Sólo se puede registrar la revisión de un día operativo anterior.';
+ if p_mode is null or p_mode not in ('manual','assisted') or p_date is null or p_date>=private.hl_night_audit_local_date(p_property_id) then
+  raise exception using errcode='22023',message='Sólo se puede registrar la revisión de un día calendario local anterior.';
  end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('hl_night_audit:'||p_property_id::text||':'||p_date::text,0));
  select * into v_row from public.hotel_night_audit_runs where property_id=p_property_id and audit_date=p_date;
