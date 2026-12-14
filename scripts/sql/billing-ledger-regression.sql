@@ -47,3 +47,25 @@ begin
  then raise exception 'browser role access';end if;
 end;
 $test$;
+
+set role service_role;
+do $test$
+declare e public.hl_platform_billing_events%rowtype; p uuid; o uuid; period uuid; due timestamptz:='2027-01-10T03:00:00Z';
+begin
+ insert into public.hl_platform_billing_events(event_key,topic,resource_id) values(repeat('a',64),'payment','11');
+ select * into e from public.hl_platform_billing_claim_events(1);
+ if e.lease_id is null or e.attempts<>1 then raise exception 'lease claim failed';end if;
+ if exists(select 1 from public.hl_platform_billing_claim_events(1)) then raise exception 'concurrent claim';end if;
+ if public.hl_platform_billing_finish_event(e.event_key,gen_random_uuid(),'processed') then raise exception 'foreign lease';end if;
+ if not public.hl_platform_billing_finish_event(e.event_key,e.lease_id,'processed') then raise exception 'finish failed';end if;
+ if exists(select 1 from public.hl_platform_billing_claim_events(1)) then raise exception 'processed replay';end if;
+ select id,property_id into o,p from public.hl_platform_billing_orders where provider_subscription_id='subscription';
+ select id into period from public.hl_platform_billing_periods where order_id=o;
+ if not public.hl_platform_billing_record_charge('10',period,o,p,due,'11',5990000,5990000,'refunded',due+interval '1 hour') then raise exception 'atomic recording failed';end if;
+ if (select count(*) from public.hl_platform_billing_payments where provider_charge_id='10')<>1 then raise exception 'duplicate payment';end if;
+ if not public.hl_platform_billing_record_subscription(o,p,'subscription','cancelled',due+interval '2 hours') then raise exception 'cancel failed';end if;
+ if not public.hl_platform_billing_record_subscription(o,p,'subscription','authorized',due) then raise exception 'stale handling failed';end if;
+ if (select state from public.hl_platform_billing_orders where id=o)<>'cancelled' then raise exception 'stale reactivation';end if;
+end;
+$test$;
+reset role;
