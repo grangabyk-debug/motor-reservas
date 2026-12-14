@@ -163,3 +163,6 @@ Sustituye tarjetas grandes por tabla compacta adaptable, filtros por estado con 
 
 ## QA visual modo oscuro (13/12/2026)
 Opera: recorrido de 20 vistas Base y 7 solapas de Configuración en escritorio, algunas capturas en carga inicial. Detectados paneles blancos con texto claro en Reservas directas, acento ocre de bajo contraste en navegación/estados, controles nativos claros, indicadores de disponibilidad y estado poco legibles y botón de guardado claro. Candidato corrige tokens de superficie/contraste y color-scheme, estilos de componentes y preserva muestras públicas/correos claras con texto propio. No cambia estados semánticos de Planning, ni datos/roles/pagos. No se ha validado interacción, cada subsolapa, Full ni móvil; requiere segunda pasada tras publicación. Rollback dpl_9r1geESBZDyMBeiG1HuxHNNmn1cZ.
+
+## Mercado Pago SaaS — receptor diagnóstico
+Gabriel creó app Suscripciones y configuró tres variables TEST sensibles en Production por falta de acceso a Preview. Candidato receptor diagnóstico firmado sin escrituras ni llamadas de pago; no habilita cobros ni modifica suscripciones. Pruebas unitarias y simulación oficial pendientes de verificación tras release. Rollback dpl_7te5wUxokwSbhSSaY2RqLiiwHgsZ. No usar webhook productivo hasta reconciliación y QA aislada.
