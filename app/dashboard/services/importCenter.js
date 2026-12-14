@@ -15,7 +15,7 @@ export async function loadImportBatch({propertyId,batchId}){
   const property=requirePropertyId(propertyId)
   const[{data:batch,error:batchError},{data:rows,error:rowsError}]=await Promise.all([
     supabase.from("hotel_import_batches").select("*").eq("property_id",property).eq("id",batchId).single(),
-    supabase.from("hotel_import_rows").select("id,row_number,raw_data,normalized_data,validation,import_status,imported_reservation_id").eq("property_id",property).eq("batch_id",batchId).order("row_number").limit(2500),
+    supabase.from("hotel_import_rows").select("id,row_number,raw_data,normalized_data,validation,import_status,imported_reservation_id").eq("property_id",property).eq("batch_id",batchId).order("row_number").limit(100),
   ])
   if(batchError)throw batchError;if(rowsError)throw rowsError
   return{batch,rows:rows||[]}
@@ -25,12 +25,9 @@ export async function stageImportBatch({propertyId,userId,sourceSystem,fileName,
   const property=requirePropertyId(propertyId)
   if(!Array.isArray(rows)||!rows.length)throw new Error("El archivo no tiene filas para importar.")
   if(rows.length>2500)throw new Error("El archivo supera 2500 filas. Dividilo en partes.")
-  const{data:batch,error:batchError}=await supabase.from("hotel_import_batches").insert({property_id:property,entity_type:"reservations",source_system:String(sourceSystem||"PMS anterior").slice(0,120),file_name:String(fileName||"import.csv").slice(0,180),mapping:mapping||{},created_by:userId||null}).select("*").single()
-  if(batchError)throw batchError
-  const payload=rows.map((row,index)=>({batch_id:batch.id,property_id:property,row_number:index+1,raw_data:row.raw||{},normalized_data:row.normalized||{}}))
-  for(let i=0;i<payload.length;i+=200){const{error}=await supabase.from("hotel_import_rows").insert(payload.slice(i,i+200));if(error)throw error}
-  await validateImportBatch(batch.id)
-  return loadImportBatch({propertyId:property,batchId:batch.id})
+  const{data:batchId,error}=await supabase.rpc("hl_import_stage_batch",{p_property_id:property,p_source:String(sourceSystem||"PMS anterior").slice(0,120),p_file:String(fileName||"import.csv").slice(0,180),p_mapping:mapping||{},p_rows:rows.map(row=>({normalized:row.normalized||{}}))})
+  if(error)throw error
+  return loadImportBatch({propertyId:property,batchId})
 }
 
 export async function validateImportBatch(batchId){const{data,error}=await supabase.rpc("hl_import_validate_batch",{p_batch_id:batchId});if(error)throw error;return data}
