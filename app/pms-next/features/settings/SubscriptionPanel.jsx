@@ -2,12 +2,13 @@
 import{useCallback,useEffect,useId,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{LAUNCH_PLAN,resolveCommercial}from"../../core/releaseProfile.mjs"
-import{ADDONS,normalizeQuote}from"../../../marketing/planQuote.mjs"
+import{normalizeQuote}from"../../../marketing/planQuote.mjs"
 import usePmsAutoRefresh from"../../core/usePmsAutoRefresh"
 import PmsIcon from"../../components/shell/PmsIcons"
 import s from"./subscription.module.css"
 import GuestEmailUsage from"./GuestEmailUsage"
 import CommercialBillingPanel from"./CommercialBillingPanel"
+import AddonExplorer from"./AddonExplorer"
 
 const STATUS={active:["Activo","good"],trialing:["En prueba","trial"],trial:["En prueba","trial"],grace:["Período de gracia","warn"],past_due:["Pago pendiente","warn"],canceled:["Cancelado","muted"],inactive:["Sin activar","muted"]}
 const date=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat("es-AR",{dateStyle:"medium"}).format(new Date(value)):null
@@ -35,7 +36,6 @@ export default function SubscriptionPanel({propertyId,onSupport}){
  const limit=Number(sub?.room_limit)||(base?LAUNCH_PLAN.roomLimit:0),price=sub?.price_amount!=null&&Number.isFinite(Number(sub.price_amount))?Number(sub.price_amount):null,currency=sub?.price_currency||LAUNCH_PLAN.currency,cycle=sub?.billing_cycle==="annual"?"por año":sub?.billing_cycle==="monthly"?"por mes":""
  const planName=sub?(base?LAUNCH_PLAN.label:({essential:"Essential",pro:"Pro",total:"Total",custom:"Personalizado"}[sub.plan_code]||sub.plan_code||"Plan asignado")):"Acceso actual"
  const modulesEnabled=features.filter(([code])=>modules?.[code]===true)
- const addonsEnabled=ADDONS.filter(a=>modules?.[a.id]===true)
  const tabsProps=id=>({role:"tabpanel",id:tabId+"-panel-"+id,"aria-labelledby":tabId+"-tab-"+id,hidden:tab!==id,className:s.tabPanel,tabIndex:0})
  return <div className={s.page} aria-busy={state.loading}>
   <div className={s.workspaceHead}><div><h2>Mi suscripción</h2><p>Tu plan, consumo y pagos en un solo lugar.</p></div><Status text={status} tone={tone}/></div>
@@ -55,8 +55,7 @@ export default function SubscriptionPanel({propertyId,onSupport}){
    <section className={s.card}><header><div><h2>Abono de Habitación Llena</h2><span>Pagos de tu sistema, no cobros a huéspedes.</span></div></header><dl className={s.billing}><div><dt>Importe registrado</dt><dd>{price!==null?money(price,currency)+" "+currency:"No asignado"}</dd></div><div><dt>Ciclo de facturación</dt><dd>{cycle==="por año"?"Anual":cycle==="por mes"?"Mensual":"Sin definir"}</dd></div><div><dt>Estado del plan</dt><dd>{status}</dd></div><div><dt>{trial?"Vencimiento de prueba":"Próxima renovación"}</dt><dd>{deadline||"No programada"}</dd></div></dl><CommercialBillingPanel key={propertyId} propertyId={propertyId} onSupport={onSupport}/></section>
   </div>
   <div {...tabsProps("addons")}>
-   <section className={s.card}><header><div><h2>Módulos adicionales</h2><span>{modules?addonsEnabled.length+" con acceso habilitado en tu propiedad":"Estado de acceso no disponible"}. Precios mensuales de referencia en ARS; condiciones e impuestos a confirmar.</span></div></header><div className={s.addonGrid}>{ADDONS.map(a=><article key={a.id} className={s.addonItem}><Glyph name="services"/><div className={s.addonDescription}><b>{a.name}</b><small>{a.description}</small></div><div className={s.addonMeta}><strong>{a.monthly===null?"A cotizar":money(a.monthly,LAUNCH_PLAN.currency)}{a.monthly!==null&&<small>ARS / mes</small>}</strong><Status text={!modules?"Sin confirmar":modules[a.id]===true?"Acceso habilitado":a.status} tone={modules?.[a.id]===true?"good":"muted"}/></div></article>)}</div></section>
-   <section className={s.reference}><div><b>¿Necesitás ampliar tu plan?</b><p>Los valores de catálogo no modifican tu abono actual. Los módulos en desarrollo o validación todavía no pueden contratarse en línea. Consultá con nuestro equipo.</p></div>{onSupport?<button type="button" className={s.action} onClick={onSupport}>Consultar módulos</button>:null}</section>
+   <AddonExplorer key={propertyId} modules={modules} onSupport={onSupport}/>
   </div>
  </div>
 }
