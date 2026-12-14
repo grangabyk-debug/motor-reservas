@@ -1,5 +1,5 @@
 # Habitación Llena — Manual interno de diseño y UX
-Versión 1.1 · 14/12/2026 · Norma transversal del producto
+Versión 1.2 · 14/12/2026 · Norma transversal del producto
 
 ## 1. Propósito y prioridades
 Habitación Llena debe sentirse moderno, profesional, tecnológico, práctico e intuitivo. La tecnología reduce esfuerzo, no agrega complejidad. El usuario debe poder identificar qué hacer, dónde y con qué resultado sin capacitación innecesaria. Prioridad: completar y validar el plan básico antes de ampliar adicionales. Los módulos nuevos heredan esta misma identidad, componentes y patrones. Aplicar conjuntamente AGENTS.md y el contrato multitenant; este manual no modifica permisos ni alcance comercial.
@@ -107,3 +107,9 @@ Las acciones de navegación entre módulos y recuperación de errores deben util
 - En superficies oscuras dentro de un workspace claro, redefinir localmente tokens de texto principal y secundario según el fondo; un color heredado del tema general no basta porque los estilos globales pueden aplicarlo directamente a h1/h2/h3. Comprobar los colores efectivos, no sólo los declarados, en ambos temas y con los extremos de gradientes. Mantener al menos 4.5:1 para texto normal.
 - Evitar duplicar controles que hacen exactamente lo mismo: un único icono de información con nombre accesible y foco visible por tarjeta; conservar acción comercial independiente y operativa. Alinear nombre, icono, precio y acciones entre tarjetas sin reducir la legibilidad.
 - Revisar este manual y las capturas reales antes de publicar cualquier cambio visual. Agregar guardas de regresión de código y contraste donde sea viable; distinguir verificaciones calculadas, captura real y pruebas de interacción. No alterar permisos, precios ni alcance comercial por ajustes de presentación.
+
+## Patrón común de solapas y tarjetas Starter
+- Adoptar data-hl-tabs en grupos de navegación internos existentes, con aria-selected, aria-pressed o aria-current según su semántica. Selección dorada suave con texto contrastado; no usar violeta (reservado a IA) ni dorado sólido para navegación. data-hl-tabs="compact" sólo en controles operativos densos; mantener accesibilidad, guard de cambios y navegación real. El patrón se define en pms-visual-system.module.css.
+- Mi suscripción: cuatro solapas coherentes, encabezados azul marino compactos con tokens de contraste locales, métricas claras, tarjetas de 12–14 px de radio, icono propio plan_summary (el icono grid de Dashboard no cambia). Usar SubscriptionDesign para encabezados y métricas. Conservar el catálogo aprobado.
+- Evitar aplicar tarjetas comerciales a Planning, calendarios de tarifas, listas densas o chat cuando perjudique la operación. Los estados semánticos conservan sus colores. Eliminar visualizaciones decorativas que puedan confundirse con datos financieros (no inventar tendencias).
+- Revisar por separado vistas principales, solapas, acciones, modales, estados, temas y responsive. El acceso por URL y la lectura de captura no acreditan acciones de escritura ni todas las solapas. Registrar alcance exacto de QA.

@@ -3,3 +3,6 @@
 .onlinePaymentMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.onlinePaymentMetrics>div{min-width:0;overflow-wrap:anywhere}.onlinePaymentActions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}.onlinePaymentActions .secondary{min-height:42px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 86%,transparent);color:var(--text);border-radius:12px;padding:10px 15px;font-weight:750;cursor:pointer}.onlinePaymentActions button:disabled{opacity:.55;cursor:not-allowed}@media(max-width:620px){.onlinePaymentMetrics{grid-template-columns:1fr}.onlinePaymentActions>button{flex:1 1 100%}}
 
 .onlinePaymentActions .primary{background:#ffcf71;color:#182638!important;border:1px solid #e8b95b;box-shadow:none}
+
+/* Consistencia con las superficies de suscripción, sin cambiar indicadores. */
+.page{gap:10px;padding:12px 20px 24px}.financeBody{gap:12px}.periods{justify-content:flex-start;flex-wrap:wrap}.glass,.expenseStats article,.cashHero article,.docStats article{background:var(--panelSolid);border:1px solid var(--lineStrong);border-radius:13px;box-shadow:0 5px 18px #18263806;backdrop-filter:none}.expenseStats article:after,.cashHero article:after,.docStats article:after{display:none}.kpis>div,.snapshot>div{background:var(--bg2);border-radius:10px;box-shadow:none}

@@ -65,3 +65,34 @@ test("inverse surface overrides the shared heading tokens with AA contrast",()=>
  assert.ok(explorer.includes('aria-label={"Información sobre "+a.name}'))
  assert.ok(!explorer.includes(">Más info</button>"))
 })
+
+const design=readFileSync(new URL("../app/pms-next/features/settings/SubscriptionDesign.jsx",import.meta.url),"utf8")
+const icons=readFileSync(new URL("../app/pms-next/components/shell/PmsIcons.jsx",import.meta.url),"utf8")
+const billingPanel=readFileSync(new URL("../app/pms-next/features/settings/CommercialBillingPanel.jsx",import.meta.url),"utf8")
+test("subscription sections share commercial heroes and distinct summary icon",()=>{
+ assert.ok(subscription.includes('["overview","Resumen","plan_summary"]'))
+ assert.ok(icons.includes("plan_summary:"))
+ assert.ok(icons.includes("grid:"))
+ assert.ok(subscription.includes('title="Tu plan y tus servicios"'))
+ assert.ok(subscription.includes('title="Abono de Habitación Llena"'))
+ assert.ok(meter.includes('title="Correos a huéspedes"'))
+ assert.ok(meter.includes("if(detailed)return"))
+ assert.ok(design.includes("PlanMetric"))
+ assert.ok(layout.includes(".sectionHero{--text:#f2f6fc;--muted:#dce5ef"))
+ assert.ok(billingPanel.includes("Historial no disponible"))
+ assert.ok(billingPanel.includes("onClick={start}"))
+ assert.ok(billingPanel.includes('manage("cancel")'))
+})
+
+const starterVisual=readFileSync(new URL("../app/pms-next/pms-visual-system.module.css",import.meta.url),"utf8")
+test("starter opt-in tabs share accessible selection and preserve navigation semantics",()=>{
+ for(const file of ["PmsNextApp.jsx","features/settings/SettingsWorkspace.jsx","features/settings/SubscriptionPanel.jsx","features/integrations/DirectBookingPanel.jsx","features/finance/FinanceWorkspace.jsx","features/finance/FinanceDashboard.jsx","features/rates/RatesWorkspace.jsx","features/support/SupportWorkspace.jsx","features/reports/ReportsWorkspace.jsx","features/housekeeping/HousekeepingWorkspace.jsx","features/staff/StaffWorkspace.jsx","features/audit/AuditWorkspace.jsx"]){
+  const content=readFileSync(new URL("../app/pms-next/"+file,import.meta.url),"utf8")
+  assert.ok(content.includes("data-hl-tabs"),file)
+  assert.ok(/aria-(pressed|selected|current)/.test(content),file)
+ }
+ assert.ok(starterVisual.includes("[data-hl-tabs]"))
+ assert.ok(starterVisual.includes("[aria-pressed=true],[aria-selected=true],[aria-current=page]"))
+ const finance=readFileSync(new URL("../app/pms-next/features/finance/FinanceDashboard.jsx",import.meta.url),"utf8")
+ assert.ok(!finance.includes("s.glowChart"),"decorative bars must not resemble actual financial series")
+})

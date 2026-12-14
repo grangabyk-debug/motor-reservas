@@ -9,6 +9,7 @@ export default function PmsIcon({name,size=17,className=""}){
   if(name==="refresh")return <svg {...common}><path d="M19.5 7.6A8 8 0 0 0 6.3 5.2L4.5 7M4.5 3.8V7H7.7M4.5 16.4a8 8 0 0 0 13.2 2.4l1.8-1.8M19.5 20.2V17h-3.2"/></svg>
   if(name==="sliders")return <svg {...common}><path d="M4 6h6M14 6h6M4 12h2M10 12h10M4 18h9M17 18h3"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg>
   const paths={
+    plan_summary:<><rect x="5" y="5" width="14" height="16" rx="2.5"/><rect x="9" y="3" width="6" height="4" rx="1.5"/><path d="m8 12 1 1 2-2M13 12h3m-8 5 1 1 2-2M13 17h3"/></>,
     grid:<><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></>,
     portfolio:<><path d="M3 21V7l8-4v18M11 10h10v11M2 21h20M6.5 8.5v1M6.5 12.5v1M6.5 16.5v1M15 13h2M15 17h2"/></>,
     calendar:<><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9h17M7 13h3M14 13h3M7 17h3"/></>,
