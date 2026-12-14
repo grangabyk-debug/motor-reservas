@@ -1,5 +1,5 @@
 # Habitación Llena — Manual interno de diseño y UX
-Versión 1.3 · 14/12/2026 · Norma transversal del producto
+Versión 1.4 · 14/12/2026 · Norma transversal del producto
 
 ## 1. Propósito y prioridades
 Habitación Llena debe sentirse moderno, profesional, tecnológico, práctico e intuitivo. La tecnología reduce esfuerzo, no agrega complejidad. El usuario debe poder identificar qué hacer, dónde y con qué resultado sin capacitación innecesaria. Prioridad: completar y validar el plan básico antes de ampliar adicionales. Los módulos nuevos heredan esta misma identidad, componentes y patrones. Aplicar conjuntamente AGENTS.md y el contrato multitenant; este manual no modifica permisos ni alcance comercial.
@@ -120,3 +120,8 @@ Las acciones de navegación entre módulos y recuperación de errores deben util
 - Evitar espacios entre niveles: 8–10 px de separación, 16 px de margen horizontal en escritorio, adaptación a móvil. Los indicadores pueden llevar acentos de borde para distinguir categorías sin simular alertas. Fondos azul marino, paneles sólidos y zonas de filtros diferenciadas; no colorear todo de dorado ni introducir gradientes decorativos sobre tablas.
 - En Finanzas, pestañas y período comparten una barra incluso durante carga. En Informes, categorías y envíos comparten fila; en Equipo, acceso y navegación comparten franja, búsqueda e invitación comparten controles. En Configuración, formularios agrupados con títulos claros. Mantener matrices operativas y catálogos aprobados.
 - Revisar capturas a tamaño real, contraste, acciones y contenido visible. El CSS compartido no sustituye una evaluación de composición por módulo. No declarar perfección ni QA exhaustivo por compilación o captura.
+
+## Contorno permanente de solapas (v1.4)
+- Toda solapa o botón de cambio de vista del patrón compartido data-hl-tabs debe tener un borde dorado fino visible sin hover. Usar --hl-tab-outline (#a77b36 en claro, #c5a46a en oscuro; sobre barra azul #c5a46a). Conservar el fondo seleccionado vigente: dorado sólido en navegación principal azul y dorado suave en niveles secundarios. No convertir todas las solapas en acciones primarias.
+- Hover refuerza el borde sin modificar tamaño ni desplazar contenido. Foco de teclado independiente y visible; conservar aria-pressed, aria-selected, aria-current y disabled. Aplicar igualmente a las categorías del catálogo de módulos sin cambiar sus dimensiones.
+- No extender indiscriminadamente a celdas, acciones destructivas, colores de estados operativos ni navegación lateral. Validar el borde frente a fondos claros y oscuros (objetivo 3:1 para contorno funcional).
