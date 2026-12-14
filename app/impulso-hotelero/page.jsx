@@ -1,6 +1,7 @@
 import Link from "next/link"
 import CommercialChat from "../marketing/CommercialChat"
 import MarketingHeader from "../marketing/MarketingHeader"
+import MarketingFooter from "../marketing/MarketingFooter"
 import ImpulseCalculator from "./ImpulseCalculator"
 import {IMPULSE_SERVICES,impulseHref} from "../marketing/impulseOffer.mjs"
 import s from "./impulse.module.css"
@@ -20,4 +21,4 @@ export default function ImpulsePage(){return <main className={s.page}>
 <ImpulseCalculator/>
 <section className={s.offers} id="modalidades"><div className={s.sectionHeading}><span className={s.kicker}>TRES FORMAS DE TRABAJAR JUNTOS</span><h2>Elegí el acompañamiento que necesitás.</h2><p>Con o sin el PMS de Habitación Llena. Presupuesto personalizado según alcance y tamaño del alojamiento.</p></div><div className={s.offerGrid}>{IMPULSE_SERVICES.map((service,i)=><article key={service.id} data-featured={i===2}><span className={s.kicker}>{modalities[i][0]}</span><h3>{service.name}</h3><p>{modalities[i][1]}</p><Link className={i===2?s.primary:s.secondary} href={impulseHref(service.id,true)}>{modalities[i][2]}</Link></article>)}</div></section>
 <section className={s.final}><div><span className={s.kicker}>EL PRIMER PASO ES CONVERSAR</span><h2>No queremos ser sólo el sistema que usás. Queremos ayudarte a que tu hotel avance.</h2><p>No garantizamos ocupación ni resultados económicos: trabajamos sobre oportunidades reales, acciones acordadas y medición de avances.</p></div><Link className={s.primary} href={impulseHref("diagnostico",true)}>Solicitar una conversación</Link></section>
-<footer className={s.footer}><Link href="/">Habitación Llena</Link><Link href="/precios">Precios del PMS</Link><Link href="/privacidad">Privacidad</Link><Link href="/terminos">Términos</Link><span>Fotografía ilustrativa: <a href="https://www.pexels.com/photo/wooden-rental-vacation-house-23999340/" target="_blank" rel="noreferrer">Vladimir Srajber / Pexels</a>. No representa un cliente.</span></footer><CommercialChat/></main>}
+<MarketingFooter><span>Fotografía ilustrativa: <a href="https://www.pexels.com/photo/wooden-rental-vacation-house-23999340/" target="_blank" rel="noreferrer">Vladimir Srajber / Pexels</a>. No representa un cliente.</span></MarketingFooter><CommercialChat/></main>}
