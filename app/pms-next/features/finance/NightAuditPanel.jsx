@@ -39,29 +39,30 @@ function Result({row}){
 export default function NightAuditPanel({propertyId,context}){
  const today=context.local_date
  const [day,setDay]=useState(()=>previousDay(today))
- const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(""),[refresh,setRefresh]=useState(0)
+ const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(""),[refresh,setRefresh]=useState(0),[loadedDay,setLoadedDay]=useState(null)
  const inFlight=useRef(false)
- useEffect(()=>{let alive=true;setLoading(true);setRows([]);setError("")
-  supabase.rpc("hl_night_audit_phase_history",{p_property_id:propertyId,p_date:day}).then(({data,error:err})=>{if(!alive)return;if(err)throw err;setRows(Array.isArray(data)?data:[])}).catch(()=>{if(alive)setError("No se pudo consultar el historial. Volvé a intentar.")}).finally(()=>{if(alive)setLoading(false)})
+ useEffect(()=>{let alive=true;setLoading(true);setRows([]);setLoadedDay(null);setError("")
+  supabase.rpc("hl_night_audit_phase_history",{p_property_id:propertyId,p_date:day}).then(({data,error:err})=>{if(!alive)return;if(err)throw err;if(!Array.isArray(data))throw new Error("Historial inválido");setRows(data);setLoadedDay(day)}).catch(()=>{if(alive)setError("No se pudo consultar el historial. Volvé a intentar.")}).finally(()=>{if(alive)setLoading(false)})
   return()=>{alive=false}
  },[propertyId,day,refresh])
  async function run(phase){
-  if(inFlight.current||loading||!day)return
+  if(inFlight.current||loading||loadedDay!==day||!day)return
   inFlight.current=true;setBusy(phase);setError("")
-  try{const {data,error:err}=await supabase.rpc("hl_night_audit_run_phase",{p_property_id:propertyId,p_phase:phase,p_date:day});if(err||!data?.attempt)throw err||new Error("Respuesta inválida");setRefresh(x=>x+1)}
+  try{const {data,error:err}=await supabase.rpc("hl_night_audit_run_phase",{p_property_id:propertyId,p_phase:phase,p_date:day});if(err||!data?.attempt)throw err||new Error("Respuesta inválida");setLoading(true);setRefresh(x=>x+1)}
   catch{setError("No se pudo confirmar la ejecución. Consultá el historial antes de reintentar.")}
   finally{inFlight.current=false;setBusy("")}
  }
  const available=day===today?["preventive"]:day<today?["review","summary"]:[]
- const latest=Object.fromEntries(PHASES.map(([phase])=>[phase,rows.find(r=>r.phase===phase)]))
+ const ready=!loading&&loadedDay===day
+ const latest=Object.fromEntries(PHASES.map(([phase])=>[phase,ready?rows.find(r=>r.phase===phase):null]))
  return <div className={s.panel}>
-  <div className={s.toolbar} data-hl-filterbar><label>Fecha a revisar <input type="date" value={day} max={today} required disabled={!!busy} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/></label><button type="button" disabled={loading||!!busy} onClick={()=>setRefresh(x=>x+1)}>Actualizar historial</button></div>
+  <div className={s.toolbar} data-hl-filterbar><label>Fecha a revisar <input type="date" value={day} max={today} required disabled={!!busy} onChange={e=>{if(e.target.value){setLoading(true);setDay(e.target.value)}}}/></label><button type="button" disabled={loading||!!busy} onClick={()=>{setLoading(true);setRefresh(x=>x+1)}}>Actualizar historial</button></div>
   <p className={s.notice}>Revisiones manuales disponibles en este candidato. El cierre contable efectivo y la programación automática aún no están habilitados.</p>
   {error&&<p role="alert" className={s.error}>{error}</p>}
-  {loading?<p role="status" className={s.muted}>Cargando resultados…</p>:<div className={s.stages}>{PHASES.map(([phase,title])=>{const row=latest[phase];return <article key={phase} className={s.stage}><header><h3>{title}</h3><span className={s.status} data-state={row?.status||"not_recorded"}>{STATUS[row?.status]||"Sin registro"}</span></header>
+  {loading?<p role="status" className={s.muted}>Cargando resultados…</p>:ready?<div className={s.stages}>{PHASES.map(([phase,title])=>{const row=latest[phase];return <article key={phase} className={s.stage}><header><h3>{title}</h3><span className={s.status} data-state={row?.status||"not_recorded"}>{STATUS[row?.status]||"Sin registro"}</span></header>
   {row?<><p className={s.muted}>Intento {row.attempt_no} · {displayTime(row.captured_at)}</p><Result row={row}/></>:<p className={s.muted}>Todavía no hay una ejecución registrada para esta fecha.</p>}
   {available.includes(phase)&&<button type="button" className={s.primary} disabled={!!busy} onClick={()=>run(phase)}>{busy===phase?"Ejecutando…":phase==="summary"?"Generar resumen":phase==="review"?"Revisar cierre":"Registrar revisión preventiva"}</button>}
-  </article>})}</div>}
-  {!loading&&rows.length>0&&<section className={s.history}><h3>Historial de intentos</h3><p className={s.muted}>Hasta 100 ejecuciones de la fecha seleccionada.</p>{rows.map(r=><div key={r.phase+":"+r.attempt_no}><span>{PHASES.find(([id])=>id===r.phase)?.[1]||r.phase}</span><span>{STATUS[r.status]||r.status}</span><span>#{r.attempt_no} · {displayTime(r.captured_at)}</span></div>)}</section>}
+  </article>})}</div>:null}
+  {ready&&rows.length>0&&<section className={s.history}><h3>Historial de intentos</h3><p className={s.muted}>Hasta 100 ejecuciones de la fecha seleccionada.</p>{rows.map(r=><div key={r.phase+":"+r.attempt_no}><span>{PHASES.find(([id])=>id===r.phase)?.[1]||r.phase}</span><span>{STATUS[r.status]||r.status}</span><span>#{r.attempt_no} · {displayTime(r.captured_at)}</span></div>)}</section>}
  </div>
 }
