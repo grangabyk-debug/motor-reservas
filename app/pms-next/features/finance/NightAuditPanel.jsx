@@ -84,7 +84,7 @@ function AuditSchedule({propertyId}){
  <p className={s.muted}>La activación del programador requiere validación del servidor. No se habilita desde esta pantalla.</p></section>
 }
 
-export default function NightAuditPanel({propertyId,context}){
+export default function NightAuditPanel({propertyId,context,canOpenOlivia=false}){
  const today=context.local_date
  const [day,setDay]=useState(()=>previousDay(today))
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(""),[refresh,setRefresh]=useState(0),[loadedDay,setLoadedDay]=useState(null)
@@ -107,7 +107,7 @@ export default function NightAuditPanel({propertyId,context}){
   <div className={s.toolbar} data-hl-filterbar><label>Fecha a revisar <input type="date" value={day} max={today} required disabled={!!busy} onChange={e=>{if(e.target.value){setLoading(true);setDay(e.target.value)}}}/></label><button type="button" disabled={loading||!!busy} onClick={()=>{setLoading(true);setRefresh(x=>x+1)}}>Actualizar historial</button></div>
   <p className={s.notice}>El cierre contable efectivo y la programación automática aún no están habilitados.</p>
   <AuditSchedule key={propertyId} propertyId={propertyId}/>
-  <div className={s.toolbar}><button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"audit"}}))}>Consultar resumen en OlivIA</button></div>
+  {canOpenOlivia&&<div className={s.toolbar}><button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"audit"}}))}>Consultar resumen en OlivIA</button></div>}
   {error&&<p role="alert" className={s.error}>{error}</p>}
   {loading?<p role="status" className={s.muted}>Cargando resultados…</p>:ready?<div className={s.stages}>{PHASES.map(([phase,title])=>{const row=latest[phase];return <article key={phase} className={s.stage}><header><h3>{title}</h3><span className={s.status} data-state={row?.status||"not_recorded"}>{STATUS[row?.status]||"Sin registro"}</span></header>
   {row?<><p className={s.muted}>Intento {row.attempt_no} · {row.execution_mode==="automatic"?"Servidor":"Manual"} · {displayTime(row.captured_at)}</p><Result row={row}/></>:<p className={s.muted}>Todavía no hay una ejecución registrada para esta fecha.</p>}
