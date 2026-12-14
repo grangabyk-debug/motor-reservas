@@ -26,9 +26,13 @@ test("three-step demo, public copy and shared legal footer",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const form=read("app/registro/SignupForm.jsx");for(const i of [1,2,3])assert.ok(form.includes('data-step="'+i+'"'));
  assert.ok(form.includes("intake_version:2"));assert.ok(form.includes("<PlaceLookup"));assert.ok(form.includes("confirmation_status"));
- assert.ok(read("app/registro/PlaceLookup.jsx").includes("NEXT_PUBLIC_GOOGLE_MAPS_API_KEY"));
+ assert.ok(read("app/registro/PlaceLookup.jsx").includes("lodgingSearchUrl"));assert.ok(form.includes("setPropertyName(r.name)"));assert.ok(form.includes("setCity(r.city)"));assert.ok(form.includes('place_id:""'));
  for(const p of ["app/marketing/CommercialLaunch.jsx","app/marketing/PlanBuilder.jsx","app/marketing/commercialFaq.mjs","app/pms-next/features/settings/SubscriptionPanel.jsx"]){assert.doesNotMatch(read(p),/14 días de prueba|LAUNCH_PLAN\.trialDays\} días de prueba/)}
  for(const p of ["app/marketing/CommercialLaunch.jsx","app/precios/page.jsx","app/impulso-hotelero/page.jsx","app/registro/SignupForm.jsx"])assert.ok(read(p).includes("<MarketingFooter"),p);
  const footer=read("app/marketing/MarketingFooter.jsx");for(const href of ["/terminos","/privacidad","/cookies","/seguridad","/accesibilidad","/mapa-del-sitio"])assert.ok(footer.includes('href="'+href+'"'));
  const route=read("app/api/commercial-requests/route.js");assert.ok(route.indexOf('.insert({...data,abuse_key})')<route.indexOf('await notifyCommercialRequest'));assert.ok(route.includes("!error&&created?.id"));
 });
+
+import{lodgingSearchUrl,lodgingResults}from"../app/registro/lodgingLookup.mjs";
+test("public lodging lookup is bounded and sends only explicit search terms",()=>{assert.equal(lodgingSearchUrl("ab","","AR"),null);assert.equal(lodgingSearchUrl("Hotel","","ar"),null);const u=new URL(lodgingSearchUrl("Alvear Palace Hotel","Buenos Aires","AR"));assert.equal(u.origin,"https://photon.komoot.io");assert.equal(u.searchParams.get("countrycode"),"AR");assert.equal(u.searchParams.get("q"),"Alvear Palace Hotel Buenos Aires");assert.equal(u.searchParams.get("limit"),"8");assert.equal(u.searchParams.get("osm_tag"),"tourism")});
+test("selectable results include lodging only, deduplicate and retain missing locality for manual entry",()=>{const p={osm_type:"N",osm_id:454517417,osm_key:"tourism",osm_value:"hotel",name:"Alvear Palace Hotel",city:"Ciudad Autónoma de Buenos Aires",countrycode:"AR",street:"Avenida Alvear"},feature=properties=>({properties});const found=lodgingResults({features:[feature(p),feature(p),feature({...p,osm_id:2,osm_value:"museum"}),feature({...p,osm_id:3,countrycode:"UY"}),feature({...p,osm_id:4,name:"Otro hotel",city:undefined}),feature({...p,osm_id:5,name:""})]},"AR");assert.equal(found.length,2);assert.equal(found[0].name,p.name);assert.equal(found[0].city,p.city);assert.equal(found[1].city,"");assert.deepEqual(lodgingResults(null,"AR"),[])});
