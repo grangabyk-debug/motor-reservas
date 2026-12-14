@@ -44,7 +44,9 @@ jobs:
           set -euo pipefail
           cd docs/pms-next/qa
           psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-fixtures.sql
-          for name in date preview preventive persistence phase-window phase-runner scheduler schedule-settings ledger-delta ledger-persistence journal ledger-reconcile; do
+          for name in date preview preventive persistence phase-window phase-runner scheduler schedule-settings digest ledger-delta ledger-persistence journal ledger-reconcile; do
             psql -X -v ON_ERROR_STOP=1 -1 -f "night-audit-${name}.candidate.sql"
           done
           psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-assertions.sql
+      - name: Verify audit notification and assistant data presentation
+        run: node --test scripts/test-night-audit-digest.mjs
