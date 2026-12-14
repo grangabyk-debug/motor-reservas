@@ -7,6 +7,7 @@ import usePmsAutoRefresh from"../../core/usePmsAutoRefresh"
 import PmsIcon from"../../components/shell/PmsIcons"
 import s from"./subscription.module.css"
 import GuestEmailUsage from"./GuestEmailUsage"
+import CommercialBillingPanel from"./CommercialBillingPanel"
 
 const STATUS={active:["Activo","good"],trialing:["En prueba","trial"],trial:["En prueba","trial"],grace:["Período de gracia","warn"],past_due:["Pago pendiente","warn"],canceled:["Cancelado","muted"],inactive:["Sin activar","muted"]}
 const date=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat("es-AR",{dateStyle:"medium"}).format(new Date(value)):null
@@ -40,7 +41,7 @@ export default function SubscriptionPanel({propertyId,onSupport}){
    <section className={s.card}><header><h2>Servicios de tu propiedad</h2><span>{modules?modulesEnabled.length+" habilitados":"Estado no disponible"}</span></header><div className={s.features}>{features.map(([code,title,desc,icon])=><div className={s.feature} key={title}><Glyph name={icon}/><div><b>{title}</b><small>{desc}</small></div><span className={s.featureState} data-enabled={modules?.[code]===true}>{modules?modules[code]===true?"Habilitado":"No habilitado":"Sin confirmar"}</span></div>)}</div></section>
    <div className={s.side}>
     <GuestEmailUsage propertyId={propertyId}/>
-    <section className={s.card}><header><h2>Facturación del servicio</h2></header><dl className={s.billing}><div><dt>Importe registrado</dt><dd>{price!==null?money(price,currency)+" "+currency:"No asignado"}</dd></div><div><dt>Ciclo</dt><dd>{cycle==="por año"?"Anual":cycle==="por mes"?"Mensual":"Sin definir"}</dd></div><div><dt>Estado del plan</dt><dd>{status}</dd></div></dl><div className={s.billingNote}><PmsIcon name="booking" size={18}/><div><b>Comprobantes y pagos</b><p>La consulta de facturas y la contratación en línea todavía no están habilitadas. No se generan cargos desde esta pantalla.</p></div></div>{onSupport?<button className={s.support} type="button" onClick={onSupport}>Consultar facturación <span aria-hidden="true">›</span></button>:null}</section>
+    <section className={s.card}><header><h2>Facturación del servicio</h2></header><dl className={s.billing}><div><dt>Importe registrado</dt><dd>{price!==null?money(price,currency)+" "+currency:"No asignado"}</dd></div><div><dt>Ciclo</dt><dd>{cycle==="por año"?"Anual":cycle==="por mes"?"Mensual":"Sin definir"}</dd></div><div><dt>Estado del plan</dt><dd>{status}</dd></div></dl><CommercialBillingPanel key={propertyId} propertyId={propertyId} onSupport={onSupport}/></section>
     {!sub?<section className={s.card}><header><h2>Plan comercial de referencia</h2></header><div className={s.offer}><b>{LAUNCH_PLAN.label}</b><strong>Desde {money(normalizeQuote(5).base,LAUNCH_PLAN.currency)} <span>{LAUNCH_PLAN.currency} / mes</span></strong><p>Hasta 5 habitaciones en el primer tramo · {LAUNCH_PLAN.trialDays} días de prueba. Cotización según la cantidad de habitaciones.</p><small>Precio de referencia, no es un cobro ni un límite aplicado a tu propiedad.</small></div>{onSupport?<button className={s.support} type="button" onClick={onSupport}>Consultar condiciones <span aria-hidden="true">›</span></button>:null}</section>:null}
    </div>
   </div>
