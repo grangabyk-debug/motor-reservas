@@ -62,6 +62,12 @@ WITH issued_docs AS (
   coalesce((select sum(p.net_amount) from payment_base p where p.property_id=d.property_id and p.reserva_id=d.reservation_id and p.moneda=d.currency and not p.invoiced_before and p.created_at<coalesce(d.issued_at,d.created_at)),0)
   -coalesce(sum(greatest(coalesce(d.total,0),0)) over(partition by d.property_id,d.reservation_id,d.currency order by coalesce(d.issued_at,d.created_at),d.id rows between unbounded preceding and 1 preceding),0),0)) as applied_advance
  FROM issued_docs d where not d.is_credit and d.reservation_id is not null
+ ), deposit_receipts AS (
+ SELECT d.*, case when lower(trim(coalesce(d.method,''))) in ('efectivo','cash') then 'cash'
+ when lower(trim(coalesce(d.method,''))) in ('transferencia','transferencia bancaria','bank transfer') then 'bank'
+ when lower(trim(coalesce(d.method,''))) in ('mercado pago','tarjeta','tarjeta de crédito','tarjeta de débito') then 'wallets' end asset_key
+ FROM public.hotel_deposits d
+ WHERE d.status in ('held','applied','refunded','released') and d.held_at is not null and d.amount>0
  ), ledger AS (
          SELECT d.property_id,
             'doc:'::text || d.id::text AS entry_key,
@@ -156,11 +162,12 @@ WITH issued_docs AS (
            FROM payment_base p
              JOIN public.hotel_chart_accounts a ON a.property_id = p.property_id AND a.system_key =
                 CASE
+                    WHEN p.source='deposit' AND p.provider='internal' AND EXISTS (select 1 from deposit_receipts d where d.property_id=p.property_id and d.reserva_id=p.reserva_id and d.currency=p.moneda and p.external_ref='deposit:'||d.id::text and d.status='applied' and d.amount=p.monto and d.asset_key is not null) THEN 'guest_advances'::text
                     WHEN lower(COALESCE(p.metodo, ''::text)) = ANY (ARRAY['efectivo'::text, 'cash'::text]) THEN 'cash'::text
                     WHEN lower(COALESCE(p.metodo, ''::text)) ~~ '%mercado pago%'::text OR lower(COALESCE(p.metodo, ''::text)) ~~ '%tarjeta%'::text OR lower(COALESCE(p.metodo, ''::text)) ~~ '%crédito%'::text OR lower(COALESCE(p.metodo, ''::text)) ~~ '%credito%'::text OR lower(COALESCE(p.metodo, ''::text)) ~~ '%débito%'::text OR lower(COALESCE(p.metodo, ''::text)) ~~ '%debito%'::text THEN 'wallets'::text
                     ELSE 'bank'::text
                 END
-          WHERE p.net_amount > 0::numeric
+          WHERE p.net_amount > 0::numeric AND (p.source IS DISTINCT FROM 'deposit' OR EXISTS (select 1 from deposit_receipts d where d.property_id=p.property_id and d.reserva_id=p.reserva_id and d.currency=p.moneda and p.external_ref='deposit:'||d.id::text and p.provider='internal' and d.status='applied' and d.amount=p.monto and d.asset_key is not null))
         UNION ALL
          SELECT p.property_id,
             'pay:'::text || p.id::text,
@@ -184,7 +191,7 @@ WITH issued_docs AS (
                     WHEN p.invoiced_before THEN 'accounts_receivable'::text
                     ELSE 'guest_advances'::text
                 END
-          WHERE p.net_amount > 0::numeric
+          WHERE p.net_amount > 0::numeric AND (p.source IS DISTINCT FROM 'deposit' OR EXISTS (select 1 from deposit_receipts d where d.property_id=p.property_id and d.reserva_id=p.reserva_id and d.currency=p.moneda and p.external_ref='deposit:'||d.id::text and p.provider='internal' and d.status='applied' and d.amount=p.monto and d.asset_key is not null))
         UNION ALL
          SELECT d.property_id,
             'advance-clear:'::text || d.id::text,
@@ -321,6 +328,16 @@ WITH issued_docs AS (
                     ELSE 'bank'::text
                 END
           WHERE e.status = 'posted'::text
+UNION ALL
+ SELECT d.property_id,'deposit-hold:'||d.id::text,'deposit_hold',d.id::text,
+ (d.held_at at time zone coalesce((select nullif(ps.settings->'preferences'->>'timezone','') from public.property_settings ps where ps.property_id=d.property_id),'America/Argentina/Buenos_Aires'))::date,
+ coalesce(d.reference,'Depósito'), 'Recepción de depósito',a.code,a.name,d.amount,0::numeric,d.reserva_id,d.currency
+ FROM deposit_receipts d join public.hotel_chart_accounts a on a.property_id=d.property_id and a.system_key=d.asset_key
+ UNION ALL
+ SELECT d.property_id,'deposit-hold:'||d.id::text,'deposit_hold',d.id::text,
+ (d.held_at at time zone coalesce((select nullif(ps.settings->'preferences'->>'timezone','') from public.property_settings ps where ps.property_id=d.property_id),'America/Argentina/Buenos_Aires'))::date,
+ coalesce(d.reference,'Depósito'), 'Depósito retenido',a.code,a.name,0::numeric,d.amount,d.reserva_id,d.currency
+ FROM deposit_receipts d join public.hotel_chart_accounts a on a.property_id=d.property_id and a.system_key='guest_advances' where d.asset_key is not null
         )
  SELECT property_id,
     entry_key,
