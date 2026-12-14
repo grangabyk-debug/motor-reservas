@@ -24,7 +24,7 @@ const ALL_TABS=[
   ["nightaudit","Auditoría nocturna"],
 ]
 
-export default function FinanceWorkspace({propertyId,property,canOpenOlivia=false}){
+export default function FinanceWorkspace({propertyId,property,canOpenOlivia=false,onNavigate}){
   const[tab,setTab]=useState("dashboard"),[automationAllowed,setAutomationAllowed]=useState(null)
   const[auditContext,setAuditContext]=useState(null)
   const canAudit=auditContext?.property_id===propertyId&&auditContext?.capability==="manual_review_v1"
@@ -39,6 +39,6 @@ export default function FinanceWorkspace({propertyId,property,canOpenOlivia=fals
   const navigation=<div className={s.tabs} data-hl-tabs aria-label="Finanzas">{tabs.map(([id,label])=><button key={id} className={activeTab===id?s.active:""} aria-pressed={activeTab===id} onClick={()=>chooseTab(id)}>{label}</button>)}</div>
   return <section className={s.page} data-hl-workspace="finance">
     {activeTab!=="dashboard"&&<header data-compact-controls data-hl-bar className={s.header}>{navigation}</header>}
-    {activeTab==="dashboard"?<FinanceDashboard propertyId={propertyId} navigation={navigation}/>:activeTab==="payments"?<PaymentsPanel propertyId={propertyId}/>:activeTab==="automation"&&automationAllowed!==false?<PaymentAutomationPanel propertyId={propertyId}/>:activeTab==="online"?<OnlinePaymentsPanel propertyId={propertyId}/>:activeTab==="documents"?<DocumentsPanel propertyId={propertyId}/>:activeTab==="fiscal"?<FiscalLatamPanel propertyId={propertyId}/>:activeTab==="nightaudit"&&canAudit?<NightAuditPanel key={propertyId} propertyId={propertyId} context={auditContext} canOpenOlivia={canOpenOlivia}/>:<ExpensesPanel propertyId={propertyId}/>} 
+    {activeTab==="dashboard"?<FinanceDashboard propertyId={propertyId} navigation={navigation}/>:activeTab==="payments"?<PaymentsPanel propertyId={propertyId}/>:activeTab==="automation"&&automationAllowed!==false?<PaymentAutomationPanel propertyId={propertyId}/>:activeTab==="online"?<OnlinePaymentsPanel propertyId={propertyId}/>:activeTab==="documents"?<DocumentsPanel propertyId={propertyId}/>:activeTab==="fiscal"?<FiscalLatamPanel propertyId={propertyId}/>:activeTab==="nightaudit"&&canAudit?<NightAuditPanel key={propertyId} propertyId={propertyId} context={auditContext} canOpenOlivia={canOpenOlivia} onOpenReservation={canOpenOlivia&&onNavigate?id=>onNavigate("reservations",{reservationId:id,restoreScroll:false}):undefined}/>:<ExpensesPanel propertyId={propertyId}/>} 
   </section>
 }
