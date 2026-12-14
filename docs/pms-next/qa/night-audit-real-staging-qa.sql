@@ -10,7 +10,7 @@ declare
  revenue numeric;unbilled numeric;deferred numeric;
 begin
  if to_regclass('public.hl_billing_test_attempts') is null or exists(select 1 from public.properties) or exists(select 1 from auth.users) then raise exception 'QA requires verified empty staging';end if;
- foreach mode in array array['expense_permissions','payment_refunds','post_invoice','pre_invoice','fx_gate'] loop
+ foreach mode in array array['expense_permissions','payment_refunds','post_invoice','pre_invoice','fx_gate','fx_verified'] loop
  begin
   insert into auth.users(id,email,aud,role) values(u,'audit-qa-one@example.invalid','authenticated','authenticated'),(u2,'audit-qa-two@example.invalid','authenticated','authenticated');
   insert into public.hotel_module_catalog(module_code,label,category,base_required,active) values('core_pms','PMS QA','base',true,true),('finance','Finance QA','base',true,true),('housekeeping','Housekeeping QA','base',true,true);
@@ -41,11 +41,19 @@ begin
   else
    insert into public.alojamientos(property_id,nombre,user_id) values(p,'QA',u) returning id into a;
    insert into public.habitaciones(property_id,alojamiento_id,nombre,tipo,capacidad,precio,user_id) values(p,a,'101','Doble',2,case when mode in ('post_invoice','pre_invoice') then 100 else 1000 end,u) returning id into h;
-   if mode in ('payment_refunds','fx_gate') then
+   if mode in ('payment_refunds','fx_gate','fx_verified') then
     insert into public.reservas(property_id,alojamiento_id,habitacion_id,nombre_huesped,fecha_entrada,fecha_salida,estado,user_id,tarifa_noche,noches,precio_total,subtotal,moneda,habitaciones_ids,habitaciones_detalle) values(p,a,h,'QA huésped',d+5,d+6,'confirmada',u,1000,1,1000,1000,'ARS',array[h],jsonb_build_array(jsonb_build_object('habitacion_id',h,'fecha_entrada',d+5,'fecha_salida',d+6,'tarifa_noche',1000))) returning id into rid;
-    insert into public.pagos(property_id,user_id,reserva_id,monto,metodo,moneda,estado,source,created_at,payment_currency,payment_amount,fx_rate,created_by) values(p,u,rid,1000,'Transferencia','ARS','confirmado','manual',(d+time '12:00') at time zone 'America/Argentina/Buenos_Aires',case when mode='fx_gate' then 'USD' else 'ARS' end,case when mode='fx_gate' then 1 else 1000 end,case when mode='fx_gate' then 1000 else 1 end,u) returning id into pay;
+    insert into public.pagos(property_id,user_id,reserva_id,monto,metodo,moneda,estado,source,created_at,payment_currency,payment_amount,fx_rate,created_by) values(p,u,rid,1000,'Transferencia','ARS','confirmado','manual',(d+time '12:00') at time zone 'America/Argentina/Buenos_Aires',case when mode in ('fx_gate','fx_verified') then 'USD' else 'ARS' end,case when mode in ('fx_gate','fx_verified') then 1 else 1000 end,case when mode in ('fx_gate','fx_verified') then 1000 else 1 end,u) returning id into pay;
+    if mode='fx_verified' then insert into public.hotel_chart_accounts(property_id,code,name,kind,system_key) values(p,'1106','Compensación multimoneda','asset','fx_clearing');end if;
     v:=private.hl_night_audit_close_journal(p,d);
-    if mode='fx_gate' then
+    if mode='fx_verified' then
+     if v->>'journal_closed' is distinct from 'true' then raise exception 'FX closure: %',v;end if;
+     select coalesce(sum((x->>'debit')::numeric) filter(where x->>'account_code'='1103' and x->>'currency'='USD'),0),coalesce(sum((x->>'debit')::numeric) filter(where x->>'account_code'='1103' and x->>'currency'='ARS'),0),coalesce(sum((x->>'credit')::numeric) filter(where x->>'account_code'='2103' and x->>'currency'='ARS'),0) into revenue,unbilled,deferred from private.hl_night_audit_ledger_days j cross join lateral jsonb_array_elements(j.source_lines)x where j.property_id=p;
+     if revenue is distinct from 1::numeric or unbilled is distinct from 0::numeric or deferred is distinct from 1000::numeric then raise exception 'FX cash actual currency mismatch';end if;
+     begin update public.pagos set refunded_amount=250 where id=pay;set constraints all immediate;raise exception 'unverified FX refund accepted';exception when invalid_parameter_value then null;end;
+     if (select refunded_amount from public.pagos where id=pay)<>0 then raise exception 'FX refund changed without evidence';end if;
+     r:=jsonb_build_object('usd_bank',revenue,'ars_bank',unbilled,'ars_advance',deferred,'unverified_fx_refund_blocked',true);
+    elsif mode='fx_gate' then
      if v->>'status' is distinct from 'source_incomplete' or (v->'blockers'->>'fx_settlement_unverified')::int is distinct from 1 or exists(select 1 from private.hl_night_audit_ledger_days where property_id=p) then raise exception 'FX gate: %',v;end if;
      r:=jsonb_build_object('unverified_fx_blocked',true,'no_frozen_day',true);
     else
