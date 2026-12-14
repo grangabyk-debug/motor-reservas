@@ -50,5 +50,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-assertions.sql
       - name: Verify concurrent review and ledger correction requests
         run: bash docs/pms-next/qa/night-audit-isolated-concurrency.sh
+      - name: Verify canonical financial source fixtures
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/pms-next/qa/night-audit-canonical-source-assertions.sql
       - name: Verify audit notification and assistant data presentation
         run: node --test scripts/test-night-audit-digest.mjs
