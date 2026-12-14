@@ -1,0 +1,42 @@
+-- Candidate only: record actual settlement currency, with a separate clearing
+-- position in each currency. Never estimate a cross-currency refund.
+create function private.hl_night_audit_fx_lines(p_property_id uuid,p_date date)
+returns jsonb language plpgsql stable set search_path='' as $fn$
+declare p record;v_zone text;v_clearing text;v_clear_name text;v_asset text;v_asset_name text;v_count int;v_result jsonb:='[]';v_expected numeric;v_tol numeric;v_base jsonb;v_settlement jsonb;
+begin
+ select coalesce((select nullif(ps.settings->'preferences'->>'timezone','') from public.property_settings ps where ps.property_id=p_property_id),'America/Argentina/Buenos_Aires') into v_zone;
+ for p in select x.* from public.pagos x where x.property_id=p_property_id and lower(trim(coalesce(x.estado,''))) in ('confirmado','approved') and x.payment_currency is distinct from x.moneda and (x.created_at at time zone v_zone)::date=p_date loop
+  if p.moneda not in ('ARS','USD') or p.payment_currency not in ('ARS','USD') or p.monto<=0 or p.payment_amount<=0 or p.fx_rate<=0 or p.refunded_amount<>0 then raise exception using errcode='22023',message='La liquidación o devolución multimoneda requiere evidencia del importe real.';end if;
+  v_expected:=round(case when p.moneda='ARS' then p.payment_amount*p.fx_rate else p.payment_amount/p.fx_rate end,2);
+  v_tol:=case when p.moneda='ARS' then greatest(.01,p.fx_rate/200) else .01 end;
+  if abs(p.monto-v_expected)>v_tol or p.monto<>round(p.monto,2) or p.payment_amount<>round(p.payment_amount,2) then raise exception using errcode='22023',message='El importe del cobro no concilia con la cotización guardada.';end if;
+  select count(*),max(code),max(name) into v_count,v_clearing,v_clear_name from public.hotel_chart_accounts where property_id=p_property_id and active and kind='asset' and system_key='fx_clearing';
+  if v_count<>1 then raise exception using errcode='22023',message='Falta una cuenta de compensación multimoneda inequívoca.';end if;
+  select count(*),max(l.account_code),max(l.account_name) into v_count,v_asset,v_asset_name from private.hl_night_audit_canonical_source l where l.property_id=p_property_id and l.entry_key='pay:'||p.id::text and l.currency=p.moneda and l.debit=p.monto and l.credit=0;
+  if v_count<>1 or v_asset=v_clearing or p.source='deposit' then raise exception using errcode='22023',message='No se pudo conciliar el medio de cobro multimoneda.';end if;
+  v_base:=jsonb_build_object('entry_key','pay:'||p.id::text,'source_type','payment','source_id',p.id::text,'currency',p.moneda,'reservation_id',p.reserva_id,'reference',p.id::text,'description','Contrapartida del cobro en '||p.payment_currency||' · TC '||p.fx_rate::text);
+  v_settlement:=v_base||jsonb_build_object('currency',p.payment_currency,'description','Importe efectivamente recibido · TC '||p.fx_rate::text);
+  v_result:=v_result||jsonb_build_array(
+   v_base||jsonb_build_object('account_code',v_clearing,'account_name',v_clear_name,'debit',p.monto,'credit',0),
+   v_settlement||jsonb_build_object('account_code',v_asset,'account_name',v_asset_name,'debit',p.payment_amount,'credit',0),
+   v_settlement||jsonb_build_object('account_code',v_clearing,'account_name',v_clear_name,'debit',0,'credit',p.payment_amount));
+ end loop;
+ return v_result;
+end $fn$;
+revoke all on function private.hl_night_audit_fx_lines(uuid,date) from public,anon,authenticated,service_role;
+
+create or replace function private.hl_night_audit_source_lines(p_property_id uuid,p_date date)
+returns jsonb language sql stable set search_path='' as $fn$
+ select coalesce(jsonb_agg(jsonb_build_object(
+ 'entry_key',l.entry_key,'source_type',l.source_type,'source_id',l.source_id,
+ 'account_code',l.account_code,'account_name',l.account_name,'currency',l.currency,
+ 'debit',l.debit,'credit',l.credit,'reservation_id',l.reservation_id,
+ 'reference',l.reference,'description',l.description)
+ order by l.entry_key,l.source_type,l.source_id,l.account_code,l.currency,l.debit,l.credit),'[]'::jsonb)
+ ||private.hl_night_audit_accrual_lines(p_property_id,p_date)
+ ||private.hl_night_audit_fx_lines(p_property_id,p_date)
+ from private.hl_night_audit_canonical_source l
+ where l.property_id=p_property_id and l.entry_date=p_date
+ and not (l.source_type='payment' and l.debit>0 and exists(select 1 from public.pagos p where p.property_id=l.property_id and p.id::text=l.source_id and p.payment_currency is distinct from p.moneda))
+$fn$;
+revoke all on function private.hl_night_audit_source_lines(uuid,date) from public,anon,authenticated,service_role;
