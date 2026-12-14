@@ -105,6 +105,15 @@ begin
     update public.hotel_finance_documents set status='paid' where id=doc;
     if exists(select 1 from private.hl_night_audit_ledger_corrections where property_id=p) then raise exception 'unexpected invoice correction';end if;
     r:=jsonb_build_object('closed_days',3,'revenue',revenue,'unbilled',unbilled,'deferred',deferred,'paid_status_preserved',true);
+    if mode='post_invoice' then
+     insert into public.hotel_finance_documents(property_id,reservation_id,folio_id,related_document_id,document_type,status,currency,subtotal,tax,total,balance,issued_at,created_by,number,adjustment_reason) values(p,rid,folio,doc,'credit_note','issued','ARS',50,0,50,0,now(),u,'QA-NC-001','QA ajuste posterior') returning id into item;
+     insert into public.hotel_finance_documents(property_id,reservation_id,folio_id,related_document_id,document_type,status,currency,subtotal,tax,total,balance,issued_at,created_by,number,adjustment_reason) values(p,rid,folio,item,'debit_note','issued','ARS',25,0,25,25,now(),u,'QA-ND-001','QA reversión parcial');
+     set constraints all immediate;
+     select coalesce(sum((x->>'credit')::numeric-(x->>'debit')::numeric) filter(where x->>'account_code'='4101'),0) into revenue from jsonb_array_elements(private.hl_night_audit_source_lines(p,d+3))x;
+     if revenue is distinct from -25::numeric then raise exception 'credit/debit note net mismatch %',revenue;end if;
+     if exists(select 1 from private.hl_night_audit_ledger_corrections where property_id=p) then raise exception 'note rewrote prior revenue';end if;
+     r:=r||jsonb_build_object('credit_note',50,'debit_note',25,'net_adjustment',revenue,'prior_revenue_unchanged',true);
+    end if;
    end if;
   end if;
   results:=results||jsonb_build_object(mode,r||jsonb_build_object('rolled_back',true));
