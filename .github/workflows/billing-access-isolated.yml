@@ -1,0 +1,47 @@
+name: Billing access · aislado
+on:
+  pull_request:
+    paths:
+      - 'docs/pms-next/platform-billing-access-guard-candidate.sql'
+      - 'scripts/sql/billing-access-*.sql'
+      - '.github/workflows/billing-access-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: billing_access
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Apply and validate only in disposable DB
+        env:
+          CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < scripts/sql/billing-access-fixture.sql
+          docker exec "$CONTAINER" psql -U postgres -d billing_access -At -F '|' -c "select p.proname||'('||oidvectortypes(p.proargtypes)||')',md5(pg_get_functiondef(p.oid)) from pg_proc p where p.pronamespace='public'::regnamespace" > /tmp/rpc-hashes
+          python3 - <<'PY'
+          import re,pathlib
+          path=pathlib.Path('docs/pms-next/platform-billing-access-guard-candidate.sql')
+          hashes=dict(line.split('|',1) for line in pathlib.Path('/tmp/rpc-hashes').read_text().splitlines())
+          s=path.read_text()
+          def substitute(m):
+              return "('"+m[1]+"'::text, '"+hashes[m[1]]+"'::text,"
+          s=re.sub(r"\('([^']+)'::text, '[a-f0-9]{32}'::text,",substitute,s)
+          pathlib.Path('/tmp/guard-fixture.sql').write_text(s)
+          PY
+          docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < /tmp/guard-fixture.sql
+          docker exec -i "$CONTAINER" psql -U postgres -d billing_access -v ON_ERROR_STOP=1 < scripts/sql/billing-access-regression.sql
