@@ -168,4 +168,65 @@ end;
 $billing$;
 revoke all on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.hl_platform_billing_record_payment(text,text,uuid,uuid,uuid,bigint,bigint,text,timestamptz) to service_role;
+-- Processing leases: a crashed worker cannot block an event forever.
+alter table public.hl_platform_billing_events add column lease_id uuid, add column lease_until timestamptz, add column next_attempt_at timestamptz not null default now();
+create index hl_platform_billing_event_queue on public.hl_platform_billing_events(next_attempt_at,received_at) where state in ('received','retry','processing');
+create function public.hl_platform_billing_claim_events(p_limit integer default 5)
+returns setof public.hl_platform_billing_events language sql security invoker set search_path=public,pg_temp as $billing$
+ with selected as (
+  select event_key from public.hl_platform_billing_events
+  where attempts<12 and next_attempt_at<=now() and
+  (state in ('received','retry') or (state='processing' and lease_until<=now()))
+  order by received_at,event_key limit least(greatest(coalesce(p_limit,1),1),10) for update skip locked
+ )
+ update public.hl_platform_billing_events e set state='processing',lease_id=gen_random_uuid(),lease_until=now()+interval '3 minutes',attempts=e.attempts+1
+ from selected s where e.event_key=s.event_key returning e.*;
+$billing$;
+create function public.hl_platform_billing_finish_event(p_key text,p_lease uuid,p_state text)
+returns boolean language plpgsql security invoker set search_path=public,pg_temp as $billing$
+begin
+ if p_state is null or p_state not in ('processed','ignored','review','retry') then raise exception 'invalid_state';end if;
+ update public.hl_platform_billing_events set
+ state=case when p_state='retry' and attempts>=12 then 'review' else p_state end,
+ next_attempt_at=now()+least(interval '6 hours',interval '1 minute'*power(2,least(attempts,8))),
+ processed_at=case when p_state='retry' and attempts<12 then null else now() end,
+ lease_id=null,lease_until=null
+ where event_key=p_key and lease_id=p_lease and state='processing' and lease_until>now();
+ return found;
+end;
+$billing$;
+-- Subscription observations do not activate the hotel; compare provider versions.
+create function public.hl_platform_billing_record_subscription(p_order uuid,p_property uuid,p_provider text,p_state text,p_modified timestamptz)
+returns boolean language plpgsql security invoker set search_path=public,pg_temp as $billing$
+declare o public.hl_platform_billing_orders%rowtype;
+begin
+ if p_modified is null or p_state is null or p_state not in ('pending','authorized','paused','cancelled') then raise exception 'invalid_observation';end if;
+ select * into o from public.hl_platform_billing_orders where id=p_order and property_id=p_property and provider_subscription_id=p_provider for update;
+ if not found then raise exception 'order_mismatch';end if;
+ if o.provider_modified_at>p_modified then return true;end if;
+ if o.provider_modified_at=p_modified and o.state<>p_state then raise exception 'subscription_conflict';end if;
+ if o.state='cancelled' and p_state<>'cancelled' then raise exception 'cancelled_is_final';end if;
+ update public.hl_platform_billing_orders set state=p_state,provider_modified_at=p_modified,updated_at=now() where id=o.id;
+ return true;
+end;
+$billing$;
+-- Atomic invoice/payment linkage; all IDs and monetary fields are already verified by API adapter.
+create function public.hl_platform_billing_record_charge(p_charge text,p_period uuid,p_order uuid,p_property uuid,p_due timestamptz,p_payment text,p_amount bigint,p_refunded bigint,p_state text,p_modified timestamptz)
+returns boolean language plpgsql security invoker set search_path=public,pg_temp as $billing$
+declare c public.hl_platform_billing_charges%rowtype;
+begin
+ if not exists(select 1 from public.hl_platform_billing_periods x where x.id=p_period and x.order_id=p_order and x.property_id=p_property and x.due_at=p_due) then raise exception 'period_mismatch';end if;
+ insert into public.hl_platform_billing_charges(provider_charge_id,period_id,order_id,property_id,provider_due_at)
+ values(p_charge,p_period,p_order,p_property,p_due) on conflict(provider_charge_id) do nothing;
+ select * into c from public.hl_platform_billing_charges where provider_charge_id=p_charge;
+ if c.period_id is distinct from p_period or c.order_id is distinct from p_order or c.property_id is distinct from p_property or c.provider_due_at is distinct from p_due then raise exception 'charge_identity_mismatch';end if;
+ if p_payment is not null then
+  perform public.hl_platform_billing_record_payment(p_payment,p_charge,p_period,p_order,p_property,p_amount,p_refunded,p_state,p_modified);
+ end if;
+ return true;
+end;
+$billing$;
+revoke all on function public.hl_platform_billing_claim_events(integer),public.hl_platform_billing_finish_event(text,uuid,text),public.hl_platform_billing_record_subscription(uuid,uuid,text,text,timestamptz),public.hl_platform_billing_record_charge(text,uuid,uuid,uuid,timestamptz,text,bigint,bigint,text,timestamptz) from public,anon,authenticated;
+grant execute on function public.hl_platform_billing_claim_events(integer),public.hl_platform_billing_finish_event(text,uuid,text),public.hl_platform_billing_record_subscription(uuid,uuid,text,text,timestamptz),public.hl_platform_billing_record_charge(text,uuid,uuid,uuid,timestamptz,text,bigint,bigint,text,timestamptz) to service_role;
+
 commit;
