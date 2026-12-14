@@ -2,3 +2,5 @@
 :global([data-theme="dark"]) :is(.goodState,.notifyOn,.priorityPill[data-priority="green"],.statePill[data-tone="green"],.roomTop span[data-status="inspeccionada"],.roomTop span[data-status="libre"]){color:var(--green)}
 :global([data-theme="dark"]) :is(.priorityPill[data-priority="red"],.statePill[data-tone="red"],.roomTop span[data-status="sucia"],.roomTop span[data-status="mantenimiento"],.roomTop span[data-status="fuera_servicio"]){color:var(--red)}
 :global([data-theme="dark"]) :is(.priorityPill[data-priority="orange"],.priorityPill[data-priority="yellow"],.statePill[data-tone="yellow"],.roomTop span[data-status="limpia"],.requestBadge,.soon){color:var(--accentText)}
+
+.header[data-hl-bar]{justify-content:space-between;align-items:center;flex-direction:row;margin:0}.header[data-hl-bar] .headerActions{width:100%;justify-content:space-between;flex-wrap:wrap;gap:7px}

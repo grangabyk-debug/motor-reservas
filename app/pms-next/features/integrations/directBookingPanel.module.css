@@ -16,3 +16,6 @@
 .preview{--text:#182233;--muted:#475569;--accentText:#92570c;color-scheme:light}
 .preview h2,.preview h3,.preview h4{color:#182233!important}
 .preview .previewBody small{color:#475569}
+
+.wrap[data-hl-workspace="directbooking"]{padding:8px 16px 20px;gap:9px;max-width:1440px}.overview[data-hl-hero] .overviewActions>a,.overview[data-hl-hero] .overviewActions>button{background:#ffffff12;color:#f2f6fc;border-color:#ffffff45;min-height:34px;padding:7px 10px}.overview[data-hl-hero] .liveState{background:#ffffff12;color:#f2f6fc;border-color:#ffffff40}.overview[data-hl-hero] .liveState[data-enabled=true]{background:#dff3e7;color:#17633d;border-color:#a5d1b8}.wrap .tabs button{min-height:34px;padding:6px 10px}.wrap .saveBar{padding:8px 12px;border-left:3px solid var(--accent);background:var(--panelSolid)}.saveBar button{min-height:34px}.form,.layout,.stack,.singleLayout{gap:10px}.card{padding:14px;border-radius:13px;border-color:var(--lineStrong);gap:10px}.card>h2{border-left:3px solid var(--accent);padding-left:9px;font-size:18px!important}.singleLayout>.card{max-width:none}.preview{border-color:var(--lineStrong)}.preview .hero{height:clamp(125px,16vw,200px)}
+@media(max-width:650px){.wrap[data-hl-workspace="directbooking"]{padding:7px 10px 16px}.card{padding:12px}.wrap .saveBar button{min-height:40px}}

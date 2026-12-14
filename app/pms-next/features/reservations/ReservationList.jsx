@@ -13,7 +13,7 @@ export default function ReservationList({propertyId,mode,setMode,modeTitle,modeC
  return <section className={s.page} aria-label="Listado de reservas">
  <GuestAttentionPanel propertyId={propertyId} listTitle={modeTitle}/>
  <GuestDuplicateWatch propertyId={propertyId}/><ReservationDuplicateWatch propertyId={propertyId}/>
- <div className={s.toolbar}>
+ <div className={s.toolbar} data-hl-filterbar>
  <div className={s.folders} data-hl-tabs="compact" role="group" aria-label="Estado de reservas">{folders.map(([id,label])=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)} className={s.folder}><span>{label}</span><span className={s.count}>{modeCounts[id]}</span></button>)}</div>
  <div className={s.controls}><label className={s.search}><Icon name="search"/><input aria-label="Buscar reserva, huésped o habitación" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar reserva, huésped o habitación"/>{query&&<button type="button" className={s.clear} aria-label="Limpiar búsqueda" onClick={()=>setQuery("")}><Icon name="clear" size={14}/></button>}</label>
  <select className={s.control} value={sortMode} onChange={e=>setSortMode(e.target.value)} aria-label="Ordenar reservas"><option value="created-desc">Últimas creadas</option><option value="created-asc">Primeras creadas</option><option value="arrival-next">Próximas llegadas</option><option value="arrival-desc">Llegadas más lejanas</option></select>

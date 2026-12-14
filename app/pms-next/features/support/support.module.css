@@ -58,3 +58,5 @@
 
 .attachComposer{display:flex;align-items:center;gap:8px;min-width:0}.attachComposer textarea{flex:1;min-width:0}.chat>footer{align-items:center}.messages article{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){.attachComposer{gap:5px}.chat>footer{padding:10px;gap:6px}}
+
+.header[data-hl-bar]{justify-content:space-between;align-items:center;flex-direction:row;margin:0}.supportActions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.supportActions button{border:1px solid var(--lineStrong);border-radius:8px;background:var(--panelSolid);color:var(--text);padding:7px 10px;font:inherit;cursor:pointer;min-height:34px}
