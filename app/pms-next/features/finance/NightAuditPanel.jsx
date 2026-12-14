@@ -34,7 +34,7 @@ function FinancialReview({source}){
  <p className={s.muted}>Los cargos, asientos y cobros no son equivalentes. No se suman monedas ni se acredita conciliación definitiva.</p></details>
 }
 
-function Result({row}){
+function Result({row,onOpenReservation}){
  const p=row.payload||{}
  if(row.status==="failed")return <p role="alert">La ejecución falló. Puede volver a intentarse. Código: {p.error_code||"no disponible"}.</p>
  if(row.phase==="summary")return <><p>Preventiva: {STATUS[p.preventive_status]||"Sin registro"} · Revisión del cierre: {STATUS[p.review_status]||"Sin registro"}.</p><Counts counts={p.preventive_counts}/><Counts counts={p.review_counts}/><p className={s.muted}>Cierre contable no verificado.</p></>
@@ -43,7 +43,7 @@ function Result({row}){
  const issues=Array.isArray(source?.issues)?source.issues:[]
  return <><Counts counts={counts}/>{row.phase==="review"&&<p className={s.muted}>Cajas abiertas: {source?.open_cash_sessions??"No disponible"} · Reservas sin habitación: {source?.unassigned_reservations??"No disponible"}. Esta revisión no cierra el día contable.</p>}
  {row.phase==="review"&&<FinancialReview source={source}/>}
- {issues.length>0&&<details><summary>Ver incidencias ({issues.length}{source?.truncated?"+":""})</summary><div className={s.issueList}>{issues.map((issue,i)=><div key={i}><b>{label(issue.kind)}</b><span>Reserva {issue.numero_reserva||issue.reservation_id||issue.id||"sin número"}{issue.room_id?" · Habitación "+issue.room_id:""}{issue.payment_id?" · Pago "+issue.payment_id:""}</span>{issue.folio_balance!=null&&<span>{money(issue.folio_balance,issue.currency)}</span>}{(issue.fecha_salida||issue.due)&&<span>Fecha: {displayDate(issue.fecha_salida||issue.due)}</span>}</div>)}</div></details>}</>
+ {issues.length>0&&<details><summary>Ver incidencias ({issues.length}{source?.truncated?"+":""})</summary><div className={s.issueList}>{issues.map((issue,i)=><div key={i}><b>{label(issue.kind)}</b><span>Reserva {issue.numero_reserva||issue.reservation_id||issue.id||"sin número"}{issue.room_id?" · Habitación "+issue.room_id:""}{issue.payment_id?" · Pago "+issue.payment_id:""}</span>{issue.folio_balance!=null&&<span>{money(issue.folio_balance,issue.currency)}</span>}{(issue.fecha_salida||issue.due)&&<span>Fecha: {displayDate(issue.fecha_salida||issue.due)}</span>}{onOpenReservation&&Number.isSafeInteger(Number(issue.reservation_id||issue.id))&&Number(issue.reservation_id||issue.id)>0&&<button className={s.primary} type="button" onClick={()=>onOpenReservation(Number(issue.reservation_id||issue.id))}>Ver reserva</button>}</div>)}</div></details>}</>
 }
 
 function AuditSchedule({propertyId}){
@@ -60,7 +60,7 @@ function AuditSchedule({propertyId}){
   }).catch(()=>{if(alive)setError("No se pudo consultar la configuración de horarios.")}).finally(()=>{if(alive)setLoading(false)})
   return()=>{alive=false}
  },[propertyId,retry])
- const changed=!!saved&&!!draft&&fields.some(([key])=>draft[key]!==saved[key].slice(0,5))
+ const changed=!!saved&&!!draft&&(!saved.configured||fields.some(([key])=>draft[key]!==saved[key].slice(0,5)))
  const valid=!!draft&&fields.every(([key,,min,max])=>/^\d{2}:\d{2}$/.test(draft[key])&&draft[key]>=min&&draft[key]<=max)
  async function save(e){
   e.preventDefault()
@@ -84,7 +84,7 @@ function AuditSchedule({propertyId}){
  <p className={s.muted}>La activación del programador requiere validación del servidor. No se habilita desde esta pantalla.</p></section>
 }
 
-export default function NightAuditPanel({propertyId,context,canOpenOlivia=false}){
+export default function NightAuditPanel({propertyId,context,canOpenOlivia=false,onOpenReservation}){
  const today=context.local_date
  const [day,setDay]=useState(()=>previousDay(today))
  const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[busy,setBusy]=useState(""),[refresh,setRefresh]=useState(0),[loadedDay,setLoadedDay]=useState(null)
@@ -110,7 +110,7 @@ export default function NightAuditPanel({propertyId,context,canOpenOlivia=false}
   {canOpenOlivia&&<div className={s.toolbar}><button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"audit"}}))}>Consultar resumen en OlivIA</button></div>}
   {error&&<p role="alert" className={s.error}>{error}</p>}
   {loading?<p role="status" className={s.muted}>Cargando resultados…</p>:ready?<div className={s.stages}>{PHASES.map(([phase,title])=>{const row=latest[phase];return <article key={phase} className={s.stage}><header><h3>{title}</h3><span className={s.status} data-state={row?.status||"not_recorded"}>{STATUS[row?.status]||"Sin registro"}</span></header>
-  {row?<><p className={s.muted}>Intento {row.attempt_no} · {row.execution_mode==="automatic"?"Servidor":"Manual"} · {displayTime(row.captured_at)}</p><Result row={row}/></>:<p className={s.muted}>Todavía no hay una ejecución registrada para esta fecha.</p>}
+  {row?<><p className={s.muted}>Intento {row.attempt_no} · {row.execution_mode==="automatic"?"Servidor":"Manual"} · {displayTime(row.captured_at)}</p><Result row={row} onOpenReservation={onOpenReservation}/></>:<p className={s.muted}>Todavía no hay una ejecución registrada para esta fecha.</p>}
   {available.includes(phase)&&<button type="button" className={s.primary} disabled={!!busy} onClick={()=>run(phase)}>{busy===phase?"Ejecutando…":phase==="summary"?"Generar resumen":phase==="review"?"Revisar cierre":"Registrar revisión preventiva"}</button>}
   </article>})}</div>:null}
   {ready&&rows.length>0&&<section className={s.history}><h3>Historial de intentos</h3><p className={s.muted}>Hasta 100 ejecuciones de la fecha seleccionada.</p>{rows.map(r=><div key={r.phase+":"+r.attempt_no}><span>{PHASES.find(([id])=>id===r.phase)?.[1]||r.phase}</span><span>{STATUS[r.status]||r.status}</span><span>#{r.attempt_no} · {r.execution_mode==="automatic"?"Servidor":"Manual"} · {displayTime(r.captured_at)}</span></div>)}</section>}
