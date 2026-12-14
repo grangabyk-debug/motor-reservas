@@ -12,8 +12,10 @@ export async function POST(req){
  const env=process.env,url=env.NEXT_PUBLIC_SUPABASE_URL,key=env.SUPABASE_SECRET_KEY||env.SUPABASE_SERVICE_ROLE_KEY;
  if(!configured()||!url||!key)return json({error:"receiver_disabled"},503);
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
- const response=await receiveCommercialEvent(req,{secret:env.HL_BILLING_MP_LIVE_WEBHOOK_SECRET,enabled:true,record:async event=>{
+ const response=await receiveCommercialEvent(req,{secret:env.HL_BILLING_MP_LIVE_WEBHOOK_SECRET,enabled:true,applicationId:env.HL_BILLING_MP_LIVE_APP_ID,record:async event=>{
   const {error}=await db.from("hl_platform_billing_events").upsert(event,{onConflict:"event_key",ignoreDuplicates:true});
+  if(!error)console.info("hl_billing_commercial_hint_received",event.topic);
+  else console.warn("hl_billing_commercial_hint_not_saved");
   return !error;
  }});
  if(response.ok&&env.HL_BILLING_LIVE_RECONCILIATION_READY==="true")after(async()=>{
