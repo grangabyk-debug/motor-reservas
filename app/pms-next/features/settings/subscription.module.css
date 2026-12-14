@@ -2,3 +2,5 @@
 :global([data-theme="dark"]) :is(.status[data-tone=good],.featureState[data-enabled=true]){color:var(--green)}
 
 .billingConsent{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.5;color:var(--text);margin:12px 0}.billingConsent input{accent-color:var(--accent);width:16px;height:16px;flex:none}.billingPrimary{display:block;width:100%;border:1px solid #d8ac57;background:#ffcf71;color:#142338;border-radius:8px;padding:10px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.billingPrimary:disabled{opacity:.55;cursor:not-allowed}.billingPrimary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.billingHistory{margin:0}.billingHistory>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}.billingHistory dt{color:var(--muted)}.billingHistory dt small{display:block}.billingHistory dd{margin:0;color:var(--text);font-weight:650}
