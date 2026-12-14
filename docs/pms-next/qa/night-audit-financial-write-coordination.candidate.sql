@@ -52,6 +52,7 @@ begin
  -- Sorted keys avoid a lock-order inversion for a single ownership-changing operation.
  for v_property in select distinct x from unnest(array[v_old,v_new]) x where x is not null order by x loop
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('hl_night_audit_ledger:'||v_property::text,0));
+  if current_setting('transaction_isolation')<>'read committed' then raise exception using errcode='25001',message='La operación financiera requiere aislamiento read committed.';end if;
   if not exists(select 1 from private.hl_night_audit_ledger_days where property_id=v_property) then continue;end if;
   v_date:=private.hl_night_audit_local_date(v_property);
   -- A source event is captured only for a property that already has a frozen day.
