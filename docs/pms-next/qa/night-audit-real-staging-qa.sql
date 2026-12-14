@@ -52,7 +52,20 @@ begin
      if revenue is distinct from 1::numeric or unbilled is distinct from 0::numeric or deferred is distinct from 1000::numeric then raise exception 'FX cash actual currency mismatch';end if;
      begin update public.pagos set refunded_amount=250 where id=pay;set constraints all immediate;raise exception 'unverified FX refund accepted';exception when invalid_parameter_value then null;end;
      if (select refunded_amount from public.pagos where id=pay)<>0 then raise exception 'FX refund changed without evidence';end if;
-     r:=jsonb_build_object('usd_bank',revenue,'ars_bank',unbilled,'ars_advance',deferred,'unverified_fx_refund_blocked',true);
+     v:=private.hl_night_audit_record_fx_refund(p,pay,'72000000-0000-0000-0000-000000000001',250,.25,'USD',1000,'bank','QA FX bank refund');
+     if v->>'recorded' is distinct from 'true' then raise exception 'FX refund not recorded';end if;
+     set constraints all immediate;
+     if (select sum((x->>'credit')::numeric) from private.hl_night_audit_ledger_corrections c cross join lateral jsonb_array_elements(c.lines)x where c.property_id=p and x->>'currency'='USD' and x->>'account_code'='1103') is distinct from .25::numeric then raise exception 'FX actual payout mismatch';end if;
+     insert into public.hotel_cash_sessions(property_id,opened_by,opening_amount,opening_amount_usd) values(p,u,0,10);
+     v:=private.hl_night_audit_record_fx_refund(p,pay,'72000000-0000-0000-0000-000000000002',150,.15,'USD',1000,'cash','QA FX cash refund');
+     if v->>'recorded' is distinct from 'true' then raise exception 'FX cash refund not recorded';end if;
+     set constraints all immediate;
+     if private.hl_night_audit_record_fx_refund(p,pay,'72000000-0000-0000-0000-000000000002',150,.15,'USD',1000,'cash','QA FX cash refund')->>'already_recorded' is distinct from 'true' then raise exception 'FX duplicate refund';end if;
+     if (select refunded_amount from public.pagos where id=pay) is distinct from 400::numeric or (select count(*) from private.hl_night_audit_fx_refunds where property_id=p)<>2 or (select count(*) from private.hl_night_audit_ledger_corrections where property_id=p)<>2 then raise exception 'FX refund count mismatch';end if;
+     if (select sum((x->>'credit')::numeric) from private.hl_night_audit_ledger_corrections c cross join lateral jsonb_array_elements(c.lines)x where c.property_id=p and x->>'currency'='USD' and x->>'account_code'='1102') is distinct from .15::numeric then raise exception 'FX cash payout mismatch';end if;
+     if (select count(*) from public.hotel_cash_movements where property_id=p and reference like 'fx-refund:%')<>1 then raise exception 'FX cash duplicate';end if;
+     if exists(select 1 from jsonb_array_elements(private.hl_night_audit_source_lines(p,d+1))x where x->>'source_type'='cash_movement') then raise exception 'FX duplicated current cash posting';end if;
+     r:=jsonb_build_object('usd_bank',revenue,'ars_bank',unbilled,'ars_advance',deferred,'unverified_fx_refund_blocked',true,'evidenced_refund_ars',400,'actual_usd_bank_refund',.25,'actual_usd_cash_refund',.15,'duplicate_prevented',true);
     elsif mode='fx_gate' then
      if v->>'status' is distinct from 'source_incomplete' or (v->'blockers'->>'fx_settlement_unverified')::int is distinct from 1 or exists(select 1 from private.hl_night_audit_ledger_days where property_id=p) then raise exception 'FX gate: %',v;end if;
      r:=jsonb_build_object('unverified_fx_blocked',true,'no_frozen_day',true);
