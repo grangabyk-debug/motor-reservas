@@ -1,0 +1,7 @@
+import Link from"next/link"
+import MarketingHeader from"../marketing/MarketingHeader"
+import MarketingFooter from"../marketing/MarketingFooter"
+import s from"../legal/legal.module.css"
+export const metadata={title:"Mapa del sitio | Habitación Llena",description:"Encontrá las páginas y servicios de Habitación Llena."}
+const links=[["Inicio","/"],["Producto","/#funciones"],["Alojamientos","/#alojamientos"],["Precios","/precios"],["Impulso Hotelero","/impulso-hotelero"],["Quiénes somos","/#nosotros"],["Solicitar demo","/registro"],["Agendar reunión","/registro?asesoria=1"],["Contacto comercial","/registro?modo=contacto"],["Ingresar al PMS","/login"],["Términos","/terminos"],["Privacidad","/privacidad"],["Cookies","/cookies"],["Seguridad","/seguridad"],["Accesibilidad","/accesibilidad"]];
+export default function Sitemap(){return <main className={s.page}><MarketingHeader currentPage="sitemap"/><header className={s.hero}><small>NAVEGACIÓN</small><h1>Mapa del sitio</h1><p>Encontrá rápidamente la información que necesitás.</p></header><article className={s.content}><section><ul>{links.map(([name,url])=><li key={url}><Link href={url}>{name}</Link></li>)}</ul></section></article><MarketingFooter/></main>}
