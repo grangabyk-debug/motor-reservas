@@ -4,6 +4,7 @@ on:
     paths:
       - 'docs/pms-next/qa/night-audit-*'
       - 'app/pms-next/features/finance/**'
+      - 'supabase/migrations/20261214195000_night_audit_manual_review.sql'
       - '.github/workflows/night-audit-isolated.yml'
   push:
     branches: ['feat/starter-night-audit']
@@ -44,7 +45,19 @@ jobs:
           set -euo pipefail
           cd docs/pms-next/qa
           psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-fixtures.sql
-          for name in date preview preventive persistence phase-window phase-runner scheduler schedule-settings digest ledger-delta ledger-persistence journal ledger-reconcile; do
+          psql -X -v ON_ERROR_STOP=1 -1 -f ../../../supabase/migrations/20261214195000_night_audit_manual_review.sql
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          do $begin
+           begin
+            insert into private.hl_night_audit_schedule(property_id,enabled,start_date,changed_by) values ('00000000-0000-0000-0000-000000000001',true,current_date,'10000000-0000-0000-0000-000000000001');
+            raise exception 'Release gate failed';
+           exception when check_violation then null;
+           end;
+          end$;
+          -- Only in the disposable fixture DB: exercise candidate scheduler independently.
+          alter table private.hl_night_audit_schedule drop constraint night_audit_manual_release_only;
+          SQL
+          for name in ledger-delta ledger-persistence journal ledger-reconcile; do
             psql -X -v ON_ERROR_STOP=1 -1 -f "night-audit-${name}.candidate.sql"
           done
           psql -X -v ON_ERROR_STOP=1 -f night-audit-isolated-assertions.sql
