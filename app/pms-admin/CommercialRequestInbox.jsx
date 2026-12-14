@@ -13,7 +13,7 @@ export function useCommercialRequestMonitor(enabled){
  useEffect(()=>{if(typeof Notification!=="undefined")setDesktop(Notification.permission)},[])
  function desktopAlert(title,body,tag,href){
   if(typeof Notification==="undefined"||Notification.permission!=="granted"||document.visibilityState==="visible")return
-  try{const n=new Notification("Habitación Llena · "+title,{body,tag});n.onclick=()=>{window.focus();location.assign(href);n.close()}}catch{}
+  try{const n=new Notification("Habitación Llena · "+title,{body,tag,silent:true});n.onclick=()=>{window.focus();location.assign(href);n.close()}}catch{}
  }
  const refresh=useCallback(async()=>{
   if(!active.current)return
@@ -35,7 +35,7 @@ export function useCommercialRequestMonitor(enabled){
     if(arrivals.length){
       const title=arrivals.length===1?"Nueva solicitud comercial":arrivals.length+" nuevas solicitudes comerciales"
       const message=arrivals.length===1?arrivals[0].property_name+" · "+arrivals[0].city:"Tenés nuevos alojamientos interesados."
-      setNotice({title,message})
+      setNotice({title,message,eventKeys:arrivals.map(r=>"commercial:"+r.id)})
       desktopAlert(title,"Ingresá al panel para revisar las solicitudes.","hl-commercial-requests","/pms-admin/solicitudes")
     }
    }catch{if(current())setState(prev=>({...prev,loading:false,error:"No se pudo actualizar la bandeja. Reintentando…"}))}
@@ -58,7 +58,7 @@ export function useCommercialRequestMonitor(enabled){
     if(arrivals.length){
      const priority=arrivals.some(r=>["high","urgent"].includes(r.priority))
      const title=priority?"Soporte prioritario":arrivals.length===1?"Nuevo mensaje de soporte":arrivals.length+" consultas requieren atención"
-     setSupportNotice({title,message:arrivals.length===1?arrivals[0].subject:"Hay nuevas consultas de los hoteles.",priority,threadId:arrivals[0].id})
+     setSupportNotice({title,message:arrivals.length===1?arrivals[0].subject:"Hay nuevas consultas de los hoteles.",priority,threadId:arrivals[0].id,eventKeys:arrivals.filter(r=>["high","urgent"].includes(r.priority)).map(r=>"support:"+r.id+":"+next.get(r.id))})
      desktopAlert(title,"Un alojamiento necesita atención humana.","hl-human-support","/pms-admin#soporte")
     }
     if(!rows.length)setSupportNotice(null)
