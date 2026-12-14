@@ -49,3 +49,6 @@ Catálogo de servicios por propiedad, modos de cobro, activación, precio e IVA.
 
 ## Revisión del check-out y folios (14/12/2026)
 El servidor vigente exige conciliar el saldo de la reserva y los folios de habitación antes del check-out completo; la salida parcial por habitación también valida su folio. La interfaz debe reflejar esa regla, releer los cobros y no ofrecer confirmar una salida con deuda que el servidor rechazará. No cambia la política comercial ni modifica pagos históricos. Pendiente de validación aislada: salida del último pasajero y liberación de habitación, conciliación de asignaciones tras devoluciones y pruebas integrales de housekeeping, disponibilidad y grupos. No certificar el circuito integral sólo por compilación o consulta de saldos.
+
+### Salida individual de pasajeros
+La salida del último pasajero utiliza el check-out de habitación y sus controles de saldo; si corresponde, el cierre completo. Si la nómina está incompleta se exige completarla o gestionar la salida por habitación. No se realiza check-in implícito. QA SQL reversible con datos ficticios de Durazno: cinco escenarios y rollback aprobados. Pendiente QA visual del release y casos ampliados.
