@@ -41,3 +41,15 @@ select public.qa_assert((select sum((x->>'debit')::numeric) from private.hl_nigh
 select public.qa_assert(jsonb_array_length(private.hl_night_audit_day_journal('00000000-0000-0000-0000-000000000001',current_date)->'corrections')=1,'correction belongs to posting day');
 select public.qa_assert(not has_table_privilege('authenticated','private.hl_night_audit_phase_attempts','INSERT'),'private history no direct write');
 select public.qa_assert(not has_function_privilege('authenticated','private.hl_night_audit_tick(timestamptz)','EXECUTE'),'scheduler execution revoked');
+
+-- Digest uses the same authenticated boundary and contains only aggregate evidence.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+select public.qa_assert(jsonb_array_length(public.hl_night_audit_digest('00000000-0000-0000-0000-000000000001')->'rows')=2,'digest has recorded phases only');
+select public.qa_assert(public.hl_night_audit_digest('00000000-0000-0000-0000-000000000001')->>'financial_closure_verified'='false','digest no false closure');
+select public.qa_assert(not exists(select 1 from jsonb_array_elements(public.hl_night_audit_digest('00000000-0000-0000-0000-000000000001')->'rows') x where x ? 'payload' or x ? 'actor_id'),'digest exposes aggregates only');
+do $$begin begin perform public.hl_night_audit_digest('00000000-0000-0000-0000-000000000002');raise exception 'cross property digest allowed';exception when insufficient_privilege then null;end;end$$;
+reset role;
+set role anon;
+do $$begin begin perform public.hl_night_audit_digest('00000000-0000-0000-0000-000000000001');raise exception 'anonymous digest allowed';exception when insufficient_privilege then null;end;end$$;
+reset role;
