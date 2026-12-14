@@ -66,7 +66,7 @@ function LinkedWorkspace({view,allowedViews,onNavigate,children}){
  const {base,addons}=relatedViewSections(view,allowedViews)
  const links=items=>items.map(([id,label])=><button key={id} type="button" aria-current={view===id?"page":undefined} onClick={()=>onNavigate(id)}>{label}</button>)
  if(!base.length&&!addons.length)return children;
- return <>{base.length>0&&<nav aria-label="Secciones relacionadas" className={s.relatedNav} data-hl-tabs>{links(base)}</nav>}{addons.length>0&&<nav aria-label="Módulos adicionales" className={s.addonNav}><span>Adicionales</span>{links(addons)}</nav>}{children}</>
+ return <>{base.length>0&&<nav aria-label="Secciones relacionadas" className={s.relatedNav} data-hl-tabs="section">{links(base)}</nav>}{addons.length>0&&<nav aria-label="Módulos adicionales" className={s.addonNav}><span>Adicionales</span>{links(addons)}</nav>}{children}</>
 }
 function WorkspacePane({id,active,mounted,children}){if(!mounted)return null;return <div className={s.workspacePane} data-workspace={id} hidden={!active} aria-hidden={!active}>{children}</div>}
 
