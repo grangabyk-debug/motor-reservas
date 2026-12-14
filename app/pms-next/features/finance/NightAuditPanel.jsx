@@ -50,7 +50,7 @@ function AuditSchedule({propertyId}){
  const [saved,setSaved]=useState(null),[draft,setDraft]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("")
  const [retry,setRetry]=useState(0),lock=useRef(false)
  const fields=[["preventive_at","Preventiva","12:00","23:59"],["review_at","Revisión nocturna","00:00","05:59"],["summary_at","Informe gerencial","06:00","23:59"]]
- const normalize=data=>({preventive_at:data.preventive_at.slice(0,5),review_at:data.review_at.slice(0,5),summary_at:data.summary_at.slice(0,5)})
+ const normalize=data=>({enabled:data.enabled===true,preventive_at:data.preventive_at.slice(0,5),review_at:data.review_at.slice(0,5),summary_at:data.summary_at.slice(0,5)})
  useEffect(()=>{let alive=true;setLoading(true);setSaved(null);setDraft(null);setError("");setNotice("")
   supabase.rpc("hl_night_audit_schedule_settings",{p_property_id:propertyId}).then(({data,error:err})=>{
    if(!alive)return
@@ -60,28 +60,28 @@ function AuditSchedule({propertyId}){
   }).catch(()=>{if(alive)setError("No se pudo consultar la configuración de horarios.")}).finally(()=>{if(alive)setLoading(false)})
   return()=>{alive=false}
  },[propertyId,retry])
- const changed=!!saved&&!!draft&&(!saved.configured||fields.some(([key])=>draft[key]!==saved[key].slice(0,5)))
+ const changed=!!saved&&!!draft&&(!saved.configured||draft.enabled!==saved.enabled||fields.some(([key])=>draft[key]!==saved[key].slice(0,5)))
  const valid=!!draft&&fields.every(([key,,min,max])=>/^\d{2}:\d{2}$/.test(draft[key])&&draft[key]>=min&&draft[key]<=max)
  async function save(e){
   e.preventDefault()
-  if(lock.current||busy||!changed||!valid||saved.enabled!==false)return
+  if(lock.current||busy||!changed||!valid||(draft.enabled&&!saved.scheduler_live_verified))return
   lock.current=true;setBusy(true);setError("");setNotice("")
   try{
-   const {data,error:err}=await supabase.rpc("hl_night_audit_save_schedule",{p_property_id:propertyId,p_enabled:false,p_preventive_at:draft.preventive_at,p_review_at:draft.review_at,p_summary_at:draft.summary_at})
-   if(err||data?.property_id!==propertyId||data.enabled!==false)throw err||new Error("Respuesta inválida")
-   setSaved(data);setDraft(normalize(data));setNotice("Horarios guardados. La ejecución automática permanece desactivada.")
+   const {data,error:err}=await supabase.rpc("hl_night_audit_save_schedule",{p_property_id:propertyId,p_enabled:draft.enabled,p_preventive_at:draft.preventive_at,p_review_at:draft.review_at,p_summary_at:draft.summary_at})
+   if(err||data?.property_id!==propertyId||data.enabled!==draft.enabled)throw err||new Error("Respuesta inválida")
+   setSaved(data);setDraft(normalize(data));setNotice(data.enabled?"Programación guardada y habilitada para revisiones automáticas.":"Horarios guardados. Programación desactivada.")
   }catch{setError("No se confirmó el guardado. Consultá nuevamente los horarios antes de reintentar.");setSaved(null);setDraft(null)}
   finally{lock.current=false;setBusy(false)}
  }
  if(loading)return <p className={s.muted} role="status">Consultando horarios…</p>
  if(!saved||!draft)return error?<section className={s.stage}><p role="alert">{error}</p><button className={s.primary} onClick={()=>setRetry(n=>n+1)}>Volver a consultar</button></section>:null
- return <section className={s.stage}><header><h3>Horarios de auditoría</h3><span className={s.status}>{saved.enabled?"Programación configurada":"Programación desactivada"}</span></header>
- <p className={s.muted}>Horarios locales del hotel. Guardarlos no inicia tareas automáticas.</p>
+ return <section className={s.stage}><header><h3>Horarios de auditoría</h3><span className={s.status}>{saved.enabled?(saved.scheduler_live_verified?"Programación activa":"Programación habilitada · servidor sin verificar"):"Programación desactivada"}</span></header>
+ <p className={s.muted}>Horarios locales del hotel. Las revisiones automáticas no cierran el día contable.</p>
  {saved.last_tick_at&&<p className={s.muted}>Última revisión del programador: {displayTime(saved.last_tick_at)}{saved.last_error_code?" · Error: "+saved.last_error_code:""}</p>}
- <form className={s.scheduleForm} onSubmit={save}>{fields.map(([key,title,min,max])=><label key={key}>{title}<input type="time" min={min} max={max} required value={draft[key]} disabled={busy||saved.enabled!==false} onChange={e=>{setDraft(d=>({...d,[key]:e.target.value}));setNotice("")}}/></label>)}
- <button type="submit" className={s.primary} disabled={busy||!changed||!valid||saved.enabled!==false}>{busy?"Guardando…":"Guardar horarios"}</button></form>
+ <form className={s.scheduleForm} onSubmit={save}><label><input type="checkbox" checked={draft.enabled} disabled={busy||(!saved.scheduler_live_verified&&!draft.enabled)} onChange={e=>{setDraft(d=>({...d,enabled:e.target.checked}));setNotice("")}}/> Activar revisiones automáticas</label>{fields.map(([key,title,min,max])=><label key={key}>{title}<input type="time" min={min} max={max} required value={draft[key]} disabled={busy} onChange={e=>{setDraft(d=>({...d,[key]:e.target.value}));setNotice("")}}/></label>)}
+ <button type="submit" className={s.primary} disabled={busy||!changed||!valid||(draft.enabled&&!saved.scheduler_live_verified)}>{busy?"Guardando…":"Guardar horarios"}</button></form>
  {error&&<p role="alert" className={s.error}>{error}</p>}{notice&&<p role="status">{notice}</p>}
- <p className={s.muted}>La activación del programador requiere validación del servidor. No se habilita desde esta pantalla.</p></section>
+ <p className={s.muted}>{saved.scheduler_live_verified?"Programador verificado al consultar la configuración. Los avisos se generan dentro del PMS.":"Programador sin respuesta reciente. Podés guardar horarios desactivados o volver a consultar."}</p><button type="button" className={s.primary} disabled={busy||changed} onClick={()=>setRetry(n=>n+1)}>Actualizar estado del programador</button></section>
 }
 
 export default function NightAuditPanel({propertyId,context,canOpenOlivia=false,onOpenReservation}){
@@ -105,7 +105,7 @@ export default function NightAuditPanel({propertyId,context,canOpenOlivia=false,
  const latest=Object.fromEntries(PHASES.map(([phase])=>[phase,ready?rows.find(r=>r.phase===phase):null]))
  return <div className={s.panel}>
   <div className={s.toolbar} data-hl-filterbar><label>Fecha a revisar <input type="date" value={day} max={today} required disabled={!!busy} onChange={e=>{if(e.target.value){setLoading(true);setDay(e.target.value)}}}/></label><button type="button" disabled={loading||!!busy} onClick={()=>{setLoading(true);setRefresh(x=>x+1)}}>Actualizar historial</button></div>
-  <p className={s.notice}>Revisión manual disponible. El cierre contable efectivo y la programación automática no están habilitados.</p>
+  <p className={s.notice}>Revisiones manuales y programadas. El cierre contable efectivo todavía no está habilitado.</p>
   <AuditSchedule key={propertyId} propertyId={propertyId}/>
   {canOpenOlivia&&<div className={s.toolbar}><button type="button" onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"audit"}}))}>Consultar resumen en OlivIA</button></div>}
   {error&&<p role="alert" className={s.error}>{error}</p>}
