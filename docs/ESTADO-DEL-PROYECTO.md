@@ -186,3 +186,6 @@ Ambos CI del commit 026d29a0 aprobados. Supabase staging: ledger instalado (migr
 
 ## Piloto de suscripciones: preflight efectivo confirmado
 Gabriel confirma con captura de la web oficial: vendedor seleccionado coincide, cuenta test, comprador configurado, conexión de staging y cero intentos. PR 131 publicado 14e9e0e / dpl_3rrqTVoXPrGcte79pcLziNfXmE4K. PR 130 actualizado con preflight conservado, piloto exclusivamente administrativo y ledger aislado; se evita consultar cargos antes de autorizar adhesión. Sin cobros reales ni cambios comerciales. Próxima prueba: consentimiento del operador y creación sandbox; todavía requiere validación del checkout y conciliación real. Rollback a dpl_3rrqTVoXPrGcte79pcLziNfXmE4K.
+
+## Piloto: primer intento incierto
+PR 130 publicado 41400b0 / dpl_H1jV8g7k59eQDtRpg7HhBEfroqoK. Opera verificó interfaz. Gabriel inició adhesión de prueba; staging registra un único intento uncertain sin provider_id. No repetir ni borrar registro. Candidato de recuperación de sólo lectura busca en Mercado Pago y distingue coincidencias y diferencias. No altera datos ni genera nuevas suscripciones. CI y deploy pendientes. Rollback de aplicación dpl_H1jV8g7k59eQDtRpg7HhBEfroqoK.

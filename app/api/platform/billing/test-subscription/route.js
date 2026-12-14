@@ -1,6 +1,6 @@
 import{createClient}from"@supabase/supabase-js"
 import{platformAdminAccess}from"../../../../../lib/platformAdminAccess.mjs"
-import{sandboxConfig,createTestCheckout,readTestSubscription,verifyTestPair}from"../../../../../lib/platformBilling/testCheckoutFlow.mjs"
+import{sandboxConfig,createTestCheckout,readTestSubscription,verifyTestPair,inspectUncertainAttempt}from"../../../../../lib/platformBilling/testCheckoutFlow.mjs"
 export const runtime="nodejs",dynamic="force-dynamic"
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}})
 async function context(req){
@@ -18,7 +18,8 @@ export async function GET(req){
  if(error)throw error
  if(!data){const verified=await verifyTestPair(c.config);return json({enabled:verified,testOnly:true,attempt:null,...(!verified?{reason:"test_identity_unverified"}:{buyerEvidence:c.config.buyerToken?"provider_api":"operator_attestation"})})}
  const detail=data.state==="pending"?await readTestSubscription({config:c.config,attempt:data}):null
- return json({enabled:true,testOnly:true,attempt:{id:data.id,state:data.state,createdAt:data.created_at},detail})
+ const recovery=["uncertain","claimed"].includes(data.state)?await inspectUncertainAttempt({config:c.config,attempt:data}):null
+ return json({enabled:true,testOnly:true,attempt:{id:data.id,state:data.state,createdAt:data.created_at},detail,recovery})
  }catch{return json({error:"No se pudo verificar el piloto."},503)}
 }
 export async function POST(req){
