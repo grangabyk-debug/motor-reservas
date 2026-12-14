@@ -170,6 +170,8 @@ declare
   v_total numeric;
   v_paid numeric;
   v_rate numeric;
+  v_tax_cfg jsonb;
+  v_net numeric;
   v_currency text;
   v_partner_id uuid;
   v_partner_name text;
@@ -212,7 +214,10 @@ begin
     if not found then raise exception using errcode='23503',message='Una habitación dejó de estar disponible desde la validación.'; end if;
     v_checkin:=(v_norm->>'check_in')::date;v_checkout:=(v_norm->>'check_out')::date;v_nights:=greatest(1,v_checkout-v_checkin);
     v_total:=coalesce(nullif(v_norm->>'total','')::numeric,0);v_paid:=coalesce(nullif(v_norm->>'paid_amount','')::numeric,0);v_currency:=upper(coalesce(nullif(v_norm->>'currency',''),'ARS'));
-    v_rate:=coalesce(nullif(v_norm->>'nightly_rate','')::numeric,case when v_nights>0 then v_total/v_nights else v_total end);
+    select coalesce(settings->'taxes','{}'::jsonb) into v_tax_cfg from public.property_settings where property_id=v_batch.property_id;
+    v_tax_cfg:=coalesce(v_tax_cfg,'{}'::jsonb);
+    v_net:=case when coalesce(nullif(v_tax_cfg->>'enabled','')::boolean,true) then v_total/(1+greatest(0,coalesce(nullif(v_tax_cfg->>'vat_rate','')::numeric,21))/100) else v_total end;
+    v_rate:=round(v_net/v_nights,6);
     v_partner_id:=null;v_partner_name:=nullif(trim(coalesce(v_norm->>'partner_name','')),'');v_partner_kind:=case when lower(v_norm->>'partner_kind')='agency' then 'agency' else 'company' end;
     if v_partner_name is not null then
       perform pg_advisory_xact_lock(hashtextextended(v_batch.property_id::text||':partner:'||lower(v_partner_name),0));
@@ -230,12 +235,12 @@ begin
         'email_huesped',nullif(v_norm->>'email',''),'telefono_huesped',nullif(v_norm->>'phone',''),'dni_huesped',nullif(v_norm->>'document_number',''),
         'direccion_huesped',nullif(v_norm->>'address',''),'provincia_estado_huesped',nullif(v_norm->>'province',''),'pais_huesped',nullif(v_norm->>'country',''),
         'cantidad_huespedes',greatest(1,coalesce(nullif(v_norm->>'pax','')::integer,1)),'canal_reserva',coalesce(nullif(v_norm->>'channel',''),'Migración'),
-        'codigo_canal',v_source_key,'tarifa_noche',v_rate,'noches',v_nights,'precio_total',v_total,'moneda',v_currency,
+        'codigo_canal',v_source_key,'tarifa_noche',v_rate,'noches',v_nights,'subtotal',v_net,'precio_total',v_total,'moneda',v_currency,
         'notas',concat_ws(E'\n',nullif(v_norm->>'notes',''),'Migrado desde '||coalesce(v_batch.source_system,'PMS anterior')),
         'partner_id',v_partner_id,'medio_pago_preferido',nullif(v_norm->>'payment_method',''),'estado',case when lower(trim(v_norm->>'status')) in ('pendiente','pending','tentative','tentativa','tentativo') then 'pendiente' else 'confirmada' end,'no_show',false
       ),v_payments
     );
-    if v_res.precio_total is distinct from v_total or v_res.moneda is distinct from v_currency then raise exception using errcode='22023',message='El total contratado no coincide con el total guardado. Se revirtió el lote.';end if;
+    if v_res.precio_total is distinct from v_total or v_res.moneda is distinct from v_currency or (select round(coalesce(sum(i.total),0),2) from public.hotel_folio_items i where i.property_id=v_batch.property_id and i.reservation_id=v_res.id and i.status='active') is distinct from v_total then raise exception using errcode='22023',message='El total contratado no coincide con el total guardado. Se revirtió el lote.';end if;
     update public.reservas set
       tipo_documento_huesped=nullif(v_norm->>'document_type',''),
       fecha_nacimiento_huesped=case when coalesce(v_norm->>'birth_date','')~'^\d{4}-\d{2}-\d{2}$' then (v_norm->>'birth_date')::date else null end,
