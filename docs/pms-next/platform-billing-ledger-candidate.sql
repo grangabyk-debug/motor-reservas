@@ -229,4 +229,36 @@ $billing$;
 revoke all on function public.hl_platform_billing_claim_events(integer),public.hl_platform_billing_finish_event(text,uuid,text),public.hl_platform_billing_record_subscription(uuid,uuid,text,text,timestamptz),public.hl_platform_billing_record_charge(text,uuid,uuid,uuid,timestamptz,text,bigint,bigint,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.hl_platform_billing_claim_events(integer),public.hl_platform_billing_finish_event(text,uuid,text),public.hl_platform_billing_record_subscription(uuid,uuid,text,text,timestamptz),public.hl_platform_billing_record_charge(text,uuid,uuid,uuid,timestamptz,text,bigint,bigint,text,timestamptz) to service_role;
 
+-- Calendar from a verified provider next debit. Do not invent periods from payment arrival.
+-- Straight monthly schedule only; dates that shift or skip a period require review.
+create unique index hl_platform_billing_period_due_unique on public.hl_platform_billing_periods(order_id,due_at);
+create function public.hl_platform_billing_schedule_period(p_order uuid,p_property uuid,p_due timestamptz)
+returns text language plpgsql security invoker set search_path=public,pg_temp as $billing$
+declare o public.hl_platform_billing_orders%rowtype; last_period public.hl_platform_billing_periods%rowtype; ending timestamptz; anchor timestamptz; month_start timestamp; anchor_day integer; last_day integer;
+begin
+ if p_due is null or not isfinite(p_due) then return 'review';end if;
+ select * into o from public.hl_platform_billing_orders where id=p_order and property_id=p_property for update;
+ if not found or o.state<>'authorized' then return 'review';end if;
+ if exists(select 1 from public.hl_platform_billing_periods x where x.order_id=o.id and x.due_at=p_due) then return 'existing';end if;
+ select * into last_period from public.hl_platform_billing_periods where order_id=o.id order by starts_at desc limit 1;
+ if found then
+  if p_due<>last_period.ends_at then return 'review';end if;
+  select starts_at into anchor from public.hl_platform_billing_periods where order_id=o.id order by starts_at limit 1;
+ else
+  if p_due<o.consent_at or (o.trial_ends_at is not null and p_due<o.trial_ends_at) or p_due>greatest(o.consent_at,coalesce(o.trial_ends_at,o.consent_at))+interval '7 days' then return 'review';end if;
+  anchor:=p_due;
+ end if;
+ -- Preserve the first debit day across shorter months, in Argentina's local timezone.
+ anchor_day:=extract(day from anchor at time zone 'America/Argentina/Buenos_Aires');
+ month_start:=date_trunc('month',p_due at time zone 'America/Argentina/Buenos_Aires')+interval '1 month';
+ last_day:=extract(day from month_start+interval '1 month - 1 day');
+ ending:=(month_start+make_interval(days=>least(anchor_day,last_day)-1)+((anchor at time zone 'America/Argentina/Buenos_Aires')::time-time '00:00')) at time zone 'America/Argentina/Buenos_Aires';
+ if ending<=p_due then return 'review';end if;
+ insert into public.hl_platform_billing_periods(order_id,property_id,starts_at,ends_at,due_at,amount_cents,currency) values(o.id,o.property_id,p_due,ending,p_due,o.amount_cents,o.currency);
+ return 'scheduled';
+end;
+$billing$;
+revoke all on function public.hl_platform_billing_schedule_period(uuid,uuid,timestamptz) from public,anon,authenticated;
+grant execute on function public.hl_platform_billing_schedule_period(uuid,uuid,timestamptz) to service_role;
+
 commit;
