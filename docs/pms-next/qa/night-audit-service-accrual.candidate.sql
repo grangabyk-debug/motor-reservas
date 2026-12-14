@@ -101,3 +101,41 @@ begin
  return coalesce((select jsonb_agg((x-'debit'-'credit')||jsonb_build_object('source_type','invoice_accrual_offset','debit',x->'credit','credit',x->'debit')) from jsonb_array_elements(v_lines)x),'[]'::jsonb);
 end $fn$;
 revoke all on function private.hl_night_audit_service_entry(text,uuid,text,numeric,text,text),private.hl_night_audit_invoice_accrual_offset(uuid,uuid,text,numeric,text,text) from public,anon,authenticated,service_role;
+
+
+-- Construct a complete dated schedule for an exact, linked invoice, including prebilling.
+-- p_events is a full validated single-item service schedule, NOT a subset of nights.
+-- Documents posted before cutover and unverified credits are deliberately excluded by caller.
+-- The issued invoice already contributes its original AR/revenue/tax entries.
+create function private.hl_night_audit_service_invoice_schedule(
+ p_item uuid,p_currency text,p_events jsonb,p_invoice uuid,p_invoice_date date,p_invoice_net numeric,
+ p_unbilled_code text,p_deferred_code text,p_revenue_code text)
+returns jsonb language plpgsql immutable set search_path='' as $fn$
+declare v_before numeric;v_after numeric;v_total numeric;v_day record;v_lines jsonb;v_result jsonb:='[]'::jsonb;v_offset jsonb;
+begin
+ if p_item is null or coalesce(p_currency,'') !~ '^[A-Z]{3}$' or jsonb_typeof(p_events) is distinct from 'array' or jsonb_array_length(p_events)=0 or
+ nullif(p_unbilled_code,'') is null or nullif(p_deferred_code,'') is null or nullif(p_revenue_code,'') is null or
+ p_unbilled_code in (p_deferred_code,p_revenue_code) or p_deferred_code=p_revenue_code or
+ ((p_invoice is null)<>(p_invoice_date is null)) or ((p_invoice is null)<>(p_invoice_net is null)) then raise exception using errcode='22023',message='Vínculo o cuentas de devengamiento inválidos.';end if;
+ if exists(select 1 from jsonb_to_recordset(p_events) e(service_date date,net numeric) where e.service_date is null or e.net is null or e.net<0 or e.net<>round(e.net,2))
+ or exists(select 1 from jsonb_to_recordset(p_events) e(service_date date) group by e.service_date having count(*)<>1) then raise exception using errcode='22023',message='Noches de servicio inválidas o duplicadas.';end if;
+ select sum(net),coalesce(sum(net) filter(where service_date<p_invoice_date),0),coalesce(sum(net) filter(where service_date>=p_invoice_date),0) into v_total,v_before,v_after from jsonb_to_recordset(p_events) e(service_date date,net numeric);
+ if p_invoice is not null and p_invoice_net<>v_total then raise exception using errcode='22023',message='La factura no concilia con el neto del servicio.';end if;
+ for v_day in select * from jsonb_to_recordset(p_events) e(service_date date,net numeric) order by service_date loop
+  v_lines:=private.hl_night_audit_service_entry('service:'||p_item::text||':'||v_day.service_date::text,p_item,p_currency,v_day.net,
+  case when p_invoice_date is not null and v_day.service_date>=p_invoice_date then p_deferred_code else p_unbilled_code end,p_revenue_code);
+  if v_lines<>'[]'::jsonb then v_result:=v_result||jsonb_build_array(jsonb_build_object('date',v_day.service_date,'lines',v_lines));end if;
+ end loop;
+ if p_invoice is not null then
+  v_offset:=private.hl_night_audit_invoice_accrual_offset(p_invoice,p_item,p_currency,v_before,p_unbilled_code,p_revenue_code);
+  -- The already invoiced but unearned part goes to deferred revenue, not earned income.
+  if v_after>0 then
+   v_offset:=v_offset||jsonb_build_array(
+    jsonb_build_object('entry_key','invoice-deferral:'||p_invoice::text||':'||p_item::text,'source_type','invoice_deferral','source_id',p_item::text,'account_code',p_revenue_code,'currency',p_currency,'debit',v_after,'credit',0),
+    jsonb_build_object('entry_key','invoice-deferral:'||p_invoice::text||':'||p_item::text,'source_type','invoice_deferral','source_id',p_item::text,'account_code',p_deferred_code,'currency',p_currency,'debit',0,'credit',v_after));
+  end if;
+  if v_offset<>'[]'::jsonb then v_result:=v_result||jsonb_build_array(jsonb_build_object('date',p_invoice_date,'lines',v_offset));end if;
+ end if;
+ return v_result;
+end $fn$;
+revoke all on function private.hl_night_audit_service_invoice_schedule(uuid,text,jsonb,uuid,date,numeric,text,text,text) from public,anon,authenticated,service_role;
