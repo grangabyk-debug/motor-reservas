@@ -35,8 +35,11 @@ returns jsonb language sql stable set search_path='' as $fn$
  order by l.entry_key,l.source_type,l.source_id,l.account_code,l.currency,l.debit,l.credit),'[]'::jsonb)
  ||private.hl_night_audit_accrual_lines(p_property_id,p_date)
  ||private.hl_night_audit_fx_lines(p_property_id,p_date)
+ ||private.hl_night_audit_deposit_refund_lines(p_property_id,p_date)
  from private.hl_night_audit_canonical_source l
  where l.property_id=p_property_id and l.entry_date=p_date
+ and not (l.source_type='cash_movement' and exists(select 1 from public.hotel_deposits d where d.property_id=l.property_id and l.reference='deposit-hold:'||d.id::text and private.hl_night_audit_deposit_asset(d.method)='cash'))
+ and not (l.source_type='cash_movement' and exists(select 1 from private.hl_night_audit_deposit_refunds r where r.property_id=l.property_id and l.reference='deposit-refund:'||r.deposit_id::text and r.asset_key='cash'))
  and not (l.source_type='payment' and l.debit>0 and exists(select 1 from public.pagos p where p.property_id=l.property_id and p.id::text=l.source_id and p.payment_currency is distinct from p.moneda))
 $fn$;
 revoke all on function private.hl_night_audit_source_lines(uuid,date) from public,anon,authenticated,service_role;
