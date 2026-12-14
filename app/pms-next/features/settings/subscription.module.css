@@ -50,3 +50,15 @@
 .future article>span[data-enabled=true]{color:var(--green);font-weight:650}
 @media(max-width:900px){.features,.future{grid-template-columns:1fr}.feature:nth-last-child(2){border-bottom:1px solid var(--line)}.plan{grid-column:auto}.summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:650px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.plan{grid-column:1/-1}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{white-space:normal;min-height:44px;padding:7px;font-size:12px}.billing{grid-template-columns:1fr;gap:0}.quickLinks>.action,.reference>.action{flex:1}.reference>div{min-width:0;flex-basis:100%}.featureState{white-space:normal;text-align:right}}
+
+/* Catálogo de adicionales: importe y estado legibles sin ampliar el alto de cada fila. */
+.addonGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;padding:0 14px}
+.addonItem{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);min-width:0}
+.addonItem:last-child{border-bottom:0}
+.addonDescription b{display:block;font-size:14px;font-weight:650;line-height:1.35}
+.addonDescription small{display:block;font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px}
+.addonMeta{display:grid;justify-items:end;gap:5px;min-width:100px;text-align:right}
+.addonMeta strong{font-size:15px;line-height:1.25;font-weight:700;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.addonMeta strong small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+@media(max-width:1000px){.addonGrid{grid-template-columns:1fr}}
+@media(max-width:480px){.addonItem{grid-template-columns:28px minmax(0,1fr) auto;gap:7px}.addonMeta{min-width:78px}.addonMeta strong{font-size:13px}.addonDescription b{font-size:13px}.addonMeta .status{white-space:normal;text-align:right;font-size:10px!important}}
