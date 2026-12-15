@@ -86,3 +86,6 @@ test("contextual collection is limited to an open folio and reconciles its balan
  assert.throws(()=>verifyFolioPaymentScope(lines,items,[],{...folio,status:"closed"},"ARS"),/abierto/)
  assert.equal(scopedPaymentLines(lines,null).length,2)
 })
+
+import{readFileSync}from"node:fs"
+test("folio payment opens in place and cancellation never navigates to cash",()=>{const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8"),record=read("app/pms-next/features/reservations/ReservationRecordBase.jsx"),billing=read("app/pms-next/features/reservations/ReservationFolioBilling.jsx"),context=read("app/pms-next/features/reservations/ContextualFolioPayment.jsx");assert.match(record,/canRegisterPayment=\{allowedViews\.includes\("dailycash"\)\}/);assert.doesNotMatch(record,/function registerPayment\(folio\)\{navigateFromRecord/);assert.match(billing,/onClose=\{\(\)=>setPaymentFolioId\(null\)\}/);assert.match(context,/initialFolioId=\{folioId\}/);assert.match(context,/onClose=\{onClose\}/);assert.doesNotMatch(context,/onNavigate|\.insert\(|\.update\(/)})
