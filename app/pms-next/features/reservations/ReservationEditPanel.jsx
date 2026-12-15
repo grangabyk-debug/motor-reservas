@@ -8,7 +8,8 @@ import{supabase}from"../../../../lib/supabase"
 import RoomingEditor from"../planning/RoomingEditor"
 import PlanningRateChangeDialog from"../planning/PlanningRateChangeDialog"
 import{readRoomMoveDecision}from"../rates/roomMoveQuote"
-import{finalFromBookedNet,historicalVat}from"../../core/operationalPrices.mjs"
+import{finalFromBookedNet,historicalVat,roomMoveDecision}from"../../core/operationalPrices.mjs"
+import{applyRoomChoice,canChooseRoomRate,roomChoiceMatches,roomQuoteMatches,revertRoomChoice}from"./roomMoveDraft.mjs"
 import ReservationAddRoomControl from"./ReservationAddRoomControl"
 import ReservationRoomChangeControl from"./ReservationRoomChangeControl"
 import ReservationGroupRoomChangeControl from"./ReservationGroupRoomChangeControl"
@@ -28,7 +29,7 @@ export default function ReservationEditPanel({item,assignedRooms=[],allRooms=[],
   const oldNights=Math.max(1,Number(item.noches)||diffDays(item.fecha_entrada,item.fecha_salida)),newNights=diffDays(draft.start,draft.end),roomChanged=!isGroup&&String(item.habitacion_id)!==String(draft.roomId),datesChanged=item.fecha_entrada!==draft.start||item.fecha_salida!==draft.end,durationChanged=oldNights!==newNights
   const assignedGuests=ids.reduce((sum,id)=>sum+Math.max(0,Number(draft.roomAssignments?.[id]?.guests)||0),0)
   const totalCapacity=selectedRooms.reduce((sum,room)=>sum+capacity(room),0)
-  const nightlyStayRate=ids.reduce((sum,id)=>sum+(Number(draft.roomAssignments?.[id]?.rate)||0),0)||Number(item.tarifa_noche)||0
+  const nightlyStayRate=ids.reduce((sum,id)=>sum+Number(draft.roomAssignments?.[id]?.rate??0),0)
   const originalNightlyStayRate=originalNightlyRate(item,currentIds),existingDetails=Array.isArray(item.habitaciones_detalle)?item.habitaciones_detalle:[]
   const groupStayTotal=isGroup?ids.reduce((sum,id)=>{const detail=existingDetails.find(value=>String(value?.habitacion_id)===id)||{},start=detail.fecha_entrada||item.fecha_entrada,end=detail.fecha_salida||item.fecha_salida,rate=Number(draft.roomAssignments?.[id]?.rate??detail.tarifa_noche)||0;return sum+rate*diffDays(start,end)},0):nightlyStayRate*newNights
   const previousStayTotal=isGroup?groupStayTotal:originalNightlyStayRate*oldNights,newStayTotal=groupStayTotal,stayDelta=newStayTotal-previousStayTotal
@@ -58,39 +59,56 @@ export default function ReservationEditPanel({item,assignedRooms=[],allRooms=[],
   async function changeStart(nextStart){if(!nextStart)return;const nights=Math.max(1,diffDays(draft.start,draft.end)),nextEnd=addDays(nextStart,nights);await validateCandidate({start:nextStart,end:nextEnd,roomId:draft.roomId,apply:()=>setDraft(current=>({...current,start:nextStart,end:nextEnd}))})}
   async function changeEnd(nextEnd){if(!nextEnd)return;await validateCandidate({start:draft.start,end:nextEnd,roomId:draft.roomId,apply:()=>setDraft(current=>({...current,end:nextEnd}))})}
   async function changeNights(value){const count=Math.max(1,Number(value)||1),nextEnd=addDays(draft.start,count);await validateCandidate({start:draft.start,end:nextEnd,roomId:draft.roomId,apply:()=>setDraft(current=>({...current,end:nextEnd}))})}
-  async function changeRoom(nextId){if(isGroup){setAvailabilityOk("");setAvailabilityError("Para una reserva grupal, la reasignación física se hace por habitación para no romper el conjunto.");return false}const oldId=String(draft.roomId),nextRoom=allRooms.find(room=>String(room.id)===String(nextId));if(!nextRoom)return false;const previous=draft.roomAssignments?.[oldId]||{},nextAssignment={...previous,soldAs:previous.soldAs||currentRoom?.tipo||nextRoom.tipo||"Habitación",rate:Number(previous.rate??item.tarifa_noche??0)||0};return validateCandidate({start:draft.start,end:draft.end,roomId:nextId,apply:()=>{setError("");setDraft(current=>({...current,roomId:String(nextId),roomIds:[String(nextId)],roomAssignments:{[String(nextId)]:nextAssignment}}))}})}
+  async function changeRoom(nextId,option){
+    if(busy||saveLock.current||isGroup)return false
+    const nextRoom=allRooms.find(room=>String(room.id)===String(nextId));if(!nextRoom)return false
+    if(String(nextId)===String(item.habitacion_id))return validateCandidate({start:draft.start,end:draft.end,roomId:nextId,apply:()=>setDraft(current=>revertRoomChoice(current,item,currentRoom))})
+    setError("");setAvailabilityOk("");setAvailabilityError("")
+    // The selector already loaded the calendar. Ask immediately on the destination click.
+    setPending(roomMoveDecision({reservation:item,sourceRoom:currentRoom,targetRoom:nextRoom,start:draft.start,end:draft.end,targetRate:option?.rate,rateIssue:option?.rateIssue}))
+    return true
+  }
+  async function acceptRoomChoice(reprice){
+    if(busy||saveLock.current||!pending||!canChooseRoomRate(pending,reprice))return
+    const choice=pending
+    const ok=await validateCandidate({start:choice.start,end:choice.end,roomId:choice.roomId,apply:()=>setDraft(current=>applyRoomChoice(current,choice,reprice))})
+    if(ok)setPending(null)
+    else {setPending(null);setError("No se pudo seleccionar esa habitación. Revisá la disponibilidad.")}
+  }
   function changeGuests(value){const guests=Math.max(1,Number(value)||1);setDraft(current=>({...current,guests}))}
   const detailsFor=(rateOverride=null,baseItem=item)=>buildEditedRoomDetails({selectedRooms,draft,rateOverride,baseItem,item,roomChanged,assignedRooms,currentRoom})
   async function saveMetadata(baseItem=item,rateOverride=null){const details=detailsFor(rateOverride,baseItem),effectiveNightly=rateOverride!=null&&details.length===1?Number(rateOverride):details.reduce((sum,detail)=>sum+Math.max(0,Number(detail.tarifa_noche)||0),0)||Number(rateOverride)||Number(baseItem.tarifa_noche)||nightlyStayRate;const patch=buildReservationMetadataPatch({baseItem,draft,details,ids,effectiveNightly,addedStayAmount:0,earlyPercent,latePercent,newNights});const updated=await onUpdate(baseItem.id,patch);guard.reset(draft);notifyPms("Cambios de la reserva guardados.");onSaved?.({...baseItem,...updated});return updated}
   async function preflight(){if(draft.end<=draft.start)throw new Error("La salida debe ser posterior a la entrada.");if(!selectedRooms.length)throw new Error("Elegí una habitación activa.");if(Number(draft.guests)>totalCapacity)throw new Error(`La capacidad seleccionada es de ${totalCapacity} huésped${totalCapacity===1?"":"es"}.`);if(assignedGuests!==Number(draft.guests))throw new Error(`Distribuí los ${draft.guests} huésped${Number(draft.guests)===1?"":"es"} en el Rooming antes de guardar.`);if(currentIds.length>1&&datesChanged)throw new Error("Las fechas de una reserva grupal se editan por habitación para validar todo el conjunto.");if(datesChanged||roomChanged){const preview=await onPreviewMove({reservationId:item.id,roomId:Number(draft.roomId),start:draft.start,end:draft.end});if(!preview?.ok)throw new Error(preview?.message||"La habitación no está disponible para ese cambio.")}if(draft.earlyCheckin!==originalEarly||draft.lateCheckout!==originalLate){const special=await specialAvailability(draft.earlyCheckin,draft.lateCheckout);if(!special.ok)throw new Error(`No se pueden guardar los horarios especiales: ${special.message}`)}}
-  async function commitMove(reprice=false){
-    if(saveLock.current||working||saving||!pending)return
-    if(roomChanged&&((!reprice&&pending.dateChanged)||(reprice&&pending.targetRate==null)))return
-    saveLock.current=true;setWorking(true);setError("");let moved=null
-    try{
-      await preflight()
-      if(roomChanged&&reprice){const fresh=await readRoomMoveDecision({reservation:item,sourceRoom:currentRoom,targetRoom,start:draft.start,end:draft.end});if(fresh.targetRate==null||Math.abs(fresh.targetRate-pending.targetRate)>.000001){setPending(fresh);return}}
-      moved=await onMove({reservationId:item.id,roomId:Number(draft.roomId),start:draft.start,end:draft.end,reprice:Boolean(reprice)})
-      // The server's actual booked rate is authoritative. Never write room.precio
-      // over it after the move; that would replace a calendar or retained rate.
-      const effectiveRate=Number(moved.tarifa_noche??item.tarifa_noche??0)
-      await saveMetadata(moved,effectiveRate);setPending(null)
-    }catch(err){
-      if(moved){guard.reset(draft);setPending(null);notifyPms("El movimiento se guardó, pero no se pudieron guardar los demás cambios. Volvé a abrir la ficha.",{tone:"error"});onSaved?.(moved)}
-      else{const message=err?.message||"No se pudo aplicar el cambio.";setError(message);setPending(null);notifyPms(message,{tone:"error"})}
-    }finally{saveLock.current=false;setWorking(false)}
+  async function persistMove(reprice){
+    const moved=await onMove({reservationId:item.id,roomId:Number(draft.roomId),start:draft.start,end:draft.end,reprice:Boolean(reprice)})
+    try{await saveMetadata(moved,Number(moved.tarifa_noche??item.tarifa_noche??0));setPending(null)}
+    catch{guard.reset(draft);setPending(null);notifyPms("El movimiento se guardó, pero no se pudieron guardar los demás cambios. Volvé a abrir la ficha.",{tone:"error"});onSaved?.(moved)}
+  }
+  function saveError(err){const message=err?.message||"No se pudo guardar la reserva.";setError(message);notifyPms(message,{tone:"error"})}
+  async function commitDuration(){
+    if(busy||saveLock.current||pending?.kind!=="duration")return
+    saveLock.current=true;setWorking(true);setError("")
+    try{await preflight();await persistMove(false)}
+    catch(err){setPending(null);saveError(err)}
+    finally{saveLock.current=false;setWorking(false)}
   }
   async function requestSave(){
     if(busy||saveLock.current||!guard.dirty)return
     saveLock.current=true;setWorking(true);setError("")
     try{
       await preflight()
-      // Same choice as Planning for every physical reassignment, even when
-      // reference prices coincide or the calendar rate is missing.
-      if(roomChanged){setPending(await readRoomMoveDecision({reservation:item,sourceRoom:currentRoom,targetRoom,start:draft.start,end:draft.end}));return}
+      if(roomChanged){
+        const choice=draft.roomMoveChoice,context={reservationId:item.id,roomId:draft.roomId,start:draft.start,end:draft.end}
+        // Only ask again if the accepted destination, dates or updated calendar price changed.
+        if(!roomChoiceMatches(choice,context)||choice.reprice){
+          const fresh=await readRoomMoveDecision({reservation:item,sourceRoom:currentRoom,targetRoom,start:draft.start,end:draft.end})
+          if(!roomChoiceMatches(choice,context)||!roomQuoteMatches(choice,fresh)){setPending(fresh);return}
+        }
+        await persistMove(choice.reprice);return
+      }
       if(durationChanged){setPending({kind:"duration",reservationId:item.id,roomId:Number(draft.roomId),start:draft.start,end:draft.end,oldStart:item.fecha_entrada,oldEnd:item.fecha_salida,oldNights,newNights,sourceRoom:currentRoom,targetRoom:targetRoom||currentRoom,currentRate:Number(item.tarifa_noche)||0,targetRate:Number(item.tarifa_noche)||0,netRates:true,vatRate:displayVatRate,currency:item.moneda||"ARS"});return}
-      if(datesChanged){const moved=await onMove({reservationId:item.id,roomId:Number(draft.roomId),start:draft.start,end:draft.end,reprice:false});await saveMetadata(moved,Number(moved.tarifa_noche??item.tarifa_noche??0))}else await saveMetadata(item)
-    }catch(err){notifyPms(err?.message||"No se pudo guardar la reserva.",{tone:"error"});setError(err?.message||"No se pudo guardar la reserva.")}
+      if(datesChanged)await persistMove(false);else await saveMetadata(item)
+    }catch(err){saveError(err)}
     finally{saveLock.current=false;setWorking(false)}
   }
 
@@ -106,9 +124,9 @@ export default function ReservationEditPanel({item,assignedRooms=[],allRooms=[],
     <ReservationAddRoomControl item={item} allRooms={allRooms} busy={busy} serviceLocked={serviceLocked} onPreviewMove={onPreviewMove} onAddRoom={onAddRoom} onAdded={updated=>onSaved?.(updated)}/>
     <ReservationMidStayRoomSplitControl item={item} rooms={allRooms} propertyId={item.property_id}/>
     {!serviceLocked&&onMerge?<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:10,padding:"11px 12px",border:"1px solid color-mix(in srgb,var(--accent) 18%,var(--line))",borderRadius:12,background:"color-mix(in srgb,var(--accent) 4%,var(--panelSolid))"}}><div><b style={{display:"block",fontSize:11.5}}>Fusionar reservas</b><small style={{display:"block",marginTop:3,fontSize:10,color:"var(--muted)"}}>Uní otra reserva existente a esta ficha y consolidá habitaciones, pasajeros, pagos y folio.</small></div><button type="button" disabled={busy} onClick={()=>setMergeOpen(true)} style={{height:38,padding:"0 13px",border:"1px solid color-mix(in srgb,var(--accent) 28%,var(--line))",borderRadius:10,background:"color-mix(in srgb,var(--accent) 8%,var(--panelSolid))",color:"var(--accent)",font:"inherit",fontSize:10.5,fontWeight:900,cursor:"pointer"}}>⇄ Fusionar reservas</button></div>:null}
-    {!isGroup?<ReservationRoomChangeControl item={item} roomId={draft.roomId} start={draft.start} end={draft.end} currentRoom={currentRoom} selectedRoom={targetRoom} allRooms={allRooms} busy={busy} isGroup={false} onSelect={changeRoom}/>:null}
+    {!isGroup?<ReservationRoomChangeControl item={item} roomId={draft.roomId} start={draft.start} end={draft.end} currentRoom={currentRoom} selectedRoom={targetRoom} allRooms={allRooms} busy={busy} isGroup={false} choice={draft.roomMoveChoice} onSelect={changeRoom}/>:null}
     {isGroup?<ReservationGroupRoomChangeControl item={item} allRooms={allRooms} busy={busy} onMoved={updated=>onSaved?.(updated)}/>:null}
     <RoomingEditor draft={draft} setDraft={setDraft} rooms={selectedRooms} categories={commercialCategories} currency={item.moneda||"ARS"} editableRate={false}/>
     <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:12,marginTop:14,paddingTop:13,borderTop:"1px solid var(--line)"}}><div style={{display:"flex",gap:8}}><button type="button" disabled={busy} onClick={close} style={{height:40,padding:"0 14px",border:"1px solid var(--line)",borderRadius:10,background:"var(--panel)",color:"var(--text)",font:"inherit",fontWeight:800}}>Cancelar</button><SaveChanges dirty={guard.dirty} busy={busy} onClick={requestSave} style={{height:40,padding:"0 16px",border:0,borderRadius:10,font:"inherit",fontWeight:850}}/></div></div><style>{`@media(max-width:760px){[aria-label="Editar reserva"]>div:nth-of-type(3){grid-template-columns:1fr 1fr!important}}`}</style>
-  </section></div>{mergeOpen?<ReservationMergeDialog item={item} propertyId={item.property_id} rooms={allRooms} onMerge={onMerge} onClose={()=>setMergeOpen(false)} onMerged={updated=>{setMergeOpen(false);onSaved?.(updated)}}/>:null}<PlanningRateChangeDialog change={pending} saving={busy} onKeep={()=>commitMove(false)} onReprice={()=>commitMove(true)} onCancel={()=>!busy&&setPending(null)}/></>
+  </section></div>{mergeOpen?<ReservationMergeDialog item={item} propertyId={item.property_id} rooms={allRooms} onMerge={onMerge} onClose={()=>setMergeOpen(false)} onMerged={updated=>{setMergeOpen(false);onSaved?.(updated)}}/>:null}<PlanningRateChangeDialog change={pending} saving={busy} onKeep={()=>pending?.kind==="duration"?commitDuration():acceptRoomChoice(false)} onReprice={()=>acceptRoomChoice(true)} onCancel={()=>!busy&&setPending(null)}/></>
 }
