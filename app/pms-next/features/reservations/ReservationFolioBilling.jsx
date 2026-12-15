@@ -5,15 +5,16 @@ import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./reservationFolioBilling.module.css"
+import FolioLedger from"./FolioLedger"
 import ReservationInvoiceDialog from"./ReservationInvoiceDialog"
-import{useFolioX,FolioXActions,FolioXToolbar,FolioXCheck,FolioXFooter,FolioXDialog}from"./FolioXSelection"
+import{useFolioX,FolioXDialog}from"./FolioXSelection"
 import{cents,folioInvoiceLine,invoiceAmounts,lineAmounts}from"./invoiceTax.mjs"
 import ReservationDocumentHistory from"./ReservationDocumentHistory"
 import{printReservationFolio}from"./reservationFolioPrint"
 
 import{money,fmtDate,fmtDateTime,validPayment,netPayment,payerLabels,typeLabels}from"./folioDisplayUtils.mjs"
 
-export default function ReservationFolioBilling({reservation,rooms=[],propertyId,property,onNavigate}){
+export default function ReservationFolioBilling({reservation,rooms=[],propertyId,property,onNavigate,onCharge,onPayment}){
   const[folios,setFolios]=useState([])
   const[items,setItems]=useState([])
   const[allocations,setAllocations]=useState([])
@@ -279,67 +280,8 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
 
   if(loading)return <section className={s.card}><div className={s.empty}>Armando folios de la reserva…</div></section>
 
-  return <section className={s.card}>
-    <header className={s.header}>
-      <div><h3>Folios de la estadía</h3></div>
-      <div className={s.headerActions}>
-        <button type="button" onClick={()=>setNewOpen(true)}>＋ Folio</button>
-        <button type="button" onClick={printFolio} disabled={!selected}>Imprimir</button>
-        <FolioXActions x={x}/>
-
-      </div>
-    </header>
-    {error?<div className={s.error}>{error}</div>:null}
-
-    <nav className={s.folioTabs}>
-      {folios.map(folio=>{
-        const stats=statsByFolio.get(folio.id)||{charges:0,paid:0}
-        return <button type="button" key={folio.id} className={folio.id===selected?.id?s.active:""} onClick={()=>{setSelectedId(folio.id);setSelectedItems(new Set())}}>
-          <span>{folio.folio_type==="master"?"◇":"▣"} {folio.label}</span>
-          <small>{payerLabels[folio.payer_type]||folio.payer_type} · saldo {money(stats.charges-stats.paid,folio.currency)}</small>{x.mode?<small>{activeItems.filter(row=>row.folio_id===folio.id&&x.ids.has(String(row.id))).length} elegidos</small>:null}
-        </button>
-      })}
-    </nav>
-
-    {selected?<>
-      <div className={s.summary}>
-        <div data-tone="lilac"><span>Cargos</span><b>{money(selectedStats.charges,selected.currency)}</b></div>
-        <div data-tone="green"><span>Pagos asignados</span><b>{money(selectedStats.paid,selected.currency)}</b></div>
-        <div data-tone="yellow"><span>Facturado</span><b>{money(selectedStats.invoiced,selected.currency)}</b></div>
-        <div data-tone={balance>.01?"rose":"green"}><span>Saldo</span><b>{money(balance,selected.currency)}</b></div>
-      </div>
-
-      <div className={s.folioMeta} data-folio-detail>
-        <span><b>{selected.label}</b> · {payerLabels[selected.payer_type]||selected.payer_type}{selected.payer_name?` · ${selected.payer_name}`:""}</span>
-        <div>
-          {selected.folio_type==="master"&&folios.length>2?<button type="button" onClick={consolidate} disabled={saving}>Consolidar grupo</button>:null}
-          <small>Detalle de consumos y movimientos del folio.</small>
-        </div>
-      </div>
-
-      <FolioXToolbar x={x}/>
-      <div className={s.itemList}>
-        {folioItems.length?folioItems.map(row=>{
-          const invoiceable=!row.invoice_document_id&&!draftReservedIds.has(row.id)
-          return <div className={`${s.itemRow} ${x.mode?s.xRow:""}`} data-x-checked={x.mode&&x.ids.has(String(row.id))?true:undefined} key={row.id}>
-            <FolioXCheck x={x} row={row}/>
-            <div className={s.itemMain}><b>{row.description}</b><small>{fmtDate(row.service_date)} · {typeLabels[row.source_type]||row.source_type}{row.detail?` · ${row.detail}`:""}</small></div>
-            <strong>{money(row.total,row.currency)}</strong>
-            <span className={`${s.itemStatus} ${row.invoice_document_id?s.invoiced:draftReservedIds.has(row.id)?s.draft:""}`}>{row.invoice_document_id?"Facturado":draftReservedIds.has(row.id)?"En borrador":"Pendiente"}</span>
-            {!x.mode&&invoiceable&&folios.length>1?<select value={row.folio_id} disabled={saving} onChange={event=>moveItem(row,event.target.value)} aria-label="Mover consumo a otro folio">{folios.map(folio=><option key={folio.id} value={folio.id}>{folio.label}</option>)}</select>:null}
-          </div>
-        }):<div className={s.empty}>Este folio todavía no tiene consumos. Podés mover cargos desde otra habitación o usarlo como folio de empresa/grupo.</div>}
-      </div>
-
-      <FolioXFooter x={x}/>
-      {!x.mode&&unallocatedPayments.length?<div className={s.unallocated}>
-        <header><div><b>Pagos sin asignar</b><small>En reservas con varias habitaciones decidís a qué folio pertenece cada pago.</small></div></header>
-        {unallocatedPayments.map(payment=><div key={payment.id}><span><b>{payment.metodo||"Pago"}</b><small>{fmtDateTime(payment.created_at)} · disponible {money(payment.remaining,payment.moneda)}</small></span><button type="button" onClick={()=>allocate(payment)} disabled={saving}>Asignar a {selected.label}</button></div>)}
-      </div>:null}
-
-      <ReservationDocumentHistory documents={documents} selected={selected} reservation={reservation} propertyId={propertyId} onRefresh={load} setError={setError}/>
-    </>:<div className={s.empty}>No hay folios disponibles.</div>}
-
+  return <section>
+    <FolioLedger folios={folios} selected={selected} statsByFolio={statsByFolio} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} payments={payments} unallocatedPayments={unallocatedPayments} draftReservedIds={draftReservedIds} saving={saving} error={error} x={x} onSelect={id=>{setSelectedId(id);setSelectedItems(new Set())}} onNew={()=>setNewOpen(true)} onPrint={printFolio} onMove={moveItem} onConsolidate={consolidate} onAllocate={allocate} onCharge={onCharge} onPayment={onPayment} documents={<ReservationDocumentHistory documents={documents} selected={selected} reservation={reservation} propertyId={propertyId} onRefresh={load} setError={setError}/>}/>
     {newOpen?<div className={s.overlay} onMouseDown={event=>event.target===event.currentTarget&&setNewOpen(false)}><div className={s.modal}>
       <button className={s.close} onClick={()=>setNewOpen(false)}>×</button><small>NUEVO FOLIO</small><h2>Separar una cuenta</h2><p>Usalo para empresa, agencia, pasajero o una parte específica del grupo.</p>
       <label>Nombre del folio<input value={newDraft.label} onChange={event=>setNewDraft(v=>({...v,label:event.target.value}))} placeholder="Ej. Empresa ACME / Habitación 203 extras" autoFocus/></label>

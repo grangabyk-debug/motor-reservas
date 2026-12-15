@@ -361,3 +361,5 @@ Programa de evolución funcional por lotes basado en documentación pública Clo
 Lote 1 PR 178 fusionada a79d0b218ca914c6efde003d09f1626e517d89bc, CI aprobada; despliegue dpl_GPET48KczbcNeMUToG4y5EwMrmw1 READY, promoción solicitada. Lote 2a: origen/fechas y selección comercial por categoría, candidato pendiente QA.
 
 15/12/2026 — PR 179 fusionada 9f52ef88d1f74b34d66776736de37e671ac3ba43, CI exitosa; Vercel dpl_sBrZgW4H29YWKADzXNgFiYWBUbxV READY sin promoción al dominio principal al momento de revisión. Por instrucción de rediseño completo, siguientes lotes en feat/starter-integral-redesign, no promover lote 2a aislado. Lote 3a candidato: nueva ficha con navegación por secciones y cuenta central, sin modificar operaciones contables. Pendiente CI y pruebas de acciones, roles, navegación, documentos, cobros y vista embebida.
+
+15/12/2026 — PR 180 rama integral: nuevo registro unificado de folio, cargos y créditos según asignaciones reales, filtros y acciones centralizadas. Candidato, pendiente CI/QA. No se modifican registros ni se emiten comprobantes reales; producción permanece en lote camas. No declarar paridad funcional ni QA integral.
