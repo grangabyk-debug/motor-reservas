@@ -45,3 +45,6 @@ Matriz con categorías contraídas por defecto, precio/rango, disponibilidad fí
 
 ## Lote 7b — caja y resumen financiero
 Referencias públicas Cloudbeds: https://myfrontdesk.cloudbeds.com/hc/es/articles/25931992998683-Informe-de-caja y https://myfrontdesk.cloudbeds.com/hc/es/articles/217995928-Informe-de-transacciones. Caja: registro de movimientos filtrable por medio, moneda, dirección y búsqueda, totales de selección separados por moneda; no sustituye arqueo ni escrituras. Resumen financiero: tabla por moneda y distinción entre valor total de reservas coincidentes y cobros netos registrados; se quitan indicadores de ocupación/ADR duplicados con metodología incorrecta, conservando Informes como lugar canónico. No es informe de devengado ni paridad contable; quedan QA de cierres, asignación de folios, pagos cruzados, reembolsos y permisos.
+
+## Lote 7c — recepción diaria
+Referencia https://myfrontdesk.cloudbeds.com/hc/en-us/articles/115000400634-Dashboard-overview. Sustituye tres listas de tarjetas por una tabla con navegación Llegadas/En casa/Salidas y filtros, preserva búsqueda, estados, saldo y enlace a ficha canónica. Los contadores de solapa son reservas (no habitaciones); falta rediseñar indicadores por unidad, operaciones rápidas y previsión. No ejecutar check-in/out desde un botón sin validar permisos y estado.

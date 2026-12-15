@@ -86,7 +86,7 @@ import ReceptionCounters from "./ReceptionCounters"
 export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [], active = true }) {
   const data = useDashboardData(propertyId, allowedViews.includes("maintenance"))
   const m = data.metrics
-  const [opsDay, setOpsDay] = useState(0)
+  const [opsDay, setOpsDay] = useState(0),[deskView,setDeskView]=useState("arrivals")
   const [opsQuery, setOpsQuery] = useState("")
   const [pendingOnly,setPendingOnly] = useState(false)
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGETS)
@@ -293,7 +293,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
               onDrop={() => dropOn(id)}
               data-tone={widget.tone}
               className={`hl-frontoffice-kpi ${dragging === id ? s.dragging : ""}`}
-              onClick={() => {if(["arrivals","departures","inhouse"].includes(id)){setOpsDay(0);setOpsQuery("");setPendingOnly(false);document.getElementById("hl-desk-"+id)?.scrollIntoView({block:"nearest"});document.getElementById("hl-desk-"+id)?.focus({preventScroll:true})}else onNavigate?.(widget.view)}}
+              onClick={() => {if(["arrivals","departures","inhouse"].includes(id)){setOpsDay(0);setOpsQuery("");setPendingOnly(false);setDeskView(id);document.getElementById("hl-desk")?.scrollIntoView({block:"nearest"})}else onNavigate?.(widget.view)}}
             >
               <span className={s.metricIcon}><MetricIcon type={widget.icon}/></span>
               <span className={s.metricBody}>
@@ -318,7 +318,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         <div style={{minWidth:0,display:"grid",gap:8}}><DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/></div>
       </div>
 
-      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} onOpenReservation={openReservation}/>}
+      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation}/>}
 
       {can("reservations") ? (
         <section className={v.vizGrid} aria-label="Rendimiento comercial reciente">
