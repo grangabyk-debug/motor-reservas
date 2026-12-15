@@ -24,3 +24,6 @@ Inventariar componentes existentes, contrastar documentación pública y captura
 
 ## Lote 2a — candidato 15/12/2026
 Origen y referencia al inicio, disponibilidad por categoría con cantidad y agregar, selección de unidad opcional, resumen de habitaciones elegidas. Hasta cinco unidades, sin sobreventa ni asignación diferida. No incluye todavía extras al alta, pagos, estadías divididas ni folios. Referencia oficial: guía Crear nuevas reservas, pasos 1–3. Pendiente QA.
+
+## Decisión de alcance — rediseño integral
+Una única versión nueva del Starter; se reemplazan pantallas y recorridos, no se acumulan interfaces anteriores ni se crean variantes por hotel. Identidad visual Habitación Llena y servicios/contratos de datos existentes como base segura. Integrar los próximos lotes en una rama de entrega común; no promover el lote 2a por separado. Lote 3a: ficha única por secciones (resumen, habitaciones, folio, huésped, notas, documentos y actividad) desde los puntos de entrada existentes. El espacio de trabajo contable conserva sus operaciones actuales hasta un rediseño propio validado. Pendiente QA interactivo y demás lotes; no acreditar paridad.

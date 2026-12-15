@@ -359,3 +359,5 @@ Referencia funcional: Cloudbeds, configuración de habitaciones/disposición por
 Programa de evolución funcional por lotes basado en documentación pública Cloudbeds: docs/pms-next/cloudbeds-benchmark-roadmap.md. Lote 1 editor de camas; los demás lotes están planificados, no implementados por esta entrada.
 
 Lote 1 PR 178 fusionada a79d0b218ca914c6efde003d09f1626e517d89bc, CI aprobada; despliegue dpl_GPET48KczbcNeMUToG4y5EwMrmw1 READY, promoción solicitada. Lote 2a: origen/fechas y selección comercial por categoría, candidato pendiente QA.
+
+15/12/2026 — PR 179 fusionada 9f52ef88d1f74b34d66776736de37e671ac3ba43, CI exitosa; Vercel dpl_sBrZgW4H29YWKADzXNgFiYWBUbxV READY sin promoción al dominio principal al momento de revisión. Por instrucción de rediseño completo, siguientes lotes en feat/starter-integral-redesign, no promover lote 2a aislado. Lote 3a candidato: nueva ficha con navegación por secciones y cuenta central, sin modificar operaciones contables. Pendiente CI y pruebas de acciones, roles, navegación, documentos, cobros y vista embebida.

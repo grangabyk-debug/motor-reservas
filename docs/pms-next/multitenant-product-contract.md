@@ -99,3 +99,6 @@ Sustituye checklist por sección de ancho completo, armado principal y alternati
 
 ## Nueva reserva por categoría
 Origen y fechas al inicio. Alta genérica comienza sin unidades, Planning y presupuestos conservan asignaciones explícitas. Agregar unidades por categoría respeta disponibilidad y tarifa, no duplica unidades, máximo cinco en el Starter. No modifica reglas de precios, permisos ni pagos.
+
+## Rediseño integral del Starter
+Una sola interfaz operativa por proceso, sin coexistencia de pantallas antiguas y nuevas para el cliente. Reemplazar composición y navegación, conservar servicios de dominio, autorización, datos y reglas financieras validadas; migraciones sólo con QA aislado. Referencia funcional Cloudbeds documentada públicamente, implementación y marca propias. Integrar próximos lotes en una rama común y publicar tras revisión integral. No eliminar funcionalidades históricas legítimas sin sustitución validada.
