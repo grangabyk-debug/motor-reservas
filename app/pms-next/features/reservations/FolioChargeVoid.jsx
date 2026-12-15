@@ -3,7 +3,7 @@ import{useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{money}from"./folioDisplayUtils.mjs"
 import s from"./folioLedger.module.css"
-export const canVoidCatalogCharge=(row,selected,reservation,property,payments,documents)=>["owner","manager","admin"].includes(property?.role)&&["confirmada","alojado","pendiente"].includes(reservation.estado)&&!reservation.no_show&&selected.status==="open"&&row.status==="active"&&!row.invoice_document_id&&Number(row.total)>0&&String(row.source_key||"").startsWith("service:")&&["parking","pet","service","extra","fee"].includes(row.source_type)&&!payments.length&&!documents.some(d=>d.status!=="void")
+export const canVoidCatalogCharge=(row,selected,reservation,property,payments,documents)=>property?.canManageFinance===true&&["confirmada","alojado","pendiente"].includes(reservation.estado)&&!reservation.no_show&&selected.status==="open"&&row.status==="active"&&!row.invoice_document_id&&Number(row.total)>0&&String(row.source_key||"").startsWith("service:")&&["parking","pet","service","extra","fee"].includes(row.source_type)&&!payments.length&&!documents.some(d=>d.status!=="void")
 export default function FolioChargeVoid({row,reservation,onClose,onSaved}){
  const[reason,setReason]=useState(""),[ack,setAck]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("")
  const lock=useRef(false)
