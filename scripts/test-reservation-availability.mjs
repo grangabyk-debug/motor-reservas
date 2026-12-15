@@ -22,3 +22,6 @@ test("completed, merged and no-show stays do not consume current physical invent
  const items=["finalizada","fusionada","cancelada","confirmada"].map((estado,i)=>({estado,habitacion_id:i+1,fecha_entrada:"2026-12-15",fecha_salida:"2026-12-17"}))
  assert.deepEqual([...unavailableRoomIds(items,[],"2026-12-15","2026-12-17")],["4"])
 })
+
+import{reservationSelectionReady}from"../app/pms-next/features/planning/reservationAvailability.mjs"
+test("confirmation requires every selected unit to remain available and enough combined capacity",()=>{const rooms=[room(1),room(2),{...room(3),estado:"fuera_servicio"}];assert.equal(reservationSelectionReady({rooms,selectedIds:["1","2"],guests:4}),true);for(const ids of [["1","9"],["1","3"],[],["1","2","3","4","5","6"]])assert.equal(reservationSelectionReady({rooms,selectedIds:ids,guests:1}),false);assert.equal(reservationSelectionReady({rooms,selectedIds:["1"],guests:3}),false)})
