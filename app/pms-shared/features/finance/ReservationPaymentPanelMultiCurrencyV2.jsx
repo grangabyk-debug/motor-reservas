@@ -380,7 +380,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     <section className={`${s.panel} ${s.panelWide}`}>
       <header className={s.panelHeader}>
         <div><small>CAJA DIARIA · COBRO MULTIMONEDA</small><h2>{reservation ? `Cobrar a ${reservation.nombre_huesped}` : "Cobrar una reserva"}</h2><p>{reservation ? `Reserva ${reservation.numero_reserva || reservation.id} · saldo contable en ${reservationCurrency}` : "Buscá al huésped o la reserva."}</p></div>
-        <button type="button" className={s.close} onClick={onClose}>×</button>
+        <button type="button" className={s.close} disabled={saving} aria-label="Cerrar registro de pago" onClick={onClose}>×</button>
       </header>
       <div className={s.body}>
         {error ? <div className={s.alert}>{error}</div> : null}
@@ -436,7 +436,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           <p className={s.hint} aria-live="polite"><b>Saldo después de este cobro:</b> {money(Math.max(0, roundMoney(pending - (split ? (splitValid ? splitTotal : 0) : (singleValid ? singleApplied : 0)))), reservationCurrency)}. El saldo actual no cambia hasta registrar el pago.</p>
           <div className={s.footer}>
             {!initialFolioId&&<button type="button" className={s.secondary} onClick={() => setReservation(null)}>Cambiar reserva</button>}
-            <button type="button" className={s.secondary} onClick={onClose}>Cancelar</button>
+            <button type="button" className={s.secondary} disabled={saving} onClick={onClose}>Cancelar</button>
             <button type="button" className={s.save} disabled={saving || !account.consistent || (cashPart && !session) || pending <= 0 || selectedDue <= 0 || (split ? !splitValid : !singleValid) || !cashValid} onClick={save}>{saving ? "Registrando…" : split ? "Registrar pago dividido" : "Registrar pago"}</button>
           </div>
         </>}
