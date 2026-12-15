@@ -7,7 +7,7 @@ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||""))
 export const addDays=(value,amount)=>dateKey(new Date(fromKey(value).getTime()+amount*DAY))
 export const diffDays=(a,b)=>Math.max(1,Math.round((fromKey(b)-fromKey(a))/DAY))
 export const unique=values=>[...new Set((values||[]).filter(Boolean).map(value=>String(value)))]
-export const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:0}).format(Number(value)||0)
+export const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(value)||0)
 export const capacity=room=>Math.max(1,Number(room?.capacidad)||1)
 export const roundMoney=value=>Math.round((Number(value)||0)*100)/100
 
@@ -20,7 +20,7 @@ const activeRoomIds=item=>{
 
 export function initialReservationEditDraft(item,assigned){
   const ids=activeRoomIds(item),details=Array.isArray(item.habitaciones_detalle)?item.habitaciones_detalle:[],roomAssignments={}
-  for(const id of ids){const room=assigned.find(value=>String(value.id)===id),detail=details.find(value=>String(value?.habitacion_id)===id)||{},beds=detail.rooming||{};roomAssignments[id]={soldAs:detail.categoria_vendida||room?.tipo||"Habitación",guests:Math.max(0,Number(detail.huespedes)||0),matrimonial:Math.max(0,Number(beds.matrimonial)||0),individual:Math.max(0,Number(beds.individual)||0),rate:Number(detail.tarifa_noche)||Number(room?.precio)||Number(item.tarifa_noche)||0}}
+  for(const id of ids){const room=assigned.find(value=>String(value.id)===id),detail=details.find(value=>String(value?.habitacion_id)===id)||{},beds=detail.rooming||{};roomAssignments[id]={soldAs:detail.categoria_vendida||room?.tipo||"Habitación",guests:Math.max(0,Number(detail.huespedes)||0),matrimonial:Math.max(0,Number(beds.matrimonial)||0),individual:Math.max(0,Number(beds.individual)||0),rate:Number(detail.tarifa_noche??(ids.length===1?item.tarifa_noche:room?.precio)??0)||0}}
   const earlyAmount=Math.max(0,Number(item.early_checkin_importe)||0),lateAmount=Math.max(0,Number(item.late_checkout_importe)||0)
   const taxEnabled=Boolean(item.impuestos_desglosados),storedNet=Math.max(0,Number(item.precio_sin_impuestos_nacionales)||Number(item.subtotal)||0),storedVat=Math.max(0,Number(item.iva_importe)||0),vatRate=taxEnabled?Math.max(0,Number(item.iva_porcentaje)||(storedNet>0?roundMoney(storedVat/storedNet*100):0)):0
   return{start:item.fecha_entrada,end:item.fecha_salida,guests:Math.max(1,Number(item.cantidad_huespedes)||1),phone:item.telefono_huesped||"",regimen:item.regimen||"Alojamiento",roomId:ids[0]||"",roomIds:ids,roomAssignments,rate:Number(item.tarifa_noche)||0,currency:item.moneda||"ARS",impuestosDesglosados:taxEnabled,ivaPorcentaje:vatRate,earlyCheckin:Boolean(item.early_checkin)||earlyAmount>0,lateCheckout:Boolean(item.late_checkout)||lateAmount>0,originalEarlyAmount:earlyAmount,originalLateAmount:lateAmount}
@@ -51,3 +51,5 @@ export function buildReservationMetadataPatch({baseItem,draft,details,ids,effect
   if(JSON.stringify(oldIds)===JSON.stringify(newIds))delete patch.habitaciones_ids
   return patch
 }
+
+export function buildEditedRoomDetails({selectedRooms,draft,rateOverride,baseItem,item,roomChanged,assignedRooms,currentRoom}){return selectedRooms.map(room=>{const id=String(room.id),assignment=draft.roomAssignments?.[id]||{},previous=(baseItem.habitaciones_detalle||[]).find(value=>String(value?.habitacion_id)===id)||{},rooming={matrimonial:Math.max(0,Number(assignment.matrimonial)||0),individual:Math.max(0,Number(assignment.individual)||0)};return{...previous,habitacion_id:Number(room.id),nombre:room.nombre,categoria_asignada:room.tipo||"Habitación",categoria_vendida:(baseItem!==item&&roomChanged&&assignment.soldAs===(initialReservationEditDraft(item,assignedRooms).roomAssignments[String(item.habitacion_id)]?.soldAs||currentRoom?.tipo))?previous.categoria_vendida||assignment.soldAs:assignment.soldAs||previous.categoria_vendida||room.tipo||"Habitación",huespedes:Math.max(0,Number(assignment.guests)||0),tarifa_noche:rateOverride!=null&&selectedRooms.length===1?Number(rateOverride):Math.max(0,Number(assignment.rate??previous.tarifa_noche??room.precio)||0),rooming}})}

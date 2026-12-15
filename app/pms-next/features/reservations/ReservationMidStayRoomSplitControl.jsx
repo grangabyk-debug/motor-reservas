@@ -3,6 +3,8 @@
 import{useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./reservationMidStayRoomSplit.module.css"
+import{roomRatesForStay}from"../rates/roomMoveQuote"
+import{finalFromBookedNet,operationalMoney as money}from"../../core/operationalPrices.mjs"
 
 const DAY=86400000
 const pad=value=>String(value).padStart(2,"0")
@@ -11,7 +13,6 @@ const fromKey=value=>{const[y,m,d]=String(value||"").slice(0,10).split("-").map(
 const addDays=(value,amount)=>dateKey(new Date(fromKey(value).getTime()+amount*DAY))
 const minDate=(a,b)=>a&&b?(a<b?a:b):a||b
 const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",year:"numeric"}).format(fromKey(value)).replaceAll(".",""):"—"
-const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(Number(value)||0)
 const uniqueIds=values=>[...new Set((values||[]).filter(Boolean).map(Number).filter(Number.isFinite))]
 const reservationIds=item=>uniqueIds([item?.habitacion_id,...(item?.habitaciones_ids||[])])
 const detailFor=(item,roomId)=>(Array.isArray(item?.habitaciones_detalle)?item.habitaciones_detalle:[]).find(detail=>Number(detail?.habitacion_id)===Number(roomId))||null
@@ -36,7 +37,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
   const[effectiveDate,setEffectiveDate]=useState("")
   const[targetId,setTargetId]=useState("")
   const[reason,setReason]=useState("")
-  const[reprice,setReprice]=useState(false)
+  const[reprice,setReprice]=useState(false),[rateMap,setRateMap]=useState(new Map()),[rateIssue,setRateIssue]=useState("")
   const[availability,setAvailability]=useState(new Map())
   const[loading,setLoading]=useState(false)
   const[checking,setChecking]=useState(false)
@@ -53,9 +54,9 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
   const usedIds=useMemo(()=>new Set(reservationIds(fresh||item)),[fresh,item])
   const target=allRooms.find(room=>String(room.id)===String(targetId))||null
   const currentRate=Math.max(0,Number(sourceDetail?.tarifa_noche??fresh?.tarifa_noche??item?.tarifa_noche??sourceRoom?.precio)||0)
-  const nextRate=reprice?Math.max(0,Number(target?.precio)||0):currentRate
+  const currency=fresh?.moneda||item.moneda,display=value=>finalFromBookedNet(value,item),targetRate=rateMap.get(String(target?.id))??null,nextRate=reprice&&targetRate!=null?targetRate:currentRate
   const remainingNights=effectiveDate&&sourceEnd?Math.max(1,Math.round((fromKey(sourceEnd)-fromKey(effectiveDate))/DAY)):0
-  const rateDifference=(nextRate-currentRate)*remainingNights
+  const rateDifference=targetRate==null?0:display((targetRate-currentRate)*remainingNights)
   const minSplitDate=sourceStart?addDays(sourceStart,1):""
   const maxSplitDate=sourceEnd?minDate(today,addDays(sourceEnd,-1)):today
   const movementLocked=String(sourceDetail?.movement_locked||"").toLowerCase()==="true"||sourceDetail?.movement_locked===true
@@ -92,11 +93,12 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
     if(!open||!fresh||!effectiveDate||!sourceEnd||!propertyId)return
     let cancelled=false
     async function check(){
-      setChecking(true);setError("")
+      setChecking(true);setError("");setRateMap(new Map());setReprice(false)
       try{
-        const[reservationRes,blockRes]=await Promise.all([
+        const[reservationRes,blockRes,pricing]=await Promise.all([
           supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).neq("id",Number(item.id)).neq("estado","cancelada").eq("no_show",false).lt("fecha_entrada",sourceEnd).gt("fecha_salida",effectiveDate),
-          supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta,motivo").eq("property_id",propertyId).lt("fecha_desde",sourceEnd).gt("fecha_hasta",effectiveDate)
+          supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta,motivo").eq("property_id",propertyId).lt("fecha_desde",sourceEnd).gt("fecha_hasta",effectiveDate),
+          roomRatesForStay(propertyId,effectiveDate,sourceEnd,currency,allRooms)
         ])
         if(reservationRes.error)throw reservationRes.error
         if(blockRes.error)throw blockRes.error
@@ -112,7 +114,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
           next.set(id,"")
         }
         if(cancelled)return
-        setAvailability(next)
+        setAvailability(next);setRateMap(pricing.rates);setRateIssue(pricing.rateIssue)
         setTargetId(current=>current&&!next.get(Number(current))?current:"")
       }catch(err){if(!cancelled)setError(err?.message||"No se pudo comprobar la disponibilidad de habitaciones.")}
       finally{if(!cancelled)setChecking(false)}
@@ -122,12 +124,14 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
   },[open,fresh,effectiveDate,sourceEnd,propertyId,item.id,allRooms,usedIds])
 
   async function confirm(){
-    if(saving)return
+    if(saving||checking)return
+    if(reprice&&targetRate==null)return setError(rateIssue||"No hay tarifa confirmada.")
     if(!targetId)return setError("Elegí la habitación de destino.")
     if(!reason.trim())return setError("Escribí el motivo del cambio de habitación.")
     if(availability.get(Number(targetId)))return setError("La habitación elegida ya no está disponible para todo el tramo.")
     setSaving(true);setError("")
     try{
+      if(reprice){const quote=await roomRatesForStay(propertyId,effectiveDate,sourceEnd,currency,[target]);const next=quote.rates.get(String(target.id))??null;if(next==null||Math.abs(next-targetRate)>.000001){setRateMap(quote.rates);setRateIssue(quote.rateIssue);setReprice(false);setError("La tarifa cambió. Revisá el nuevo precio antes de confirmar.");return}}
       const{data,error:rpcError}=await supabase.rpc("hl_move_inhouse_room_segment_atomic",{
         p_reserva_id:Number(item.id),
         p_from_room_id:Number(sourceId),
@@ -182,8 +186,8 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
         <label className={s.reason}><span>Motivo del cambio <b>*</b></span><textarea maxLength={500} value={reason} disabled={saving} placeholder="Ej.: problema de mantenimiento, pedido del huésped, upgrade operativo…" onChange={event=>setReason(event.target.value)}/><small>{reason.length}/500 · Queda registrado en el historial de la reserva.</small></label>
 
         {target?<section className={s.rateBox}>
-          <div><small>TARIFA DEL NUEVO TRAMO · {remainingNights} noche{remainingNights===1?"":"s"}</small><b>{money(currentRate,fresh?.moneda||item.moneda)} → {money(nextRate,fresh?.moneda||item.moneda)}</b></div>
-          {Number(target.precio)!==currentRate?<div className={s.rateOptions}><label><input type="radio" name="split-rate" checked={!reprice} onChange={()=>setReprice(false)}/><span><b>Mantener tarifa actual</b><small>{money(currentRate,fresh?.moneda||item.moneda)} por noche</small></span></label><label><input type="radio" name="split-rate" checked={reprice} onChange={()=>setReprice(true)}/><span><b>Usar tarifa de la nueva habitación</b><small>{money(target.precio,fresh?.moneda||item.moneda)} por noche · {rateDifference===0?"sin diferencia":`${rateDifference>0?"+":""}${money(rateDifference,fresh?.moneda||item.moneda)}`}</small></span></label></div>:<span className={s.sameRate}>La habitación nueva tiene la misma tarifa.</span>}
+          <div><small>TARIFA DEL NUEVO TRAMO · {remainingNights} noche{remainingNights===1?"":"s"}</small><b>{money(display(currentRate),currency)} → {money(display(nextRate),currency)}</b></div>
+          {<div className={s.rateOptions}><label><input type="radio" name="split-rate" checked={!reprice} onChange={()=>setReprice(false)}/><span><b>Mantener tarifa actual</b><small>{money(display(currentRate),currency)} por noche</small></span></label><label><input type="radio" name="split-rate" checked={reprice} disabled={targetRate==null||checking||saving} onChange={()=>setReprice(true)}/><span><b>Usar tarifa de la nueva habitación</b><small>{targetRate==null?rateIssue||"Sin tarifa confirmada":money(display(targetRate),currency)+" por noche · "+(rateDifference===0?"sin diferencia":`${rateDifference>0?"+":""}${money(rateDifference,currency)} en el tramo`)}</small></span></label></div>}
         </section>:null}
 
         <section className={s.folios}>
