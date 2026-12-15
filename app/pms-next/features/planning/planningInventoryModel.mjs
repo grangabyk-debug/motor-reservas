@@ -11,3 +11,7 @@ export function planningDayInventory(rooms,items,day,covers){
  const total=sold+blocked+free
  return{total,sold,blocked,free,occupancy:total?Math.round(sold/total*100):0}
 }
+
+// Collapse affects visible rows only; all inventory continues to use full groups.
+export function expandedPlanningRooms(groups,collapsed,searchActive=false){return groups.flatMap(group=>group.flat||searchActive||!collapsed[group.key]?group.rooms:[])}
+export function planningRoomsBetween(rooms,anchor,current){const a=rooms.findIndex(room=>String(room.id)===String(anchor)),b=rooms.findIndex(room=>String(room.id)===String(current));return a<0||b<0?[]:rooms.slice(Math.min(a,b),Math.max(a,b)+1).map(room=>String(room.id))}
