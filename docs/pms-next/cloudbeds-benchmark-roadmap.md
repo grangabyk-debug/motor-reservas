@@ -1,0 +1,23 @@
+# Programa de evolución Starter — referencia funcional Cloudbeds
+
+Fecha: 15/12/2026. Estado: investigación inicial y lote 1 en revisión. No es certificación de paridad ni autorización de activar módulos pagos. Referencia: documentación y capturas públicas del fabricante, no sesión privada ni acceso a su código. Conservar identidad Habitación Llena, contratos multitenant, moneda, impuestos y seguridad. No copiar marca, contenidos ni activos gráficos del competidor.
+
+## Orden de lotes
+1. Inventario y camas: categoría, capacidad, unidades, cama por tipo/cantidad, armado principal y alternativas convertibles, herencia visible, revisión de discrepancias. Candidato PR 178. Mantener modelo compatible con Planning y motor. QA: doble/triple/cuádruple, capacidad incorrecta, herencia, guardado/recarga, reserva manual y desde presupuesto.
+2. Nueva reserva: origen y fechas al inicio, disponibilidad agrupada por categoría con tarifa, habitaciones seleccionadas y resumen persistente, huéspedes y contacto, extras, confirmación y pago opcional, sin duplicar cargos. No asumir soporte de reservas sin asignación o estadía dividida sin validar el inventario. Mantener precios pactados de presupuestos y evitar sobreventa. QA: simple, grupo, ARS/USD, descuentos, IVA, cancelación, reintento, sin pago y con pago.
+3. Ficha y folios: panel común desde Planning/lista/dashboard, navegación por resumen, folio, huésped, habitaciones, notas, documentos, actividad; resumen financiero, botón Añadir con acciones permitidas, filtros, comprobantes, movimientos reversibles y trazables. Folios separados sólo tras validar modelo y permisos; nunca alterar saldos ni fiscalidad histórica. QA contable aislado obligatorio.
+4. Planning y operación: vista por categorías, ocupación, disponibilidad, estados, acciones rápidas, asignación y cambios de habitación, check-in/out y housekeeping. No habilitar sobreventa ni repricing implícito.
+5. Configuración integral: propiedad, tipos/unidades, políticas, fuentes, equipo, tarifas/impuestos, moneda, correos, motor, pagos; navegación consistente y guardado por sección. Separar funciones de módulos adicionales.
+6. Resto del PMS Starter: dashboard, búsqueda, reservas, huéspedes, caja, informes, auditoría, motor, accesibilidad/responsive; cerrar regresiones e inconsistencias.
+7. Revisión de módulos adicionales existentes: evaluar brechas, no activar ni incorporar servicios externos por defecto.
+
+## Referencias oficiales
+- Habitaciones: https://myfrontdesk.cloudbeds.com/hc/es/articles/360038464274-Crear-y-gestionar-tus-tipos-de-habitaci%C3%B3n
+- Nueva reserva: https://myfrontdesk.cloudbeds.com/hc/es/articles/217997248-Crear-nuevas-reservas-en-el-PMS-de-Cloudbeds
+- Panel y folio: https://myfrontdesk.cloudbeds.com/hc/es/articles/49527551635355
+- Folios divididos: https://myfrontdesk.cloudbeds.com/hc/es/articles/360002759733
+- Calendario: https://myfrontdesk.cloudbeds.com/hc/es/articles/18387139910939
+- Configuración: https://myfrontdesk.cloudbeds.com/hc/es/articles/17981431449115
+
+## Gate por lote
+Inventariar componentes existentes, contrastar documentación pública y capturas, diseñar adaptación compatible, pruebas automáticas y QA real en entorno aislado o cuenta QA autorizada según runbook, revisión de roles y aislamiento, verificar commit y dominio en producción, registrar pendientes/rollback. No presentar como completo un lote sólo porque compila. En caso de bloqueo, informar exactamente qué faltó. No operar cuentas de terceros ni acceder a su información privada sin autorización.

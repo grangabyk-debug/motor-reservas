@@ -93,3 +93,6 @@ País y característica seleccionables en el formulario, Argentina móvil +54 9 
 
 ## Armado físico de camas en Starter
 Capacidad = 2 plazas por matrimonial + 1 por individual. Doble: 1 matrimonial o 2 individuales; triple: 1 matrimonial + 1 individual o 3 individuales; cuádruple: 2 matrimoniales, 1 matrimonial + 2 individuales o 4 individuales. Seleccionar armados reales. Configuración propia prevalece sobre categoría; sin armado válido, a confirmar (0/0). Edición habitación/tipo valida cada alternativa; Nueva reserva y presupuesto consumen opciones físicas, selector único, mantiene elección válida y reconsulta inventario antes de crear. No modificar históricos. Motor directo conserva validador servidor existente.
+
+## Editor de camas por disposición
+Sustituye checklist por sección de ancho completo, armado principal y alternativas añadidas explícitamente, cantidades por tipo de cama y total de plazas. Reordenar principal cambia sólo default de nuevas reservas, no históricos. Herencia visible y personalización explícita. Advierte capacidad física distinta de categoría sin modificarla automáticamente. Mantiene representación textual y validadores compartidos; no agrega tipos de cama sin soporte del motor ni modifica tarifas/inventario.
