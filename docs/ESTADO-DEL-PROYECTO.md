@@ -367,3 +367,5 @@ Lote 1 PR 178 fusionada a79d0b218ca914c6efde003d09f1626e517d89bc, CI aprobada; d
 15/12/2026 — Rama integral PR 180: lote 4a panel lateral de reserva junto al calendario (guard de descarte); lote 5a directorio de ajustes agrupado y buscable, sin nuevos permisos ni cambios de datos. CI y QA pendientes. No se borraron hoteles/reservas. Revisar adicionales después de Starter, sin alterar suscripciones.
 
 15/12/2026 — Rama integral PR 180: categoría/día en matriz de tarifas, tabla de inspección housekeeping y protección de bloqueos operativos. Se actualiza test de navegación de Configuración para el directorio accesible. Pendiente CI y QA interactivo. Sin escrituras en producción, borrado ni cambio de módulos.
+
+15/12/2026 — PR 180: candidato de caja con tabla filtrable y resumen financiero por moneda. Corrige mezcla ARS/USD en resumen previo, sin cambiar datos ni servicios de cobros. Pendiente CI y QA financiero aislado.
