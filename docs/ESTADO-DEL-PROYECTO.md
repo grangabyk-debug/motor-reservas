@@ -377,3 +377,5 @@ Lote 1 PR 178 fusionada a79d0b218ca914c6efde003d09f1626e517d89bc, CI aprobada; d
 15/12/2026 — Planning/Informes 99f68b9db540893560956b9febc95e0159ab2cf2: tres checks aprobados. PR 180 motor directo: resumen de estadía, orden de ofertas y guard atómico de tarifa aceptada en nuevo RPC. Migración pendiente de QA aislado y publicación, no modificar producción. Pendiente confirmar igualdad de redondeo SQL y política mostrada/registrada. No se borran datos.
 
 Guard de importe: prueba SQL reversible en Supabase staging wgoolznprwrjiwlgwrdo, sin propiedades, usando inserción simulada en tabla temporal: permisos anon/authenticated denegados, service_role permitido, diferencia de moneda/importe revierte inserción, coincidencia permite registro. Rollback total de prueba. Se prepara alineación del redondeo de disponibilidad con subtotal e IVA de reserva; no equivale a prueba real de reserva.
+
+15/12/2026 — PR 180: motor directo bb52b097cd52346a869a0664436787091b88cb8e, tres checks aprobados. Nuevo candidato directorio/historial de huéspedes; sin publicación ni escrituras de datos. Pendiente CI y QA interactivo.

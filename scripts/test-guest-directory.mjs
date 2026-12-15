@@ -1,0 +1,6 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import{guestStayKind,guestHistory,guestDirectoryRows}from"../app/pms-next/features/guests/guestDirectoryModel.mjs"
+const today="2026-12-15"
+test("guest history distinguishes completed, in-house, no-show and unresolved arrivals",()=>{assert.equal(guestStayKind({estado:"confirmada",fecha_entrada:today},today),"upcoming");assert.equal(guestStayKind({estado:"confirmada",fecha_entrada:"2026-12-01"},today),"pending");assert.equal(guestStayKind({estado:"alojado",fecha_salida:"2026-12-01"},today),"inhouse");assert.equal(guestStayKind({estado:"finalizada",no_show:true},today),"no_show");assert.equal(guestStayKind({estado:"finalizada"},today),"completed");assert.equal(guestHistory([{id:1,guest_profile_id:"a",estado:"cancelada"},{id:2,guest_profile_id:"b"}],"a",today)[0].stayKind,"cancelada")})
+test("directory search matches accents, phone digits and document numbers",()=>{const guests=[{full_name:"María Pérez",phone:"+54 9 11 1234-5678",document_number:"12345678",stays:1},{full_name:"Ana",stays:3}];assert.equal(guestDirectoryRows(guests,"maria")[0].full_name,"María Pérez");assert.equal(guestDirectoryRows(guests,"1112345678").length,1);assert.equal(guestDirectoryRows(guests,"12345678").length,1);assert.equal(guestDirectoryRows(guests,"",null,"stays")[0].full_name,"Ana")})
