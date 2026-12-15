@@ -305,3 +305,5 @@ Publicación de centrado: PR #166, commit d226984024f78266e40fd0839fb461eb2bbab9
 
 ## 15/12/2026 — Barra privada de administración (candidato)
 Se eleva el host portal existente a una capa fija independiente con z-index 2147483000 y pointer-events:none; sólo rail, caja y recordatorios reciben interacción. Flecha de 44px azul eléctrico, botones azules con estado activo dorado y rail azul marino, scroll adaptable; el resto del PMS permanece clicable. Diálogos modales nativos conservan prioridad por seguridad y foco. No se toca verificación hl_is_internal_team ni permisos, datos o módulos. Pendiente CI, publicación y verificación Opera.
+
+Publicación barra privada: PR #167, commit 75ae4e8807fe984d61944bfb7e7afff5a569d97a, CI 49457189630 y 49457189680 exitosas. Fixture CSS Chromium 1280×720, 390×844, 1024×420 y 360×320: apertura, botones, scroll y clic fuera del host aprobados, prioridad modal nativo preservada; no equivale a prueba integral del PMS. Vercel dpl_AbxKFqJGDEbHUPDq1mHeroqKFsEG READY y dominio confirmado; rollback dpl_8P1MUSQEvqao85XTNbGeAZp4Mmjn. Opera navegó al Dashboard, conector sin clics; sin cambios de permisos ni DB.
