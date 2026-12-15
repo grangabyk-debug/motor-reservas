@@ -2,3 +2,19 @@
 
 /* Keep the primary conversion action visible on typical notebook screens. */
 @media(min-width:901px){.hero{padding:30px 0 25px;gap:38px}.heroCopy{padding:10px 0}.hero h1{font-size:clamp(43px,4.5vw,63px);margin:12px 0 16px}.heroCopy>p{font-size:17px;line-height:1.5}.actions{margin:20px 0 8px}.heroImage{min-height:445px}.heroImage figcaption b{font-size:19px}}@media(min-width:901px) and (max-height:750px){.hero h1{font-size:clamp(42px,4.1vw,57px)}.heroImage{min-height:410px}.hero{padding-top:24px}}
+
+/* Editorial service page: image and story, not a collection of cards. */
+.page{background:#fbfaf7}
+.hero{gap:clamp(30px,5vw,70px);padding:clamp(46px,7vw,100px) 0 50px}
+.hero h1{font-size:clamp(45px,5.8vw,84px);letter-spacing:-.06em;line-height:1.02}
+.hero h1 em{color:inherit}
+.heroCopy>.kicker,.intro>.kicker,.sectionHeading>.kicker{display:none}
+.heroImage{border-radius:5px;box-shadow:0 16px 45px #26344918}
+.heroImage figcaption span{display:none}
+.pillars{gap:25px}
+.pillars article{background:transparent;border:0;border-top:1px solid #cfc6b6;border-radius:0;padding:22px 0}
+.management,.calculator,.final{border-radius:5px}
+.founder blockquote{border-left:0;padding-left:0}
+.offerGrid article{border-radius:5px;box-shadow:none}
+.primary,.secondary{border-radius:6px}
+@media(max-width:760px){.hero{padding:40px 0 30px;gap:24px}.hero h1{font-size:clamp(40px,9vw,62px)}.pillars{gap:12px}.pillars article{padding:15px 0}}
