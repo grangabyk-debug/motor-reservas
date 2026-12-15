@@ -22,3 +22,16 @@ test("CSV prevents spreadsheet formula execution and does not export voids as de
  const rows=folioTransactions([{id:1,description:"=1+1",status:"void",total:100,currency:"ARS"}],[],[])
  const csv=folioCsv(rows);assert.ok(csv.includes("\"'=1+1\""));assert.ok(!csv.includes("\"100\""))
 })
+
+test("scheduled charge counts in balance while pending presentation follows operational date",()=>{
+ const item={id:"future",status:"active",currency:"ARS",source_type:"service",service_date:"2026-12-16",created_at:"2026-12-15",metadata:{scheduled_service_date:"2026-12-16"},total:1210,tax:210}
+ const before=folioTransactions([item],[],[],{operationalDate:"2026-12-15"})
+ assert.equal(before[0].scheduledPending,true)
+ assert.equal(filterFolioTransactions(before,{status:"pending"}).length,1)
+ assert.equal(filterFolioTransactions(before,{status:"active"}).length,0)
+ assert.equal(folioSummary([item],"ARS").total,1210)
+ const due=folioTransactions([item],[],[],{operationalDate:"2026-12-16"})
+ assert.equal(due[0].scheduledPending,false)
+ assert.equal(filterFolioTransactions(due,{status:"pending"}).length,0)
+ assert.equal(filterFolioTransactions(due,{status:"active"}).length,1)
+})
