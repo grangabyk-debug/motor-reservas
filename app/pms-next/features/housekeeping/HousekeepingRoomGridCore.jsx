@@ -1,5 +1,5 @@
 "use client"
-import{useState}from"react"
+import{useEffect,useState}from"react"
 import{HK_STATUS,HK_TYPE,PRIORITY,nextStatus,nextLabel,dateLabel,labels}from"./housekeepingStatus.mjs"
 import{cleaningCondition,roomCanClean,roomCleaningAction,filterInspectionRooms,inspectionReception,selectedCleaningRooms}from"./housekeepingInspectionModel.mjs"
 import s from"./housekeepingInspection.module.css"
@@ -7,6 +7,7 @@ const conditionLabels={...labels,en_limpieza:"En limpieza",a_inspeccion:"A inspe
 export default function HousekeepingRoomGridCore({visible:baseRooms,profiles=[],today,selectedRoomIds,saving,focusedRoomId,onToggleRoom,onBulkStatus,onClearSelection,onAdvanceTask,onAdvanceRoom}){
  const[bulk,setBulk]=useState(""),[filters,setFilters]=useState({category:"all",reception:"all",assignee:"all"}),visible=filterInspectionRooms(baseRooms,filters,today),selected=selectedCleaningRooms(visible,selectedRoomIds),all=visible.filter(roomCanClean)
  const categories=[...new Set(baseRooms.map(r=>r.tipo||"Sin categoría"))].sort(),person=id=>profiles.find(p=>String(p.id)===String(id))?.full_name||"Empleado asignado",assignees=[...new Set(baseRooms.map(r=>r.task?.assigned_to).filter(Boolean).map(String))],patch=(key,value)=>{onClearSelection();setFilters(current=>({...current,[key]:value}))}
+ useEffect(()=>{if(focusedRoomId){setFilters({category:"all",reception:"all",assignee:"all"});onClearSelection()}},[focusedRoomId])
  return <section className={s.inspection}>
  <div className={s.head}><div><h2>Inspección de habitaciones</h2><p>Condición física y estado de recepción se muestran por separado.</p></div><span>{visible.length} de {baseRooms.length} habitaciones</span></div>
  <div className={s.filters}><label>Categoría<select value={filters.category} disabled={!!saving} onChange={e=>patch("category",e.target.value)}><option value="all">Todas</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label>Recepción<select value={filters.reception} disabled={!!saving} onChange={e=>patch("reception",e.target.value)}>{[["all","Todas"],["arrival","Llegada hoy"],["departure","Salida hoy"],["staying","En casa"],["expected","Estadía prevista"],["free","Sin estadía activa"]].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Personal asignado<select value={filters.assignee} disabled={!!saving} onChange={e=>patch("assignee",e.target.value)}><option value="all">Todo el personal</option><option value="unassigned">Sin asignar</option>{assignees.map(id=><option key={id} value={id}>{person(id)}</option>)}</select></label><button type="button" disabled={!!saving} onClick={()=>{onClearSelection();setFilters({category:"all",reception:"all",assignee:"all"})}}>Limpiar filtros</button></div>
