@@ -68,3 +68,6 @@ El botón de folio abre Caja con reserva y folio específicos, conserva selecci�
 
 ## Lote 9d — validación comercial antes de confirmar
 Consulta común de ocupación por unidad, fechas y salida anticipada para presupuestos y alta manual. Relectura paginada de conflictos, inventario activo y calendario incluyendo día de salida; rechaza tarifa automática modificada, restricción y capacidad física incompatible. No recalcula precio pactado de presupuesto ni tarifa manual explícita; mantiene restricciones comerciales. Conserva RPC transaccional existente; la comprobación de tarifa nueva es cliente previo al RPC, no garantía atómica de precio interno. Pendiente QA real y revisión de concurrencia, cupos grupales y mantenimiento por fecha.
+
+## Lote 10a — QA real aislado
+Candidato bdf53d02ecd7289fc94048602b8db0e0b5c41061: CI 3/3 aprobado. Motor directo probado con migración candidata y reserva real ficticia en staging, total 242.01 ARS, mismatch rollback, idempotencia, inventario, consentimiento y sin pago; datos y migración revertidos. Cierre financiero real revalidado con dos monedas, ajustes, idempotencia e aislamiento. Evidencia en docs/pms-next/qa/starter-integral-2026-12-15.md. QA de navegador y publicación siguen bloqueados hasta entorno candidato aislado.
