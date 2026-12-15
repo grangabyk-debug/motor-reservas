@@ -19,6 +19,7 @@ import{money,fmtDate,fmtDateTime,validPayment,netPayment,payerLabels,typeLabels}
 
 export default function ReservationFolioBilling({reservation,rooms=[],propertyId,property,onNavigate,onCharge,onPayment,canRegisterPayment=false}){
   const[folios,setFolios]=useState([])
+  const[ruleInfo,setRuleInfo]=useState({rules:{},can_manage:false})
   const[items,setItems]=useState([])
   const[allocations,setAllocations]=useState([])
   const[payments,setPayments]=useState([])
@@ -51,14 +52,16 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
     try{
       const ensure=await supabase.rpc("hl_ensure_reservation_folios",{p_reservation_id:Number(reservation.id)})
       if(ensure.error)throw ensure.error
-      const[folioRes,itemRes,allocationRes,paymentRes,docRes,depositRes]=await Promise.all([
+      const[folioRes,itemRes,allocationRes,paymentRes,docRes,ruleRes,depositRes]=await Promise.all([
         supabase.from("hotel_folios").select("id,room_id,folio_type,label,payer_type,payer_name,currency,status,is_primary,sort_order,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).neq("status","void").order("sort_order").order("created_at"),
         supabase.from("hotel_folio_items").select("id,folio_id,room_id,source_type,source_key,description,detail,service_date,quantity,unit_price,discount,tax_rate,tax,subtotal,total,currency,status,invoice_document_id,created_by,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).order("service_date").order("created_at"),
         supabase.from("hotel_folio_payment_allocations").select("id,folio_id,payment_id,amount,currency,source,created_by,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)),
-        supabase.from("pagos").select("id,folio_id,monto,refunded_amount,moneda,metodo,estado,referencia,nota,created_at,created_by,charge_allocations,source").eq("property_id",propertyId).eq("reserva_id",Number(reservation.id)).order("created_at",{ascending:false}),
+        supabase.from("pagos").select("id,folio_id,monto,refunded_amount,moneda,metodo,estado,referencia,nota,created_at,created_by,charge_allocations,source,payment_currency,payment_amount,fx_rate,fx_source,fx_as_of").eq("property_id",propertyId).eq("reserva_id",Number(reservation.id)).order("created_at",{ascending:false}),
         supabase.from("hotel_finance_documents").select("id,folio_id,payment_id,document_type,number,status,currency,subtotal,tax,total,balance,billing_to,items,folio_item_ids,billing_mode,issued_at,due_at,created_at,related_document_id,adjustment_reason").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).order("created_at",{ascending:false}),
+        supabase.rpc("hl_folio_rules_v2",{p_reservation_id:Number(reservation.id),p_rules:null}),
         supabase.from("hotel_deposits").select("id,amount,currency,status,method,held_at,created_at").eq("property_id",propertyId).eq("reserva_id",Number(reservation.id)).order("created_at",{ascending:false}),
       ])
+      setRuleInfo(ruleRes.error?{rules:{},can_manage:false}:ruleRes.data||{rules:{},can_manage:false})
       setDeposits(depositRes.error?[]:depositRes.data||[]);setDepositError(depositRes.error?"No se pudieron consultar los depósitos.":"")
       for(const result of[folioRes,itemRes,allocationRes,paymentRes,docRes])if(result.error)throw result.error
       const nextFolios=folioRes.data||[]
@@ -291,7 +294,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
 
   return <section>
     {reconcilePlan&&<FolioReconciliation plan={reconcilePlan} propertyId={propertyId} reservationId={Number(reservation.id)} disabled={saving||x.mode||!!paymentFolioId} onReconciled={async id=>{setSelectedId(id);await load(true)}}/>}
-    <FolioLedger property={property} canEditPayment={canRegisterPayment} financeDocuments={documents} onRefresh={()=>load(true)} rooms={rooms} reservation={reservation} deposits={deposits} depositError={depositError} auditItems={selected?items.filter(row=>row.folio_id===selected.id&&row.status==="void"):[]} folios={folios} selected={selected} statsByFolio={statsByFolio} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} payments={payments} unallocatedPayments={unallocatedPayments} draftReservedIds={draftReservedIds} saving={saving} error={error} x={x} onSelect={id=>{setSelectedId(id);setSelectedItems(new Set())}} onNew={()=>setNewOpen(true)} onPrint={printFolio} onMove={moveItem} onConsolidate={consolidate} onAllocate={allocate} onCharge={onCharge} onPayment={reconcilePlan?undefined:canRegisterPayment?folio=>setPaymentFolioId(folio.id):onPayment} onReservationPayment={collectAll?()=>setPaymentFolioId("reservation"):undefined} documents={<ReservationDocumentHistory documents={documents} selected={selected} reservation={reservation} propertyId={propertyId} onRefresh={load} setError={setError}/>}/>
+    <FolioLedger ruleInfo={ruleInfo} property={{...property,name:ruleInfo.property_name||property?.name,role:ruleInfo.can_manage?"admin":undefined}} canEditPayment={canRegisterPayment} financeDocuments={documents} onRefresh={()=>load(true)} rooms={rooms} reservation={reservation} deposits={deposits} depositError={depositError} auditItems={selected?items.filter(row=>row.folio_id===selected.id&&row.status==="void"):[]} folios={folios} selected={selected} statsByFolio={statsByFolio} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} payments={payments} unallocatedPayments={unallocatedPayments} draftReservedIds={draftReservedIds} saving={saving} error={error} x={x} onSelect={id=>{setSelectedId(id);setSelectedItems(new Set())}} onNew={()=>setNewOpen(true)} onPrint={printFolio} onMove={moveItem} onConsolidate={consolidate} onAllocate={allocate} onCharge={onCharge} onPayment={reconcilePlan?undefined:canRegisterPayment?folio=>setPaymentFolioId(folio.id):onPayment} onReservationPayment={collectAll?()=>setPaymentFolioId("reservation"):undefined} documents={<ReservationDocumentHistory documents={documents} selected={selected} reservation={reservation} propertyId={propertyId} onRefresh={load} setError={setError}/>}/>
     {newOpen?<div className={s.overlay} onMouseDown={event=>event.target===event.currentTarget&&setNewOpen(false)}><div className={s.modal}>
       <button className={s.close} onClick={()=>setNewOpen(false)}>×</button><small>NUEVO FOLIO</small><h2>Separar una cuenta</h2><p>Usalo para empresa, agencia, pasajero o una parte específica del grupo.</p>
       <label>Nombre del folio<input value={newDraft.label} onChange={event=>setNewDraft(v=>({...v,label:event.target.value}))} placeholder="Ej. Empresa ACME / Habitación 203 extras" autoFocus/></label>
