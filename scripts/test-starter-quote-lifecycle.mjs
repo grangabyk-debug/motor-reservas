@@ -15,3 +15,17 @@ import{quoteFx,conversionRate,quoteLinesFor,quoteLineTotal,quoteCurrencyDraft}fr
 test("separate saved defaults and currency switches recalculate validity",()=>{const defaults=quoteDefaultDays({quote_validity_days:60,quote_validity_days_usd:30});assert.deepEqual(defaults,{ARS:60,USD:30});assert.deepEqual(quoteDefaultDays({}),{ARS:15,USD:30});const d=quoteCurrencyDraft({start:"2027-01-13",currency:"ARS",validityDays:15},"USD",defaults,today,quoteValidityLimit);assert.equal(d.validityDays,30);assert.equal(d.validUntil,"2027-01-13")})
 test("conversion uses hotel FX, tax and exact stored commercial unit; never relabel",()=>{const types=[{name:"Doble",freeRooms:[{quoteRate:100000},{quoteRate:110000}]}],taxes={enabled:true,vat_rate:21},fx={rate:1400,source:"manual",asOf:today};const lines=quoteLinesFor(types,{Doble:2},7,taxes,"ARS","USD",fx);assert.equal(quoteLineTotal(lines),1270.5);assert.equal(lines[0].metadata.fx_rate,1400);assert.ok(Math.abs(lines[0].metadata.nightly_rate*7*2*1.21-1270.5)<.00001);assert.equal(quoteLineTotal(quoteLinesFor([{name:"A",freeRooms:[{quoteRate:100}]}],{A:1},1,{enabled:false},"USD","ARS",fx)),140000);assert.equal(conversionRate("ARS","USD",null),null);assert.throws(()=>quoteLinesFor(types,{Doble:1},1,taxes,"ARS","USD",null));assert.equal(quoteFx({pricing:{fx_mode:"manual",manual_usd_ars:1400}}).manualRate,1400)})
 test("WhatsApp desktop opens actual chat with encoded message, no guessing local recipients",()=>{assert.equal(normalizeQuoteWhatsApp("+54 9 11 1234 5678"),"5491112345678");assert.equal(normalizeQuoteWhatsApp("005491112345678"),"5491112345678");assert.equal(normalizeQuoteWhatsApp("011 15 1234 5678"),"");assert.equal(quoteWhatsAppLink("011 1234 5678","QA"),null);const u=new URL(quoteWhatsAppLink("+54 9 11 1234 5678","Hola & más\nUSD 20",{desktop:true}));assert.equal(u.hostname,"web.whatsapp.com");assert.equal(u.searchParams.get("phone"),"5491112345678");assert.equal(u.searchParams.get("text"),"Hola & más\nUSD 20");assert.equal(new URL(quoteWhatsAppLink("","QA",{desktop:true})).searchParams.get("text"),"QA")})
+
+import{quoteWhatsAppDraft,quoteWhatsAppRecipient}from"../app/pms-next/features/quotes/quoteLifecycle.mjs"
+test("optional direct recipient: Argentine prefix and unambiguous Buenos Aires formats",()=>{
+ assert.deepEqual(quoteWhatsAppDraft("01112345678"),{mode:"ar",number:"1112345678"})
+ assert.deepEqual(quoteWhatsAppDraft("011 15 1234 5678"),{mode:"ar",number:"1112345678"})
+ assert.equal(quoteWhatsAppRecipient("ar","11 1234 5678"),"5491112345678")
+ assert.equal(quoteWhatsAppRecipient("ar","03511234567"),"5493511234567")
+ assert.equal(quoteWhatsAppRecipient("ar","1234"),"")
+ assert.equal(quoteWhatsAppRecipient("ar","+1 2025550123"),"")
+ assert.equal(quoteWhatsAppDraft("+1 2025550123").mode,"international")
+ assert.equal(quoteWhatsAppRecipient("international","+1 2025550123"),"12025550123")
+ assert.equal(quoteWhatsAppDraft("12345678").number,"")
+ assert.equal(new URL(quoteWhatsAppLink("","QA",{desktop:true})).searchParams.has("phone"),false)
+})
