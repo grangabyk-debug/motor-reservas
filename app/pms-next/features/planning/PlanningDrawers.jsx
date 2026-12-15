@@ -1,6 +1,6 @@
 "use client"
 
-import{useEffect,useMemo,useState}from"react"
+import{useCallback,useEffect,useMemo,useState}from"react"
 import{createPortal}from"react-dom"
 import{supabase}from"../../../../lib/supabase"
 import{CreateReservationDrawer as LegacyCreateReservationDrawer,ReservationDetailDrawer as LegacyReservationDetailDrawer}from"./PlanningDrawersLegacy"
@@ -176,6 +176,6 @@ export function CreateReservationDrawer(props){
   const quoteRooms=useMemo(()=>draft?.quoteId?pricedRooms.filter(r=>selectedIds(draft).includes(String(r.id))).map(r=>({...r,precio:Number(draft.roomAssignments?.[String(r.id)]?.rate)||0,calendarRateMissing:false})):pricedRooms,[pricedRooms,draft?.quoteId,draft?.roomIds,draft?.roomAssignments]);
   const pricedRoomById=useMemo(()=>new Map(quoteRooms.map(room=>[Number(room.id),room])),[quoteRooms])
   const forcedDraft=draft&&!draft.quoteId&&rateCurrency?{...draft,currency:rateCurrency}:draft
-  const forcedSetDraft=updater=>setDraft(current=>{const next=typeof updater==="function"?updater(current):updater;if(!next||!rateCurrency||next.quoteId)return next;return next.currency===rateCurrency?next:{...next,currency:rateCurrency}})
+  const forcedSetDraft=useCallback(updater=>setDraft(current=>{const next=typeof updater==="function"?updater(current):updater;if(!next||!rateCurrency||next.quoteId)return next;return next.currency===rateCurrency?next:{...next,currency:rateCurrency}}),[setDraft,rateCurrency])
   return <><LegacyCreateReservationDrawer {...props} propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} availableRooms={quoteRooms} availabilityStatus={commercialStatus} rateStatus={rateStatus} onRetryAvailability={()=>setAvailabilityRetry(x=>x+1)} roomById={pricedRoomById} cancellationPolicies={presentationPolicies}/><GuestRecognitionPanel propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} drawerStep={props.drawerStep} roomById={pricedRoomById}/></>
 }
