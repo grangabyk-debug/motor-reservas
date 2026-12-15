@@ -21,3 +21,6 @@ Fecha: 15/12/2026. Estado: investigación inicial y lote 1 en revisión. No es c
 
 ## Gate por lote
 Inventariar componentes existentes, contrastar documentación pública y capturas, diseñar adaptación compatible, pruebas automáticas y QA real en entorno aislado o cuenta QA autorizada según runbook, revisión de roles y aislamiento, verificar commit y dominio en producción, registrar pendientes/rollback. No presentar como completo un lote sólo porque compila. En caso de bloqueo, informar exactamente qué faltó. No operar cuentas de terceros ni acceder a su información privada sin autorización.
+
+## Lote 2a — candidato 15/12/2026
+Origen y referencia al inicio, disponibilidad por categoría con cantidad y agregar, selección de unidad opcional, resumen de habitaciones elegidas. Hasta cinco unidades, sin sobreventa ni asignación diferida. No incluye todavía extras al alta, pagos, estadías divididas ni folios. Referencia oficial: guía Crear nuevas reservas, pasos 1–3. Pendiente QA.

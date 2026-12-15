@@ -96,3 +96,6 @@ Capacidad = 2 plazas por matrimonial + 1 por individual. Doble: 1 matrimonial o 
 
 ## Editor de camas por disposición
 Sustituye checklist por sección de ancho completo, armado principal y alternativas añadidas explícitamente, cantidades por tipo de cama y total de plazas. Reordenar principal cambia sólo default de nuevas reservas, no históricos. Herencia visible y personalización explícita. Advierte capacidad física distinta de categoría sin modificarla automáticamente. Mantiene representación textual y validadores compartidos; no agrega tipos de cama sin soporte del motor ni modifica tarifas/inventario.
+
+## Nueva reserva por categoría
+Origen y fechas al inicio. Alta genérica comienza sin unidades, Planning y presupuestos conservan asignaciones explícitas. Agregar unidades por categoría respeta disponibilidad y tarifa, no duplica unidades, máximo cinco en el Starter. No modifica reglas de precios, permisos ni pagos.
