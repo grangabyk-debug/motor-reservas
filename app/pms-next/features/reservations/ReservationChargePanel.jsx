@@ -13,7 +13,7 @@ const dateKey=value=>String(value||"").slice(0,10)
 const diffDays=(from,to)=>Math.max(1,Math.round((new Date(`${to}T12:00:00`)-new Date(`${from}T12:00:00`))/86400000)||1)
 const roundMoney=value=>Math.round((Number(value)||0)*100)/100
 
-export default function ReservationChargePanel({reservation,propertyId,onClose,onSaved,onOpenCatalog}){
+export default function ReservationChargePanel({reservation,propertyId,initialFolioId=null,onClose,onSaved,onOpenCatalog}){
   const[catalog,setCatalog]=useState([]),[folios,setFolios]=useState([]),[settings,setSettings]=useState({}),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState("")
   const[selectedId,setSelectedId]=useState(""),[folioId,setFolioId]=useState(""),[quantity,setQuantity]=useState(1),[from,setFrom]=useState(dateKey(reservation.fecha_entrada)),[to,setTo]=useState(dateKey(reservation.fecha_salida)),[wholeStay,setWholeStay]=useState(true),[note,setNote]=useState("")
   const currency=reservation.moneda||settings.preferences?.currency||"ARS",stayStart=dateKey(reservation.fecha_entrada),stayEnd=dateKey(reservation.fecha_salida),stayNights=Math.max(1,Number(reservation.noches)||diffDays(stayStart,stayEnd))
@@ -26,8 +26,8 @@ export default function ReservationChargePanel({reservation,propertyId,onClose,o
       supabase.from("hotel_folios").select("id,room_id,folio_type,label,payer_type,status,sort_order").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).eq("status","open").order("sort_order").order("created_at"),
       supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
     ]);if(catalogRes.error)throw catalogRes.error;if(folioRes.error)throw folioRes.error;if(settingsRes.error)throw settingsRes.error;if(cancelled)return
-    const rows=catalogRes.data||[],folioRows=folioRes.data||[];setCatalog(rows);setFolios(folioRows);setSettings(settingsRes.data?.settings||{});if(rows.length)setSelectedId(rows[0].id);const preferred=folioRows.find(row=>row.folio_type==="room")||folioRows.find(row=>row.folio_type==="master")||folioRows[0];setFolioId(preferred?.id||"")
-  }catch(err){if(!cancelled)setError(err?.message||"No se pudieron cargar los cargos del hotel.")}finally{if(!cancelled)setLoading(false)}})();return()=>{cancelled=true}},[propertyId,reservation.id])
+    const rows=catalogRes.data||[],folioRows=folioRes.data||[];setCatalog(rows);setFolios(folioRows);setSettings(settingsRes.data?.settings||{});if(rows.length)setSelectedId(rows[0].id);const preferred=initialFolioId?folioRows.find(row=>row.id===initialFolioId):folioRows.find(row=>row.folio_type==="room")||folioRows.find(row=>row.folio_type==="master")||folioRows[0];setFolioId(preferred?.id||"");if(initialFolioId&&!preferred){setError("El folio seleccionado ya no está abierto. Cerrá y actualizá la reserva.")}
+  }catch(err){if(!cancelled)setError(err?.message||"No se pudieron cargar los cargos del hotel.")}finally{if(!cancelled)setLoading(false)}})();return()=>{cancelled=true}},[propertyId,reservation.id,initialFolioId])
 
   const selected=useMemo(()=>catalog.find(row=>String(row.id)===String(selectedId))||null,[catalog,selectedId])
   const selectedFolio=useMemo(()=>folios.find(row=>row.id===folioId)||null,[folios,folioId])
@@ -47,7 +47,7 @@ export default function ReservationChargePanel({reservation,propertyId,onClose,o
   async function addCharge(){
     if(!selected||saving)return
     if(timed&&(!from||!to||from<stayStart||to>stayEnd||to<=from)){setError("Elegí un período válido dentro de la estadía.");return}
-    if(folios.length&&!selectedFolio){setError("Elegí el folio donde querés cargar el consumo.");return}
+    if(!selectedFolio){setError("Elegí el folio donde querés cargar el consumo.");return}
     setSaving(true);setError("")
     try{
       const{data:current,error:readError}=await supabase.from("reservas").select("id,property_id,servicios,precio_total,subtotal,precio_sin_impuestos_nacionales,impuestos_desglosados,iva_porcentaje,iva_importe,moneda").eq("id",reservation.id).eq("property_id",propertyId).single();if(readError)throw readError
@@ -83,7 +83,7 @@ export default function ReservationChargePanel({reservation,propertyId,onClose,o
       {selected?<div className={s.form}><label>{unitLabel}<input type="number" min="1" max="99" value={quantity} onChange={event=>setQuantity(Math.max(1,Number(event.target.value)||1))}/></label>{timed?<><label className={s.check}><input type="checkbox" checked={wholeStay} onChange={event=>toggleWholeStay(event.target.checked)}/><span>Toda la estadía ({stayNights} noche{stayNights===1?"":"s"})</span></label><label>Desde<input type="date" min={stayStart} max={stayEnd} value={from} disabled={wholeStay} onChange={event=>changeFrom(event.target.value)}/></label><label>Hasta<input type="date" min={stayStart} max={stayEnd} value={to} disabled={wholeStay} onChange={event=>changeTo(event.target.value)}/></label></>:null}<label className={s.wide}>Detalle opcional<input value={note} onChange={event=>setNote(event.target.value)} placeholder={selected.category==="parking"?"Ej. patente, cochera 2, vehículo adicional…":"Observación del cargo"}/></label></div>:null}
       <div className={s.summary}><div><small>Cálculo</small><b>{timed?`${units} × ${chargedNights} noche${chargedNights===1?"":"s"} × ${money(shownUnitPrice,currency)}`:`${units} × ${money(shownUnitPrice,currency)}`}</b></div><div><small>{selectedFolio?`${selectedFolio.label} · total final`:"Total final"}</small><strong>{money(finalTotal,currency)}</strong></div></div>
     </>}
-    <footer><button type="button" onClick={onClose}>Cancelar</button><button type="button" className={s.primary} disabled={saving||loading||!selected||total<=0} onClick={addCharge}>{saving?"Agregando…":"Agregar cargo"}</button></footer>
+    <footer><button type="button" onClick={onClose}>Cancelar</button><button type="button" className={s.primary} disabled={saving||loading||!selected||!selectedFolio||total<=0} onClick={addCharge}>{saving?"Agregando…":"Agregar cargo"}</button></footer>
   </section></div>
 }
 

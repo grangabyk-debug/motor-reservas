@@ -12,6 +12,7 @@ import GuestSegmentsPanel from"./GuestSegmentsPanel"
 import{birthdayInDays,crmSignals,loyaltySuggestion,marketingState,segmentById,segmentCounts,spendLabel}from"./guestCrm"
 import s from"./guests.module.css"
 import c from"./guestCrmCompact.module.css"
+import directoryStyles from"./guestDirectory.module.css"
 
 const initials=name=>String(name||"H").trim().split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()
 const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",year:"numeric"}).format(new Date(`${String(value).slice(0,10)}T12:00:00`)).replace(".",""):"—"
@@ -61,7 +62,7 @@ export default function GuestsWorkspace({propertyId}){
     {id:"upcoming",icon:"calendar",label:"Próximas",value:counts.upcoming||0,detail:"Con reserva futura",action:()=>setActiveSegment("upcoming")},
   ]
 
-  return <section className={s.page}>
+  return <section className={`${s.page} ${directoryStyles.page}`}>
     
 
     {data.error&&<div className={s.errorBanner}>{data.error}</div>}

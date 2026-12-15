@@ -59,3 +59,6 @@ Guard de importe: prueba transaccional aislada con inserción simulada aprobada.
 
 ## Lote 9a — directorio e historial de huéspedes
 Sustituye tarjetas por directorio tabular con búsqueda normalizada, filtros de recurrencia y próximas llegadas, orden e historial vinculado. Paginación de consultas por property_id para superar límite de 1000 filas. Estadías iniciadas/finalizadas separadas de canceladas, no-show y pendientes; valor nominal de reservas por moneda, no gasto pagado. Mantiene alta y permisos existentes, no fusiona perfiles ni activa CRM adicional. Pendiente QA de grandes volúmenes, perfil, navegación y aislamiento.
+
+## Lote 9b — continuidad del folio y navegación
+Cargo desde el folio abierto preselecciona esa cuenta; si ya no está abierta no se habilita alta sin una selección válida. Cambio de sección de reserva protege nota sin guardar. Pago sigue abriendo caja de la reserva, no garantiza folio contextual; pendiente revisar asignación, concurrencia de cargos y QA financiero. Ajuste de altura del directorio. No emitir ni cobrar en producción.
