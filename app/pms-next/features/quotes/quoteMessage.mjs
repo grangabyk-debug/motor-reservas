@@ -1,0 +1,6 @@
+import{effectiveQuoteExpiry,formatQuoteExpiry}from"./quoteLifecycle.mjs"
+const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
+export function buildQuoteText({quote,group,quoteLines,propertyName}){
+  const hotel=propertyName||"Hotel",guest=group?.contact_name||group?.name||"huésped",taxIncluded=(quoteLines||[]).some(line=>line.metadata?.tax_included===true),concepts=(quoteLines||[]).filter(line=>line.category==="room").map(line=>`${Number(line.quantity)||1} × ${line.description}: ${money(line.total??line.unit_price,quote.currency)}`).join("\n")
+  return`Hola ${guest},\n\nTe enviamos el presupuesto para tu estadía en ${hotel}.\n\nPresupuesto: ${quote.quote_number}\nEntrada: ${group?.arrival_date||"—"}\nSalida: ${group?.departure_date||"—"}\n${concepts?`Habitación: ${concepts}\n`:""}Pasajeros: ${group?.estimated_pax||0}\nTotal del presupuesto: ${money(quote.total,quote.currency)}${taxIncluded?" · IVA incluido":""}\nVálido hasta: ${formatQuoteExpiry(effectiveQuoteExpiry(quote,group?.arrival_date))}\n\n${quote.terms||"Tarifas sujetas a disponibilidad al momento de confirmar."}\n\nSi necesitás hacer algún cambio o agregar una solicitud, comunicate con el hotel.\n\nSaludos,\n${hotel}`
+}
