@@ -6,8 +6,7 @@ import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./reservationFolioBilling.module.css"
 import ReservationInvoiceDialog from"./ReservationInvoiceDialog"
-import ReservationInternalDocuments from"./ReservationInternalDocuments"
-import{internalXSelection}from"./internalXSelection.mjs"
+import{useFolioX,FolioXActions,FolioXToolbar,FolioXCheck,FolioXFooter,FolioXDialog}from"./FolioXSelection"
 import{cents,folioInvoiceLine,invoiceAmounts,lineAmounts}from"./invoiceTax.mjs"
 import ReservationDocumentHistory from"./ReservationDocumentHistory"
 import{printReservationFolio}from"./reservationFolioPrint"
@@ -22,7 +21,6 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
   const[documents,setDocuments]=useState([])
   const[selectedId,setSelectedId]=useState("")
   const[selectedItems,setSelectedItems]=useState(new Set())
-  const[xMode,setXMode]=useState(false),[xIds,setXIds]=useState(new Set()),[xDialog,setXDialog]=useState(null)
   const[loading,setLoading]=useState(true)
   const[saving,setSaving]=useState(false)
   const[error,setError]=useState("")
@@ -111,12 +109,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
   },[folios,activeItems,allocations,documents])
   const selectedStats=selected?statsByFolio.get(selected.id)||{charges:0,paid:0,invoiced:0}:{charges:0,paid:0,invoiced:0}
   const folioItems=selected?activeItems.filter(row=>row.folio_id===selected.id):[]
-  const xSelection=internalXSelection({lines:activeItems,total:reservation.precio_total,tax:reservation.iva_importe,subtotal:reservation.precio_sin_impuestos_nacionales},xIds)
-  const xAllowed=!["cancelada","fusionada"].includes(reservation.estado)
-  function beginX(){setXIds(new Set(folioItems.map(row=>String(row.id))));setXMode(true)}
-  function toggleX(id){setXIds(old=>{const next=new Set(old);next.has(String(id))?next.delete(String(id)):next.add(String(id));return next})}
-  function selectFolioX(){setXIds(old=>{const next=new Set(old),all=folioItems.every(row=>next.has(String(row.id)));for(const row of folioItems)all?next.delete(String(row.id)):next.add(String(row.id));return next})}
-  function endX(){setXMode(false);setXIds(new Set())}
+  const x=useFolioX({reservation,activeItems,folioItems,saving})
   const folioAllocations=selected?allocations.filter(row=>row.folio_id===selected.id):[]
   const folioPaymentIds=new Set(folioAllocations.map(row=>Number(row.payment_id)))
   const folioPayments=payments.filter(row=>folioPaymentIds.has(Number(row.id)))
@@ -292,7 +285,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
       <div className={s.headerActions}>
         <button type="button" onClick={()=>setNewOpen(true)}>＋ Folio</button>
         <button type="button" onClick={printFolio} disabled={!selected}>Imprimir</button>
-        <button type="button" className={s.xAction} onClick={beginX} disabled={saving||xMode||!xAllowed||!folioItems.length}>＋ Emitir X</button><button type="button" onClick={()=>setXDialog({kind:"history"})} disabled={saving||xMode}>Historial X</button>
+        <FolioXActions x={x}/>
 
       </div>
     </header>
@@ -303,7 +296,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
         const stats=statsByFolio.get(folio.id)||{charges:0,paid:0}
         return <button type="button" key={folio.id} className={folio.id===selected?.id?s.active:""} onClick={()=>{setSelectedId(folio.id);setSelectedItems(new Set())}}>
           <span>{folio.folio_type==="master"?"◇":"▣"} {folio.label}</span>
-          <small>{payerLabels[folio.payer_type]||folio.payer_type} · saldo {money(stats.charges-stats.paid,folio.currency)}</small>{xMode?<small>{activeItems.filter(row=>row.folio_id===folio.id&&xIds.has(String(row.id))).length} elegidos</small>:null}
+          <small>{payerLabels[folio.payer_type]||folio.payer_type} · saldo {money(stats.charges-stats.paid,folio.currency)}</small>{x.mode?<small>{activeItems.filter(row=>row.folio_id===folio.id&&x.ids.has(String(row.id))).length} elegidos</small>:null}
         </button>
       })}
     </nav>
@@ -324,22 +317,22 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
         </div>
       </div>
 
-      {xMode?<div className={s.xToolbar}><div><b>Elegí los cargos del comprobante X</b><small>Podés cambiar de folio sin perder tu selección.</small></div><div className={s.xButtons}><button type="button" onClick={selectFolioX} disabled={!folioItems.length}>{folioItems.length&&folioItems.every(row=>xIds.has(String(row.id)))?"Quitar este folio":"Seleccionar este folio"}</button><button type="button" onClick={()=>setXIds(new Set(activeItems.map(row=>String(row.id))))}>Toda la reserva</button><button type="button" onClick={()=>setXIds(new Set())}>Limpiar</button></div></div>:null}
+      <FolioXToolbar x={x}/>
       <div className={s.itemList}>
         {folioItems.length?folioItems.map(row=>{
           const invoiceable=!row.invoice_document_id&&!draftReservedIds.has(row.id)
-          return <div className={`${s.itemRow} ${xMode?s.xRow:""}`} data-x-checked={xMode&&xIds.has(String(row.id))?true:undefined} key={row.id}>
-            {xMode?<label className={s.check}><input type="checkbox" aria-label={"Incluir "+row.description} checked={xIds.has(String(row.id))} onChange={()=>toggleX(row.id)}/></label>:null}
+          return <div className={`${s.itemRow} ${x.mode?s.xRow:""}`} data-x-checked={x.mode&&x.ids.has(String(row.id))?true:undefined} key={row.id}>
+            <FolioXCheck x={x} row={row}/>
             <div className={s.itemMain}><b>{row.description}</b><small>{fmtDate(row.service_date)} · {typeLabels[row.source_type]||row.source_type}{row.detail?` · ${row.detail}`:""}</small></div>
             <strong>{money(row.total,row.currency)}</strong>
             <span className={`${s.itemStatus} ${row.invoice_document_id?s.invoiced:draftReservedIds.has(row.id)?s.draft:""}`}>{row.invoice_document_id?"Facturado":draftReservedIds.has(row.id)?"En borrador":"Pendiente"}</span>
-            {!xMode&&invoiceable&&folios.length>1?<select value={row.folio_id} disabled={saving} onChange={event=>moveItem(row,event.target.value)} aria-label="Mover consumo a otro folio">{folios.map(folio=><option key={folio.id} value={folio.id}>{folio.label}</option>)}</select>:null}
+            {!x.mode&&invoiceable&&folios.length>1?<select value={row.folio_id} disabled={saving} onChange={event=>moveItem(row,event.target.value)} aria-label="Mover consumo a otro folio">{folios.map(folio=><option key={folio.id} value={folio.id}>{folio.label}</option>)}</select>:null}
           </div>
         }):<div className={s.empty}>Este folio todavía no tiene consumos. Podés mover cargos desde otra habitación o usarlo como folio de empresa/grupo.</div>}
       </div>
 
-      {xMode?<div className={s.xFooter}><div aria-live="polite"><small>{xSelection.chosen.length} conceptos seleccionados</small><b>{money(xSelection.total,reservation.moneda)}</b></div><div className={s.xButtons}><button type="button" onClick={endX}>Cancelar</button><button type="button" className={s.xAction} disabled={!xSelection.valid||saving||!xAllowed} onClick={()=>setXDialog({kind:"review",items:xSelection.chosen.map(row=>({...row}))})}>Revisar y emitir</button></div></div>:null}
-      {!xMode&&unallocatedPayments.length?<div className={s.unallocated}>
+      <FolioXFooter x={x}/>
+      {!x.mode&&unallocatedPayments.length?<div className={s.unallocated}>
         <header><div><b>Pagos sin asignar</b><small>En reservas con varias habitaciones decidís a qué folio pertenece cada pago.</small></div></header>
         {unallocatedPayments.map(payment=><div key={payment.id}><span><b>{payment.metodo||"Pago"}</b><small>{fmtDateTime(payment.created_at)} · disponible {money(payment.remaining,payment.moneda)}</small></span><button type="button" onClick={()=>allocate(payment)} disabled={saving}>Asignar a {selected.label}</button></div>)}
       </div>:null}
@@ -355,7 +348,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
       <footer><button onClick={()=>setNewOpen(false)}>Cancelar</button><button className={s.primary} onClick={createFolio} disabled={saving||!newDraft.label.trim()}>{saving?"Creando…":"Crear folio"}</button></footer>
     </div></div>:null}
 
-    {xDialog?<ReservationInternalDocuments reservation={reservation} rooms={rooms} propertyId={propertyId} initialItems={xDialog.items||null} onClose={()=>setXDialog(null)} onIssued={endX}/>:null}
+    <FolioXDialog x={x} reservation={reservation} rooms={rooms} propertyId={propertyId}/>
     <ReservationInvoiceDialog
       open={invoiceOpen}
       canRequestTaxException={["owner","manager","admin"].includes(property?.role)}
