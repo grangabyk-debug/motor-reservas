@@ -31,3 +31,47 @@ test("checkout matches the existing server balance threshold",()=>{
   assert.equal(checkoutBalance({precio_total:100,paid:99.98}).hasBalance,true)
   assert.equal(checkoutBalance({precio_total:100,paid:120}).balance,0)
 })
+
+import {buildChargeLines,selectedBalance,accountChargeBalance,allocatePaymentParts,verifyFreshChargeBalance} from "../app/pms-shared/features/finance/paymentChargeUtils.mjs"
+const charge=(id,kind,total,status="active",folio="f1",key=id,created_at="")=>({id,source_type:kind,total,status,folio_id:folio,source_key:key,created_at,currency:"ARS"})
+const payment=(id,monto,refunded_amount=0,estado="confirmado")=>({id,monto,refunded_amount,estado})
+const alloc=(payment_id,folio_item_id,amount)=>({payment_id,folio_item_id,amount})
+test("stay recalculation carries paid lodging to replacement room without touching extras; selection and split remain exact",()=>{
+ const items=[charge("old","lodging",115702.479338,"void","old-room","lodging:59","1"),charge("garage1","parking",20000,"active","old-room","parking1","2"),charge("new","lodging",140000,"active","new-room","lodging:60","3"),charge("round","adjustment",.01,"active","old-room","round","4"),charge("garage2","parking",20000,"active","old-room","parking2","5")]
+ const payments=[payment(184,70000)], allocations=[alloc(184,"old",70000)]
+ const lines=buildChargeLines(items,allocations,payments,180000.01)
+ assert.equal(lines.find(l=>l.id==="new").paid,70000);assert.equal(lines.find(l=>l.id==="new").remaining,70000)
+ assert.deepEqual(lines.filter(l=>l.sourceType==="parking").map(l=>l.remaining),[20000,20000])
+ assert.deepEqual(accountChargeBalance(lines,180000.01,payments),{pending:110000.01,chargePending:110000.01,consistent:true})
+ const ids=new Set(lines.map(l=>l.id));assert.equal(selectedBalance(lines,ids),110000.01)
+ ids.delete("garage1");assert.equal(selectedBalance(lines,ids),90000.01)
+ ids.add("garage1");assert.equal(selectedBalance(lines,ids),110000.01)
+ assert.equal(selectedBalance(lines,new Set()),0);assert.equal(selectedBalance(lines,new Set(["new"])),70000)
+ const parts=allocatePaymentParts(lines,ids,[50000,60000.01]);assert.deepEqual(parts.map(part=>Math.round(part.reduce((s,a)=>s+a.amount,0)*100)/100),[50000,60000.01])
+ assert.throws(()=>allocatePaymentParts(lines,ids,[110000.02]),/supera/)
+ assert.throws(()=>allocatePaymentParts(lines,new Set(["new"]),[70000.01]),/supera/)
+})
+test("active allocations take precedence; historical and legacy credits net refunds, no double count",()=>{
+ const items=[charge("old","lodging",100,"void"),charge("extra","parking",50),charge("new","lodging",100)]
+ const payments=[payment(1,70,20),payment(2,40),payment(3,10),payment(4,99,0,"void")]
+ const allocations=[alloc(1,"old",70),alloc(2,"extra",40),alloc(4,"new",99)]
+ const lines=buildChargeLines(items,allocations,payments,150)
+ assert.equal(lines.find(l=>l.id==="extra").paid,50)
+ assert.equal(lines.find(l=>l.id==="new").paid,50)
+ assert.equal(accountChargeBalance(lines,150,payments).pending,50)
+ assert.equal(accountChargeBalance(lines,150,payments).consistent,true)
+})
+test("fully paid, overpaid, reduced charge and rounding differences do not permit overcollection",()=>{
+ const items=[charge("old","lodging",100,"void"),charge("new","lodging",50)]
+ for(const amount of [50,70]){const p=[payment(1,amount)];const lines=buildChargeLines(items,[alloc(1,"old",amount)],p,50);assert.equal(lines[0].remaining,0);assert.equal(accountChargeBalance(lines,50,p).consistent,true)}
+ const mismatch=buildChargeLines([charge("x","lodging",50)],[],[],80)
+ assert.equal(accountChargeBalance(mismatch,80,[]).consistent,false)
+ const cent=buildChargeLines([charge("x","lodging",50)],[],[],50.01);assert.equal(accountChargeBalance(cent,50.01,[]).consistent,true)
+})
+test("fresh check rejects changed amount or allocations before attempting payment",async()=>{
+ const items=[charge("x","lodging",100)],payments=[payment(1,40)],allocations=[alloc(1,"x",40)],lines=buildChargeLines(items,allocations,payments,100)
+ const fake=(total,pays=payments)=>({from(table){const data={reservas:{precio_total:total,moneda:"ARS",estado:"confirmada"},pagos:pays,hotel_folio_items:items,hotel_folio_item_payment_allocations:allocations}[table];const req={select(){return req},eq(){return req},single(){return req},then(resolve){return Promise.resolve({data,error:null}).then(resolve)}};return req}})
+ await verifyFreshChargeBalance(fake(100),"property",1,100,40,lines,"ARS")
+ await assert.rejects(verifyFreshChargeBalance(fake(110),"property",1,100,40,lines,"ARS"),/cambió/)
+ await assert.rejects(verifyFreshChargeBalance(fake(100,[payment(1,50)]),"property",1,100,40,lines,"ARS"),/cambió/)
+})
