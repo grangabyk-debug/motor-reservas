@@ -288,3 +288,22 @@
 @media(prefers-reduced-motion:reduce){.hl-admin-request-bell.is-priority{animation:none}}
 
 .hl-admin-sound{position:relative;flex:none}.hl-admin-sound-trigger{display:grid;place-items:center;width:37px;height:37px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:#fff;cursor:pointer}.hl-admin-sound-trigger:hover{border-color:#a77b36}.hl-admin-sound-trigger:focus-visible,.hl-admin-sound-panel :is(button,input,select):focus-visible{outline:2px solid #a77b36;outline-offset:2px}.hl-admin-sound-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:1000;width:min(280px,calc(100vw - 32px));display:grid;gap:12px;padding:14px;box-sizing:border-box;border:1px solid #c7d0da;border-radius:12px;background:#fff;color:#19283e;box-shadow:0 12px 35px #19283e26;font:13px/1.45 Inter,system-ui,sans-serif}.hl-admin-sound-panel label{display:grid;gap:5px;font-weight:600}.hl-admin-sound-panel label.hl-admin-sound-toggle{display:flex;align-items:center;gap:8px}.hl-admin-sound-panel select{width:100%;padding:8px;border:1px solid #c7d0da;border-radius:7px;background:#fff;color:#19283e}.hl-admin-sound-panel input{accent-color:#a77b36}.hl-admin-sound-panel button{border:1px solid #a77b36;border-radius:8px;background:#ffcf71;color:#19283e;font:inherit;font-weight:650;padding:8px;cursor:pointer}.hl-admin-sound-panel small{color:#526174}@media(max-width:760px){.hl-admin-sound-panel{position:fixed;left:12px;right:12px;top:88px;width:auto;max-width:350px;margin-left:auto}}
+
+/* Private admin overlay: independent viewport layer, no interception outside controls.
+   Native modal dialogs remain above it, preserving their focus/security semantics. */
+.hl-admin-tools-host{position:fixed;inset:0;z-index:2147483000;pointer-events:none;isolation:isolate;--private-blue:#2455e6;--private-blue-hover:#1942c4;--private-navy:#19283e;--private-gold:#ffcf71}
+.hl-admin-tools-host :is(.hl-admin-rail-shell,.hl-admin-toolbox,.hl-work-reminder){pointer-events:auto}
+.hl-admin-tools-host .hl-admin-rail-shell{right:max(10px,env(safe-area-inset-right));z-index:3;max-height:calc(100dvh - 20px);gap:7px}
+.hl-admin-tools-host .hl-admin-rail-toggle{width:44px;height:44px;border:2px solid #fff;background:var(--private-blue);color:#fff;box-shadow:0 4px 16px #19283e50;flex:none}
+.hl-admin-tools-host .hl-admin-rail-toggle:hover{background:var(--private-blue-hover);color:#fff}
+.hl-admin-tools-host .hl-admin-rail-toggle[aria-expanded=true]{background:var(--private-gold);color:#142338;border-color:var(--private-navy)}
+.hl-admin-tools-host .hl-admin-rail-toggle svg{width:24px;height:24px;stroke-width:2.5}
+.hl-admin-tools-host .hl-admin-tool-rail{background:var(--private-navy);border-color:#334b70;border-radius:14px;padding:5px;gap:5px;max-height:calc(100dvh - 80px);box-shadow:0 6px 22px #19283e40;overscroll-behavior:contain;scrollbar-width:thin}
+.hl-admin-tools-host .hl-admin-tool-rail button{width:40px;height:40px;flex:0 0 40px;background:var(--private-blue);color:#fff;border:1px solid #6c8bff;border-radius:9px}
+.hl-admin-tools-host .hl-admin-tool-rail button:hover{background:var(--private-blue-hover);color:#fff}
+.hl-admin-tools-host .hl-admin-tool-rail button[aria-expanded=true]{background:var(--private-gold);color:#142338;border-color:var(--private-gold);box-shadow:none}
+.hl-admin-tools-host .hl-admin-toolbox{right:72px;z-index:2;width:min(400px,calc(100vw - 84px))}
+.hl-admin-tools-host .hl-admin-toolbox[data-tool=chat]{width:min(420px,calc(100vw - 84px))}
+.hl-admin-tools-host .hl-work-reminder{z-index:4;right:72px}
+.hl-admin-tools-host :is(.hl-admin-rail-toggle,.hl-admin-tool-rail button):focus-visible{outline:3px solid var(--private-gold);outline-offset:2px}
+@media(max-width:760px){.hl-admin-tools-host .hl-admin-rail-shell{right:max(6px,env(safe-area-inset-right))}.hl-admin-tools-host .hl-admin-rail-toggle{width:44px;height:44px}.hl-admin-tools-host .hl-admin-tool-rail button{width:44px;height:44px;flex-basis:44px}.hl-admin-tools-host .hl-admin-toolbox,.hl-admin-tools-host .hl-admin-toolbox[data-tool=chat]{right:66px;width:calc(100vw - 76px);max-width:none}.hl-admin-tools-host .hl-work-reminder{right:66px}}
