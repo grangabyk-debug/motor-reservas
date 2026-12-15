@@ -5,8 +5,9 @@ const shift=(d,n)=>new Date(stamp(d)+n*DAY).toISOString().slice(0,10)
 export function planningMoveDates(item,day){if(!validStayRange(item?.fecha_entrada,item?.fecha_salida)||!validStayDate(day))return null;const nights=Math.round((stamp(item.fecha_salida)-stamp(item.fecha_entrada))/DAY);return{start:day,end:shift(day,nights)}}
 export function resizeCheckout(original,start,pixels,dayWidth,limit){
  if(!validStayRange(start,original)||!Number.isFinite(pixels)||!Number.isFinite(dayWidth)||dayWidth<=0)return original
- const candidate=shift(original,Math.round(pixels/dayWidth)),minimum=shift(start,1)
- return candidate<minimum?minimum:limit&&candidate>limit?limit:candidate
+ const delta=Math.round(pixels/dayWidth);if(delta===0)return original
+ const candidate=shift(original,delta),minimum=shift(start,1)
+ return candidate<minimum?minimum:limit&&original<=limit&&candidate>limit?limit:candidate
 }
 export function planningTargetIssue(item,room,day,items,overlapsRoom){
  const range=planningMoveDates(item,day);if(!range)return "Fechas inválidas"
