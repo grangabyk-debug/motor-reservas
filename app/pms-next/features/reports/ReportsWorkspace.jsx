@@ -8,13 +8,14 @@ import ReportIncidents from"./ReportIncidents"
 import{buildPerformance,dayCount,previousPeriod,shiftDay,validRange}from"./reportPerformance.mjs"
 import{downloadXlsx,printSheet}from"./reportDocumentExport"
 import s from"./reports.module.css"
+import{REPORT_VIEWS,reportExportView}from"./reportViewModel.mjs"
 
 const dateKey=date=>date.toLocaleDateString("en-CA")
 const preset=(n)=>{const to=dateKey(new Date());return{from:shiftDay(to,1-n),to}}
 const columns=["id","numero_reserva","nombre_huesped","fecha_entrada","fecha_salida","estado","tarifa_noche","moneda","canal_reserva","no_show","habitacion_id","habitaciones_ids","habitaciones_detalle","room_checkout_dates","tipo_estadia","descuento_importe"].join(",")
 async function allRows(make){const out=[];for(let start=0;;start+=500){const r=await make().range(start,start+499);if(r.error)throw r.error;out.push(...(r.data||[]));if((r.data||[]).length<500)return out}}
 const money=(v,c)=>v==null?"—":new Intl.NumberFormat("es-AR",{style:"currency",currency:c,maximumFractionDigits:0}).format(v)
-const modes=[["performance","Rendimiento"],["channels","Canales de venta"],["incidents","No show y cancelaciones"]]
+const modes=REPORT_VIEWS
 export default function ReportsWorkspace({propertyId,property}){
  const[range,setRange]=useState(()=>preset(30)),[mode,setMode]=useState("performance"),[data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[currency,setCurrency]=useState(""),[settingsOpen,setSettingsOpen]=useState(false),[incidentRevision,setIncidentRevision]=useState(0)
  const revision=useRef(0),{from,to}=range,valid=validRange(from,to)
@@ -34,8 +35,7 @@ export default function ReportsWorkspace({propertyId,property}){
  const ready=valid&&data?.key===propertyId+":"+from+":"+to,cur=currency||data?.baseCurrency||"ARS",previous=valid?previousPeriod(from,to):null
  const report=useMemo(()=>ready?buildPerformance({...data,from,to,currency:cur}):null,[ready,data,from,to,cur]),prior=useMemo(()=>ready?buildPerformance({...data,...previous,currency:cur}):null,[ready,data,from,to,cur])
  const currencyChoices=[...new Set([data?.baseCurrency||"ARS",...(data?.reservations||[]).map(r=>r.moneda||data.baseCurrency),cur])].sort()
- const common=[{key:"sold",label:"Noches vendidas"},{key:"revenue",label:"Alojamiento estimado "+cur},{key:"adr",label:"ADR "+cur}]
- function exportReport(print=false){if(!report)return;const channels=mode==="channels",cols=channels?[{key:"name",label:"Canal"},{key:"bookings",label:"Reservas"},...common]:[{key:"date",label:"Fecha"},{key:"available",label:"Noches disponibles"},{key:"occupancy",label:"Ocupación %" },...common,{key:"revpar",label:"RevPAR "+cur}],rows=channels?report.channels:report.days;const opts={fileName:"rendimiento-"+from+"-"+to+".xlsx",title:channels?"Canales de venta":"Rendimiento diario",subtitle:"Tarifa de alojamiento estimada, descontada, sin sumar cobros. Moneda: "+cur,day:from+" a "+to,propertyName:property?.name,columns:cols,rows,totalText:"Noches vendidas: "+report.sold+" · Importe estimado: "+money(report.revenue,cur)};if(print)printSheet(opts);else downloadXlsx(opts)}
+ function exportReport(print=false){const view=reportExportView(mode,report,cur);if(!view)return;const opts={...view,fileName:"informe-"+mode+"-"+from+"-"+to+".xlsx",subtitle:"Alojamiento estimado sin sumar cobros · "+cur+" · ocupación reservada sobre inventario activo actual",day:from+" a "+to,propertyName:property?.name,totalText:"Noches vendidas: "+report.sold+" · Importe estimado: "+money(report.revenue,cur)};if(print)printSheet(opts);else downloadXlsx(opts)}
  return <section className={s.page} data-hl-workspace="reports">
   <header data-compact-controls data-hl-bar className={s.header}>{settingsOpen?<strong>Configuración de envíos</strong>:<div className={s.reportNav} data-hl-tabs aria-label="Tipos de informe">{modes.map(([id,label])=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>setMode(id)}>{label}</button>)}</div>}<button type="button" data-pms-back={settingsOpen?true:undefined} className={s.secondary} onClick={()=>setSettingsOpen(v=>!v)} aria-expanded={settingsOpen}>{settingsOpen?"← Volver a informes":"⚙ Envíos automáticos"}</button></header>
   {settingsOpen?<div className={s.settingsArea}><DailyReportSettings propertyId={propertyId} property={property}/></div>:<>

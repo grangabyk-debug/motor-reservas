@@ -48,3 +48,6 @@ Referencias públicas Cloudbeds: https://myfrontdesk.cloudbeds.com/hc/es/article
 
 ## Lote 7c — recepción diaria
 Referencia https://myfrontdesk.cloudbeds.com/hc/en-us/articles/115000400634-Dashboard-overview. Sustituye tres listas de tarjetas por una tabla con navegación Llegadas/En casa/Salidas y filtros, preserva búsqueda, estados, saldo y enlace a ficha canónica. Los contadores de solapa son reservas (no habitaciones); falta rediseñar indicadores por unidad, operaciones rápidas y previsión. No ejecutar check-in/out desde un botón sin validar permisos y estado.
+
+## Lote 4b y 7d — Planning e informes
+Referencia: https://myfrontdesk.cloudbeds.com/hc/en-us/articles/48372183498907 y https://myfrontdesk.cloudbeds.com/hc/en-us/articles/36232286180763. Agrupar calendario por categoría/piso según orden seleccionado, mostrar unidades físicas libres y ocupación reservada, distinguir bloqueos/mantenimiento de reservas sin contar dos veces. Conserva movimientos y rangos existentes; no habilita ventas ni cambia inventario de servidor. Informes: vistas separadas diario, categoría y canales, exportar exactamente la vista consultada. Mantiene metodología estimada vigente, no ingresos devengados ni reconstrucción histórica. Candidato pendiente CI/QA; faltan validación de inventario con cupos no asignados y motor, pruebas completas y rediseño de demás áreas.
