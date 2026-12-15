@@ -317,3 +317,5 @@ Publicación: PR #168, commit 7a4df9f1dcc0b91207b6a54c15ee27e9cadb3cc0, CI 49458
 
 ## 15/12/2026 — Selección de conceptos para X (candidato)
 Selector de cargos activos con todos seleccionados, folio, fecha, descripción, importes finales y total inmediato; emisión seleccionada mediante RPC con snapshot y versión revisada, validación tenant y rol, reintento idempotente, selección completa conserva pagos y saldo, parcial sólo conceptos e IVA correspondientes sin atribuir pagos generales. PDF e historial distinguen parcial/completo; no cambia pagos, folios, ARCA ni históricos. Pendiente QA aislado, CI y publicación.
+
+Ajuste de UX solicitado: botón Emitir X e Historial X en la cabecera de Folios de la estadía; checkboxes en los cargos reales, selección por folio o toda la reserva y total en vivo. Cambiar de folio conserva selección. Modal final sólo revisa y emite los conceptos elegidos; valida que sus importes y detalles no hayan cambiado. Se elimina acceso duplicado del pie de ficha.
