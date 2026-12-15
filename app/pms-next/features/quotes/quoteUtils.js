@@ -1,3 +1,4 @@
+import{chooseRooming}from"../../../../lib/bookingBeds.mjs"
 import{quoteToday,quoteValidityLimit,quoteStatus,effectiveQuoteExpiry,formatQuoteExpiry}from"./quoteLifecycle.mjs"
 const DAY=86400000
 const pad=v=>String(v).padStart(2,"0")
@@ -18,13 +19,7 @@ function distributeGuests(picks,total){
   while(remaining.value>0){let moved=false;for(const pick of picks){if(remaining.value<=0)break;const id=String(pick.room.id),current=result.get(id)||0,space=roomCapacity(pick.room)-current;if(space>0){result.set(id,current+1);remaining.value--;moved=true}}if(!moved)break}
   return{distribution:result,remaining:remaining.value}
 }
-function defaultBeds(room,guests){
-  const g=Math.max(0,Math.min(roomCapacity(room),Number(guests)||0)),type=String(room?.tipo||"").toLowerCase()
-  if(!g)return{matrimonial:0,individual:0}
-  if(type.includes("twin")||type.includes("individual")||type.includes("single"))return{matrimonial:0,individual:g}
-  if(g===1)return{matrimonial:0,individual:1}
-  return{matrimonial:1,individual:Math.max(0,g-2)}
-}
+const defaultBeds=chooseRooming
 export const effectiveQuoteStatus=quoteStatus
 export function picksFromSelection(selection,types){
   const picks=[]
