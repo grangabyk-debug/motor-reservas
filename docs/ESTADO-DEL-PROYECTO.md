@@ -381,3 +381,5 @@ Guard de importe: prueba SQL reversible en Supabase staging wgoolznprwrjiwlgwrdo
 15/12/2026 — PR 180: motor directo bb52b097cd52346a869a0664436787091b88cb8e, tres checks aprobados. Nuevo candidato directorio/historial de huéspedes; sin publicación ni escrituras de datos. Pendiente CI y QA interactivo.
 
 15/12/2026 — Candidato: cargo contextual desde folio, protección de notas al cambiar sección y ajuste del directorio. Pendiente CI/QA; no se publican cambios parciales ni se modifican datos.
+
+15/12/2026 — PR 180 1ae1d4c792ab5d19c4fe61d1c2972e1668a2feea: tres checks CI aprobados (directorio y cargo contextual). Candidato siguiente: cobro contextual por folio con verificación de conciliación, sin modificar contratos de escritura. Pendiente CI/QA funcional, no se tocó producción.

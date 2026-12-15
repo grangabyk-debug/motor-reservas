@@ -10,9 +10,9 @@ import{buildCashClosureReport,cashDual,cashFmt,cashMoney}from"./cashClosureRepor
 import{parseCashSessionMeta,serializeCashSessionMeta,suggestedCashShift}from"./cashSessionMeta"
 import s from"./cashActions.module.css"
 
-export default function DailyCashActionsMultiCurrency({propertyId,session,expectedArs=0,expectedUsd=0,focusReservationId,onFocusHandled,onChanged}){
+export default function DailyCashActionsMultiCurrency({propertyId,session,expectedArs=0,expectedUsd=0,focusReservationId,focusFolioId,onFocusHandled,onChanged}){
   const[paymentOpen,setPaymentOpen]=useState(false)
-  const[paymentReservationId,setPaymentReservationId]=useState(null)
+  const[paymentReservationId,setPaymentReservationId]=useState(null),[paymentFolioId,setPaymentFolioId]=useState(null)
   const[mode,setMode]=useState(null),[saving,setSaving]=useState(false),[error,setError]=useState("")
   const[openingArs,setOpeningArs]=useState("0"),[openingUsd,setOpeningUsd]=useState("0")
   const[openingName,setOpeningName]=useState(""),[openingShift,setOpeningShift]=useState(()=>suggestedCashShift())
@@ -26,8 +26,8 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
 
   useEffect(()=>{
     if(!focusReservationId)return
-    setPaymentReservationId(Number(focusReservationId));setPaymentOpen(true);onFocusHandled?.()
-  },[focusReservationId,onFocusHandled])
+    setPaymentReservationId(Number(focusReservationId));setPaymentFolioId(focusFolioId||null);setPaymentOpen(true);onFocusHandled?.()
+  },[focusReservationId,focusFolioId,onFocusHandled])
   useEffect(()=>{
     if(mode!=="history"||!propertyId)return
     let cancelled=false
@@ -156,13 +156,13 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,expect
 
   return<>
     <div className={s.actions}>
-      <button type="button" className={s.action} onClick={()=>{setPaymentReservationId(null);setPaymentOpen(true)}}>＋ Cobrar reserva</button>
+      <button type="button" className={s.action} onClick={()=>{setPaymentReservationId(null);setPaymentFolioId(null);setPaymentOpen(true)}}>＋ Cobrar reserva</button>
       {session?<button type="button" className={s.action} onClick={()=>{setError("");setMode("movement")}}>＋ Movimiento</button>:null}
       {session?<button type="button" className={s.action} onClick={openHandover}>Libro de novedades</button>:null}
       <button type="button" className={s.action} onClick={()=>{setError("");setMode("history")}}>Cierres</button>
       <button type="button" className={`${s.primary} ${s.shiftPrimary}`} data-cash-state={session?"open":"closed"} onClick={openClose} aria-label={session?"Arqueo y cierre":"Abrir caja"}><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/>{session?<path d="M8 10V7a4 4 0 0 1 8 0v3"/>:<path d="M8 10V7a4 4 0 0 1 7.7-1.5"/>}<path d="M12 14v3"/></svg><span className={s.shiftPrimaryText}><strong>{session?"Arqueo y cierre":"Abrir caja"}</strong><span>{session?(Date.now()-Date.parse(session.opened_at)>=12*3600000?"Turno pendiente de cierre":"Turno abierto"):"Iniciar turno"}</span></span><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
     </div>
-    {paymentOpen?<ReservationPaymentPanel propertyId={propertyId} reservationId={paymentReservationId} session={session} onClose={()=>{setPaymentOpen(false);setPaymentReservationId(null)}} onSaved={()=>{setPaymentOpen(false);setPaymentReservationId(null);onChanged?.()}}/>:null}
+    {paymentOpen?<ReservationPaymentPanel propertyId={propertyId} reservationId={paymentReservationId} initialFolioId={paymentFolioId} session={session} onClose={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null)}} onSaved={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null);onChanged?.()}}/>:null}
     {mode?<div className={s.overlay} role="dialog" aria-modal="true" aria-label={title}><section className={`${s.panel} ${mode==="report"?s.panelWide:""}`}>
       <header className={s.panelHeader}><div><small>CAJA DIARIA · TURNO MULTIMONEDA</small><h2>{title}</h2><p>{subtitle}</p></div><button type="button" className={s.close} onClick={()=>{setMode(null);setError("")}}>×</button></header>
       <div className={s.body}>

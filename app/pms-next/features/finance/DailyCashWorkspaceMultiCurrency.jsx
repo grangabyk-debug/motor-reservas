@@ -24,7 +24,7 @@ function dateBounds(value){const start=new Date(`${value}T00:00:00`),end=new Dat
 function blankPair(){return{ARS:0,USD:0}}
 function physicalPayment(row){const accountingGross=Math.max(0,Number(row.monto||0)),accountingNet=Math.max(0,accountingGross-Number(row.refunded_amount||0)),ratio=accountingGross>0?Math.min(1,accountingNet/accountingGross):0,gross=Math.max(0,Number(row.payment_amount??row.monto)||0);return{amount:round(gross*ratio),currency:currency(row.payment_currency||row.moneda)}}
 
-export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onNavigate,focusReservationId,onFocusHandled}){
+export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onNavigate,focusReservationId,focusFolioId,onFocusHandled}){
   const[day,setDay]=useState(()=>dateKey(new Date()))
   const[payments,setPayments]=useState([]),[manual,setManual]=useState([]),[documents,setDocuments]=useState([]),[reservations,setReservations]=useState(new Map()),[profiles,setProfiles]=useState(new Map()),[session,setSession]=useState(null),[sessionLedger,setSessionLedger]=useState({payments:[],movements:[]})
   const[loading,setLoading]=useState(true),[error,setError]=useState(""),[tab,setTab]=useState("movements")
@@ -85,7 +85,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onN
   function handleCashChanged(){const today=dateKey(new Date());if(day!==today)setDay(today);else load()}
 
   return <section className={s.page}>
-    <header className={s.header} data-hl-bar aria-label="Controles de caja diaria"><div className={s.headerActions}><div className={s.dateControls}><input type="date" aria-label="Fecha de caja" value={day} onChange={event=>setDay(event.target.value)}/>{!isToday?<button type="button" onClick={()=>setDay(dateKey(new Date()))}>Hoy</button>:null}<button type="button" onClick={load}>↻ Actualizar</button></div><DailyCashActions key={propertyId} propertyId={propertyId} session={session} expectedArs={sessionCash?.expected.ARS||0} expectedUsd={sessionCash?.expected.USD||0} focusReservationId={focusReservationId} onFocusHandled={onFocusHandled} onChanged={handleCashChanged}/></div></header>
+    <header className={s.header} data-hl-bar aria-label="Controles de caja diaria"><div className={s.headerActions}><div className={s.dateControls}><input type="date" aria-label="Fecha de caja" value={day} onChange={event=>setDay(event.target.value)}/>{!isToday?<button type="button" onClick={()=>setDay(dateKey(new Date()))}>Hoy</button>:null}<button type="button" onClick={load}>↻ Actualizar</button></div><DailyCashActions key={propertyId} propertyId={propertyId} session={session} expectedArs={sessionCash?.expected.ARS||0} expectedUsd={sessionCash?.expected.USD||0} focusReservationId={focusReservationId} focusFolioId={focusFolioId} onFocusHandled={onFocusHandled} onChanged={handleCashChanged}/></div></header>
     {error?<div className={s.alert}>{error}</div>:null}
     {session&&shiftHours>=12?<div role="status" className={s.shiftNotice}><b>Turno pendiente de cierre · {shiftHours>=24?Math.floor(shiftHours/24)+" días":shiftHours+" horas"} abierto.</b> Revisá el arqueo antes del pase de turno.</div>:null}
     {!isToday?<p role="status" style={{fontSize:12,color:"var(--muted)",margin:"0 0 10px"}}>Estás consultando una fecha histórica. El efectivo esperado y las acciones corresponden al turno actual.</p>:null}

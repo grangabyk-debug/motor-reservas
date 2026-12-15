@@ -62,3 +62,6 @@ Sustituye tarjetas por directorio tabular con búsqueda normalizada, filtros de 
 
 ## Lote 9b — continuidad del folio y navegación
 Cargo desde el folio abierto preselecciona esa cuenta; si ya no está abierta no se habilita alta sin una selección válida. Cambio de sección de reserva protege nota sin guardar. Pago sigue abriendo caja de la reserva, no garantiza folio contextual; pendiente revisar asignación, concurrencia de cargos y QA financiero. Ajuste de altura del directorio. No emitir ni cobrar en producción.
+
+## Lote 9c — cobro contextual
+El botón de folio abre Caja con reserva y folio específicos, conserva selección incluso al recargar y sólo ofrece cargos de esa cuenta. Relectura por propiedad/reserva, folio abierto, moneda y saldo conciliado; los cargos movidos invalidan la huella de saldo. Reutiliza asignaciones existentes; no añade un segundo circuito de cobros. Pendiente prueba real, concurrencia transaccional y revisión de roles. Sin publicación.

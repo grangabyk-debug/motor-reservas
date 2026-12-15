@@ -75,3 +75,14 @@ test("fresh check rejects changed amount or allocations before attempting paymen
  await assert.rejects(verifyFreshChargeBalance(fake(110),"property",1,100,40,lines,"ARS"),/cambió/)
  await assert.rejects(verifyFreshChargeBalance(fake(100,[payment(1,50)]),"property",1,100,40,lines,"ARS"),/cambió/)
 })
+
+import{scopedPaymentLines,verifyFolioPaymentScope}from"../app/pms-shared/features/finance/paymentChargeUtils.mjs"
+test("contextual collection is limited to an open folio and reconciles its balance",()=>{
+ const items=[charge("a","lodging",100,"active","f1"),charge("b","service",50,"active","f2")],payments=[payment(1,20)],lines=buildChargeLines(items,[alloc(1,"b",20)],payments,150),folio={id:"f2",status:"open",currency:"ARS"}
+ const scoped=verifyFolioPaymentScope(lines,items,[{folio_id:"f2",amount:20,currency:"ARS"}],folio,"ARS")
+ assert.deepEqual(scoped.map(x=>x.id),["b"]);assert.equal(scoped[0].remaining,30)
+ assert.deepEqual(allocatePaymentParts(scoped,new Set(["a","b"]),[30]),[[{folio_item_id:"b",amount:30}]])
+ assert.throws(()=>verifyFolioPaymentScope(lines,items,[],folio,"ARS"),/conciliación/)
+ assert.throws(()=>verifyFolioPaymentScope(lines,items,[],{...folio,status:"closed"},"ARS"),/abierto/)
+ assert.equal(scopedPaymentLines(lines,null).length,2)
+})
