@@ -86,11 +86,12 @@ test("subscription sections share commercial heroes and distinct summary icon",(
 
 const starterVisual=readFileSync(new URL("../app/pms-next/pms-visual-system.module.css",import.meta.url),"utf8")
 test("starter opt-in tabs share accessible selection and preserve navigation semantics",()=>{
- for(const file of ["PmsNextApp.jsx","features/settings/SettingsWorkspace.jsx","features/settings/SubscriptionPanel.jsx","features/integrations/DirectBookingPanel.jsx","features/finance/FinanceWorkspace.jsx","features/finance/FinanceDashboard.jsx","features/rates/RatesWorkspace.jsx","features/support/SupportWorkspace.jsx","features/reports/ReportsWorkspace.jsx","features/housekeeping/HousekeepingWorkspace.jsx","features/staff/StaffWorkspace.jsx","features/audit/AuditWorkspace.jsx"]){
+ for(const file of ["PmsNextApp.jsx","features/settings/SubscriptionPanel.jsx","features/integrations/DirectBookingPanel.jsx","features/finance/FinanceWorkspace.jsx","features/finance/FinanceDashboard.jsx","features/rates/RatesWorkspace.jsx","features/support/SupportWorkspace.jsx","features/reports/ReportsWorkspace.jsx","features/housekeeping/HousekeepingWorkspace.jsx","features/staff/StaffWorkspace.jsx","features/audit/AuditWorkspace.jsx"]){
   const content=readFileSync(new URL("../app/pms-next/"+file,import.meta.url),"utf8")
   assert.ok(content.includes("data-hl-tabs"),file)
   assert.ok(/aria-(pressed|selected|current)/.test(content),file)
  }
+ const directory=readFileSync(new URL("../app/pms-next/features/settings/SettingsDirectory.jsx",import.meta.url),"utf8"),settings=readFileSync(new URL("../app/pms-next/features/settings/SettingsWorkspace.jsx",import.meta.url),"utf8");assert.match(directory,/aria-current=/);assert.match(settings,/<SettingsDirectory/);assert.match(settings,/confirmLeaveAsync\("settings"/);
  assert.ok(starterVisual.includes("[data-hl-tabs]"))
  assert.ok(starterVisual.includes("[aria-pressed=true],[aria-selected=true],[aria-current=page]"))
  const finance=readFileSync(new URL("../app/pms-next/features/finance/FinanceDashboard.jsx",import.meta.url),"utf8")

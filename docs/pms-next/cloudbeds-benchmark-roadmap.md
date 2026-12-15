@@ -39,3 +39,6 @@ Directorio único de ajustes con grupos alojamiento, sistema/operación, finanza
 
 ## Módulos adicionales — decisión comercial
 Después de completar Starter, revisar catálogo actual por utilidad real, diseñar contratos y flujos desde cero para cada módulo retenido; decidir incorporar, sustituir o retirar sólo tras comprobar dependencias, grants y facturación. Mantener OlivIA en evolución independiente. No activar, retirar ni cobrar módulos durante este programa de cambios. No prometer equivalencia con funcionalidades de Cloudbeds que no se hayan reproducido y validado.
+
+## Lote 6a y 7a — matriz comercial y limpieza
+Matriz con categorías contraídas por defecto, precio/rango, disponibilidad física y restricciones por día; editar unidades visibles de categoría abre el editor transaccional existente. No sumar disponibilidad comercial ni inventar tarifa si hay valores faltantes. Housekeeping sustituye tarjetas de habitaciones por tabla de inspección, separando recepción y condición, con selección y acciones masivas sin desbloquear mantenimiento/fuera de servicio. Conserva Mi jornada y tareas existentes. Referencias Cloudbeds: https://myfrontdesk.cloudbeds.com/hc/es/articles/55657843951643 y https://myfrontdesk.cloudbeds.com/hc/es/articles/25727203533851. Candidato pendiente CI y QA; no se declaran planes tarifarios ni asignaciones nuevas.
