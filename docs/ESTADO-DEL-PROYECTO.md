@@ -347,3 +347,5 @@ Publicación multimoneda: PR #175 fusionada 080e2f1a3b1a5ea495d76c6eb68775f83f35
 
 ## 15/12/2026 — Compartir WhatsApp simplificado (candidato)
 Elegir contacto principal, copiar, vista de mensaje plegable, número opcional con prefijo argentino y alternativa internacional. Sin cambios en datos, precios, vigencia ni migraciones. Pendiente CI, publicación y verificación de interfaz; no se envían mensajes reales en QA.
+
+Ampliación: selector de país y prefijo en presupuesto, normalización de contacto móvil internacional, envío directo al huésped cuando existe número válido, alternativa selector de contactos y copiar. Sin migraciones ni cambios históricos. Pendiente checks y publicación.

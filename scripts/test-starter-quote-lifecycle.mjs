@@ -29,3 +29,17 @@ test("optional direct recipient: Argentine prefix and unambiguous Buenos Aires f
  assert.equal(quoteWhatsAppDraft("12345678").number,"")
  assert.equal(new URL(quoteWhatsAppLink("","QA",{desktop:true})).searchParams.has("phone"),false)
 })
+
+import{quotePhoneValue,quotePhonePrefix}from"../app/pms-next/features/quotes/quotePhone.mjs"
+test("quote contact stores ready-to-share international mobile without duplicate prefix",()=>{
+ assert.equal(quotePhonePrefix("ar"),"+54 9")
+ for(const number of ["11 1234 5678","01112345678","011 15 1234 5678","+54 9 11 1234 5678","005491112345678","+54 11 1234 5678"])assert.equal(quotePhoneValue("ar",number),"+5491112345678")
+ assert.equal(quotePhoneValue("ar","351 1234567"),"+5493511234567")
+ assert.equal(quotePhoneValue("ar","12345678"),"")
+ assert.equal(quotePhoneValue("ar","+1 2025550123"),"")
+ assert.equal(quotePhoneValue("uy","99123456"),"+59899123456")
+ assert.equal(quotePhoneValue("us","2025550123"),"+12025550123")
+ assert.equal(quotePhoneValue("other","2012345678","20"),"+202012345678")
+ assert.equal(quotePhoneValue("other","2012345678","bad"),"")
+ assert.equal(quotePhoneValue("ar",""),"")
+})

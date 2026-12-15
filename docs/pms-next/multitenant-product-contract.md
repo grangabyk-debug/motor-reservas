@@ -87,3 +87,6 @@ Selector ARS/USD independiente de moneda maestra; conversión con cotización ma
 
 ## Compartir presupuesto por WhatsApp — UX simplificada
 Elegir contacto es la acción principal, abre el selector existente con texto preparado sin depender del teléfono guardado. Copiar mensaje no registra envío. Ver mensaje y enviar a otro número son opcionales, el número se muestra sólo al desplegar; Argentina (+54 9) facilita el formato móvil, los números locales ambiguos no se autocompletan y el operador confirma el destino visible. No se crea contacto en WhatsApp ni se modifica ficha del huésped. Enviado conserva semántica de apertura externa; no acredita entrega.
+
+## Teléfono del presupuesto
+País y característica seleccionables en el formulario, Argentina móvil +54 9 por defecto. Normalizar al guardar contacto internacional, sin exigir teléfono para cotizar. Otros países con prefijo seleccionable o manual. WhatsApp ofrece envío directo al número guardado validado, elegir contacto o copiar, sin volver a cargar número. Los teléfonos históricos locales no se usan para envío directo sin confirmación; no se reescriben históricos ni fichas de huéspedes.

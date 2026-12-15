@@ -9,7 +9,7 @@ export const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;"
 
 export function freshForm(currency="ARS",today=quoteToday(),validityDays=15){
   const start=today
-  return{name:"",email:"",phone:"",start,end:addDays(start,1),pax:2,currency,validityDays,validUntil:quoteValidityLimit(start,validityDays,today),terms:"Tarifas sujetas a disponibilidad al momento de confirmar.",notes:"",selection:{}}
+  return{name:"",email:"",phone:"",phoneCountry:"ar",phoneCallingCode:"",start,end:addDays(start,1),pax:2,currency,validityDays,validUntil:quoteValidityLimit(start,validityDays,today),terms:"Tarifas sujetas a disponibilidad al momento de confirmar.",notes:"",selection:{}}
 }
 const roomCapacity=room=>Math.max(1,Number(room?.capacidad)||1)
 function distributeGuests(picks,total){
