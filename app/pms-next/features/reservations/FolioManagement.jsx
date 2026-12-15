@@ -5,8 +5,8 @@ import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{money,typeLabels}from"./folioDisplayUtils.mjs"
 import s from"./folioLedger.module.css"
 export const canManageFolio=f=>!!f&&f.status==="open"&&!f.is_primary&&f.room_id==null&&["custom","guest","company","agency"].includes(f.folio_type)
-export default function FolioManagement({mode,selected,folios,items,hasPayments,documents=[],onClose,onSaved}){
- const [label,setLabel]=useState(selected.label),[target,setTarget]=useState(""),[kind,setKind]=useState("individual"),[type,setType]=useState(""),[ids,setIds]=useState(new Set()),[saving,setSaving]=useState(false),[error,setError]=useState("")
+export default function FolioManagement({mode,initialItemId=null,selected,folios,items,hasPayments,documents=[],onClose,onSaved}){
+ const [label,setLabel]=useState(selected.label),[target,setTarget]=useState(""),[kind,setKind]=useState("individual"),[type,setType]=useState(""),[ids,setIds]=useState(()=>new Set(initialItemId?[initialItemId]:[])),[saving,setSaving]=useState(false),[error,setError]=useState("")
  const targets=folios.filter(f=>f.id!==selected.id&&f.status==="open"&&f.currency===selected.currency)
  const dest=targets.find(f=>f.id===target)
  const protectedDocs=documents.some(d=>d.status!=="void"&&(d.folio_id===selected.id||d.folio_id===target))
@@ -21,7 +21,7 @@ export default function FolioManagement({mode,selected,folios,items,hasPayments,
  return <div className={s.filterOverlay}><section role="dialog" aria-modal="true" aria-label="Administrar folio" className={s.filterDrawer}><header><h3>{mode==="move"?"Mover entre folios":mode==="rename"?"Editar nombre del folio":"Retirar folio vacío"}</h3><button type="button" disabled={saving} onClick={onClose} aria-label="Cerrar">×</button></header><div className={s.managementFields}>
  <p className={s.caption}>Origen: {selected.label}</p>
  {mode==="rename"?<label>Nombre del folio<input value={label} maxLength={100} disabled={saving} onChange={e=>setLabel(e.target.value)} autoFocus/></label>:mode==="remove"?<p>El folio se retirará de la vista activa sólo si no tiene cargos, pagos, documentos ni otras referencias. Se conserva el historial.</p>:<>
- <label>Mover a<select value={target} disabled={saving} onChange={e=>{setTarget(e.target.value);setIds(new Set());setType("")}}><option value="">Seleccionar folio</option>{targets.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+ <label>Mover a<select value={target} disabled={saving} onChange={e=>{setTarget(e.target.value);setIds(new Set(initialItemId?[initialItemId]:[]));setType("")}}><option value="">Seleccionar folio</option>{targets.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
  <div className={s.moveModes}><label><input type="radio" checked={kind==="individual"} disabled={saving} onChange={()=>setKind("individual")}/> Transacciones individuales</label><label><input type="radio" checked={kind==="type"} disabled={saving} onChange={()=>setKind("type")}/> Por tipo de cargo</label></div>
  {kind==="type"&&<label>Tipo de cargo<select value={type} disabled={saving} onChange={e=>setType(e.target.value)}><option value="">Seleccionar</option>{types.map(t=><option key={t} value={t}>{typeLabels[t]||t}</option>)}</select></label>}
  {hasPayments?<p role="status" className={s.error}>Esta reserva tiene historial de pagos. La redistribución requiere conciliación contable; no se moverán sus cargos por separado.</p>:protectedDocs?<p className={s.error}>El origen o destino tiene documentación financiera protegida.</p>:eligible.length?eligible.filter(i=>kind==="individual"||i.source_type===type).map(i=><label className={s.moveItem} key={i.id}>{kind==="individual"&&<input type="checkbox" disabled={saving} checked={ids.has(i.id)} onChange={()=>toggle(i.id)}/>}<span>{i.description}<small>{i.service_date||"Sin fecha"}</small></span><b>{money(i.total,i.currency)}</b></label>):<p>No hay cargos elegibles.</p>}
