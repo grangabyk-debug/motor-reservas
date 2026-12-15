@@ -3,10 +3,10 @@ import{folioSummary}from"./folioTransactionModel.mjs"
 import{money,fmtDate}from"./folioDisplayUtils.mjs"
 import s from"./folioLedger.module.css"
 const depositStatus={held:"En garantía",applied:"Aplicado",refunded:"Devuelto",forfeited:"Retenido",cancelled:"Cancelado"}
-export default function FolioSummary({selected,selectedStats,balance,folioItems,deposits=[],depositError=""}){
+export default function FolioSummary({selected,selectedStats,balance,folioItems,folioAllocations=[],deposits=[],depositError=""}){
  const currency=selected.currency||"ARS",summary=folioSummary(folioItems,currency)
  const currencies=[...new Set(deposits.map(d=>d.currency).filter(Boolean))]
- const mismatch=folioItems.some(i=>i.status==="active"&&i.currency!==currency)||Math.abs(summary.total-selectedStats.charges)>.009
+ const mismatch=folioItems.some(i=>i.status==="active"&&i.currency!==currency)||folioAllocations.some(a=>a.currency!==currency)||Math.abs(summary.total-selectedStats.charges)>.009
  const moneyHere=n=>money(n,currency)
  return <aside className={s.summary} aria-label="Resumen financiero del folio">
  <details className={s.summaryCard}><summary><b>Depósitos de la reserva</b><strong>{depositError?"No disponible":deposits.length?currencies.map(c=>money(deposits.filter(d=>d.currency===c&&d.status==="held").reduce((a,d)=>a+Number(d.amount||0),0),c)).join(" / "):moneyHere(0)}</strong></summary><div className={s.summaryBody}>{depositError?<p role="status">{depositError}</p>:!deposits.length?<p>Sin depósitos registrados.</p>:deposits.map(d=><div key={d.id}><span>{depositStatus[d.status]||d.status}<small>{fmtDate(d.held_at||d.created_at)} · {d.method||"Sin medio"}</small></span><b>{money(d.amount,d.currency)}</b></div>)}<p>Las garantías retenidas no son pagos asignados a este folio.</p></div></details>
@@ -16,7 +16,7 @@ export default function FolioSummary({selected,selectedStats,balance,folioItems,
  {!!summary.products&&<div className={s.summaryCard}><div className={s.summaryLine}><b>Productos y servicios</b><strong>{moneyHere(summary.products)}</strong></div></div>}
  {!!summary.other&&<div className={s.summaryCard}><div className={s.summaryLine}><b>Otros cargos y ajustes netos</b><strong>{moneyHere(summary.other)}</strong></div></div>}
  <details className={s.summaryCard}><summary><b>Impuestos ({summary.byTax.size})</b><strong>{moneyHere(summary.tax)}</strong></summary><div className={s.summaryBody}>{summary.byTax.size?[...summary.byTax].map(([label,amount])=><div key={label}><span>{label}</span><b>{moneyHere(amount)}</b></div>):<p>Sin impuestos discriminados.</p>}</div></details></>}
- <div className={s.summaryCard}><div className={s.summaryLine}><span>Total general</span><b>{moneyHere(selectedStats.charges)}</b></div><div className={s.summaryLine}><span>Pagos asignados</span><b>{moneyHere(selectedStats.paid)}</b></div>{!!selectedStats.invoiced&&<div className={s.summaryLine}><span>Facturado</span><b>{moneyHere(selectedStats.invoiced)}</b></div>}<div className={s.balance}><b>Saldo pendiente</b><strong>{moneyHere(balance)}</strong></div></div>
+ {!mismatch&&<div className={s.summaryCard}><div className={s.summaryLine}><span>Total general</span><b>{moneyHere(selectedStats.charges)}</b></div><div className={s.summaryLine}><span>Pagos asignados</span><b>{moneyHere(selectedStats.paid)}</b></div>{!!selectedStats.invoiced&&<div className={s.summaryLine}><span>Facturado</span><b>{moneyHere(selectedStats.invoiced)}</b></div>}<div className={s.balance}><b>Saldo pendiente</b><strong>{moneyHere(balance)}</strong></div></div>}
  <p className={s.caption}>Totales del folio completo, no del listado filtrado. Moneda original, sin conversiones estimadas.</p>
  </aside>
 }
