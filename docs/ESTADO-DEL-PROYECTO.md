@@ -352,3 +352,6 @@ Ampliación: selector de país y prefijo en presupuesto, normalización de conta
 
 ## 15/12/2026 — Armado físico de camas (candidato)
 Selector único de armados reales, herencia categoría, capacidad estricta, sin inventar camas y revalidación al crear desde Planning/presupuesto. Sin migraciones ni cambios históricos. Pendiente CI, publicación y QA interactivo.
+
+## 15/12/2026 — Rediseño de configuración de camas
+Referencia funcional: Cloudbeds, configuración de habitaciones/disposición por tipo y cantidad (https://myfrontdesk.cloudbeds.com/hc/es/articles/360038464274-Crear-y-gestionar-tus-tipos-de-habitaci%C3%B3n). Sección de ancho completo, armado principal, alternativas explícitas, cantidades y plazas, herencia y advertencia de discrepancia de capacidad. Mantiene modelo compartido con reservas. Candidato, pendiente CI/QA y publicación.

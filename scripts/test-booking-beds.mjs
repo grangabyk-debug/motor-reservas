@@ -9,3 +9,12 @@ test("reservation honors override, inherited category, convertible and unknown",
  assert.equal(roomBedOptions(room).length,2);assert.deepEqual(chooseRooming(room,2),{matrimonial:1,individual:1});assert.deepEqual(chooseRooming(room,1,{matrimonial:0,individual:3}),{matrimonial:0,individual:3});assert.equal(validRooming(room,3,{matrimonial:1,individual:2}),false);assert.equal(validRooming(room,3,{matrimonial:0,individual:3}),true)
  const fixed=attachBedConfigs([{...base,bed_configuration:"3 individuales"}],[type])[0];assert.deepEqual(chooseRooming(fixed,3,{matrimonial:1,individual:1}),{matrimonial:0,individual:3});assert.equal(validRooming(fixed,3,{matrimonial:1,individual:1}),false);assert.deepEqual(chooseRooming(base,3),{matrimonial:0,individual:0});assert.equal(validRooming(base,3,{matrimonial:0,individual:0}),true);assert.equal(validRooming(base,4,{matrimonial:0,individual:0}),false);assert.equal(validRooming(room,0,{matrimonial:0,individual:0}),true);assert.equal(effectiveBedConfig({...base,bed_configuration:"1 matrimonial"},type),"1 matrimonial");assert.equal(roomBedOptions(attachBedConfigs([{...base,capacidad:4}],[type])[0]).length,0)
 })
+
+import{availableBedLayouts,addBedLayout,primaryBedLayout}from"../lib/bookingBeds.mjs"
+test("explicit main and alternative layouts preserve physical capacity and ordering",()=>{
+ const mixed={matrimonial:1,individual:1},twin={matrimonial:0,individual:3},bad={matrimonial:1,individual:2}
+ assert.deepEqual(availableBedLayouts(3,[]),[mixed,twin]);assert.deepEqual(addBedLayout(3,[],bad),[])
+ const first=addBedLayout(3,[],mixed);assert.deepEqual(availableBedLayouts(3,first),[twin]);assert.strictEqual(addBedLayout(3,first,mixed),first)
+ const both=addBedLayout(3,first,twin);assert.deepEqual(primaryBedLayout(both,"0:3"),[twin,mixed]);assert.deepEqual(bedOptions(serializeBeds(both),3),both)
+ assert.deepEqual(chooseRooming({capacidad:3,bed_configuration:serializeBeds(primaryBedLayout(both,"0:3"))},3),twin)
+})
