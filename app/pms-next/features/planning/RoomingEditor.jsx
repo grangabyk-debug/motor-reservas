@@ -44,7 +44,7 @@ export function reservationRoomingSummary(item,assignedRooms=[]){
   return roomingLabel(configured[0])
 }
 
-export default function RoomingEditor({draft,setDraft,rooms=[],categories=[],currency="ARS",editableRate=true}){
+export default function RoomingEditor({draft,setDraft,rooms=[],categories=[],currency="ARS",editableRate=true,focusedRoomId=null}){
   const selectedKey=idsOf(rooms).join("|")
   const effectiveRooms=rooms
   const bedConfigKey=effectiveRooms.map(room=>`${room.id}:${room.capacidad}:${room.bed_configuration||""}`).join("|")
@@ -91,7 +91,7 @@ export default function RoomingEditor({draft,setDraft,rooms=[],categories=[],cur
   const tinyLabel={color:"var(--muted)",fontWeight:700}
   return <section className={v.shell} style={shell} aria-label="Rooming por habitación">
     <header className={v.header} style={top}><div><small style={{display:"block",fontSize:9,fontWeight:900,letterSpacing:".1em",color:"var(--accent)"}}>HABITACIONES SELECCIONADAS</small><b style={{display:"block",marginTop:2,fontSize:12}}>Camas y categoría vendida por habitación</b></div><span style={{fontSize:10,color:assignedGuests===requestedGuests?"var(--muted)":"var(--red)",fontWeight:assignedGuests===requestedGuests?600:850}}>{effectiveRooms.length} habitación{effectiveRooms.length===1?"":"es"} · {assignedGuests}/{requestedGuests} huéspedes</span></header>
-    {effectiveRooms.map(room=>{const id=String(room.id),assignment=assignments[id]||makeAssignment(room,0),capacity=roomCapacity(room),options=Array.from({length:capacity+1},(_,index)=>index),bedChoices=roomBedOptions(room),bedValue=bedKey(chooseRooming(room,assignment.guests,assignment)),physical=clean(room.tipo)||"Habitación",sold=clean(assignment.soldAs)||physical,different=sold!==physical;return <article key={id} style={row}>
+    {effectiveRooms.filter(room=>focusedRoomId==null||String(room.id)===String(focusedRoomId)).map(room=>{const id=String(room.id),assignment=assignments[id]||makeAssignment(room,0),capacity=roomCapacity(room),options=Array.from({length:capacity+1},(_,index)=>index),bedChoices=roomBedOptions(room),bedValue=bedKey(chooseRooming(room,assignment.guests,assignment)),physical=clean(room.tipo)||"Habitación",sold=clean(assignment.soldAs)||physical,different=sold!==physical;return <article key={id} style={row}>
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:9,flexWrap:"wrap"}}><span style={{width:20,height:20,display:"grid",placeItems:"center",borderRadius:6,border:"1px solid color-mix(in srgb,#2f8e58 38%,var(--line))",background:"color-mix(in srgb,#36a269 12%,transparent)",color:"#268357",fontSize:11,fontWeight:950}}>✓</span><b style={{fontSize:12}}>Hab. {room.nombre}</b>{room.bed_configuration?<span style={{fontSize:9.5,color:"var(--muted)",fontWeight:700}}>· Configuración: {room.bed_configuration}</span>:null}{different?<span style={{marginLeft:"auto",padding:"4px 7px",borderRadius:999,background:"color-mix(in srgb,var(--accent) 11%,transparent)",color:"var(--accent)",fontSize:9,fontWeight:850}}>Vendida como {sold}</span>:null}</div>
       <div className={v.grid}>
         <label><span style={tinyLabel}>Vendida como</span><select value={sold} onChange={event=>update(room,{soldAs:event.target.value})} style={control}>{categoryOptions.map(value=><option key={value} value={value}>{value}</option>)}</select></label>
