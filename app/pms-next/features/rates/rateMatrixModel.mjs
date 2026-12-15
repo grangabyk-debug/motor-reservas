@@ -34,3 +34,15 @@ export function rangeDates(start,end,weekdays=[0,1,2,3,4,5,6]){const count=Math.
 
 // Extending the existing room and arrival must use the additive extension RPC.
 export function isNightExtension(previous,roomId,start,end){return Boolean(previous&&(!previous.tipo_estadia||previous.tipo_estadia==="overnight")&&String(previous.habitacion_id)===String(roomId)&&previous.fecha_entrada===start&&end>previous.fecha_salida)}
+
+// Compare the exact nightly average accepted in the wizard with fresh rates.
+// An explicit manual price or an existing quote is not automatically repriced.
+export function reservationRateIssue(room,dates,index,checkout,assignment={},lockedQuote=false){
+ const reason=restrictionReason(room,dates,index,checkout)
+ if(reason)return reason
+ if(lockedQuote||assignment.manualRate===true)return null
+ const actual=stayRate(room,dates,index),accepted=assignment.rate
+ if(actual===null)return "missing"
+ if(!validPrice(accepted)||Math.abs(Number(accepted)-actual)>0.000001)return "changed"
+ return null
+}

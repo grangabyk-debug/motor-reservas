@@ -6,7 +6,7 @@ export const roomCapacity=room=>Math.max(1,Number(room?.capacidad)||1)
 export function unavailableRoomIds(reservations,blocks,start,end){
  const occupied=new Set()
  for(const r of reservations||[]){
-  if(r.estado==="cancelada"||r.no_show===true)continue
+  if(["cancelada","fusionada","finalizada"].includes(r.estado)||r.no_show===true)continue
   const ids=new Set([r.habitacion_id,...(r.habitaciones_ids||[]),...(r.habitaciones_detalle||[]).map(x=>x?.habitacion_id)].filter(x=>x!=null&&x!=="").map(String))
   for(const id of ids){
    const detail=(r.habitaciones_detalle||[]).find(x=>String(x?.habitacion_id)===id)

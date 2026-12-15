@@ -383,3 +383,5 @@ Guard de importe: prueba SQL reversible en Supabase staging wgoolznprwrjiwlgwrdo
 15/12/2026 — Candidato: cargo contextual desde folio, protección de notas al cambiar sección y ajuste del directorio. Pendiente CI/QA; no se publican cambios parciales ni se modifican datos.
 
 15/12/2026 — PR 180 1ae1d4c792ab5d19c4fe61d1c2972e1668a2feea: tres checks CI aprobados (directorio y cargo contextual). Candidato siguiente: cobro contextual por folio con verificación de conciliación, sin modificar contratos de escritura. Pendiente CI/QA funcional, no se tocó producción.
+
+15/12/2026 — Cobro contextual 3bcf4c31706961b8f878e1b388b79c813164b8eb: tres checks aprobados. Candidato 9d: disponibilidad compartida, relectura de inventario, tarifa y restricciones antes del alta; incluye checkout, conserva precios pactados. Pendiente CI y QA integrado; sin publicación ni escrituras.

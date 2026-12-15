@@ -65,3 +65,6 @@ Cargo desde el folio abierto preselecciona esa cuenta; si ya no está abierta no
 
 ## Lote 9c — cobro contextual
 El botón de folio abre Caja con reserva y folio específicos, conserva selección incluso al recargar y sólo ofrece cargos de esa cuenta. Relectura por propiedad/reserva, folio abierto, moneda y saldo conciliado; los cargos movidos invalidan la huella de saldo. Reutiliza asignaciones existentes; no añade un segundo circuito de cobros. Pendiente prueba real, concurrencia transaccional y revisión de roles. Sin publicación.
+
+## Lote 9d — validación comercial antes de confirmar
+Consulta común de ocupación por unidad, fechas y salida anticipada para presupuestos y alta manual. Relectura paginada de conflictos, inventario activo y calendario incluyendo día de salida; rechaza tarifa automática modificada, restricción y capacidad física incompatible. No recalcula precio pactado de presupuesto ni tarifa manual explícita; mantiene restricciones comerciales. Conserva RPC transaccional existente; la comprobación de tarifa nueva es cliente previo al RPC, no garantía atómica de precio interno. Pendiente QA real y revisión de concurrencia, cupos grupales y mantenimiento por fecha.
