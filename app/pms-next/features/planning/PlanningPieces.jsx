@@ -1,6 +1,7 @@
 "use client"
 
 import{useRef,useState}from"react"
+import{resizeCheckout}from"./planningMovementModel.mjs"
 import s from"./planning.module.css"
 import c from"./planningCanvas.module.css"
 import g from"./planningGroup.module.css"
@@ -36,10 +37,6 @@ export function ReservationBlock({item,days,selected,onSelect,onDragStart,onResi
   const lockLabel=movementLocked?` · Movimiento de habitación bloqueado${lockReason?`: ${lockReason}`:""}`:""
   const stayLabel=(noShow?`${item.nombre_huesped}, No Show, estadía original ${item.fecha_entrada} a ${item.fecha_salida}`:dayUse?`${item.nombre_huesped}, ${pax} pasajeros, ${channel.label}, ${stageLabel}, ${payment.label}, day use`:group?`${item.nombre_huesped}, ${pax} pasajeros en esta habitación, ${channel.label}, ${stageLabel}, ${payment.label}, grupo de ${rooms} habitaciones, ${nights} noches${early?", Early check-in":""}${late?", Late check-out":""}`:`${item.nombre_huesped}, ${pax} pasajeros, ${channel.label}, ${stageLabel}, ${payment.label}, ${nights} noches`)+lockLabel
   const paxStyle={height:20,minWidth:26,padding:"0 5px",flex:"0 0 auto",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:2,borderRadius:5,background:"color-mix(in srgb,currentColor 14%,transparent)",fontSize:9,fontWeight:900,lineHeight:1}
-  function resizeCandidate(clientX,rowRect,dayWidth){
-    const width=Math.max(1,Number(dayWidth)||rowRect.width/days.length),local=clientX-rowRect.left,index=Math.max(0,Math.min(days.length-1,Math.floor(local/width))),candidate=addDays(days[index],1),minimum=addDays(item.fecha_entrada,1)
-    return candidate<minimum?minimum:candidate
-  }
   function startResize(event){
     if(group||noShow)return
     event.preventDefault();event.stopPropagation();onPreview?.(null)
@@ -50,7 +47,8 @@ export function ReservationBlock({item,days,selected,onSelect,onDragStart,onResi
     if(stay)stay.draggable=false
     try{handle.setPointerCapture?.(event.pointerId)}catch{}
     setResizing(true);resizeValue.current=item.fecha_salida
-    const move=pointerEvent=>{const next=resizeCandidate(pointerEvent.clientX,rowRect,dayWidth);resizeValue.current=next;setResizeEnd(next)}
+    const originX=event.clientX;
+    const move=pointerEvent=>{const next=resizeCheckout(item.fecha_salida,item.fecha_entrada,pointerEvent.clientX-originX,dayWidth,addDays(days.at(-1),1));resizeValue.current=next;setResizeEnd(next)}
     const cleanup=()=>{
       window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);window.removeEventListener("pointercancel",cancel);window.removeEventListener("blur",cancel)
       if(stay)stay.draggable=Boolean(previousDraggable)
