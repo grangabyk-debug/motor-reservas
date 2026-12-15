@@ -355,3 +355,5 @@ Selector único de armados reales, herencia categoría, capacidad estricta, sin 
 
 ## 15/12/2026 — Rediseño de configuración de camas
 Referencia funcional: Cloudbeds, configuración de habitaciones/disposición por tipo y cantidad (https://myfrontdesk.cloudbeds.com/hc/es/articles/360038464274-Crear-y-gestionar-tus-tipos-de-habitaci%C3%B3n). Sección de ancho completo, armado principal, alternativas explícitas, cantidades y plazas, herencia y advertencia de discrepancia de capacidad. Mantiene modelo compartido con reservas. Candidato, pendiente CI/QA y publicación.
+
+Programa de evolución funcional por lotes basado en documentación pública Cloudbeds: docs/pms-next/cloudbeds-benchmark-roadmap.md. Lote 1 editor de camas; los demás lotes están planificados, no implementados por esta entrada.

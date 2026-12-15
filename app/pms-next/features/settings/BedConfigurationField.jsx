@@ -1,7 +1,7 @@
 "use client"
 import{useState}from"react"
 import{bedOptions,bedKey,bedLabel,serializeBeds,validBedConfiguration,availableBedLayouts,addBedLayout,primaryBedLayout,replaceBedLayout}from"../../../../lib/bookingBeds.mjs"
-import s from"./propertyRooms.module.css"
+import s from"./bedEditor.module.css"
 export default function BedConfigurationField({value,capacity,inherited,categoryName,categoryCapacity,onChange,disabled=false}){
  const [draft,setDraft]=useState(null)
  const cap=Number(capacity),own=Boolean(String(value||"").trim()),selected=bedOptions(value,cap),inheritedOptions=bedOptions(inherited,cap),inheriting=!own&&inheritedOptions.length>0,active=inheriting?inheritedOptions:selected
