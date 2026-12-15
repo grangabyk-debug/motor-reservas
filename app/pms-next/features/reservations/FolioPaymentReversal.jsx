@@ -4,7 +4,7 @@ import{supabase}from"../../../../lib/supabase"
 import{money}from"./folioDisplayUtils.mjs"
 import s from"./folioLedger.module.css"
 export function canReverseManualPayment(p,reservation,property,documents){
- return !!p&&["owner","manager","admin"].includes(property?.role)&&["confirmada","alojado","pendiente"].includes(reservation.estado)&&!reservation.no_show&&p.source==="manual"&&!p.provider&&["confirmado","aprobado"].includes(p.estado)&&p.moneda===p.payment_currency&&Number(p.payment_amount)===Number(p.monto)&&Number(p.fx_rate)===1&&Number(p.monto)>Number(p.refunded_amount||0)&&Array.isArray(p.charge_allocations)&&p.charge_allocations.length>0&&!documents.some(d=>d.status!=="void")&&["efectivo","cash","transferencia","transferencia bancaria","cheque","tarjeta de débito","tarjeta de crédito","debito","credito"].includes(String(p.metodo||"").trim().toLowerCase())
+ return !!p&&property?.canManageFinance===true&&["confirmada","alojado","pendiente"].includes(reservation.estado)&&!reservation.no_show&&p.source==="manual"&&!p.provider&&["confirmado","aprobado"].includes(p.estado)&&p.moneda===p.payment_currency&&Number(p.payment_amount)===Number(p.monto)&&Number(p.fx_rate)===1&&Number(p.monto)>Number(p.refunded_amount||0)&&Array.isArray(p.charge_allocations)&&p.charge_allocations.length>0&&!documents.some(d=>d.status!=="void")&&["efectivo","cash","transferencia","transferencia bancaria","cheque","tarjeta de débito","tarjeta de crédito","debito","credito"].includes(String(p.metodo||"").trim().toLowerCase())
 }
 export default function FolioPaymentReversal({payment,mode,onCancel,onSaved}){
  const remaining=Math.round((Number(payment.monto)-Number(payment.refunded_amount||0))*100)/100
