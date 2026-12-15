@@ -1,6 +1,7 @@
 "use client"
+import{confirmPms}from"../../core/pmsConfirm"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
-import{SaveChanges,usePendingChanges,confirmDiscard}from"../../core/SaveChanges"
+import{SaveChanges,usePendingChanges,confirmDiscardAsync}from"../../core/SaveChanges"
 import{changed}from"../../core/editState.mjs"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -157,16 +158,16 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
 
   useEffect(() => { load() }, [propertyId])
 
-  function choose(row) {
-    if (saving || !confirmDiscard(dirty)) return
+  async function choose(row) {
+    if (saving || !await confirmDiscardAsync(dirty)) return
     resetLifecycle();setEditorTab("general")
     setSelectedId(row.id)
     setForm(structuredClone(row));setBaseline(structuredClone(row))
     setError("")
   }
 
-  function newPolicy() {
-    if (saving || !confirmDiscard(dirty)) return
+  async function newPolicy() {
+    if (saving || !await confirmDiscardAsync(dirty)) return
     resetLifecycle();setEditorTab("general")
     const next = blank(currency)
     setSelectedId("")
@@ -241,9 +242,9 @@ export default function CancellationPoliciesSettings({ propertyId, currency = "A
   async function remove(decision = "") {
     if (!canEdit || !form?.id || saving) return
     if (!decision) {
-      if (!confirmDiscard(formDirty)) return
+      if (!await confirmDiscardAsync(formDirty)) return
       if (currentDefault) { setError(""); setPendingLifecycle({kind:"delete"}); return }
-      if (!window.confirm(`¿Eliminar la política ${baseline?.name||form.name}? Dejará de aparecer en nuevas reservas. Las reservas existentes conservarán sus condiciones.`)) return
+      if (!await confirmPms(`¿Eliminar la política ${baseline?.name||form.name}? Dejará de aparecer en nuevas reservas. Las reservas existentes conservarán sus condiciones.`)) return
     } else if (!currentDefault || !validReplacement(replacements,decision)) return
     setSaving(true)
     setError("")

@@ -1,4 +1,5 @@
 "use client"
+import{confirmPms}from"../../core/pmsConfirm"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
 
 import{useCallback,useEffect,useMemo,useState}from"react"
@@ -171,7 +172,7 @@ export default function ReservationFolioBilling({reservation,propertyId,property
 
   async function consolidate(){
     if(!selected||selected.folio_type!=="master")return
-    if(!window.confirm("¿Mover al Folio maestro todos los consumos todavía no facturados de las habitaciones?"))return
+    if(!await confirmPms("¿Mover al Folio maestro todos los consumos todavía no facturados de las habitaciones?"))return
     setSaving(true);setError("")
     try{const res=await supabase.rpc("hl_consolidate_folio",{p_target_folio_id:selected.id});if(res.error)throw res.error;notifyPms("Consumos consolidados.");await load(true)}
     catch(err){notifyPms(err?.message||"No se pudieron consolidar los consumos.",{tone:"error"});setError(err?.message||"No se pudieron consolidar los consumos.")}

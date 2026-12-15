@@ -52,3 +52,6 @@ El servidor vigente exige conciliar el saldo de la reserva y los folios de habit
 
 ### Salida individual de pasajeros
 La salida del último pasajero utiliza el check-out de habitación y sus controles de saldo; si corresponde, el cierre completo. Si la nómina está incompleta se exige completarla o gestionar la salida por habitación. No se realiza check-in implícito. QA SQL reversible con datos ficticios de Durazno: cinco escenarios y rollback aprobados. Pendiente QA visual del release y casos ampliados.
+
+## Comprobantes internos Starter (candidato)
+Desde la ficha de reserva: emisión de comprobante X de estado de cuenta con numeración independiente por propiedad e historial de snapshots, descarga PDF, envío manual por correo con adjunto y descarga + apertura de WhatsApp Web para adjuntar manualmente. Documento no fiscal, no válido como factura, no acredita por sí solo un pago. No modifica pagos, folios ni documentos fiscales ni requiere ARCA. Roles operativos autorizados y aislamiento por propiedad. ARCA conserva alcance adicional independiente.

@@ -1,4 +1,6 @@
 "use client"
+import{confirmPms}from"../../core/pmsConfirm"
+import{confirmLeaveAsync}from"../../core/SaveChanges"
 
 import{useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
@@ -33,7 +35,7 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
   function syncRecordUrl(id){if(embedded)return;if(typeof window==="undefined")return;const url=new URL(window.location.href);if(id==null)url.searchParams.delete("reservation");else url.searchParams.set("reservation",String(id));window.history.replaceState({pmsView:"reservations",reservationId:id??null},"",url)}
   function enrichRecord(item){const paid=data.paymentByReservation.get(Number(item.id))||0,rooms=roomIds(item).map(id=>roomById.get(id)).filter(Boolean);return{...item,property_id:propertyId,paid,payment:paymentState(item,paid),room:rooms[0]||roomById.get(Number(item.habitacion_id)),rooms}}
   function openRecord(item){setEditOpen(false);setSelected(item);syncRecordUrl(item.id);scrollTop()}
-  function closeRecord(){if(embedded){onCloseEmbedded?.();return}setEditOpen(false);setSelected(null);setCheckoutConfirm(null);setCheckinConfirm(null);setCheckinError("");setNoShowConfirm(null);setNoShowError("");setCancelConfirm(null);setCancelError("");syncRecordUrl(null)}
+  async function closeRecord(){if(!await confirmLeaveAsync("reservations",()=>{}))return;if(embedded){onCloseEmbedded?.();return}setEditOpen(false);setSelected(null);setCheckoutConfirm(null);setCheckinConfirm(null);setCheckinError("");setNoShowConfirm(null);setNoShowError("");setCancelConfirm(null);setCancelError("");syncRecordUrl(null)}
 
   useEffect(()=>{
     if(!focusReservationId){focusReloadRef.current=null;return}
@@ -74,7 +76,7 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
   }
   function payBeforeCheckout(item){setCheckoutConfirm(null);onNavigate?.("dailycash",{cashReservationId:Number(item.id),restoreScroll:false})}
   function openHousekeepingFromCheckin(){setCheckinConfirm(null);setCheckinError("");onNavigate?.("housekeeping")}
-  async function requestNoShow(item){if(item.no_show){if(!window.confirm(`Reabrir la reserva ${item.numero_reserva||item.id} de ${item.nombre_huesped}? Volverá a bloquear disponibilidad si sus fechas se superponen con el Planning.`))return;setSaving(String(item.id));data.setError("");try{const updated=await data.restoreNoShow(item.id,"Reabierto manualmente desde Reservas");if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setMode("active");if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"No Show reabierto",message:`${item.nombre_huesped} volvió a reservas activas. Revisá disponibilidad antes de confirmar cambios.`}}))}catch(err){data.setError(err?.message||"No se pudo reabrir el No Show.")}finally{setSaving("")}return}setNoShowError("");setNoShowConfirm(item)}
+  async function requestNoShow(item){if(item.no_show){if(!await confirmPms(`Reabrir la reserva ${item.numero_reserva||item.id} de ${item.nombre_huesped}? Volverá a bloquear disponibilidad si sus fechas se superponen con el Planning.`))return;setSaving(String(item.id));data.setError("");try{const updated=await data.restoreNoShow(item.id,"Reabierto manualmente desde Reservas");if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setMode("active");if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"No Show reabierto",message:`${item.nombre_huesped} volvió a reservas activas. Revisá disponibilidad antes de confirmar cambios.`}}))}catch(err){data.setError(err?.message||"No se pudo reabrir el No Show.")}finally{setSaving("")}return}setNoShowError("");setNoShowConfirm(item)}
   async function performNoShow(item,options){if(!item)return;setSaving(String(item.id));data.setError("");setNoShowError("");try{const updated=await data.markNoShow(item.id,options);if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setNoShowConfirm(null);setMode("noshow");if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"No Show registrado",message:`${item.nombre_huesped} · se quitó del Planning, se liberó la disponibilidad y quedó archivado en No Shows.`}}))}catch(err){const message=err?.message||"No se pudo registrar el No Show.";setNoShowError(message);data.setError(message)}finally{setSaving("")}}
   function payBeforeNoShow(item){setNoShowConfirm(null);setNoShowError("");onNavigate?.("dailycash",{cashReservationId:Number(item.id),restoreScroll:false})}
   function cancel(item){setCancelError("");setCancelConfirm(item)}
