@@ -25,3 +25,15 @@ test("editing guest details never resubmits unchanged fiscal amounts or room tri
  const extra=buildReservationMetadataPatch({baseItem,draft:{...draft,earlyCheckin:true},details:[],ids:["7"],effectiveNightly:100000,earlyPercent:10,latePercent:10,newNights:1})
  assert.equal(extra.subtotal,110000);assert.equal(extra.precio_sin_impuestos_nacionales,100000);assert.equal(extra.iva_importe,21000);assert.equal(extra.precio_total,121000)
 })
+
+import{commercialChargeAmount}from "../app/pms-next/features/reservations/commercialChargeAmount.mjs"
+test("reservation charge list shows guest-facing prices, never net tax bases",()=>{
+ const reservation={impuestos_desglosados:true,iva_porcentaje:21}
+ assert.equal(commercialChargeAmount({amount:57851.24*2},reservation),140000)
+ assert.equal(commercialChargeAmount({amount:16528.92562,finalAmount:20000},reservation),20000)
+ assert.equal(commercialChargeAmount({amount:16528.92562},reservation),20000)
+ assert.equal(commercialChargeAmount({amount:-100},reservation),-121)
+ assert.equal(commercialChargeAmount({amount:70000},{impuestos_desglosados:false}),70000)
+ assert.equal(commercialChargeAmount({amount:100},{impuestos_desglosados:true,iva_porcentaje:0}),100)
+ assert.equal(commercialChargeAmount({amount:100,finalAmount:0},reservation),0)
+})
