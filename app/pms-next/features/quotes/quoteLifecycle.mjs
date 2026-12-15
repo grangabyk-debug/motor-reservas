@@ -47,3 +47,23 @@ export function quoteWhatsAppLink(phone,text,{desktop=false}={}){
  if(desktop)return "https://web.whatsapp.com/send?"+(digits?"phone="+digits+"&":"")+"text="+message
  return "https://wa.me/"+(digits?digits:"")+"?text="+message
 }
+
+// A local Argentine number is offered for confirmation, not used silently.
+// The operator can select another country / enter an international number.
+export function quoteWhatsAppDraft(phone){
+ const raw=String(phone||"").trim(),normalized=normalizeQuoteWhatsApp(raw)
+ if(normalized)return {mode:"international",number:"+"+normalized}
+ const local=raw.replace(/[ ()-]/g,"")
+ if(/^011(?:15)?\d{8}$/.test(local))return {mode:"ar",number:"11"+local.slice(-8)}
+ if(/^11\d{8}$/.test(local))return {mode:"ar",number:local}
+ return {mode:"ar",number:""}
+}
+export function quoteWhatsAppRecipient(mode,number){
+ const raw=String(number||"").trim()
+ if(mode==="international")return normalizeQuoteWhatsApp(raw)
+ if(mode!=="ar"||!/^[\d ()-]+$/.test(raw))return ""
+ let digits=raw.replace(/\D/g,"")
+ if(/^011(?:15)?\d{8}$/.test(digits))digits="11"+digits.slice(-8)
+ else if(/^0[1-3]\d{9}$/.test(digits))digits=digits.slice(1)
+ return /^[1-3]\d{9}$/.test(digits)?"549"+digits:""
+}

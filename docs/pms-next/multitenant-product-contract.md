@@ -84,3 +84,9 @@ Pie de contacto compartido en presupuestos, envíos manuales de reservas/comprob
 
 ## Presupuestos multimoneda y WhatsApp
 Selector ARS/USD independiente de moneda maestra; conversión con cotización manual o automática ya configurada, snapshot por línea, sin cambiar tarifas maestras. Sin FX válido no cotizar en moneda alternativa. Vigencias independientes por moneda: inicial ARS 15 y USD 30, mantiene preferencia ARS existente, USD configurable, nunca supera ingreso. Conversión en reserva mantiene moneda y precio pactados, sin editar estadía/categorías/precio de presupuesto en wizard. WhatsApp abre chat o selector con texto precargado y número internacional validado; permite copiar texto, no registra copia como envío. Enviado por WhatsApp sigue indicando apertura, no entrega real.
+
+## Compartir presupuesto por WhatsApp — UX simplificada
+Elegir contacto es la acción principal, abre el selector existente con texto preparado sin depender del teléfono guardado. Copiar mensaje no registra envío. Ver mensaje y enviar a otro número son opcionales, el número se muestra sólo al desplegar; Argentina (+54 9) facilita el formato móvil, los números locales ambiguos no se autocompletan y el operador confirma el destino visible. No se crea contacto en WhatsApp ni se modifica ficha del huésped. Enviado conserva semántica de apertura externa; no acredita entrega.
+
+## Teléfono del presupuesto
+País y característica seleccionables en el formulario, Argentina móvil +54 9 por defecto. Normalizar al guardar contacto internacional, sin exigir teléfono para cotizar. Otros países con prefijo seleccionable o manual. WhatsApp ofrece envío directo al número guardado validado, elegir contacto o copiar, sin volver a cargar número. Los teléfonos históricos locales no se usan para envío directo sin confirmación; no se reescriben históricos ni fichas de huéspedes.

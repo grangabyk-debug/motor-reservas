@@ -1,0 +1,7 @@
+"use client"
+import{QUOTE_PHONE_COUNTRIES,quotePhonePrefix,quotePhoneValue}from"./quotePhone.mjs"
+import s from"./quotes.module.css"
+export default function QuotePhoneField({form,patch}){
+ const country=form.phoneCountry||"ar",prefix=quotePhonePrefix(country,form.phoneCallingCode),value=quotePhoneValue(country,form.phone,form.phoneCallingCode),invalid=Boolean(form.phone.trim()&&!value)
+ return <div className={s.quotePhoneField}><label htmlFor="quote-phone-number">Teléfono / WhatsApp</label><div className={s.quotePhoneControls}><select aria-label="País del teléfono" value={country} onChange={e=>patch({phoneCountry:e.target.value,phoneCallingCode:"",phone:""})}>{QUOTE_PHONE_COUNTRIES.map(([id,name,code])=><option key={id} value={id}>{name}{code?" (+"+code+(id==="ar"?" 9":"")+")":""}</option>)}</select>{country==="other"&&<input aria-label="Código de país" type="tel" inputMode="tel" placeholder="+ código" value={form.phoneCallingCode||""} onChange={e=>patch({phoneCallingCode:e.target.value})}/>}<input id="quote-phone-number" type="tel" inputMode="tel" autoComplete="tel-national" value={form.phone} onChange={e=>patch({phone:e.target.value})} placeholder={country==="ar"?"11 1234 5678":"Código de área y número"} aria-invalid={invalid}/></div>{invalid?<small className={s.phoneInvalid}>{country==="ar"?"Ingresá código de área y número, sin 0 ni 15.":"Revisá el código de país y el número."}</small>:value?<small>WhatsApp: {value}</small>:country==="ar"?<small>Sin 0 ni 15. El prefijo +54 9 se agrega automáticamente.</small>:null}</div>
+}
