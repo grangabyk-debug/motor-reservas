@@ -18,3 +18,6 @@ test("explicit main and alternative layouts preserve physical capacity and order
  const both=addBedLayout(3,first,twin);assert.deepEqual(primaryBedLayout(both,"0:3"),[twin,mixed]);assert.deepEqual(bedOptions(serializeBeds(both),3),both)
  assert.deepEqual(chooseRooming({capacidad:3,bed_configuration:serializeBeds(primaryBedLayout(both,"0:3"))},3),twin)
 })
+
+import{replaceBedLayout}from"../lib/bookingBeds.mjs"
+test("editing a layout cannot create duplicate or oversized beds",()=>{const a={matrimonial:1,individual:1},b={matrimonial:0,individual:3},bad={matrimonial:1,individual:2};assert.deepEqual(replaceBedLayout(3,[a],"1:1",b),[b]);const both=[a,b];assert.strictEqual(replaceBedLayout(3,both,"1:1",b),both);assert.strictEqual(replaceBedLayout(3,both,"1:1",bad),both)})
