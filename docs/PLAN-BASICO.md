@@ -55,3 +55,7 @@ La salida del último pasajero utiliza el check-out de habitación y sus control
 
 ## Comprobantes internos Starter (candidato)
 Desde la ficha de reserva: emisión de comprobante X de estado de cuenta con numeración independiente por propiedad e historial de snapshots, descarga PDF, envío manual por correo con adjunto y descarga + apertura de WhatsApp Web para adjuntar manualmente. Documento no fiscal, no válido como factura, no acredita por sí solo un pago. No modifica pagos, folios ni documentos fiscales ni requiere ARCA. Roles operativos autorizados y aislamiento por propiedad. ARCA conserva alcance adicional independiente.
+
+Comprobantes X permiten elegir todos o determinados cargos activos, con subtotal fiscal, IVA y total correspondientes. La emisión parcial no atribuye pagos globales ni muestra saldo general. Historial y PDF inmutables; ningún cargo queda marcado como facturado por emitir X.
+
+La selección de X se integra directamente en Folios de la estadía, con selección por cargo/folio/reserva, total y revisión previa. Historial X en la misma cabecera.
