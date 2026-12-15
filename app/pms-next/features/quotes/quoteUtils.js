@@ -1,3 +1,4 @@
+import{quoteToday,quoteValidityLimit,quoteStatus,effectiveQuoteExpiry,formatQuoteExpiry}from"./quoteLifecycle.mjs"
 const DAY=86400000
 const pad=v=>String(v).padStart(2,"0")
 export const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
@@ -6,9 +7,9 @@ export const nights=(a,b)=>Math.max(1,Math.round((new Date(`${b}T12:00:00`)-new 
 export const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
 export const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[char])
 
-export function freshForm(currency="ARS"){
-  const start=dateKey(new Date())
-  return{name:"",email:"",phone:"",start,end:addDays(start,1),pax:2,currency,validUntil:addDays(dateKey(new Date()),7),terms:"Tarifas sujetas a disponibilidad al momento de confirmar.",notes:"",selection:{}}
+export function freshForm(currency="ARS",today=quoteToday()){
+  const start=today
+  return{name:"",email:"",phone:"",start,end:addDays(start,1),pax:2,currency,validUntil:quoteValidityLimit(start,currency,today),terms:"Tarifas sujetas a disponibilidad al momento de confirmar.",notes:"",selection:{}}
 }
 const roomCapacity=room=>Math.max(1,Number(room?.capacidad)||1)
 function distributeGuests(picks,total){
@@ -24,7 +25,7 @@ function defaultBeds(room,guests){
   if(g===1)return{matrimonial:0,individual:1}
   return{matrimonial:1,individual:Math.max(0,g-2)}
 }
-export const effectiveQuoteStatus=(quote,today=dateKey(new Date()))=>["draft","sent"].includes(quote?.status)&&quote?.valid_until&&quote.valid_until<today?"expired":quote?.status
+export const effectiveQuoteStatus=quoteStatus
 export function picksFromSelection(selection,types){
   const picks=[]
   for(const[typeName,rawQty]of Object.entries(selection||{})){
@@ -51,5 +52,5 @@ export function roomingDetails(picks,totalGuests){
 }
 export function buildQuoteText({quote,group,quoteLines,propertyName}){
   const hotel=propertyName||"Hotel",guest=group?.contact_name||group?.name||"huésped",taxIncluded=(quoteLines||[]).some(line=>line.metadata?.tax_included===true),concepts=(quoteLines||[]).filter(line=>line.category==="room").map(line=>`${Number(line.quantity)||1} × ${line.description}: ${money(line.total||line.unit_price,quote.currency)}`).join("\n")
-  return`Hola ${guest},\n\nTe enviamos el presupuesto para tu estadía en ${hotel}.\n\nPresupuesto: ${quote.quote_number}\nEntrada: ${group?.arrival_date||"—"}\nSalida: ${group?.departure_date||"—"}\n${concepts?`Habitación: ${concepts}\n`:""}Pasajeros: ${group?.estimated_pax||0}\nTotal del presupuesto: ${money(quote.total,quote.currency)}${taxIncluded?" · IVA incluido":""}\nVálido hasta: ${quote.valid_until||"—"}\n\n${quote.terms||"Tarifas sujetas a disponibilidad al momento de confirmar."}\n\nSi necesitás hacer algún cambio o agregar una solicitud, respondé este correo.\n\nSaludos,\n${hotel}`
+  return`Hola ${guest},\n\nTe enviamos el presupuesto para tu estadía en ${hotel}.\n\nPresupuesto: ${quote.quote_number}\nEntrada: ${group?.arrival_date||"—"}\nSalida: ${group?.departure_date||"—"}\n${concepts?`Habitación: ${concepts}\n`:""}Pasajeros: ${group?.estimated_pax||0}\nTotal del presupuesto: ${money(quote.total,quote.currency)}${taxIncluded?" · IVA incluido":""}\nVálido hasta: ${formatQuoteExpiry(effectiveQuoteExpiry(quote,group?.arrival_date))} (inclusive; sujeto a disponibilidad)\n\n${quote.terms||"Tarifas sujetas a disponibilidad al momento de confirmar."}\n\nSi necesitás hacer algún cambio o agregar una solicitud, comunicate con el hotel.\n\nSaludos,\n${hotel}`
 }
