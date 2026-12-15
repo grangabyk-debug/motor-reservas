@@ -5,7 +5,7 @@ import{hotelLogoUrl}from"../../../../../../lib/transactionalEmail/hotelIdentity.
 import{brandedTextEmail}from"../../../../../../lib/transactionalEmail/brand.mjs"
 import{createHash}from"node:crypto"
 import{createClient}from"@supabase/supabase-js"
-import{bookingContactIssues}from"../../../../../../lib/publicBookingValidation.mjs"
+import{bookingContactIssues,bookingQuotePayload}from"../../../../../../lib/publicBookingValidation.mjs"
 
 function publicClient(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)throw new Error("Motor de reservas sin configuración de servidor.");return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}})}
 function bookingServerClient(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;if(!url||!key)throw new Error("Motor de reservas sin configuración de servidor.");return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}})}
@@ -40,16 +40,18 @@ export async function POST(request,{params}){
     const issues=bookingContactIssues(raw);if(Object.keys(issues).length)return Response.json({error:"Completá los datos obligatorios del titular.",fields:issues},{status:400});if(raw.accepted_terms!==true)return Response.json({error:"Debés aceptar las condiciones de la reserva."},{status:400});const guests=Number(raw.guests);if(!Number.isInteger(guests)||guests<1||guests>20)return Response.json({error:"La cantidad de huéspedes no es válida."},{status:400});
     const payload={accepted_terms:true,check_in:text(raw.check_in,10),check_out:text(raw.check_out,10),guests,name:text(raw.name,160),email:text(raw.email,180),phone:text(raw.phone,80),rooming:cleanRooming(raw.rooming),bed_layout_unspecified:raw.bed_layout_unspecified===true,room_type:text(raw.room_type,120),request_id:text(raw.request_id,120),voucher_slug:text(raw.voucher_slug,120).toLowerCase()}
     if(!payload.name||!payload.room_type||!payload.email)return Response.json({error:"Faltan datos para confirmar la reserva."},{status:400})
+    const hasQuote=Object.hasOwn(raw,"expected_total")||Object.hasOwn(raw,"expected_currency"),quote=hasQuote?bookingQuotePayload({total:raw.expected_total},raw.expected_currency):null;if(hasQuote&&!quote)return Response.json({error:"Volvé a consultar el precio final de la estadía."},{status:400});if(quote)Object.assign(payload,quote);
     const client=publicClient(),session=clientKey(request),limit=await client.rpc("hl_public_booking_rate_limit",{p_slug:slug,p_client_key:`book:${session}`,p_limit:12,p_window_minutes:15});if(limit.error)throw limit.error
     if(limit.data!==true)return Response.json({error:"Se realizaron demasiados intentos de reserva. Esperá unos minutos y volvé a intentar."},{status:429,headers:{"Retry-After":"300","Cache-Control":"no-store"}})
     await client.rpc("hl_public_web_event",{p_slug:slug,p_event:"booking_start",p_source:"engine",p_session:session,p_metadata:{room_type:payload.room_type}})
-    const{data,error}=await bookingServerClient().rpc("hl_public_booking_create_validated",{p_slug:slug,p_payload:payload});if(error)throw error
+    const{data,error}=await bookingServerClient().rpc(quote?"hl_public_booking_create_checked":"hl_public_booking_create_validated",{p_slug:slug,p_payload:payload});if(error)throw error
     if(!data?.idempotent_replay)await client.rpc("hl_public_web_event",{p_slug:slug,p_event:"booking_confirmed",p_source:"engine",p_session:session,p_metadata:{room_type:payload.room_type}})
     const email_sent=await sendConfirmation(client,slug,payload,data,new URL(request.url).origin)
     return Response.json({...data,email_sent},{status:data?.idempotent_replay?200:201,headers:{"Cache-Control":"no-store"}})
   }catch(error){
     console.error("public booking create",error)
     const message=String(error?.message||"")
+    if(message.includes("HL_BOOKING_PRICE_CHANGED"))return Response.json({code:"PRICE_CHANGED",error:"El precio cambió antes de confirmar. Consultá nuevamente la disponibilidad y aceptá el nuevo importe. No se creó la reserva."},{status:409,headers:{"Cache-Control":"no-store"}})
     const publicMessage=message.includes("pago anticipado")?"El pago anticipado todavía no está disponible. Contactá al hotel.":message.includes("datos obligatorios")||message.includes("condiciones de la reserva")?message:message.includes("voucher está agotado")?"Ese voucher se agotó.":message.includes("inventario de voucher")?"No queda disponibilidad del voucher para esa fecha.":message.includes("fuera de la vigencia")?"Las fechas elegidas están fuera de la vigencia del voucher.":message.includes("requiere")&&message.includes("noche")?message:message.includes("acaba de dejar")?"Ese tipo de habitación acaba de agotarse. Volvé a buscar disponibilidad.":message.includes("capacidad")?"La habitación no admite esa cantidad de huéspedes.":"No se pudo confirmar la reserva. Volvé a buscar disponibilidad."
     return Response.json({error:publicMessage},{status:409,headers:{"Cache-Control":"no-store"}})
   }

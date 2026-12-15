@@ -5,11 +5,14 @@ import{changed}from"../../core/editState.mjs"
 
 import{useEffect,useMemo,useState}from"react"
 import useGuestsData from"./useGuestsData"
+import GuestDirectory from"./GuestDirectory"
+import{guestDirectoryRows,guestHistory}from"./guestDirectoryModel.mjs"
 import GuestJourneyPanel from"./GuestJourneyPanel"
 import GuestSegmentsPanel from"./GuestSegmentsPanel"
 import{birthdayInDays,crmSignals,loyaltySuggestion,marketingState,segmentById,segmentCounts,spendLabel}from"./guestCrm"
 import s from"./guests.module.css"
 import c from"./guestCrmCompact.module.css"
+import directoryStyles from"./guestDirectory.module.css"
 
 const initials=name=>String(name||"H").trim().split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()
 const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",year:"numeric"}).format(new Date(`${String(value).slice(0,10)}T12:00:00`)).replace(".",""):"—"
@@ -34,11 +37,11 @@ function Icon({name}){
 
 export default function GuestsWorkspace({propertyId}){
   const data=useGuestsData(propertyId)
-  const[query,setQuery]=useState(""),[activeSegment,setActiveSegment]=useState(""),[selected,setSelected]=useState(null),[profileTab,setProfileTab]=useState("summary"),[overlay,setOverlay]=useState(""),[formOpen,setFormOpen]=useState(false),[saving,setSaving]=useState(false),[draft,setDraft]=useState(null)
+  const[query,setQuery]=useState(""),[order,setOrder]=useState("name"),[activeSegment,setActiveSegment]=useState(""),[selected,setSelected]=useState(null),[profileTab,setProfileTab]=useState("summary"),[overlay,setOverlay]=useState(""),[formOpen,setFormOpen]=useState(false),[saving,setSaving]=useState(false),[draft,setDraft]=useState(null)
   const segment=segmentById(activeSegment)
   const counts=useMemo(()=>segmentCounts(data.guests),[data.guests])
   const signalCount=useMemo(()=>data.guests.filter(item=>crmSignals(item).length>0).length,[data.guests])
-  const filtered=useMemo(()=>{const term=query.trim().toLowerCase();return data.guests.filter(item=>(!segment||segment.match(item))&&(!term||`${item.full_name} ${item.email||""} ${item.phone||""} ${item.country||""} ${(item.tags||[]).join(" ")} ${item.dominantChannel||""}`.toLowerCase().includes(term)))},[data.guests,query,segment])
+  const filtered=useMemo(()=>guestDirectoryRows(data.guests,query,segment,order),[data.guests,query,segment,order])
 
   useEffect(()=>{if(data.loading||!data.guests.length||typeof window==="undefined")return;const id=new URL(window.location.href).searchParams.get("guest_profile");if(id&&selected?.id!==id){const match=data.guests.find(item=>item.id===id);if(match){setSelected(match);setProfileTab("summary")}}},[data.loading,data.guests,selected?.id])
   function setProfileUrl(id){if(typeof window==="undefined")return;const url=new URL(window.location.href);if(id)url.searchParams.set("guest_profile",id);else url.searchParams.delete("guest_profile");window.history.replaceState(window.history.state,"",url)}
@@ -59,27 +62,13 @@ export default function GuestsWorkspace({propertyId}){
     {id:"upcoming",icon:"calendar",label:"Próximas",value:counts.upcoming||0,detail:"Con reserva futura",action:()=>setActiveSegment("upcoming")},
   ]
 
-  return <section className={s.page}>
+  return <section className={`${s.page} ${directoryStyles.page}`}>
     
 
     {data.error&&<div className={s.errorBanner}>{data.error}</div>}
 
-    <nav className={s.dock} aria-label="Accesos de huéspedes">{dock.filter(item=>["all","loyal","upcoming"].includes(item.id)).map(item=><button type="button" key={item.id} onClick={item.action} className={(item.id===activeSegment||item.id==="all"&&!activeSegment)?s.dockActive:""}><span className={s.dockIcon}><Icon name={item.icon}/></span><span className={s.dockText}><b>{item.label}</b><small>{item.detail}</small></span><strong>{item.value}</strong><Icon name="arrow"/></button>)}</nav>
-
-    <section className={s.directory}>
-      <div className={s.directoryHead} data-hl-filterbar>
-        <div className={s.directoryTitle}><div><b>{segment?segment.label:"Directorio"}</b><span>{filtered.length} {filtered.length===1?"huésped":"huéspedes"}</span></div>{segment?<button type="button" onClick={()=>setActiveSegment("")}><Icon name="close"/>Quitar filtro</button>:null}</div>
-        <label className={s.search}><Icon name="search"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar nombre, email, teléfono o canal"/><kbd>⌘ K</kbd></label><button type="button" className={s.primary} data-hl-primary onClick={openNew}><Icon name="plus"/>Agregar huésped</button>
-      </div>
-      <div className={s.guestScroller}>
-        {data.loading?<div className={s.empty}>Cargando huéspedes…</div>:filtered.length?<div className={s.guestGrid}>{filtered.map(item=>{const contact=marketingState(item);return <button type="button" className={s.guestCard} key={item.id} onClick={()=>openProfile(item)}>
-          <div className={s.guestTop}><span className={s.avatar}>{initials(item.full_name)}</span><div className={s.guestIdentity}><b>{item.full_name}</b><small>{item.country||item.nationality||"Sin país"} · {vipLabel(item.vip_level)}</small></div><span className={`${s.contactDot} ${contact.canEmail||contact.canWhatsapp?s.contactOk:""}`} title={contact.canEmail||contact.canWhatsapp?"Contacto comercial autorizado":"Sin canal comercial autorizado"}/></div>
-          <div className={s.guestStats}><span><small>Estadías</small><b>{item.stays||0}</b></span><span><small>{item.nextStay?"Próxima":"Última"}</small><b>{fmtDate(item.nextStay||item.lastStay||item.last_stay_at)}</b></span><span><small>Canal</small><b>{item.dominantChannel||"—"}</b></span></div>
-          <div className={s.guestBottom}><span>{spendLabel(item.spentByCurrency)}</span><span>Ver perfil <Icon name="arrow"/></span></div>
-        </button>})}</div>:<div className={s.empty}>No encontramos huéspedes con este filtro.</div>}
-      </div>
-    </section>
-
+    <GuestDirectory rows={filtered} count={data.guests.length} loading={data.loading} error={data.error} query={query} setQuery={setQuery} order={order} setOrder={setOrder} segment={activeSegment} setSegment={setActiveSegment} counts={counts} onNew={openNew} onOpen={openProfile} fmtDate={fmtDate} vipLabel={vipLabel} spendLabel={spendLabel}/>
+    
     {overlay&&<div className={s.floatingShade} onMouseDown={e=>e.target===e.currentTarget&&setOverlay("")}><section className={`${s.floatingPanel} ${overlay==="journey"?s.floatingWide:""}`}>
       <header className={s.floatingHead}><div><small>{overlay==="segments"?"CRM INTELIGENTE":"EXPERIENCIA DEL HUÉSPED"}</small><h2>{overlay==="segments"?"Segmentos y oportunidades":"Pre check-in y excepciones"}</h2><p>{overlay==="segments"?"Elegí una regla y volvés al directorio ya filtrado.":"La operación previa a la llegada, sin ocupar la pantalla principal."}</p></div><button type="button" className={s.close} onClick={()=>setOverlay("")}><Icon name="close"/></button></header>
       <div className={s.floatingBody}>{overlay==="segments"?<GuestSegmentsPanel guests={data.guests} activeSegment={activeSegment} onSegment={chooseSegment} initialExpanded/>:<GuestJourneyPanel propertyId={propertyId}/>}</div>
@@ -87,11 +76,12 @@ export default function GuestsWorkspace({propertyId}){
 
     {selected&&<div className={s.drawerShade} onMouseDown={e=>e.target===e.currentTarget&&closeProfile()}><aside className={s.drawer}>
       <header className={s.profileHead}><div className={s.profileIdentity}><span className={s.avatar}>{initials(selected.full_name)}</span><div><small>PERFIL 360°</small><h2>{selected.full_name}</h2><p>{selected.country||selected.nationality||"Sin país"} · {vipLabel(selected.vip_level)}</p></div></div><button className={s.close} onClick={closeProfile}><Icon name="close"/></button></header>
-      <div className={s.profileMetrics}><div><small>Estadías</small><b>{selected.stays||0}</b></div><div><small>Noches</small><b>{selected.nights||0}</b></div><div><small>Próxima</small><b>{fmtDate(selected.nextStay)}</b></div><div><small>Valor</small><b>{spendLabel(selected.spentByCurrency)}</b></div></div>
-      <nav className={s.profileTabs}>{[["summary","Resumen"],["contact","Contacto"]].map(([id,label])=><button type="button" key={id} className={profileTab===id?s.profileTabActive:""} onClick={()=>setProfileTab(id)}>{label}</button>)}</nav>
+      <div className={s.profileMetrics}><div><small>Estadías</small><b>{selected.stays||0}</b></div><div><small>Noches</small><b>{selected.nights||0}</b></div><div><small>Próxima</small><b>{fmtDate(selected.nextStay)}</b></div><div><small>Valor de reservas</small><b>{spendLabel(selected.spentByCurrency)}</b></div></div>
+      <nav className={s.profileTabs}>{[["summary","Resumen"],["contact","Contacto"],["history","Reservas"]].map(([id,label])=><button type="button" key={id} className={profileTab===id?s.profileTabActive:""} onClick={()=>setProfileTab(id)}>{label}</button>)}</nav>
       <div className={s.profileBody}>
         {profileTab==="summary"&&<><section className={s.section}><small>RELACIÓN</small><h3>Contexto del huésped</h3><div className={s.meta}><div><span>Canal habitual</span><b>{selected.dominantChannel||"Sin historial"}</b></div><div><span>Última estadía</span><b>{fmtDate(selected.lastStay||selected.last_stay_at)}</b></div><div><span>Cumpleaños</span><b>{selected.birth_date?`${fmtDate(selected.birth_date)} · ${birthdayLabel(selected.birth_date)}`:"Sin fecha"}</b></div><div><span>Último canal</span><b>{selected.lastChannel||"—"}</b></div></div></section><section className={s.section}><small>PREFERENCIAS</small><h3>Notas para reconocerlo</h3><div className={s.notes}>{selected.notes||"Todavía no hay notas operativas."}</div>{(selected.tags||[]).length>0&&<div className={s.tagRow}>{selected.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}</section></>}
         {profileTab==="contact"&&<section className={s.section}><small>DATOS DEL HUÉSPED</small><h3>Contacto e identidad</h3><div className={s.meta}><div><span>Email</span><b>{selected.email||"—"}</b></div><div><span>Teléfono</span><b>{selected.phone||"—"}</b></div><div><span>Documento</span><b>{selected.document_number?`${selected.document_type||"Doc."} ${selected.document_number}`:"—"}</b></div><div><span>País</span><b>{selected.country||"—"}</b></div><div><span>Nacionalidad</span><b>{selected.nationality||"—"}</b></div><div><span>Idioma</span><b>{selected.language||"—"}</b></div></div></section>}
+        {profileTab==="history"&&<section className={s.section}><h3>Historial de reservas</h3><GuestDirectory.History rows={guestHistory(data.reservations,selected.id,new Date().toLocaleDateString("en-CA"))} fmtDate={fmtDate}/></section>}
         {profileTab==="loyalty"&&<><section className={s.section}><small>CONTACTO COMERCIAL</small><h3>Consentimiento por canal</h3><div className={c.loyaltyBox}><div className={c.consentGrid}><label className={`${c.consentCard} ${marketing.email?c.on:""} ${!selected.email?c.disabled:""}`}><span><b>Email</b><small>{!selected.email?"Sin email":marketing.email?"Autorizado":"No autorizado"}</small></span><input type="checkbox" checked={marketing.email} disabled={saving||!selected.email} onChange={e=>saveMarketing("email",e.target.checked)}/><i className={c.switch}/></label><label className={`${c.consentCard} ${marketing.whatsapp?c.on:""} ${!selected.phone?c.disabled:""}`}><span><b>WhatsApp</b><small>{!selected.phone?"Sin teléfono":marketing.whatsapp?"Autorizado":"No autorizado"}</small></span><input type="checkbox" checked={marketing.whatsapp} disabled={saving||!selected.phone} onChange={e=>saveMarketing("whatsapp",e.target.checked)}/><i className={c.switch}/></label></div>{suggestion?<div className={c.suggestion}><span><b>{suggestion.label}</b><small>{suggestion.detail}</small></span></div>:null}<div className={c.consentFoot}>Activá un canal sólo cuando exista autorización del huésped.</div></div></section><section className={s.section}><small>NIVEL</small><h3>Fidelización</h3><label className={s.selectLabel}>Nivel<select value={selected.vip_level} disabled={saving} onChange={e=>saveProfile({vip_level:e.target.value})}><option value="standard">Estándar</option><option value="frequent">Habitual</option><option value="vip">VIP</option><option value="signature">Signature</option></select></label></section></>}
       </div>
     </aside></div>}

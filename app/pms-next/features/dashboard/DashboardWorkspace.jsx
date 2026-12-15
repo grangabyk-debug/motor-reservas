@@ -8,9 +8,10 @@ import useDashboardData from "./useDashboardData"
 import DashboardOperationsPulse from "./DashboardOperationsPulse"
 import s from "./dashboard.module.css"
 import ReceptionDesk from "./ReceptionDesk"
+import DashboardForecast from "./DashboardForecast"
 import v from "./dashboardViz.module.css"
 import u from "./dashboardUnified.module.css"
-import {isStaying,occupiedCount} from "./receptionView.mjs"
+import {isStaying} from "./receptionView.mjs"
 
 const shortcuts = [
   { id: "planning", label: "Planning", icon: "▦" },
@@ -84,9 +85,9 @@ function DashboardWelcomeAvatar() {
 import ReceptionCounters from "./ReceptionCounters"
 
 export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [], active = true }) {
-  const data = useDashboardData(propertyId, allowedViews.includes("maintenance"))
+  const data = useDashboardData(propertyId, allowedViews.includes("maintenance"),allowedViews.includes("planning"))
   const m = data.metrics
-  const [opsDay, setOpsDay] = useState(0)
+  const [opsDay, setOpsDay] = useState(0),[deskView,setDeskView]=useState("arrivals")
   const [opsQuery, setOpsQuery] = useState("")
   const [pendingOnly,setPendingOnly] = useState(false)
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGETS)
@@ -195,18 +196,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   }
 
   const visibleWidgets = widgetOrder.filter((id) => widgets[id] && can(widgets[id].view))
-  const occupancyBars = [-1, 0, 1].map((offset) => {
-    const item = data.operationsByOffset?.[offset] || { inhouse: [] }
-    const labels = { [-1]: "Ayer", [0]: "Hoy", [1]: "Mañana" }
-    const rooms = occupiedCount(item.inhouse || [])
-    return {
-      offset,
-      label: labels[offset],
-      rooms,
-      pct: m.totalRooms ? Math.min(100, Math.round((rooms / m.totalRooms) * 100)) : 0,
-      today: offset === 0,
-    }
-  })
   const bookingInsights = data.bookingInsights || { days: [], channels: [], total: 0, today: 0, previousSix: 0 }
   const paceMax = Math.max(1, ...bookingInsights.days.map((day) => Number(day.value) || 0))
   const previousAverage = bookingInsights.previousSix ? bookingInsights.previousSix / 6 : 0
@@ -293,7 +282,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
               onDrop={() => dropOn(id)}
               data-tone={widget.tone}
               className={`hl-frontoffice-kpi ${dragging === id ? s.dragging : ""}`}
-              onClick={() => {if(["arrivals","departures","inhouse"].includes(id)){setOpsDay(0);setOpsQuery("");setPendingOnly(false);document.getElementById("hl-desk-"+id)?.scrollIntoView({block:"nearest"});document.getElementById("hl-desk-"+id)?.focus({preventScroll:true})}else onNavigate?.(widget.view)}}
+              onClick={() => {if(["arrivals","departures","inhouse"].includes(id)){setOpsDay(0);setOpsQuery("");setPendingOnly(false);setDeskView(id);document.getElementById("hl-desk")?.scrollIntoView({block:"nearest"})}else onNavigate?.(widget.view)}}
             >
               <span className={s.metricIcon}><MetricIcon type={widget.icon}/></span>
               <span className={s.metricBody}>
@@ -308,17 +297,13 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       </div>
 
       {can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>}
-      <div className="hl-frontoffice-insights" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,310px),1fr))",gap:10,marginTop:10,alignItems:"stretch"}}>
-        {can("planning")&&<article className={s.panelCard+" "+s.occupancyCard}>
-          <header className={s.panelHeader}><div><strong>Ocupación prevista</strong><small>Habitaciones reservadas · ayer, hoy y mañana</small></div><button type="button" onClick={()=>onNavigate?.("planning")}>Ver planning ›</button></header>
-          {!data.hasData?<div className={s.emptyPanel}>{data.error?"No se pudo actualizar":"Cargando ocupación…"}</div>:<div className={s.trendChart}>
-            <div className={s.trendScale}><span>100%</span><span>50%</span><span>0%</span></div><div className={s.trendPlot}><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300 M0 50H300 M0 100H300" fill="none" stroke="var(--line)" vectorEffect="non-scaling-stroke"/><polygon points={"25,100 "+occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")+" 275,100"} fill="color-mix(in srgb,var(--accent) 13%,transparent)"/><polyline points={occupancyBars.map((item,i)=>String(25+i*125)+","+String(100-item.pct)).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>{occupancyBars.map((item,i)=><circle key={item.offset} cx={25+i*125} cy={100-item.pct} r="3" fill="var(--accent)"/>)}</svg><div className={s.trendLabels}>{occupancyBars.map(item=><div key={item.offset} data-today={item.today?"1":"0"}><b>{item.pct}%</b><small>{item.label} · {item.rooms} hab.</small></div>)}</div></div>
-          </div>}
-        </article>}
+      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation}/>}
+      {can("planning")&&<DashboardForecast data={data} onPlanning={()=>onNavigate?.("planning")}/>}
+      <div className="hl-frontoffice-insights" style={{marginTop:10}}>
         <div style={{minWidth:0,display:"grid",gap:8}}><DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/></div>
       </div>
 
-      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} onOpenReservation={openReservation}/>}
+
 
       {can("reservations") ? (
         <section className={v.vizGrid} aria-label="Rendimiento comercial reciente">

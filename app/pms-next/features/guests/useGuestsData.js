@@ -4,6 +4,7 @@ import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import usePmsAutoRefresh from"../../core/usePmsAutoRefresh"
 import{isBookingChannel,isOtaChannel}from"./guestCrm"
+import{guestStayKind}from"./guestDirectoryModel.mjs"
 
 function canonicalKey(draft){
   const email=draft.email?.trim().toLowerCase();if(email)return`email:${email}`
@@ -11,6 +12,7 @@ function canonicalKey(draft){
   return`manual:${crypto.randomUUID()}`
 }
 const todayKey=()=>new Date().toLocaleDateString("en-CA")
+async function allRows(makeQuery){const rows=[];for(let offset=0;;offset+=500){const {data,error}=await makeQuery().order("id").range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)return rows}}
 const nightsBetween=(from,to)=>{const a=new Date(`${from}T12:00:00`),b=new Date(`${to}T12:00:00`);return Number.isNaN(a.getTime())||Number.isNaN(b.getTime())?0:Math.max(0,Math.round((b-a)/86400000))}
 const emptyStats=profile=>({stays:0,nights:0,spent:0,spentByCurrency:{},lastStay:profile?.last_stay_at||null,nextStay:null,currentStay:null,channelCounts:{},dominantChannel:"",lastChannel:"",otaStays:0,bookingStays:0,directStays:0})
 
@@ -24,12 +26,11 @@ export default function useGuestsData(propertyId){
     if(!propertyId)return
     setLoading(true);setError("")
     try{
-      const[profileRes,reservationRes]=await Promise.all([
-        supabase.from("hotel_guest_profiles").select("id,full_name,email,phone,document_type,document_number,birth_date,nationality,language,address,city,province,country,preferences,tags,vip_level,status,notes,last_stay_at,created_at,updated_at").eq("property_id",propertyId).order("last_stay_at",{ascending:false,nullsFirst:false}).order("full_name"),
-        supabase.from("reservas").select("id,guest_profile_id,nombre_huesped,email_huesped,telefono_huesped,fecha_entrada,fecha_salida,estado,precio_total,moneda,canal_reserva,habitacion_id").eq("property_id",propertyId).neq("estado","cancelada").order("fecha_salida",{ascending:false}),
+      const[profileRows,reservationRows]=await Promise.all([
+        allRows(()=>supabase.from("hotel_guest_profiles").select("id,full_name,email,phone,document_type,document_number,birth_date,nationality,language,address,city,province,country,preferences,tags,vip_level,status,notes,last_stay_at,created_at,updated_at").eq("property_id",propertyId)),
+        allRows(()=>supabase.from("reservas").select("id,numero_reserva,guest_profile_id,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,canal_reserva,habitacion_id").eq("property_id",propertyId)),
       ])
-      if(profileRes.error)throw profileRes.error;if(reservationRes.error)throw reservationRes.error
-      setProfiles(profileRes.data||[]);setReservations(reservationRes.data||[])
+      setProfiles(profileRows);setReservations(reservationRows)
     }catch(err){setError(err?.message||"No se pudo cargar el CRM de huéspedes.")}
     finally{setLoading(false)}
   },[propertyId])
@@ -44,7 +45,8 @@ export default function useGuestsData(propertyId){
       const key=reservation.guest_profile_id,existing=map.get(key)||emptyStats()
       const start=String(reservation.fecha_entrada||"").slice(0,10),end=String(reservation.fecha_salida||"").slice(0,10)
       if(!start)continue
-      const isFuture=start>today,isCurrent=!isFuture&&Boolean(end)&&end>today
+      const kind=guestStayKind(reservation,today),isFuture=kind==="upcoming",isCurrent=kind==="inhouse"
+      if(!isFuture&&!isCurrent&&kind!=="completed")continue
       const channel=String(reservation.canal_reserva||"Directa").trim()||"Directa"
 
       if(isFuture){
@@ -55,7 +57,7 @@ export default function useGuestsData(propertyId){
       existing.stays+=1
       existing.nights+=nightsBetween(start,end)
       const currency=String(reservation.moneda||"ARS").toUpperCase(),amount=Number(reservation.precio_total)||0
-      existing.spent+=amount
+      // Nominal reservation values, not confirmed payments. Keep currency breakdown only.
       existing.spentByCurrency[currency]=(existing.spentByCurrency[currency]||0)+amount
       existing.channelCounts[channel]=(existing.channelCounts[channel]||0)+1
       if(isOtaChannel(channel))existing.otaStays+=1;else existing.directStays+=1

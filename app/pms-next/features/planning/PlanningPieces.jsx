@@ -1,6 +1,7 @@
 "use client"
 
 import{useRef,useState}from"react"
+import{resizeCheckout}from"./planningMovementModel.mjs"
 import s from"./planning.module.css"
 import c from"./planningCanvas.module.css"
 import g from"./planningGroup.module.css"
@@ -36,12 +37,8 @@ export function ReservationBlock({item,days,selected,onSelect,onDragStart,onResi
   const lockLabel=movementLocked?` · Movimiento de habitación bloqueado${lockReason?`: ${lockReason}`:""}`:""
   const stayLabel=(noShow?`${item.nombre_huesped}, No Show, estadía original ${item.fecha_entrada} a ${item.fecha_salida}`:dayUse?`${item.nombre_huesped}, ${pax} pasajeros, ${channel.label}, ${stageLabel}, ${payment.label}, day use`:group?`${item.nombre_huesped}, ${pax} pasajeros en esta habitación, ${channel.label}, ${stageLabel}, ${payment.label}, grupo de ${rooms} habitaciones, ${nights} noches${early?", Early check-in":""}${late?", Late check-out":""}`:`${item.nombre_huesped}, ${pax} pasajeros, ${channel.label}, ${stageLabel}, ${payment.label}, ${nights} noches`)+lockLabel
   const paxStyle={height:20,minWidth:26,padding:"0 5px",flex:"0 0 auto",display:"inline-flex",alignItems:"center",justifyContent:"center",gap:2,borderRadius:5,background:"color-mix(in srgb,currentColor 14%,transparent)",fontSize:9,fontWeight:900,lineHeight:1}
-  function resizeCandidate(clientX,rowRect,dayWidth){
-    const width=Math.max(1,Number(dayWidth)||rowRect.width/days.length),local=clientX-rowRect.left,index=Math.max(0,Math.min(days.length-1,Math.floor(local/width))),candidate=addDays(days[index],1),minimum=addDays(item.fecha_entrada,1)
-    return candidate<minimum?minimum:candidate
-  }
   function startResize(event){
-    if(group||noShow)return
+    if(group||noShow||dayUse||item.fecha_salida>days.at(-1))return
     event.preventDefault();event.stopPropagation();onPreview?.(null)
     const handle=event.currentTarget,stay=handle.parentElement,row=stay?.parentElement,rowRect=row?.getBoundingClientRect?.()
     if(!rowRect)return
@@ -50,7 +47,8 @@ export function ReservationBlock({item,days,selected,onSelect,onDragStart,onResi
     if(stay)stay.draggable=false
     try{handle.setPointerCapture?.(event.pointerId)}catch{}
     setResizing(true);resizeValue.current=item.fecha_salida
-    const move=pointerEvent=>{const next=resizeCandidate(pointerEvent.clientX,rowRect,dayWidth);resizeValue.current=next;setResizeEnd(next)}
+    const originX=event.clientX;
+    const move=pointerEvent=>{const next=resizeCheckout(item.fecha_salida,item.fecha_entrada,pointerEvent.clientX-originX,dayWidth,addDays(days.at(-1),1));resizeValue.current=next;setResizeEnd(next)}
     const cleanup=()=>{
       window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",finish);window.removeEventListener("pointercancel",cancel);window.removeEventListener("blur",cancel)
       if(stay)stay.draggable=Boolean(previousDraggable)
@@ -64,10 +62,10 @@ export function ReservationBlock({item,days,selected,onSelect,onDragStart,onResi
     const cancel=()=>{cleanup();setResizeEnd(null);setResizing(false);resizeValue.current=null}
     window.addEventListener("pointermove",move,{passive:true});window.addEventListener("pointerup",finish);window.addEventListener("pointercancel",cancel);window.addEventListener("blur",cancel,{once:true})
   }
-  return <div data-planning-resizing={resizing?"true":undefined} draggable={!group&&!resizing&&!noShow&&!movementLocked} role="button" tabIndex="0" aria-label={stayLabel} title={(noShow?`No Show · estadía original ${item.fecha_entrada} → ${item.fecha_salida} · ${money(item.precio_total,item.moneda)}`:`${channel.label} · ${pax} pax${group?" en esta habitación":""} · ${stageLabel} · ${payment.label}${early?" · Early check-in":""}${late?" · Late check-out":""}`)+lockLabel} className={`${c.stay} ${l.stageBar} ${l[kind]} ${selected?c.selected:""}`} style={{left:`calc(${start} * var(--day-width) + 3px)`,width:`calc(${span} * var(--day-width) - 6px)`,minWidth:noShow?9:undefined,top:noShow?1:undefined,height:noShow?12:undefined,padding:noShow?"0 2px":undefined,borderRadius:noShow?4:undefined,transition:resizing?"none":undefined,zIndex:noShow?10:undefined,outline:movementLocked?"2px solid color-mix(in srgb,#111827 72%,transparent)":undefined,outlineOffset:movementLocked?-1:undefined}} onMouseEnter={showPreview} onMouseLeave={()=>onPreview?.(null)} onFocus={showPreview} onBlur={()=>onPreview?.(null)} onClick={()=>{if(resizing)return;onPreview?.(null);onSelect(item)}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onPreview?.(null);onSelect(item)}}} onDragStart={event=>{if(resizing||noShow||movementLocked){event.preventDefault();return}onPreview?.(null);onDragStart(event,item)}}>
+  return <div data-planning-resizing={resizing?"true":undefined} data-planning-search={item._planningSearchMatch===true?"match":item._planningSearchMatch===false?"dimmed":undefined} draggable={!group&&!resizing&&!noShow&&!movementLocked} role="button" tabIndex="0" aria-label={stayLabel} title={(noShow?`No Show · estadía original ${item.fecha_entrada} → ${item.fecha_salida} · ${money(item.precio_total,item.moneda)}`:`${channel.label} · ${pax} pax${group?" en esta habitación":""} · ${stageLabel} · ${payment.label}${early?" · Early check-in":""}${late?" · Late check-out":""}`)+lockLabel} className={`${c.stay} ${l.stageBar} ${l[kind]} ${selected?c.selected:""}`} style={{left:`calc(${start} * var(--day-width) + 3px)`,width:`calc(${span} * var(--day-width) - 6px)`,minWidth:noShow?9:undefined,top:noShow?1:undefined,height:noShow?12:undefined,padding:noShow?"0 2px":undefined,borderRadius:noShow?4:undefined,transition:resizing?"none":undefined,zIndex:noShow?10:undefined,outline:movementLocked?"2px solid color-mix(in srgb,#111827 72%,transparent)":undefined,outlineOffset:movementLocked?-1:undefined}} onMouseEnter={showPreview} onMouseLeave={()=>onPreview?.(null)} onFocus={showPreview} onBlur={()=>onPreview?.(null)} onClick={()=>{if(resizing)return;onPreview?.(null);onSelect(item)}} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onPreview?.(null);onSelect(item)}}} onDragStart={event=>{if(resizing||noShow||movementLocked){event.preventDefault();return}onPreview?.(null);onDragStart(event,item)}}>
     <span className={c.stayContent}>{noShow?<span style={{fontSize:7,fontWeight:950,letterSpacing:"-.02em",whiteSpace:"nowrap",lineHeight:1}}>NS</span>:<><span style={paxStyle} title={`${pax} pasajero${pax===1?"":"s"} en esta habitación`}>{pax===1?"👤":"👥"}{pax}</span>{movementLocked?<span title={lockReason?`Habitación fija · ${lockReason}`:"Habitación fija · movimiento bloqueado"} style={{height:20,minWidth:20,display:"inline-flex",alignItems:"center",justifyContent:"center",borderRadius:5,background:"rgba(17,24,39,.14)",fontSize:10}}>🔒</span>:null}<ReservationChannelLogo value={item.canal_reserva}/><span className={c.stayText}>{settings.showId&&item.numero_reserva?<small>{item.numero_reserva}</small>:null}<b>{item.nombre_huesped}</b></span>{group?<span className={g.barGroupBadge}>{rooms} hab.</span>:settings.showPrice?<span className={c.stayPrice}>{money(item.precio_total,item.moneda)}</span>:null}</>}</span>
     <span className={`${p.paymentStripe} ${p[payment.key]}`} aria-hidden="true"/>
-    {!group&&!noShow?<span className={c.resizeHandle} title={resizing?`${nights} noche${nights===1?"":"s"}`:"Cambiar fecha de salida"} aria-label="Cambiar fecha de salida: arrastrá para alargar o acortar" onPointerDown={startResize} onMouseDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>↔</span>:null}
+    {!group&&!noShow&&!dayUse&&item.fecha_salida<=days.at(-1)?<span className={c.resizeHandle} title={resizing?`${nights} noche${nights===1?"":"s"}`:"Cambiar fecha de salida"} aria-label="Cambiar fecha de salida: arrastrá para alargar o acortar" onPointerDown={startResize} onMouseDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>↔</span>:null}
   </div>
 }
 

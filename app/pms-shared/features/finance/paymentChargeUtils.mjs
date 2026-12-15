@@ -80,6 +80,23 @@ export async function verifyFreshChargeBalance(client,propertyId,reservationId,t
   ])
   for(const result of [r,p,i,a])if(result.error)throw result.error
   const fresh=buildChargeLines(i.data,a.data,p.data,r.data.precio_total)
-  const fingerprint=rows=>JSON.stringify((rows||[]).map(l=>[l.id,cents(l.amount),cents(l.paid),cents(l.remaining),l.currency]).sort((x,y)=>x[0].localeCompare(y[0])))
+  const fingerprint=rows=>JSON.stringify((rows||[]).map(l=>[l.id,l.folioId,cents(l.amount),cents(l.paid),cents(l.remaining),l.currency]).sort((x,y)=>x[0].localeCompare(y[0])))
   if(["cancelada","cancelado"].includes(normalize(r.data.estado))||String(r.data.moneda||"ARS").toUpperCase()!==currency||cents(r.data.precio_total)!==cents(total)||cents(paidTotal(p.data))!==cents(paid)||!accountChargeBalance(fresh,r.data.precio_total,p.data).consistent||fingerprint(fresh)!==fingerprint(lines))throw new Error("La cuenta cambió o necesita revisión. Cerrá y volvé a abrir el cobro antes de registrar el pago.")
+}
+
+// A contextual collection must stay in the selected open folio and reconcile
+// its charge projection with the actual folio-level ledger balance.
+export function scopedPaymentLines(lines,folioId){
+ return folioId?lines.filter(line=>idOf(line.folioId)===idOf(folioId)):lines
+}
+export function verifyFolioPaymentScope(lines,items,folioAllocations,folio,currency){
+ if(!folio||folio.status!=="open"||folio.currency!==currency)throw new Error("El folio seleccionado ya no está abierto o cambió de moneda.")
+ const scoped=scopedPaymentLines(lines,folio.id),charges=items.filter(item=>item.status==="active"&&idOf(item.folio_id)===idOf(folio.id)).reduce((sum,item)=>sum+cents(item.total),0),credits=folioAllocations.filter(row=>idOf(row.folio_id)===idOf(folio.id)).reduce((sum,row)=>sum+cents(row.amount),0)
+ if(scoped.some(line=>line.currency!==currency)||folioAllocations.some(row=>idOf(row.folio_id)===idOf(folio.id)&&row.currency!==currency)||Math.max(0,charges-credits)!==scoped.reduce((sum,line)=>sum+nonnegative(line.remaining),0))throw new Error("El saldo del folio requiere conciliación. Revisá sus cargos y pagos antes de cobrar.")
+ return scoped
+}
+export async function readFolioPaymentScope(client,propertyId,reservationId,folioId,lines,items,currency){
+ const [f,a]=await Promise.all([client.from("hotel_folios").select("id,label,status,currency").eq("property_id",propertyId).eq("reservation_id",Number(reservationId)).eq("id",folioId).maybeSingle(),client.from("hotel_folio_payment_allocations").select("folio_id,amount,currency").eq("property_id",propertyId).eq("reservation_id",Number(reservationId)).eq("folio_id",folioId)])
+ if(f.error||a.error)throw f.error||a.error
+ return{folio:f.data,lines:verifyFolioPaymentScope(lines,items,a.data||[],f.data,currency)}
 }

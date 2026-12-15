@@ -14,3 +14,8 @@
 .unassignedLabel{position:sticky;left:0;z-index:43;height:29px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-right:1px solid var(--line);background:inherit;color:#c23843}
 .unassignedLabel b,.unassignedLabel small{font-size:10px}.unassignedLabel small{font-weight:850}
 .unassignedDays{display:grid;height:29px}.unassignedDays>div{height:29px;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);font-size:10px;font-weight:850;color:var(--muted);background:transparent}.unassignedDays>div[data-active="true"]{color:#c23843;background:color-mix(in srgb,#ef4f59 10%,var(--panelSolid))}
+
+.stageBar{background:var(--stage-bg)!important;box-shadow:inset 0 1px rgba(255,255,255,.16),0 2px 5px rgba(16,34,54,.13)!important}
+
+/* Specific search feedback wins over the lifecycle shadow, without replacing semantic colors. */
+.stageBar[data-planning-search="match"]{box-shadow:0 0 0 2px #b98a3a,inset 0 1px rgba(255,255,255,.16),0 2px 5px rgba(16,34,54,.13)!important}

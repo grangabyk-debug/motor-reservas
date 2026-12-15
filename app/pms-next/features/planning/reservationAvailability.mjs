@@ -6,7 +6,7 @@ export const roomCapacity=room=>Math.max(1,Number(room?.capacidad)||1)
 export function unavailableRoomIds(reservations,blocks,start,end){
  const occupied=new Set()
  for(const r of reservations||[]){
-  if(r.estado==="cancelada"||r.no_show===true)continue
+  if(["cancelada","fusionada","finalizada"].includes(r.estado)||r.no_show===true)continue
   const ids=new Set([r.habitacion_id,...(r.habitaciones_ids||[]),...(r.habitaciones_detalle||[]).map(x=>x?.habitacion_id)].filter(x=>x!=null&&x!=="").map(String))
   for(const id of ids){
    const detail=(r.habitaciones_detalle||[]).find(x=>String(x?.habitacion_id)===id)
@@ -23,3 +23,6 @@ export function reservationAvailabilityState({status,rooms=[],selectedIds=[],gue
  const kind=!free.length?"unavailable":capacity<requested?"capacity":"available"
  return {kind,canContinue:kind==="available",showPrice:kind==="available"&&chosen.length>0&&chosenCapacity>=requested,count:free.length,capacity}
 }
+
+// Confirmation readiness is independent of display filters; all selected units must remain valid.
+export function reservationSelectionReady({rooms=[],selectedIds=[],guests=1}){const ids=[...new Set(selectedIds.map(String).filter(Boolean))];if(!ids.length||ids.length>5)return false;const picked=rooms.filter(r=>ids.includes(String(r.id))&&r.activa!==false&&r.available&&!["mantenimiento","fuera_servicio"].includes(r.estado));return new Set(picked.map(r=>String(r.id))).size===ids.length&&picked.reduce((sum,r)=>sum+roomCapacity(r),0)>=Math.max(1,Number(guests)||1)}

@@ -359,3 +359,39 @@ Referencia funcional: Cloudbeds, configuración de habitaciones/disposición por
 Programa de evolución funcional por lotes basado en documentación pública Cloudbeds: docs/pms-next/cloudbeds-benchmark-roadmap.md. Lote 1 editor de camas; los demás lotes están planificados, no implementados por esta entrada.
 
 Lote 1 PR 178 fusionada a79d0b218ca914c6efde003d09f1626e517d89bc, CI aprobada; despliegue dpl_GPET48KczbcNeMUToG4y5EwMrmw1 READY, promoción solicitada. Lote 2a: origen/fechas y selección comercial por categoría, candidato pendiente QA.
+
+15/12/2026 — PR 179 fusionada 9f52ef88d1f74b34d66776736de37e671ac3ba43, CI exitosa; Vercel dpl_sBrZgW4H29YWKADzXNgFiYWBUbxV READY sin promoción al dominio principal al momento de revisión. Por instrucción de rediseño completo, siguientes lotes en feat/starter-integral-redesign, no promover lote 2a aislado. Lote 3a candidato: nueva ficha con navegación por secciones y cuenta central, sin modificar operaciones contables. Pendiente CI y pruebas de acciones, roles, navegación, documentos, cobros y vista embebida.
+
+15/12/2026 — PR 180 rama integral: nuevo registro unificado de folio, cargos y créditos según asignaciones reales, filtros y acciones centralizadas. Candidato, pendiente CI/QA. No se modifican registros ni se emiten comprobantes reales; producción permanece en lote camas. No declarar paridad funcional ni QA integral.
+
+15/12/2026 — Rama integral PR 180: lote 4a panel lateral de reserva junto al calendario (guard de descarte); lote 5a directorio de ajustes agrupado y buscable, sin nuevos permisos ni cambios de datos. CI y QA pendientes. No se borraron hoteles/reservas. Revisar adicionales después de Starter, sin alterar suscripciones.
+
+15/12/2026 — Rama integral PR 180: categoría/día en matriz de tarifas, tabla de inspección housekeeping y protección de bloqueos operativos. Se actualiza test de navegación de Configuración para el directorio accesible. Pendiente CI y QA interactivo. Sin escrituras en producción, borrado ni cambio de módulos.
+
+15/12/2026 — PR 180: candidato de caja con tabla filtrable y resumen financiero por moneda. Corrige mezcla ARS/USD en resumen previo, sin cambiar datos ni servicios de cobros. Pendiente CI y QA financiero aislado.
+
+15/12/2026 — PR 180: caja y resumen financiero e2e86e44c33573fa426d02b798cbb95c5e6da5e3, tres checks CI aprobados. Candidato siguiente: tabla central de recepción con navegación por actividad, pendiente CI/QA. Sin publicación ni cambio de datos.
+
+15/12/2026 — Recepción 11a3290fad92afbcb5e522c85be01afc16a07cc4: tres checks CI aprobados. PR 180 candidato siguiente: Planning con filas de categoría/piso y ocupación reservada diferenciada de bloqueos; informes por vista y exportación concordante. Sin publicación ni cambios de datos. Pendiente CI y QA.
+
+15/12/2026 — Planning/Informes 99f68b9db540893560956b9febc95e0159ab2cf2: tres checks aprobados. PR 180 motor directo: resumen de estadía, orden de ofertas y guard atómico de tarifa aceptada en nuevo RPC. Migración pendiente de QA aislado y publicación, no modificar producción. Pendiente confirmar igualdad de redondeo SQL y política mostrada/registrada. No se borran datos.
+
+Guard de importe: prueba SQL reversible en Supabase staging wgoolznprwrjiwlgwrdo, sin propiedades, usando inserción simulada en tabla temporal: permisos anon/authenticated denegados, service_role permitido, diferencia de moneda/importe revierte inserción, coincidencia permite registro. Rollback total de prueba. Se prepara alineación del redondeo de disponibilidad con subtotal e IVA de reserva; no equivale a prueba real de reserva.
+
+15/12/2026 — PR 180: motor directo bb52b097cd52346a869a0664436787091b88cb8e, tres checks aprobados. Nuevo candidato directorio/historial de huéspedes; sin publicación ni escrituras de datos. Pendiente CI y QA interactivo.
+
+15/12/2026 — Candidato: cargo contextual desde folio, protección de notas al cambiar sección y ajuste del directorio. Pendiente CI/QA; no se publican cambios parciales ni se modifican datos.
+
+15/12/2026 — PR 180 1ae1d4c792ab5d19c4fe61d1c2972e1668a2feea: tres checks CI aprobados (directorio y cargo contextual). Candidato siguiente: cobro contextual por folio con verificación de conciliación, sin modificar contratos de escritura. Pendiente CI/QA funcional, no se tocó producción.
+
+15/12/2026 — Cobro contextual 3bcf4c31706961b8f878e1b388b79c813164b8eb: tres checks aprobados. Candidato 9d: disponibilidad compartida, relectura de inventario, tarifa y restricciones antes del alta; incluye checkout, conserva precios pactados. Pendiente CI y QA integrado; sin publicación ni escrituras.
+
+15/12/2026 — Lote 9d bdf53d02ecd7289fc94048602b8db0e0b5c41061: CI 3/3 aprobado. QA SQL real en staging aislado de motor directo (242.01 ARS, rollback de precio incorrecto, idempotencia, inventario y consentimiento) y cierre diario (ARS 1000, USD 20, ajustes 400, dos lotes, acceso cruzado denegado). Registro reproducible en docs/pms-next/qa/starter-integral-2026-12-15.md y starter-public-booking-real-qa.sql. No se publicó código ni migración ni se modificó producción. Falta QA interactivo, validación de cobros y permisos de todos los flujos.
+
+15/12/2026 — PR 180 candidato visual v2: tokens y shell refinados; ficha de reserva con contexto persistente y folio con resumen lateral adaptable. Referencias públicas recientes de Cloudbeds y manual visual actualizados. Sin cambios de datos, cálculos, permisos ni publicación. CI y QA visual pendientes.
+
+15/12/2026 — Identidad visual c2ae1c7c8a8cc03b6c6ff669ba30fd6e75949566: 3 checks aprobados. Candidato 10c: revisión antes del movimiento horizontal, destino de drag con conflicto visible, extensión relativa y pruebas puras. Sin cambios de DB ni publicación. Pendiente CI/QA interactivo.
+
+15/12/2026 — PR 180: lotes 11a–11d (Planning, ficha lateral, folio y catálogo) CI 3/3 aprobados en sus respectivos candidatos. Lote 11e Dashboard: recepción priorizada y previsión de ocupación física asignada 7/14 días; pruebas añadidas, CI y QA navegador pendientes. Ver hoja de ruta. No publicado, sin cambios de DB.
+
+15/12/2026 — Gabriel autoriza primer corte del nuevo Starter y limpieza inicial de reservas y contabilidad ficticias en producción. Única línea de desarrollo nueva; mantener propiedades, usuarios, permisos, habitaciones, tarifas, integraciones y suscripciones. Inventario real previo: 4 propiedades, 5 usuarios, 50 habitaciones, 14.482 tarifas, 251 reservas PMS, 7 legacy, 145 pagos, 45 movimientos, 6 turnos, 370 folios, 638 ítems, 21 documentos borrador, 3 X. No se declara limpieza ni publicación hasta verificar su ejecución.

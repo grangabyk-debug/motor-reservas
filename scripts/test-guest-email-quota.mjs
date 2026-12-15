@@ -86,11 +86,12 @@ test("subscription sections share commercial heroes and distinct summary icon",(
 
 const starterVisual=readFileSync(new URL("../app/pms-next/pms-visual-system.module.css",import.meta.url),"utf8")
 test("starter opt-in tabs share accessible selection and preserve navigation semantics",()=>{
- for(const file of ["PmsNextApp.jsx","features/settings/SettingsWorkspace.jsx","features/settings/SubscriptionPanel.jsx","features/integrations/DirectBookingPanel.jsx","features/finance/FinanceWorkspace.jsx","features/finance/FinanceDashboard.jsx","features/rates/RatesWorkspace.jsx","features/support/SupportWorkspace.jsx","features/reports/ReportsWorkspace.jsx","features/housekeeping/HousekeepingWorkspace.jsx","features/staff/StaffWorkspace.jsx","features/audit/AuditWorkspace.jsx"]){
+ for(const file of ["PmsNextApp.jsx","features/settings/SubscriptionPanel.jsx","features/integrations/DirectBookingPanel.jsx","features/finance/FinanceWorkspace.jsx","features/finance/FinanceDashboard.jsx","features/rates/RatesWorkspace.jsx","features/support/SupportWorkspace.jsx","features/reports/ReportsWorkspace.jsx","features/housekeeping/HousekeepingWorkspace.jsx","features/staff/StaffWorkspace.jsx","features/audit/AuditWorkspace.jsx"]){
   const content=readFileSync(new URL("../app/pms-next/"+file,import.meta.url),"utf8")
   assert.ok(content.includes("data-hl-tabs"),file)
   assert.ok(/aria-(pressed|selected|current)/.test(content),file)
  }
+ const directory=readFileSync(new URL("../app/pms-next/features/settings/SettingsDirectory.jsx",import.meta.url),"utf8"),settings=readFileSync(new URL("../app/pms-next/features/settings/SettingsWorkspace.jsx",import.meta.url),"utf8");assert.match(directory,/aria-current=/);assert.match(settings,/<SettingsDirectory/);assert.match(settings,/confirmLeaveAsync\("settings"/);
  assert.ok(starterVisual.includes("[data-hl-tabs]"))
  assert.ok(starterVisual.includes("[aria-pressed=true],[aria-selected=true],[aria-current=page]"))
  const finance=readFileSync(new URL("../app/pms-next/features/finance/FinanceDashboard.jsx",import.meta.url),"utf8")
@@ -117,7 +118,8 @@ test("workspace hierarchy groups navigation, actions and filters without changin
  assert.match(reports,/<header data-compact-controls data-hl-bar[^\n]+Tipos de informe[^\n]+Envíos automáticos/)
  assert.ok(staff.includes('data-hl-tabs="section"'))
  assert.ok(staff.includes('onClick={sendInvite} data-hl-primary'))
- for(const file of ["features/reservations/ReservationList.jsx","features/guests/GuestsWorkspace.jsx","features/audit/AuditWorkspace.jsx","features/services/ServicesWorkspace.jsx"])assert.ok(read(file).includes("data-hl-filterbar"),file)
+ for(const file of ["features/reservations/ReservationList.jsx","features/guests/GuestDirectory.jsx","features/audit/AuditWorkspace.jsx","features/services/ServicesWorkspace.jsx"])assert.ok(read(file).includes("data-hl-filterbar"),file)
+ assert.match(read("features/guests/GuestsWorkspace.jsx"),/<GuestDirectory\s/)
  const css=read("pms-visual-system.module.css")
  assert.ok(css.includes('[data-hl-tabs="section"]'))
  assert.ok(css.includes('not([data-workspace="subscription"])'))

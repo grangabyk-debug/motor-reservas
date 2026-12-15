@@ -1,0 +1,7 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import{calendarIndex}from"../app/pms-next/features/rates/rateMatrixModel.mjs"
+import{categoryDay}from"../app/pms-next/features/rates/rateCategoryDay.mjs"
+import{roomCanClean,cleaningCondition,roomCleaningAction}from"../app/pms-next/features/housekeeping/housekeepingInspectionModel.mjs"
+test("category summary distinguishes physical availability, rates and restrictions",()=>{const day="2026-12-15",rooms=[{id:1,tipo:"Triple"},{id:2,tipo:"Triple"},{id:3,tipo:"Triple",estado:"mantenimiento"},{id:4,tipo:"Triple"},{id:5,tipo:"Triple",activa:false}],index=calendarIndex(rooms,[{habitacion_id:1,stay_date:day,price:100},{habitacion_id:2,stay_date:day,price:150,stop_sell:true,min_stay:2}]);const result=categoryDay(rooms,day,index,new Map([[day,new Set(["1"])]]));assert.equal(result.total,4);assert.equal(result.free,2);assert.equal(result.closed,1);assert.equal(result.missing,1);assert.equal(result.min,100);assert.equal(result.max,150);assert.equal(result.minStay,2);assert.equal(result.allPriced,false)})
+test("housekeeping does not turn operational blocks into clean rooms",()=>{const blocked={estado:"mantenimiento",task:{status:"in_progress"}};assert.equal(roomCanClean(blocked),false);assert.equal(cleaningCondition(blocked),"mantenimiento");assert.equal(roomCleaningAction(blocked),null);assert.equal(roomCleaningAction({estado:"sucia"}),"Iniciar limpieza");assert.equal(cleaningCondition({estado:"sucia",task:{status:"inspection"}}),"a_inspeccion")})

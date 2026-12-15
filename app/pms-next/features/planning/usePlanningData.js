@@ -2,9 +2,10 @@
 
 import{useCallback,useEffect,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
-import{calendarIndex,resolveNight,isNightExtension}from"../rates/rateMatrixModel.mjs"
+import{calendarIndex,resolveNight,isNightExtension,reservationRateIssue}from"../rates/rateMatrixModel.mjs"
 import{finalFromBookedNet,operationalMoney}from"../../core/operationalPrices.mjs"
-import{readCalendar}from"../rates/rateWorkspaceData"
+import{readCalendar,allRateRows}from"../rates/rateWorkspaceData"
+import{validStayRange,unavailableRoomIds}from"./reservationAvailability.mjs"
 import{attachPayments}from"./planningPayment"
 import{attachBedConfigs,validRooming}from"../../../../lib/bookingBeds.mjs"
 import{normalizeTaxSettings,roundInternalPrice,roundPrice}from"../../core/priceTax"
@@ -60,25 +61,33 @@ export default function usePlanningData(propertyId,windowStart,windowEndExclusiv
 
   const createReservation=useCallback(async draft=>{
     const{data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError
-    const roomIds=uniqueNumeric(draft.roomIds?.length?draft.roomIds:[draft.roomId]);if(!roomIds.length)throw new Error("Elegí al menos una habitación.")
+    const roomIds=uniqueNumeric(draft.roomIds?.length?draft.roomIds:[draft.roomId]);if(!roomIds.length||roomIds.length>5)throw new Error("Elegí entre una y cinco habitaciones.");if(!validStayRange(draft.start,draft.end)||nightsBetween(draft.start,draft.end)>365)throw Error("Revisá las fechas (máximo 365 noches).")
     const selectedRooms=roomIds.map(id=>rooms.find(room=>Number(room.id)===id)).filter(Boolean);if(selectedRooms.length!==roomIds.length)throw new Error("Hay una habitación seleccionada que ya no está disponible en esta propiedad.")
     const policy=cancellationPolicies.find(row=>String(row.id)===String(draft.cancellationPolicyId))||cancellationPolicies.find(row=>row.is_default)||cancellationPolicies[0];if(!policy)throw new Error("Configurá una política de cancelación antes de crear la reserva.")
-    const[conflictRes,blockRes]=await Promise.all([supabase.from("reservas").select("id,numero_reserva,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).neq("estado","cancelada").eq("no_show",false).lt("fecha_entrada",draft.end).gt("fecha_salida",draft.start),supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta,motivo").eq("property_id",propertyId).in("habitacion_id",roomIds).lt("fecha_desde",draft.end).gt("fecha_hasta",draft.start)]);if(conflictRes.error)throw conflictRes.error;if(blockRes.error)throw blockRes.error
-    const roomOverlaps=(item,id)=>reservationRooms(item).includes(id)&&roomStart(item,id)<draft.end&&effectiveRoomEnd(item,id)>draft.start,conflict=(conflictRes.data||[]).find(item=>roomIds.some(id=>roomOverlaps(item,id)));if(conflict){const conflictRoom=selectedRooms.find(room=>roomOverlaps(conflict,Number(room.id)));throw new Error(`La habitación ${conflictRoom?.nombre||"seleccionada"} ya tiene una reserva que se superpone con esas fechas.`)}const block=(blockRes.data||[])[0];if(block){const blockedRoom=selectedRooms.find(room=>Number(room.id)===Number(block.habitacion_id));throw new Error(`La habitación ${blockedRoom?.nombre||block.habitacion_id} tiene un bloqueo operativo${block.motivo?` (${block.motivo})`:""} durante esas fechas. Elegí otra habitación o liberá el bloqueo.`)}
-
-    const [freshRooms,freshTypes]=await Promise.all([supabase.from("habitaciones").select("id,nombre,capacidad,room_type_id,bed_configuration").eq("property_id",propertyId).in("id",roomIds),supabase.from("hotel_room_types").select("id,bed_configuration").eq("property_id",propertyId)]);if(freshRooms.error||freshTypes.error)throw freshRooms.error||freshTypes.error;const inventory=attachBedConfigs(freshRooms.data,freshTypes.data);if(inventory.length!==roomIds.length)throw Error("Cambió el inventario de habitaciones.");for(const room of inventory){const a=draft.roomAssignments?.[String(room.id)];if(!a||!validRooming(room,a.guests,a))throw Error("Revisá el armado de camas de la habitación "+room.nombre+". La configuración física cambió o no es compatible.")}
+    const dates=stayDateKeys(draft.start,draft.end)
+    const [conflicts,blocks,freshRooms,freshTypes,calendarRows]=await Promise.all([
+      allRateRows(()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).neq("estado","cancelada").lt("fecha_entrada",draft.end).gt("fecha_salida",draft.start)),
+      allRateRows(()=>supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta").eq("property_id",propertyId).in("habitacion_id",roomIds).lt("fecha_desde",draft.end).gt("fecha_hasta",draft.start)),
+      allRateRows(()=>supabase.from("habitaciones").select("id,nombre,tipo,capacidad,activa,estado,room_type_id,bed_configuration").eq("property_id",propertyId).eq("activa",true)),
+      allRateRows(()=>supabase.from("hotel_room_types").select("id,bed_configuration").eq("property_id",propertyId)),
+      readCalendar(propertyId,draft.start,draft.end)
+    ])
+    const occupied=unavailableRoomIds(conflicts,blocks,draft.start,draft.end),inventory=attachBedConfigs(freshRooms,freshTypes).filter(room=>roomIds.includes(Number(room.id))),index=calendarIndex(freshRooms,calendarRows)
+    if(inventory.length!==roomIds.length)throw Error("Cambió el inventario de habitaciones. Volvé a seleccionar las unidades.")
+    const issueLabels={stop_sell:"Venta cerrada",cta:"Entrada cerrada",ctd:"Salida cerrada",min_stay:"Estadía mínima",missing:"Falta tarifa",changed:"Cambió la tarifa",invalid:"Fechas inválidas"}
+    for(const room of inventory){
+      if(occupied.has(String(room.id)))throw Error("La habitación "+room.nombre+" ya no está disponible para la estadía.")
+      const assignment=draft.roomAssignments?.[String(room.id)]
+      if(!assignment||!validRooming(room,assignment.guests,assignment))throw Error("Revisá el armado de camas de la habitación "+room.nombre+". La configuración física cambió o no es compatible.")
+      const issue=reservationRateIssue(room,dates,index,draft.end,assignment,Boolean(draft.quoteId))
+      if(issue)throw Error((issueLabels[issue]||"Restricción comercial")+" · "+room.nombre+". Volvé a consultar disponibilidad antes de confirmar.")
+    }
     const roomAssignments=draft.roomAssignments||{},isGroup=roomIds.length>1,nights=nightsBetween(draft.start,draft.end),groupPricing=new Map();let groupTaxes=null
     if(isGroup){
-      const dates=stayDateKeys(draft.start,draft.end)
-      const[calendarRes,settingsRes]=await Promise.all([
-        readCalendar(propertyId,dates[0],dates.at(-1)).then(data=>({data,error:null})),
-        supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle(),
-      ])
-      if(calendarRes.error)throw calendarRes.error;if(settingsRes.error)throw settingsRes.error
-      const index=calendarIndex(rooms,calendarRes.data||[])
-      for(const room of selectedRooms){
+      const settingsRes=await supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle();if(settingsRes.error)throw settingsRes.error
+      for(const room of inventory){
         const assignment=roomAssignments[String(room.id)]||{}
-        if(assignment.manualRate===true){const manualRate=Math.max(0,Number(assignment.rate)||0);groupPricing.set(Number(room.id),{rate:manualRate,total:roundInternalPrice(manualRate*nights),source:"manual"});continue}
+        if(assignment.manualRate===true||draft.quoteId){const manualRate=Math.max(0,Number(assignment.rate)||0);groupPricing.set(Number(room.id),{rate:manualRate,total:roundInternalPrice(manualRate*nights),source:"manual"});continue}
         const values=dates.map(day=>resolveNight(room,day,index).price),missingIndex=values.findIndex(value=>value===null)
         if(missingIndex>=0)throw new Error(`Falta una tarifa configurada para la habitación ${room.nombre} el ${dates[missingIndex]}. Completala en Tarifas y disponibilidad antes de crear la reserva grupal.`)
         const roomTotal=values.reduce((sum,value)=>sum+value,0),average=roundInternalPrice(roomTotal/Math.max(1,dates.length));groupPricing.set(Number(room.id),{rate:average,total:roundInternalPrice(roomTotal),source:"calendar"})

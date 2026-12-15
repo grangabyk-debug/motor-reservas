@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import { convertCurrency, pricingFromSettings } from "../../core/currency"
 import ReservationPaymentChargeSelector from "./ReservationPaymentChargeSelector"
-import { accountChargeBalance, verifyFreshChargeBalance, allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment } from "./paymentChargeUtils"
+import { accountChargeBalance, verifyFreshChargeBalance, allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment, scopedPaymentLines, readFolioPaymentScope } from "./paymentChargeUtils"
 import s from "./cashActions.module.css"
 
 const RESERVATION_SELECT = "id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado"
@@ -73,8 +73,9 @@ function SearchReservations({ propertyId, onSelect }) {
   </div>
 }
 
-export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, session, onClose, onSaved }) {
+export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session, onClose, onSaved }) {
   const [reservation, setReservation] = useState(null)
+  const [targetFolio,setTargetFolio]=useState(null)
   const [payments, setPayments] = useState([])
   const [folioItems, setFolioItems] = useState([])
   const [allocations, setAllocations] = useState([])
@@ -154,9 +155,11 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       const items = itemRes.data || []
       const itemAllocations = allocationRes.data || []
       const lines = buildChargeLines(items, itemAllocations, pays, row.precio_total)
-      const selectable = new Set(lines.filter(line => line.remaining > .009).map(line => String(line.id)))
-      const selectedDue = selectedBalance(lines, selectable)
       const code = normalizeCurrency(row.moneda)
+      const scope = initialFolioId ? await readFolioPaymentScope(supabase,propertyId,id,initialFolioId,lines,items,code) : null
+      setTargetFolio(scope?.folio||null)
+      const selectable = new Set((scope?.lines||lines).filter(line => line.remaining > .009).map(line => String(line.id)))
+      const selectedDue = selectedBalance(lines, selectable)
 
       setReservation(row)
       setPayments(pays)
@@ -175,10 +178,11 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     } finally {
       setLoading(false)
     }
-  }, [propertyId])
+  }, [propertyId, initialFolioId])
 
   useEffect(() => {
     setReservation(null)
+    setTargetFolio(null)
     setPayments([])
     setFolioItems([])
     setAllocations([])
@@ -192,6 +196,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const pending = roundMoney(Math.max(0, total - paid))
   const lines = useMemo(() => buildChargeLines(folioItems, allocations, payments, total), [folioItems, allocations, payments, total])
   const account = accountChargeBalance(lines, total, payments)
+  const visibleLines = useMemo(()=>scopedPaymentLines(lines,initialFolioId),[lines,initialFolioId])
   const selectedDue = useMemo(() => selectedBalance(lines, selectedIds), [lines, selectedIds])
   const selectedLines = useMemo(() => lines.filter(line => selectedIds.has(String(line.id))), [lines, selectedIds])
 
@@ -241,13 +246,14 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   }
 
   function toggleCharge(id) {
+    if(!visibleLines.some(line=>String(line.id)===String(id)))return
     const next = new Set(selectedIds)
     next.has(String(id)) ? next.delete(String(id)) : next.add(String(id))
     applySelection(next)
   }
 
   function toggleAllCharges() {
-    const unpaidIds = lines.filter(line => line.remaining > .009).map(line => String(line.id))
+    const unpaidIds = visibleLines.filter(line => line.remaining > .009).map(line => String(line.id))
     const allSelected = unpaidIds.length && unpaidIds.every(id => selectedIds.has(id))
     applySelection(allSelected ? new Set() : new Set(unpaidIds))
   }
@@ -310,6 +316,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     try {
       if (!account.consistent || selectedDue > pending) throw new Error("Los cargos no coinciden con el saldo de la reserva. Revisá el folio antes de cobrar.")
       if (selectedDue <= 0) throw new Error("Seleccioná al menos un cargo pendiente para cobrar.")
+      if(initialFolioId&&(!targetFolio||selectedLines.some(line=>String(line.folioId)!==String(initialFolioId))))throw new Error("La selección contiene cargos de otro folio.")
       const finalParts = split ? resolvedParts : [{ method, currency: paymentCurrency, amount: paymentAmount, applied: roundMoney(singleApplied || 0) }]
       if (split && !splitValid) throw new Error("El pago dividido debe completar exactamente los cargos seleccionados y usar medios diferentes.")
       if (!split && !singleValid) throw new Error(`El pago no puede superar ${money(selectedDue, reservationCurrency)}.`)
@@ -350,6 +357,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       })
 
       await verifyFreshChargeBalance(supabase, propertyId, reservation.id, total, paid, lines, reservationCurrency)
+      if(initialFolioId)await readFolioPaymentScope(supabase,propertyId,reservation.id,initialFolioId,lines,folioItems,reservationCurrency)
       const insertRes = await supabase.from("pagos").insert(payloads).select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,fx_rate,estado,created_at")
       if (insertRes.error) throw insertRes.error
       const savedPayments = insertRes.data || []
@@ -372,14 +380,15 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     <section className={`${s.panel} ${s.panelWide}`}>
       <header className={s.panelHeader}>
         <div><small>CAJA DIARIA · COBRO MULTIMONEDA</small><h2>{reservation ? `Cobrar a ${reservation.nombre_huesped}` : "Cobrar una reserva"}</h2><p>{reservation ? `Reserva ${reservation.numero_reserva || reservation.id} · saldo contable en ${reservationCurrency}` : "Buscá al huésped o la reserva."}</p></div>
-        <button type="button" className={s.close} onClick={onClose}>×</button>
+        <button type="button" className={s.close} disabled={saving} aria-label="Cerrar registro de pago" onClick={onClose}>×</button>
       </header>
       <div className={s.body}>
         {error ? <div className={s.alert}>{error}</div> : null}
-        {!reservation ? <SearchReservations propertyId={propertyId} onSelect={loadReservation} /> : loading ? <div className={s.empty}>Cargando cuenta…</div> : <>
+        {loading ? <div className={s.empty}>Cargando cuenta…</div> : !reservation ? initialFolioId?<div className={s.empty}>No se pudo abrir el folio. <button type="button" onClick={()=>loadReservation(reservationId)}>Reintentar</button></div>:<SearchReservations propertyId={propertyId} onSelect={loadReservation} /> : <>
           <div className={s.account}>
             <div className={s.accountHeader}><div><b>{reservation.nombre_huesped}</b><small>Reserva {reservation.numero_reserva || reservation.id} · {fmtDate(reservation.fecha_entrada)} → {fmtDate(reservation.fecha_salida)}</small></div><strong>{money(total, reservationCurrency)}</strong></div>
-            <ReservationPaymentChargeSelector lines={lines} selectedIds={selectedIds} onToggle={toggleCharge} onToggleAll={toggleAllCharges} selectedTotal={selectedDue} currency={reservationCurrency} />
+            {targetFolio&&<p className={s.hint}><b>Folio: {targetFolio.label}</b> · Sólo cargos de esta cuenta.</p>}
+            <ReservationPaymentChargeSelector lines={visibleLines} selectedIds={selectedIds} onToggle={toggleCharge} onToggleAll={toggleAllCharges} selectedTotal={selectedDue} currency={reservationCurrency} />
           </div>
 
           <div className={s.moneyHero}>
@@ -426,8 +435,8 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
 
           <p className={s.hint} aria-live="polite"><b>Saldo después de este cobro:</b> {money(Math.max(0, roundMoney(pending - (split ? (splitValid ? splitTotal : 0) : (singleValid ? singleApplied : 0)))), reservationCurrency)}. El saldo actual no cambia hasta registrar el pago.</p>
           <div className={s.footer}>
-            <button type="button" className={s.secondary} onClick={() => setReservation(null)}>Cambiar reserva</button>
-            <button type="button" className={s.secondary} onClick={onClose}>Cancelar</button>
+            {!initialFolioId&&<button type="button" className={s.secondary} onClick={() => setReservation(null)}>Cambiar reserva</button>}
+            <button type="button" className={s.secondary} disabled={saving} onClick={onClose}>Cancelar</button>
             <button type="button" className={s.save} disabled={saving || !account.consistent || (cashPart && !session) || pending <= 0 || selectedDue <= 0 || (split ? !splitValid : !singleValid) || !cashValid} onClick={save}>{saving ? "Registrando…" : split ? "Registrar pago dividido" : "Registrar pago"}</button>
           </div>
         </>}
