@@ -373,3 +373,5 @@ Lote 1 PR 178 fusionada a79d0b218ca914c6efde003d09f1626e517d89bc, CI aprobada; d
 15/12/2026 — PR 180: caja y resumen financiero e2e86e44c33573fa426d02b798cbb95c5e6da5e3, tres checks CI aprobados. Candidato siguiente: tabla central de recepción con navegación por actividad, pendiente CI/QA. Sin publicación ni cambio de datos.
 
 15/12/2026 — Recepción 11a3290fad92afbcb5e522c85be01afc16a07cc4: tres checks CI aprobados. PR 180 candidato siguiente: Planning con filas de categoría/piso y ocupación reservada diferenciada de bloqueos; informes por vista y exportación concordante. Sin publicación ni cambios de datos. Pendiente CI y QA.
+
+15/12/2026 — Planning/Informes 99f68b9db540893560956b9febc95e0159ab2cf2: tres checks aprobados. PR 180 motor directo: resumen de estadía, orden de ofertas y guard atómico de tarifa aceptada en nuevo RPC. Migración pendiente de QA aislado y publicación, no modificar producción. Pendiente confirmar igualdad de redondeo SQL y política mostrada/registrada. No se borran datos.
