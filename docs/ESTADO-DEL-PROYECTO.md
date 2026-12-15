@@ -357,3 +357,5 @@ Selector único de armados reales, herencia categoría, capacidad estricta, sin 
 Referencia funcional: Cloudbeds, configuración de habitaciones/disposición por tipo y cantidad (https://myfrontdesk.cloudbeds.com/hc/es/articles/360038464274-Crear-y-gestionar-tus-tipos-de-habitaci%C3%B3n). Sección de ancho completo, armado principal, alternativas explícitas, cantidades y plazas, herencia y advertencia de discrepancia de capacidad. Mantiene modelo compartido con reservas. Candidato, pendiente CI/QA y publicación.
 
 Programa de evolución funcional por lotes basado en documentación pública Cloudbeds: docs/pms-next/cloudbeds-benchmark-roadmap.md. Lote 1 editor de camas; los demás lotes están planificados, no implementados por esta entrada.
+
+Lote 1 PR 178 fusionada a79d0b218ca914c6efde003d09f1626e517d89bc, CI aprobada; despliegue dpl_GPET48KczbcNeMUToG4y5EwMrmw1 READY, promoción solicitada. Lote 2a: origen/fechas y selección comercial por categoría, candidato pendiente QA.

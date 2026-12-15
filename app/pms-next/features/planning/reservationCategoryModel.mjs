@@ -1,0 +1,1 @@
+export function categoryUnits(rooms,selected,count){const used=new Set(selected.map(String)),n=Number(count);if(!Number.isInteger(n)||n<1||used.size+n>5)return [];const free=rooms.filter(r=>r.available&&r.estado!=="mantenimiento"&&!r.calendarRateMissing&&!used.has(String(r.id)));return free.length>=n?free.slice(0,n).map(r=>String(r.id)):[]}
