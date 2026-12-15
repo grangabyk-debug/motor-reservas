@@ -1,0 +1,30 @@
+create or replace function private.hl_reassign_payment_items_v2(p_payment_id bigint,p_folio_id uuid,p_expected jsonb,p_allocations jsonb)
+returns bigint language plpgsql security definer set search_path='' as $$
+declare p public.pagos%rowtype; f public.hotel_folios%rowtype; v_property uuid; v_reservation bigint; v_amount numeric; n integer;
+begin
+ select property_id,reserva_id into v_property,v_reservation from public.pagos where id=p_payment_id;
+ if auth.uid() is null or v_property is null or not private.hl_operational_property_role(v_property,array['owner','manager','admin','reception','night_audit']) then raise exception 'No autorizado';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('hl_night_audit_ledger:'||v_property::text,0));
+ perform 1 from public.reservas where id=v_reservation and property_id=v_property for update;
+ select * into p from public.pagos where id=p_payment_id and property_id=v_property and reserva_id=v_reservation for update;
+ select * into f from public.hotel_folios where id=p_folio_id and property_id=v_property and reservation_id=v_reservation for update;
+ if p.id is null or f.id is null or f.status<>'open' or p.moneda<>f.currency or lower(coalesce(p.estado,'')) not in('confirmado','aprobado') or coalesce(p.refunded_amount,0)<>0 or p.monto<=0 then raise exception 'Pago o folio no elegible';end if;
+ if p.charge_allocations is distinct from p_expected or jsonb_typeof(p_expected) is distinct from 'array' or coalesce(jsonb_array_length(p_expected),0)=0 then raise exception 'La imputación cambió o requiere conciliación histórica';end if;
+ if exists(select 1 from public.hotel_finance_documents where property_id=v_property and reservation_id=v_reservation and status<>'void') then raise exception 'Hay documentos financieros protegidos';end if;
+ if (select coalesce(sum(amount),0) from public.hotel_folio_payment_allocations where payment_id=p.id and folio_id=f.id)<>p.monto or exists(select 1 from public.hotel_folio_payment_allocations where payment_id=p.id and folio_id<>f.id) or (select coalesce(sum(amount),0) from public.hotel_folio_item_payment_allocations where payment_id=p.id and folio_id=f.id)<>p.monto or exists(select 1 from public.hotel_folio_item_payment_allocations where payment_id=p.id and folio_id<>f.id) then raise exception 'El pago no está completamente asignado a este folio';end if;
+ if exists(select 1 from jsonb_array_elements(p_expected) e left join public.hotel_folio_item_payment_allocations a on a.payment_id=p.id and a.folio_item_id=(e->>'folio_item_id')::uuid left join public.hotel_folio_items i on i.id=a.folio_item_id where a.id is null or a.amount<>(e->>'amount')::numeric or i.id is null or i.status<>'active' or i.folio_id<>f.id or i.currency<>f.currency or i.invoice_document_id is not null) then raise exception 'La imputación anterior no concilia';end if;
+ if exists(select 1 from public.pagos other where other.property_id=v_property and other.reserva_id=v_reservation and other.id<>p.id and (lower(coalesce(other.estado,'')) not in('confirmado','aprobado') or coalesce(other.refunded_amount,0)<>0 or other.moneda<>f.currency or (select coalesce(sum(amount),0) from public.hotel_folio_item_payment_allocations where payment_id=other.id)<>other.monto)) then raise exception 'Otros pagos requieren conciliación';end if;
+ if jsonb_typeof(p_allocations) is distinct from 'array' or coalesce(jsonb_array_length(p_allocations),0) not between 1 and 200 then raise exception 'Seleccioná cargos válidos';end if;
+ select count(distinct e->>'folio_item_id'),coalesce(sum((e->>'amount')::numeric),0) into n,v_amount from jsonb_array_elements(p_allocations) e;
+ if n<>jsonb_array_length(p_allocations) or v_amount<>p.monto then raise exception 'La asignación debe coincidir exactamente con el pago';end if;
+ if exists(select 1 from jsonb_array_elements(p_allocations) e left join public.hotel_folio_items i on i.id=(e->>'folio_item_id')::uuid where i.id is null or i.property_id<>v_property or i.reservation_id<>v_reservation or i.folio_id<>f.id or i.status<>'active' or i.currency<>f.currency or i.total<=0 or i.invoice_document_id is not null or (e->>'amount')::numeric is null or (e->>'amount')::numeric<=0 or round((e->>'amount')::numeric,2)<>(e->>'amount')::numeric) then raise exception 'Hay cargos incompatibles';end if;
+ update public.pagos set charge_allocations=p_allocations where id=p.id and property_id=v_property;
+ if (select coalesce(sum(amount),0) from public.hotel_folio_item_payment_allocations where payment_id=p.id and folio_id=f.id)<>p.monto or (select coalesce(sum(amount),0) from public.hotel_folio_payment_allocations where payment_id=p.id and folio_id=f.id)<>p.monto then raise exception 'La nueva imputación no concilia';end if;
+ insert into public.hotel_reservation_events(property_id,reservation_id,event_type,title,detail,payload,actor_user_id) values(v_property,v_reservation,'payment_allocation','Imputación de pago modificada',f.label,jsonb_build_object('payment_id',p.id,'before',p_expected,'after',p_allocations,'amount',p.monto,'currency',p.moneda),auth.uid());
+ return p.id;
+end $$;
+revoke all on function private.hl_reassign_payment_items_v2(bigint,uuid,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function private.hl_reassign_payment_items_v2(bigint,uuid,jsonb,jsonb) to authenticated;
+create or replace function public.hl_reassign_payment_items_v2(p_payment_id bigint,p_folio_id uuid,p_expected jsonb,p_allocations jsonb) returns bigint language sql security invoker set search_path='' as $$select private.hl_reassign_payment_items_v2(p_payment_id,p_folio_id,p_expected,p_allocations)$$;
+revoke all on function public.hl_reassign_payment_items_v2(bigint,uuid,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.hl_reassign_payment_items_v2(bigint,uuid,jsonb,jsonb) to authenticated;
