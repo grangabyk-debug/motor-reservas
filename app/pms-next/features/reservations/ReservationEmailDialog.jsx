@@ -2,6 +2,7 @@
 
 import{useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import PmsViewportDialog from"../../components/system/PmsViewportDialog"
 
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(Number(value)||0)
 const fmt=value=>value?new Intl.DateTimeFormat("es-AR",{day:"numeric",month:"long",year:"numeric"}).format(new Date(`${String(value).slice(0,10)}T12:00:00`)):"—"
@@ -143,8 +144,8 @@ export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose
   }
 
   const field={minHeight:38,border:0,borderBottom:"1px solid var(--line)",background:"transparent",color:"var(--text)",font:"inherit",fontSize:12,outline:"none",padding:"8px 3px"},tool={height:30,minWidth:30,padding:"0 8px",border:"1px solid transparent",borderRadius:7,background:"transparent",color:"var(--text)",font:"inherit",fontSize:11,fontWeight:800,cursor:"pointer"},select={height:34,border:"1px solid var(--line)",borderRadius:8,background:"var(--panelSolid)",color:"var(--text)",font:"inherit",fontSize:11,padding:"0 8px",maxWidth:210}
-  return <div style={{position:"fixed",inset:0,zIndex:290,display:"grid",placeItems:"center",padding:14,background:"rgba(12,20,38,.34)",backdropFilter:"blur(10px)",WebkitBackdropFilter:"blur(10px)"}} onMouseDown={event=>event.target===event.currentTarget&&!busy&&onClose?.()}>
-    <section style={{width:"min(900px,calc(100vw - 24px))",maxHeight:"92vh",overflow:"hidden",display:"flex",flexDirection:"column",border:"1px solid color-mix(in srgb,#fff 36%,var(--line))",borderRadius:20,background:"color-mix(in srgb,var(--panelSolid) 96%,transparent)",boxShadow:"0 34px 100px rgba(20,30,55,.32)",backdropFilter:"blur(30px) saturate(1.4)"}} role="dialog" aria-modal="true" aria-label="Nuevo correo al huésped">
+  return <PmsViewportDialog label="Nuevo correo al huésped" width={900} busy={busy} onClose={onClose}>
+    <section style={{boxSizing:"border-box",width:"100%",maxHeight:"calc(100dvh - 34px)",overflow:"hidden",display:"flex",flexDirection:"column",border:"1px solid color-mix(in srgb,#fff 36%,var(--line))",borderRadius:20,background:"color-mix(in srgb,var(--panelSolid) 96%,transparent)",boxShadow:"0 34px 100px rgba(20,30,55,.32)",backdropFilter:"blur(30px) saturate(1.4)"}}>
       <header style={{minHeight:48,padding:"0 14px 0 17px",display:"flex",alignItems:"center",justifyContent:"space-between",borderBottom:"1px solid var(--line)",background:"color-mix(in srgb,var(--accent) 4%,var(--panelSolid))"}}><div><b style={{fontSize:12}}>Nuevo mensaje</b><small style={{marginLeft:8,color:"var(--muted)",fontSize:10}}>Reserva <b style={{color:"var(--text)"}}>{item?.numero_reserva||item?.id}</b></small></div><button type="button" onClick={onClose} disabled={busy} style={{...tool,fontSize:18}}>×</button></header>
       <div style={{padding:"3px 18px 0",overflow:"auto"}}>
         <div style={{display:"grid",gridTemplateColumns:"62px 1fr",alignItems:"center"}}><span style={{fontSize:11,color:"var(--muted)"}}>Desde</span><div style={{display:"grid",gridTemplateColumns:"minmax(140px,.6fr) minmax(180px,1fr)",gap:8}}><input value={hotel} readOnly style={field}/><span style={{fontSize:12,color:"var(--muted)"}}>Dirección y respuestas según Configuración → Correos automáticos</span></div></div>
@@ -163,5 +164,5 @@ export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose
       </div>
       <footer style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"10px 16px 12px",borderTop:"1px solid var(--line)",flexWrap:"wrap"}}><div style={{display:"flex",alignItems:"center",gap:5}}><button type="button" onClick={()=>fileRef.current?.click()} style={{...tool,borderColor:"var(--line)"}} title="Adjuntar archivos">＋ Adjuntar</button><input ref={fileRef} type="file" multiple hidden onChange={addFiles}/><small style={{color:"var(--muted)",fontSize:10}}>Hasta 5 archivos · 3 MB total</small></div><div style={{display:"flex",alignItems:"center",gap:8}}><button type="button" onClick={onClose} disabled={busy} style={{height:38,padding:"0 13px",border:"1px solid var(--line)",borderRadius:10,background:"var(--panelSolid)",color:"var(--text)",font:"inherit",fontSize:10.5,fontWeight:850}}>Cancelar</button><button type="button" disabled={busy||!item?.email_huesped} onClick={send} style={{height:38,padding:"0 20px",border:0,borderRadius:10,background:"linear-gradient(145deg,var(--accent),var(--accent2))",color:"#fff",font:"inherit",fontSize:11,fontWeight:900,boxShadow:"0 8px 20px color-mix(in srgb,var(--accent) 24%,transparent)",opacity:(busy||!item?.email_huesped)?0.62:1}}>{busy?"Enviando…":"Enviar"}</button></div></footer>
     </section>
-  </div>
+  </PmsViewportDialog>
 }
