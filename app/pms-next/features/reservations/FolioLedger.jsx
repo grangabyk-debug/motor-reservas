@@ -1,7 +1,7 @@
 "use client"
 import{Fragment,useState,useMemo}from"react"
 import{folioTransactions,filterFolioTransactions,folioDateKey,groupFolioTransactions,folioCsv}from"./folioTransactionModel.mjs"
-import{money,fmtDate,payerLabels,typeLabels}from"./folioDisplayUtils.mjs"
+import{money,fmtDate,netPayment,payerLabels,typeLabels}from"./folioDisplayUtils.mjs"
 import{FolioXActions,FolioXToolbar,FolioXCheck,FolioXFooter}from"./FolioXSelection"
 import FolioFilters,{initialFolioFilter,GroupOptions}from"./FolioFilters"
 import FolioSummary from"./FolioSummary"
@@ -33,7 +33,8 @@ export default function FolioLedger({folios,selected,statsByFolio,selectedStats,
  </div><div className={s.totalRow}><span>Total del folio · {visible.length} de {rows.length} movimientos</span><b>{money(balance,selected.currency)}</b></div>
  <FolioXFooter x={x}/>
  {!x.mode&&unallocatedPayments.length>0&&<section className={s.pending}><h4>Pagos sin asignar</h4>{unallocatedPayments.map(p=><div key={p.id}><span>{p.metodo||"Pago"} · {money(p.remaining,p.moneda)}</span><button type="button" disabled={saving||selected.status!=="open"||p.moneda!==selected.currency} onClick={()=>onAllocate(p)}>Asignar a este folio</button></div>)}</section>}
- </div><FolioSummary selected={selected} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} deposits={deposits} depositError={depositError}/></div>
+ {!x.mode&&payments.length>0&&<details className={s.pending}><summary>Historial de pagos y transferencias de la reserva ({payments.length})</summary>{payments.map(p=><div key={p.id}><span>{p.source==="accounts_receivable"?"Cuenta corriente":p.metodo||"Pago"} · #{p.id} · {p.estado} · {money(netPayment(p),p.moneda)} neto{Number(p.refunded_amount)>0?" · Devuelto "+money(p.refunded_amount,p.moneda):""}</span><button type="button" onClick={()=>setPaymentDetails(p.id)}>Ver registro</button></div>)}</details>}
+ </div><FolioSummary selected={selected} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} payments={payments} financeDocuments={financeDocuments} deposits={deposits} depositError={depositError}/></div>
  {documents}
  {paymentDetails&&!x.mode&&<FolioPaymentDetails key={selected.id+":"+paymentDetails} paymentId={paymentDetails} selected={selected} reservation={reservation} property={property} folios={folios} financeDocuments={financeDocuments} canEdit={canEditPayment} onClose={()=>setPaymentDetails(null)} onSaved={onRefresh}/>}
  {productsOpen&&!x.mode&&<FolioProducts key={selected.id} selected={selected} folios={folios} reservation={reservation} onClose={()=>setProductsOpen(false)} onSaved={onRefresh}/>}
