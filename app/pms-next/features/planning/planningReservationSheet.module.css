@@ -7,3 +7,5 @@
 
 /* Expanding never remounts the reservation desk or abandons its draft. */
 @media(min-width:900px){.sheet.expanded{inset:10px 10px 10px 10px;width:auto}.sheet.expanded .header{border-radius:12px 12px 0 0}}.header button[aria-pressed="true"]{background:color-mix(in srgb,#b98a3a 15%,var(--panelSolid));border-color:#b98a3a;color:var(--text)}
+
+@media(max-width:899px){.tools button[aria-pressed]{display:none}}
