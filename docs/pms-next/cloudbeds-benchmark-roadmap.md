@@ -105,3 +105,6 @@ Referencias públicas complementarias (capturas aportadas en conversación):
 - https://myfrontdesk.cloudbeds.com/hc/es/articles/6648954579995
 
 Cierre: relevamiento 8/8, no implementación 8/8. Priorizar corrección de CI, auditoría de brechas por área, integración en una sola rama y QA real antes de cualquier release. Las propuestas con impacto de dominio, fiscalidad, pagos, nuevas entidades, comunicación o alcance comercial requieren validación y decisión explícita. La landing sigue pendiente de adaptación y revisión comercial.
+
+## Lote 11a — búsqueda contextual del Planning
+CI de corrección 3655aaa3693051e15be7153c740a238e82d69324 aprobado 3/3: se actualizó el test estructural del movimiento para exigir consulta de tarifa, decisión previa y confirmación explícita antes de escribir, no se eliminó la comprobación. Candidato 0b45e38b3cd65877a02c11f3d53aab6b98c2be59 incorpora búsqueda visual normalizada por acentos, nombre, número, habitación y canal. Conserva todas las barras que cumplen filtros de estado/canal, resalta coincidencias, atenúa las demás y muestra contador por rango/filtros; no modifica inventario, permisos, escrituras ni tarifas. Test de proyección sin mutación añadido. Pendiente CI del candidato, contraste visual, búsqueda de grupos, day use y QA interactivo en navegador. No publicado.
