@@ -33,3 +33,9 @@ Referencia oficial https://myfrontdesk.cloudbeds.com/hc/es/articles/495275516353
 
 ## Lote 4a — calendario, candidato
 Ficha canónica en panel lateral que conserva el contexto visual del calendario en escritorio, sin duplicar la ficha completa. Protege notas no guardadas al cerrar o abrir ficha completa. Pendiente revisar controles de foco, tablet, móvil, movimientos, bloqueos, acciones rápidas y disponibilidad por categoría; no activar reservas sin asignar hasta validar inventario. Fuente: https://myfrontdesk.cloudbeds.com/hc/es/articles/48384262863771.
+
+## Lote 5a — configuración, candidato
+Directorio único de ajustes con grupos alojamiento, sistema/operación, finanzas y usuarios, búsqueda y navegación contextual. Sustituye solapas horizontales anteriores; mantiene IDs y permisos, guardado y protección de cambios, URL y puesta en marcha. Referencia pública https://myfrontdesk.cloudbeds.com/hc/es/articles/16464111837211. Los formularios y flujos de datos requieren rediseño y validación adicionales; no añadir fuentes dinámicas, nuevos impuestos o cambios de divisas sin revisar el modelo. No borrar datos de prueba por defecto.
+
+## Módulos adicionales — decisión comercial
+Después de completar Starter, revisar catálogo actual por utilidad real, diseñar contratos y flujos desde cero para cada módulo retenido; decidir incorporar, sustituir o retirar sólo tras comprobar dependencias, grants y facturación. Mantener OlivIA en evolución independiente. No activar, retirar ni cobrar módulos durante este programa de cambios. No prometer equivalencia con funcionalidades de Cloudbeds que no se hayan reproducido y validado.
