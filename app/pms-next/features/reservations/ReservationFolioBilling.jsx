@@ -23,6 +23,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
   const[allocations,setAllocations]=useState([])
   const[payments,setPayments]=useState([])
   const[documents,setDocuments]=useState([])
+  const[deposits,setDeposits]=useState([]),[depositError,setDepositError]=useState("")
   const[selectedId,setSelectedId]=useState("")
   const[selectedItems,setSelectedItems]=useState(new Set())
   const[loading,setLoading]=useState(true)
@@ -50,13 +51,15 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
     try{
       const ensure=await supabase.rpc("hl_ensure_reservation_folios",{p_reservation_id:Number(reservation.id)})
       if(ensure.error)throw ensure.error
-      const[folioRes,itemRes,allocationRes,paymentRes,docRes]=await Promise.all([
+      const[folioRes,itemRes,allocationRes,paymentRes,docRes,depositRes]=await Promise.all([
         supabase.from("hotel_folios").select("id,room_id,folio_type,label,payer_type,payer_name,currency,status,is_primary,sort_order,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).neq("status","void").order("sort_order").order("created_at"),
-        supabase.from("hotel_folio_items").select("id,folio_id,room_id,source_type,source_key,description,detail,service_date,quantity,unit_price,discount,tax_rate,tax,subtotal,total,currency,status,invoice_document_id,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).order("service_date").order("created_at"),
-        supabase.from("hotel_folio_payment_allocations").select("id,folio_id,payment_id,amount,currency,source,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)),
-        supabase.from("pagos").select("id,folio_id,monto,refunded_amount,moneda,metodo,estado,referencia,nota,created_at,charge_allocations").eq("property_id",propertyId).eq("reserva_id",Number(reservation.id)).order("created_at",{ascending:false}),
+        supabase.from("hotel_folio_items").select("id,folio_id,room_id,source_type,source_key,description,detail,service_date,quantity,unit_price,discount,tax_rate,tax,subtotal,total,currency,status,invoice_document_id,created_by,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).order("service_date").order("created_at"),
+        supabase.from("hotel_folio_payment_allocations").select("id,folio_id,payment_id,amount,currency,source,created_by,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)),
+        supabase.from("pagos").select("id,folio_id,monto,refunded_amount,moneda,metodo,estado,referencia,nota,created_at,created_by,charge_allocations").eq("property_id",propertyId).eq("reserva_id",Number(reservation.id)).order("created_at",{ascending:false}),
         supabase.from("hotel_finance_documents").select("id,folio_id,payment_id,document_type,number,status,currency,subtotal,tax,total,balance,billing_to,items,folio_item_ids,billing_mode,issued_at,created_at,related_document_id,adjustment_reason").eq("property_id",propertyId).eq("reservation_id",Number(reservation.id)).order("created_at",{ascending:false}),
+        supabase.from("hotel_deposits").select("id,amount,currency,status,method,held_at,created_at").eq("property_id",propertyId).eq("reserva_id",Number(reservation.id)).order("created_at",{ascending:false}),
       ])
+      setDeposits(depositRes.error?[]:depositRes.data||[]);setDepositError(depositRes.error?"No se pudieron consultar los depósitos.":"")
       for(const result of[folioRes,itemRes,allocationRes,paymentRes,docRes])if(result.error)throw result.error
       const nextFolios=folioRes.data||[]
       setFolios(nextFolios)
@@ -84,7 +87,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
       const detail=event?.detail||{}
       if(detail.propertyId&&String(detail.propertyId)!==String(propertyId))return
       const tables=detail.tables||[]
-      const relevant=["hotel_folios","hotel_folio_items","hotel_folio_payment_allocations","pagos","hotel_finance_documents","reservas","resume","reconnected"]
+      const relevant=["hotel_folios","hotel_folio_items","hotel_folio_payment_allocations","pagos","hotel_finance_documents","hotel_deposits","reservas","resume","reconnected"]
       if(tables.length&&!tables.some(table=>relevant.includes(table)))return
       if(timer)clearTimeout(timer)
       timer=setTimeout(()=>load(true),100)
@@ -288,7 +291,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
 
   return <section>
     {reconcilePlan&&<FolioReconciliation plan={reconcilePlan} propertyId={propertyId} reservationId={Number(reservation.id)} disabled={saving||x.mode||!!paymentFolioId} onReconciled={async id=>{setSelectedId(id);await load(true)}}/>}
-    <FolioLedger folios={folios} selected={selected} statsByFolio={statsByFolio} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} payments={payments} unallocatedPayments={unallocatedPayments} draftReservedIds={draftReservedIds} saving={saving} error={error} x={x} onSelect={id=>{setSelectedId(id);setSelectedItems(new Set())}} onNew={()=>setNewOpen(true)} onPrint={printFolio} onMove={moveItem} onConsolidate={consolidate} onAllocate={allocate} onCharge={onCharge} onPayment={reconcilePlan?undefined:canRegisterPayment?folio=>setPaymentFolioId(folio.id):onPayment} onReservationPayment={collectAll?()=>setPaymentFolioId("reservation"):undefined} documents={<ReservationDocumentHistory documents={documents} selected={selected} reservation={reservation} propertyId={propertyId} onRefresh={load} setError={setError}/>}/>
+    <FolioLedger rooms={rooms} reservation={reservation} deposits={deposits} depositError={depositError} auditItems={selected?items.filter(row=>row.folio_id===selected.id&&row.status==="void"):[]} folios={folios} selected={selected} statsByFolio={statsByFolio} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} payments={payments} unallocatedPayments={unallocatedPayments} draftReservedIds={draftReservedIds} saving={saving} error={error} x={x} onSelect={id=>{setSelectedId(id);setSelectedItems(new Set())}} onNew={()=>setNewOpen(true)} onPrint={printFolio} onMove={moveItem} onConsolidate={consolidate} onAllocate={allocate} onCharge={onCharge} onPayment={reconcilePlan?undefined:canRegisterPayment?folio=>setPaymentFolioId(folio.id):onPayment} onReservationPayment={collectAll?()=>setPaymentFolioId("reservation"):undefined} documents={<ReservationDocumentHistory documents={documents} selected={selected} reservation={reservation} propertyId={propertyId} onRefresh={load} setError={setError}/>}/>
     {newOpen?<div className={s.overlay} onMouseDown={event=>event.target===event.currentTarget&&setNewOpen(false)}><div className={s.modal}>
       <button className={s.close} onClick={()=>setNewOpen(false)}>×</button><small>NUEVO FOLIO</small><h2>Separar una cuenta</h2><p>Usalo para empresa, agencia, pasajero o una parte específica del grupo.</p>
       <label>Nombre del folio<input value={newDraft.label} onChange={event=>setNewDraft(v=>({...v,label:event.target.value}))} placeholder="Ej. Empresa ACME / Habitación 203 extras" autoFocus/></label>
