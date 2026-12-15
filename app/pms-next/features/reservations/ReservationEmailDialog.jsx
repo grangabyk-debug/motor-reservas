@@ -76,8 +76,8 @@ function invoicePdf(doc,context){
 }
 const safeFile=value=>latin1(value||"factura").replace(/[^A-Za-z0-9._-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"")||"factura"
 
-export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose,onSent}){
-  const[hotel,setHotel]=useState("Habitación Llena"),[fromName,setFromName]=useState(""),[fromEmail,setFromEmail]=useState(""),[subject,setSubject]=useState(""),[templates,setTemplates]=useState([]),[invoices,setInvoices]=useState([]),[activeTemplate,setActiveTemplate]=useState("confirmation"),[selectedInvoiceId,setSelectedInvoiceId]=useState(""),[attachments,setAttachments]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState("")
+export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose,onSent,initialAttachment=null,initialSubject="",initialMessage=""}){
+  const[hotel,setHotel]=useState("Habitación Llena"),[fromName,setFromName]=useState(""),[fromEmail,setFromEmail]=useState(""),[subject,setSubject]=useState(""),[templates,setTemplates]=useState([]),[invoices,setInvoices]=useState([]),[activeTemplate,setActiveTemplate]=useState("confirmation"),[selectedInvoiceId,setSelectedInvoiceId]=useState(""),[attachments,setAttachments]=useState(initialAttachment?[initialAttachment]:[]),[busy,setBusy]=useState(false),[error,setError]=useState("")
   const editorRef=useRef(null),editorHtmlRef=useRef(""),fileRef=useRef(null),initialized=useRef(false)
   const context=useMemo(()=>({hotel,guest:item?.nombre_huesped||"huésped",reservation:item?.numero_reserva||item?.id||"—",arrival:fmt(item?.fecha_entrada),departure:fmt(item?.fecha_salida),rooms:soldCategoryLabel(item,rooms),pax:Number(item?.cantidad_huespedes)||1,total:money(item?.precio_total,item?.moneda)}),[hotel,item,rooms])
 
@@ -100,7 +100,7 @@ export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose
 
   function setEditor(next){const value=String(next||"");editorHtmlRef.current=value;if(editorRef.current&&editorRef.current.innerHTML!==value)editorRef.current.innerHTML=value}
   function syncEditor(){if(editorRef.current)editorHtmlRef.current=editorRef.current.innerHTML}
-  useEffect(()=>{if(initialized.current||!hotel)return;const template=buildTemplate("confirmation",context);setSubject(template.subject);setEditor(textToHtml(template.text));initialized.current=true},[hotel,context])
+  useEffect(()=>{if(initialized.current||!hotel)return;const template=buildTemplate("confirmation",context);setSubject(initialSubject||template.subject);setEditor(textToHtml(initialMessage||template.text));initialized.current=true},[hotel,context])
 
   function command(name,value=null){editorRef.current?.focus();document.execCommand(name,false,value);syncEditor()}
   function insertHtml(value){editorRef.current?.focus();document.execCommand("insertHTML",false,value);syncEditor()}
@@ -137,7 +137,7 @@ export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose
       const{data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw new Error("La sesión no está disponible.")
       const response=await fetch("/api/hotel/email",{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({reservation_id:item.id,subject:subject.trim(),html:currentHtml,text:currentText,from_name:fromName.trim(),from_email:fromEmail.trim(),attachments:prepared})})
       const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result?.error||"No se pudo enviar el email.")
-      if(result.mode==="mailto"&&result.mailto){onSent?.("Abrí tu aplicación de correo con el mensaje preparado.");window.location.href=result.mailto;return}
+      if(result.mode==="mailto"&&result.mailto){if(attachments.length)throw new Error("El proveedor de correo no está disponible para enviar adjuntos. Descargá el PDF y adjuntalo manualmente.");onSent?.("Abrí tu aplicación de correo con el mensaje preparado.");window.location.href=result.mailto;return}
       onSent?.("Email enviado al huésped.");onClose?.()
     }catch(err){setError(err?.message||"No se pudo enviar el email.")}finally{setBusy(false)}
   }

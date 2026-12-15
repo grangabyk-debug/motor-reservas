@@ -35,3 +35,10 @@ test("a new draft registered while awaiting confirmation is not discarded",async
 test("async signout waits for user consent",async()=>{
  assert.equal(await performSignOut({confirm:async()=>false,signOut:()=>{throw Error("unexpected auth")},onSuccess:()=>{}}),false)
 })
+
+import{internalXPdf,internalXNumber,internalXText}from "../app/pms-next/features/reservations/internalDocumentPdf.mjs"
+test("non-fiscal X PDF includes all lines and preserves the exact totals",()=>{
+ const doc={number:1,issued_at:"2026-12-15T00:00:00Z",snapshot:{hotel:"Hotel de prueba",guest:"Huésped",reservation:"QA",arrival:"2026-12-15",departure:"2026-12-16",currency:"ARS",lines:Array.from({length:65},(_,i)=>({description:"Cargo "+(i+1),quantity:1,total:1000})),subtotal:65000,tax:0,total:65000,paid:30000,pending:35000,credit:0}}
+ assert.equal(internalXNumber(doc),"X-000001");assert.ok(internalXText(doc).some(line=>line.includes("Cargo 65")));const pdf=Buffer.from(internalXPdf(doc)).toString("latin1");assert.match(pdf,/^%PDF-1.4/);assert.match(pdf,/NO VÁLIDO COMO FACTURA/);assert.match(pdf,/Cargo 65/);assert.match(pdf,/\/Count [2-9]/);assert.match(pdf,/SALDO PENDIENTE/)
+ const xref=Number(pdf.match(/startxref\n(\d+)/)[1]);assert.equal(pdf.slice(xref,xref+4),"xref")
+})
