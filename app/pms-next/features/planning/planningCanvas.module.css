@@ -137,3 +137,9 @@
 
 /* Clear destination feedback, without changing reservation state colors. */
 .invalidDrop{background:color-mix(in srgb,var(--red) 19%,var(--panelSolid))!important;outline:2px solid var(--red);outline-offset:-2px;cursor:not-allowed!important}.calendar{box-shadow:var(--hl-surface-elevation)}.dropTarget{outline-offset:-2px}.inventoryDays b,.inventoryDays small{opacity:1}.inventoryLabel b{opacity:1}.calendar :is(button,[role=button]):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* Search is a visual aid, never an inventory filter. Keep non-matches readable on hover/focus. */
+.stay[data-planning-search="dimmed"]{opacity:.52;filter:saturate(.38)}
+.stay[data-planning-search="dimmed"]:is(:hover,:focus-visible),.stay[data-planning-search="dimmed"].selected{opacity:1;filter:none}
+.stay[data-planning-search="match"]{box-shadow:0 0 0 2px var(--accent),0 2px 5px rgba(10,25,40,.2)}
+@media(prefers-reduced-motion:reduce){.stay[data-planning-search]{transition:none}}
