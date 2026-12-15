@@ -90,3 +90,6 @@ Elegir contacto es la acción principal, abre el selector existente con texto pr
 
 ## Teléfono del presupuesto
 País y característica seleccionables en el formulario, Argentina móvil +54 9 por defecto. Normalizar al guardar contacto internacional, sin exigir teléfono para cotizar. Otros países con prefijo seleccionable o manual. WhatsApp ofrece envío directo al número guardado validado, elegir contacto o copiar, sin volver a cargar número. Los teléfonos históricos locales no se usan para envío directo sin confirmación; no se reescriben históricos ni fichas de huéspedes.
+
+## Armado físico de camas en Starter
+Capacidad = 2 plazas por matrimonial + 1 por individual. Doble: 1 matrimonial o 2 individuales; triple: 1 matrimonial + 1 individual o 3 individuales; cuádruple: 2 matrimoniales, 1 matrimonial + 2 individuales o 4 individuales. Seleccionar armados reales. Configuración propia prevalece sobre categoría; sin armado válido, a confirmar (0/0). Edición habitación/tipo valida cada alternativa; Nueva reserva y presupuesto consumen opciones físicas, selector único, mantiene elección válida y reconsulta inventario antes de crear. No modificar históricos. Motor directo conserva validador servidor existente.
