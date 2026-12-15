@@ -1,3 +1,4 @@
+import{resolveGuestContact,withGuestContact}from"../../../../lib/transactionalEmail/guestContact.mjs"
 import{recordGuestEmail}from"../../../../lib/transactionalEmail/guestQuota.mjs"
 import{resolveHotelMail}from"../../../../lib/transactionalEmail/hotelIdentityServer.mjs"
 import{hotelLogoUrl}from"../../../../lib/transactionalEmail/hotelIdentity.mjs"
@@ -72,11 +73,12 @@ export async function POST(request){
     if(error||!r)return NextResponse.json({error:error?.message||"Reserva no encontrada."},{status:404})
     if(!r.email_huesped)return NextResponse.json({error:"La reserva no tiene email cargado."},{status:400})
 
-    const [{data:settings},{data:propertySettings,error:propertySettingsError},{data:engine},{data:requests}]=await Promise.all([
+    const [{data:settings},{data:propertySettings,error:propertySettingsError},{data:engine},{data:requests},{data:propertyProfile}]=await Promise.all([
       client.from("hotel_os_settings").select("hotel_name,motto,operational_settings").eq("property_id",r.property_id).maybeSingle(),
       client.from("property_settings").select("settings").eq("property_id",r.property_id).maybeSingle(),
-      client.from("hotel_booking_engines").select("property_id,enabled,logo_url").eq("property_id",r.property_id).maybeSingle(),
+      client.from("hotel_booking_engines").select("property_id,enabled,logo_url,contact_email,contact_phone").eq("property_id",r.property_id).maybeSingle(),
       client.from("hotel_guest_requests").select("title,detail,status,created_at").eq("property_id",r.property_id).eq("reservation_id",r.id).order("created_at",{ascending:true}),
+      client.from("properties").select("city").eq("id",r.property_id).maybeSingle(),
     ])
     const hotel=settings?.hotel_name||"Habitación Llena"
     const ops=settings?.operational_settings&&typeof settings.operational_settings==="object"?settings.operational_settings:{}
@@ -104,23 +106,24 @@ export async function POST(request){
     const admin=secret?createClient(supabaseUrl,secret,{auth:{persistSession:false,autoRefreshToken:false}}):null
     const identity=propertySettings?.settings?.guest_emails?.identity
     let sender
-    if(configuredFrom&&process.env.RESEND_API_KEY&&ops?.email?.mode!=="mailto"){try{sender=await resolveHotelMail({admin,secret,propertyId:r.property_id,hotel,identity,configuredFrom,legacyReply:storedMail.reply_to||ops?.email?.reply_to||process.env.HOTEL_EMAIL_REPLY_TO})}catch(e){return NextResponse.json({error:e.message},{status:409})}}
-    const actualFrom=sender?.from||"",chosenReply=sender?.replyTo,senderName=hotel
-    const html=brandedTextEmail(hotel,text,{color:sender?.color,logo:hotelLogoUrl(r.property_id,engine),html:customHtml||undefined})
-    const mailto=`mailto:${encodeURIComponent(r.email_huesped)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`
+    if(configuredFrom&&process.env.RESEND_API_KEY&&ops?.email?.mode!=="mailto"){try{sender=await resolveHotelMail({admin,secret,propertyId:r.property_id,hotel,identity,configuredFrom,legacyReply:resolveGuestContact({settings:propertySettings?.settings,engine,replyTo:storedMail.reply_to||ops?.email?.reply_to}).email})}catch(e){return NextResponse.json({error:e.message},{status:409})}}
+    const contact=resolveGuestContact({settings:propertySettings?.settings,engine,city:propertyProfile?.city,replyTo:sender?.replyTo||storedMail.reply_to||ops?.email?.reply_to});
+    const actualFrom=sender?.from||"",chosenReply=sender?.replyTo||contact.email,senderName=hotel
+    const html=brandedTextEmail(hotel,text,{color:sender?.color,logo:hotelLogoUrl(r.property_id,engine),html:customHtml||undefined,contact})
+    const mailto=`mailto:${encodeURIComponent(r.email_huesped)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(withGuestContact(text,contact))}`
     if(ops?.email?.mode==="mailto"||!process.env.RESEND_API_KEY||!actualFrom){
       if(attachments.length)return NextResponse.json({error:"Para enviar archivos adjuntos hay que tener configurado el proveedor de correo del alojamiento. Sin proveedor sólo se puede abrir el correo del dispositivo."},{status:503})
       return NextResponse.json({mode:"mailto",mailto,reason:"provider_not_configured"})
     }
 
     const resendAttachments=attachments.map(row=>({filename:row.filename,content:row.content,content_type:row.content_type}))
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:actualFrom,to:[r.email_huesped],subject,text,html,reply_to:validEmail(chosenReply)?chosenReply:undefined,attachments:resendAttachments.length?resendAttachments:undefined})})
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:`Bearer ${process.env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:actualFrom,to:[r.email_huesped],subject,text:withGuestContact(text,contact),html,reply_to:validEmail(chosenReply)?chosenReply:undefined,attachments:resendAttachments.length?resendAttachments:undefined})})
     const result=await response.json().catch(()=>({}))
     if(!response.ok)return NextResponse.json({error:result?.message||`El proveedor de correo respondió ${response.status}.`},{status:502})
 
     if(!await recordGuestEmail(admin,r.property_id,result?.id))console.error("guest_email_usage_unreconciled")
     await client.from("reservas").update({email_resumen_enviado_at:new Date().toISOString()}).eq("id",r.id).eq("property_id",r.property_id)
-    await client.from("hotel_reservation_messages").insert({property_id:r.property_id,reservation_id:r.id,channel:"email",status:"sent",recipient:r.email_huesped,subject,body:text,metadata:{provider:"resend",provider_id:result?.id||null,from_name:senderName,from_email:sender?.address||emailOnly(configuredFrom),attachments:attachments.map(row=>({filename:row.filename,content_type:row.content_type}))},created_by:user.id})
+    await client.from("hotel_reservation_messages").insert({property_id:r.property_id,reservation_id:r.id,channel:"email",status:"sent",recipient:r.email_huesped,subject,body:withGuestContact(text,contact),metadata:{provider:"resend",provider_id:result?.id||null,from_name:senderName,from_email:sender?.address||emailOnly(configuredFrom),attachments:attachments.map(row=>({filename:row.filename,content_type:row.content_type}))},created_by:user.id})
     return NextResponse.json({mode:"sent",id:result?.id||null})
   }catch(error){return NextResponse.json({error:error?.message||"No se pudo enviar el email."},{status:500})}
 }
