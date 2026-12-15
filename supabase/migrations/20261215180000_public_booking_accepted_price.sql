@@ -21,3 +21,18 @@ $$;
 revoke all on function public.hl_public_booking_create_checked(text,jsonb) from public,anon,authenticated;
 grant execute on function public.hl_public_booking_create_checked(text,jsonb) to service_role;
 notify pgrst,'reload schema';
+
+-- Match the booking's cent-rounding order: first net subtotal, then tax.
+-- Preserve the installed availability definition (including later restrictions).
+do $migration$
+declare def text; patched text;
+begin
+ def:=pg_get_functiondef('public.hl_public_booking_availability(text,date,date,integer)'::regprocedure);
+ if strpos(def,'round(net_total*v_factor,2)')=0 or strpos(def,'round(net_total*(v_factor-1),2)')=0 then
+  raise exception 'Unexpected availability price expression; review migration before applying';
+ end if;
+ patched:=replace(replace(def,'round(net_total*v_factor,2)','round(net_total,2)+round(round(net_total,2)*(v_factor-1),2)'),'round(net_total*(v_factor-1),2)','round(round(net_total,2)*(v_factor-1),2)');
+ execute patched;
+end
+$migration$;
+notify pgrst,'reload schema';

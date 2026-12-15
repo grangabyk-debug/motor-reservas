@@ -54,3 +54,5 @@ Referencia: https://myfrontdesk.cloudbeds.com/hc/en-us/articles/48372183498907 y
 
 ## Lote 8a — motor directo
 Referencia pública https://myfrontdesk.cloudbeds.com/hc/en-us/articles/50076487181211-Booking-Engine-Settings-page-overview. Orden de resultados, resumen de estadía con desglose verificable y moneda, bloqueo de doble envío en UI y comparación atómica del total aceptado en nueva RPC restringida a service_role (rollback ante diferencia; compatibilidad de flujo voucher/legacy). No sumar opciones de camas como inventario independiente. No incorporar cobro online ni carrito multiunidad sin revisar contratos. Candidato requiere migración y pruebas aisladas, incluida precisión de centavos entre disponibilidad y reserva, cambios de política, concurrencia, email y voucher; no promoción.
+
+Guard de importe: prueba transaccional aislada con inserción simulada aprobada. Alineación de redondeo de total de disponibilidad y alta. Queda QA con inventario y reserva reales de prueba y políticas; no considerar listo para publicar.
