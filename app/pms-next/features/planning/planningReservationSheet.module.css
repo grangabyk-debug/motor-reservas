@@ -4,3 +4,6 @@
 
 /* Single canonical reservation desk alongside the calendar. */
 @media(min-width:900px){.sheet{inset:54px 10px 10px auto;width:min(760px,70%);border-radius:12px}.scrim{background:color-mix(in srgb,var(--bg) 14%,transparent)}.body{container-type:inline-size;container-name:reservation-side}}@container reservation-side (max-width:640px){.body :global([data-reservation-desk]){padding:6px;gap:8px}}
+
+/* Expanding never remounts the reservation desk or abandons its draft. */
+@media(min-width:900px){.sheet.expanded{inset:10px 10px 10px 10px;width:auto}.sheet.expanded .header{border-radius:12px 12px 0 0}}.header button[aria-pressed="true"]{background:color-mix(in srgb,#b98a3a 15%,var(--panelSolid));border-color:#b98a3a;color:var(--text)}
