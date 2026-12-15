@@ -37,7 +37,7 @@ export default function ReservationChargePanel({reservation,propertyId,initialFo
   const selected=matchingCatalog.find(row=>String(row.id)===String(selectedId))||null
   const selectedFolio=useMemo(()=>folios.find(row=>row.id===folioId)||null,[folios,folioId])
   const ruleFolio=selected?folios.find(f=>f.id===rules[selected.category]):null
-  useEffect(()=>{if(useRule&&ruleFolio)setFolioId(ruleFolio.id)},[useRule,ruleFolio?.id])
+  useEffect(()=>{if(!useRule)return;const preferred=ruleFolio||folios.find(f=>f.id===initialFolioId)||folios.find(f=>f.folio_type==="room")||folios[0];if(preferred)setFolioId(preferred.id)},[useRule,ruleFolio?.id,selected?.category,folios,initialFolioId])
   const timed=selected?.charge_mode==="per_night"||selected?.charge_mode==="per_person_night"
   const units=Math.max(1,Number(quantity)||1)
   const chargedNights=timed?diffDays(from,to):1
