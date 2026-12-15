@@ -30,3 +30,6 @@ Una única versión nueva del Starter; se reemplazan pantallas y recorridos, no 
 
 ## Lote 3b — folio, candidato
 Referencia oficial https://myfrontdesk.cloudbeds.com/hc/es/articles/49527551635355: selector de folio, registro unificado de cargos y asignaciones de pago, filtros por tipo/fecha/concepto, Añadir y Más acciones, saldo y documentos, selección X existente. Reemplaza listado anterior; no altera registros contables ni agrega operaciones fiscales. Pago abre caja, cargo usa catálogo existente (no garantiza asignación directa al folio seleccionado); faltan pago/cargo contextual por folio, ajustes/reembolsos, agrupación, permisos y QA aislado. Sin borrado de hoteles o reservas. Módulos adicionales se revisarán después de Base; no retirar grants ni borrar datos sin migración aprobada.
+
+## Lote 4a — calendario, candidato
+Ficha canónica en panel lateral que conserva el contexto visual del calendario en escritorio, sin duplicar la ficha completa. Protege notas no guardadas al cerrar o abrir ficha completa. Pendiente revisar controles de foco, tablet, móvil, movimientos, bloqueos, acciones rápidas y disponibilidad por categoría; no activar reservas sin asignar hasta validar inventario. Fuente: https://myfrontdesk.cloudbeds.com/hc/es/articles/48384262863771.
