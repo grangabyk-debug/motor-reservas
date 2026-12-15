@@ -89,7 +89,7 @@ begin
   elsif coalesce(new.tipo_cambio,0)>1 then new.precio_total_usd:=round(v_gross/new.tipo_cambio,2); end if;
   return new;
 end;
-$function$
+$function$;
 
 revoke all on function private.hl_preserve_commercial_charge_cent() from public,anon,authenticated;
 drop trigger if exists zzzz_hl_preserve_commercial_charge_cent on public.reservas;
