@@ -90,13 +90,15 @@ test("contextual collection is limited to an open folio and reconciles its balan
 import{readFileSync}from"node:fs"
 test("folio payment opens in place and cancellation never navigates to cash",()=>{const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8"),record=read("app/pms-next/features/reservations/ReservationRecordBase.jsx"),billing=read("app/pms-next/features/reservations/ReservationFolioBilling.jsx"),context=read("app/pms-next/features/reservations/ContextualFolioPayment.jsx");assert.match(record,/canRegisterPayment=\{allowedViews\.includes\("dailycash"\)\}/);assert.doesNotMatch(record,/function registerPayment\(folio\)\{navigateFromRecord/);assert.match(billing,/onClose=\{\(\)=>setPaymentFolioId\(null\)\}/);assert.match(context,/initialFolioId=\{folioId\}/);assert.match(context,/onClose=\{onClose\}/);assert.doesNotMatch(context,/onNavigate|\.insert\(|\.update\(/)})
 
-import{planReplacedLodgingCredit}from"../app/pms-next/features/reservations/folioReconciliationModel.mjs"
-test("replacement lodging reconciliation retains source charges and transfers only surplus of original payment",()=>{
+import{planReplacedLodgingCredit,canCollectReservationFolios}from"../app/pms-next/features/reservations/folioReconciliationModel.mjs"
+test("replacement lodging reconciliation preserves lodging allocation and does not pay unrelated extras",()=>{
  const reservation={id:1,habitacion_id:108,estado:"alojado",moneda:"ARS",precio_total:105750},folios=["old","new"].map(id=>({id,label:id,folio_type:"room",payer_type:"guest",payer_name:"QA",currency:"ARS",status:"open"})),items=[charge("old-lodging","lodging",45000,"void","old"),charge("parking","parking",15000,"active","old"),{...charge("new-lodging","lodging",90750,"active","new"),room_id:108}],payments=[{...payment(32,54450),moneda:"ARS",charge_allocations:[{folio_item_id:"old-lodging",amount:54450}]}],allocations=[{payment_id:32,folio_id:"old",amount:54450,currency:"ARS"}],fixture={reservation,folios,items,payments,allocations,documents:[]}
- const plan=planReplacedLodgingCredit(fixture);assert.equal(plan.transfer,39450);assert.equal(plan.pending,51300);assert.equal(plan.sourceApplied,15000)
- assert.deepEqual(plan.next,[{folio_item_id:"parking",amount:15000},{folio_item_id:"new-lodging",amount:39450}])
+ const plan=planReplacedLodgingCredit(fixture);assert.equal(plan.transfer,54450);assert.equal(plan.pending,51300);assert.equal(plan.sourceApplied,0);assert.equal(plan.targetPending,36300);assert.equal(plan.sourcePending,15000)
+ assert.deepEqual(plan.next,[{folio_item_id:"new-lodging",amount:54450}])
  const repaired=buildChargeLines(items,plan.next.map(a=>({...a,payment_id:32})),payments,105750)
- assert.equal(verifyFolioPaymentScope(repaired,items,[{folio_id:"new",amount:39450,currency:"ARS"}],folios[1],"ARS")[0].remaining,51300)
+ assert.equal(verifyFolioPaymentScope(repaired,items,[{folio_id:"new",amount:54450,currency:"ARS"}],folios[1],"ARS")[0].remaining,36300)
+ assert.equal(repaired.find(l=>l.id==="parking").remaining,15000);assert.equal(accountChargeBalance(repaired,105750,payments).pending,51300);assert.deepEqual(allocatePaymentParts(repaired,new Set(["new-lodging","parking"]),[51300])[0].sort((a,b)=>a.folio_item_id.localeCompare(b.folio_item_id)),[{folio_item_id:"new-lodging",amount:36300},{folio_item_id:"parking",amount:15000}])
+ const stats=new Map([["old",{charges:15000,paid:0}],["new",{charges:90750,paid:54450}]]);assert.equal(canCollectReservationFolios(folios,stats,"ARS"),true);assert.equal(canCollectReservationFolios([folios[0],{...folios[1],payer_name:"Otro"}],stats,"ARS"),false);assert.equal(canCollectReservationFolios([folios[0],{...folios[1],status:"closed"}],stats,"ARS"),false)
  for(const changed of [{documents:[{id:1}]},{payments:[{...payments[0],refunded_amount:1}]},{folios:[folios[0],{...folios[1],payer_name:"Otro"}]},{payments:[...payments,payment(2,1)]},{reservation:{...reservation,precio_total:105751}}])assert.equal(planReplacedLodgingCredit({...fixture,...changed}),null)
  assert.equal(planReplacedLodgingCredit({...fixture,payments:[{...payments[0],charge_allocations:plan.next}]}),null)
 })
