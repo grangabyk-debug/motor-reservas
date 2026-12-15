@@ -10,3 +10,28 @@ test("expanded and mobile session menus align above trigger and remain in viewpo
 
 import{readFileSync}from"node:fs";
 test("secondary navigation and recovery use shared PMS action styles",()=>{const root=new URL("../app/pms-next/",import.meta.url);for(const [path,label] of [["features/settings/PropertyRoomsManager.jsx","Ir a tarifas y disponibilidad"],["features/settings/SettingsWorkspace.jsx","Reintentar carga"],["features/onboarding/OnboardingWorkspace.jsx","Reintentar"],["features/onboarding/InitialRateSetup.jsx","Actualizar"]]){const source=readFileSync(new URL(path,root),"utf8");assert.ok(source.includes('import controls from"../../components/system/pmsAction.module.css"'));assert.ok(source.includes('className={controls.secondary}'));assert.ok(source.includes(label))}const css=readFileSync(new URL("components/system/pmsAction.module.css",root),"utf8");assert.ok(css.includes("background:var(--panelSolid)"));assert.ok(css.includes("font-family:inherit"));assert.ok(css.includes("focus-visible"))});
+
+import{confirmPendingAsync}from "../app/pms-next/core/editState.mjs";
+test("successful reservation creation removes its own pending registration before opening record",()=>{
+ const registry=new Map([["new-reservation",{scope:"planning",dirty:true}],["other",{scope:"settings",dirty:true}]])
+ registry.delete("new-reservation")
+ assert.equal(confirmPending(registry,"planning",()=>{throw Error("unexpected prompt")},()=>{}),true)
+ assert.equal(registry.has("other"),true)
+ const source=readFileSync(new URL("../app/pms-next/features/planning/PlanningWorkspace.jsx",import.meta.url),"utf8")
+ assert.match(source,/const clearReservationPending=usePendingChanges/)
+ assert.match(source,/function clearDraft\(\)\{[^\n]*clearReservationPending\(\)/)
+ assert.match(source,/created=await data\.createReservation\([^\n]*clearDraft\(\);setFormOpen\(false\);setDrawerStep\(0\);openReservationRecord/)
+})
+test("asynchronous confirmation cancels without deleting and confirms only the current draft",async()=>{
+ let discards=0;const registry=new Map([["draft",{scope:"planning",dirty:true,discard:()=>discards++}]])
+ assert.equal(await confirmPendingAsync(registry,"planning",async()=>false,()=>{}),false);assert.equal(registry.size,1)
+ assert.equal(await confirmPendingAsync(registry,"planning",async()=>true,()=>{}),true);assert.equal(registry.size,0);assert.equal(discards,1)
+})
+test("a new draft registered while awaiting confirmation is not discarded",async()=>{
+ const registry=new Map([["old",{scope:"planning",dirty:true}]])
+ assert.equal(await confirmPendingAsync(registry,"planning",async()=>{registry.set("new",{scope:"planning",dirty:true});return true},()=>{}),false)
+ assert.equal(registry.size,2)
+})
+test("async signout waits for user consent",async()=>{
+ assert.equal(await performSignOut({confirm:async()=>false,signOut:()=>{throw Error("unexpected auth")},onSuccess:()=>{}}),false)
+})
