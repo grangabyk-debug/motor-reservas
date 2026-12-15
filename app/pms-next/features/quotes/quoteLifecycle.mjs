@@ -5,7 +5,8 @@ export function quoteToday(timezone="America/Argentina/Buenos_Aires",now=new Dat
 }
 const addCalendarDays=(iso,days)=>{const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
 export const QUOTE_VALIDITY_OPTIONS=Object.freeze([15,30,60,90])
-export const quoteValidityDays=value=>QUOTE_VALIDITY_OPTIONS.includes(Number(value))?Number(value):15
+export const quoteValidityDays=(value,fallback=15)=>QUOTE_VALIDITY_OPTIONS.includes(Number(value))?Number(value):fallback
+export const quoteDefaultDays=settings=>({ARS:quoteValidityDays(settings?.quote_validity_days),USD:quoteValidityDays(settings?.quote_validity_days_usd,30)})
 export function quoteValidityLimit(arrival,days,today=quoteToday()){
  if(!arrival)return ""
  const limit=addCalendarDays(today,quoteValidityDays(days));return arrival<limit?arrival:limit
@@ -29,7 +30,20 @@ export function validQuoteExpiry(value,arrival,days,today=quoteToday()){
 }
 export function formatQuoteExpiry(value){return /^\d{4}-\d{2}-\d{2}$/.test(value||"")?value.split("-").reverse().join("/"):"—"}
 export const validQuoteEmail=value=>/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(value||"").trim())
-export function quoteWhatsAppLink(phone,text){
- const digits=String(phone||"").replace(/\D/g,"")
- return (digits?"https://wa.me/"+digits+"?text=":"https://api.whatsapp.com/send?text=")+encodeURIComponent(text)
+export function normalizeQuoteWhatsApp(phone){
+ const raw=String(phone||"").trim()
+ if(!raw||!/^[+\d ()-]+$/.test(raw))return ""
+ let digits=raw.replace(/\D/g,"")
+ if(raw.startsWith("00"))digits=digits.slice(2)
+ // Already international, or explicit Argentine mobile prefix.
+ if(!raw.startsWith("+")&&!raw.startsWith("00")&&!/^549\d{10}$/.test(digits))return ""
+ if(!/^[1-9]\d{7,14}$/.test(digits))return ""
+ if(digits.startsWith("54")&&!/^54(?:9\d{10}|\d{10})$/.test(digits))return ""
+ return digits
+}
+export function quoteWhatsAppLink(phone,text,{desktop=false}={}){
+ const digits=normalizeQuoteWhatsApp(phone),message=encodeURIComponent(String(text||""))
+ if(phone&&!digits)return null
+ if(desktop)return "https://web.whatsapp.com/send?"+(digits?"phone="+digits+"&":"")+"text="+message
+ return "https://wa.me/"+(digits?digits:"")+"?text="+message
 }

@@ -134,7 +134,7 @@ export function CreateReservationDrawer(props){
         if(settingsRes.error)throw settingsRes.error
         if(cancelled)return
         const code=String(settingsRes.data?.settings?.pricing?.rate_currency||"ARS").toUpperCase()==="USD"?"USD":"ARS"
-        setRateCurrency(code);setDraft(current=>current&&current.currency!==code?{...current,currency:code}:current)
+        setRateCurrency(code);setDraft(current=>current&&!current.quoteId&&current.currency!==code?{...current,currency:code}:current)
       }catch{if(!cancelled)setRateCurrency(current=>current||"ARS")}
     })()
     return()=>{cancelled=true}
@@ -142,7 +142,7 @@ export function CreateReservationDrawer(props){
 
   useEffect(()=>{
     if(typeof window==="undefined"||!pid)return
-    const handler=event=>{if(String(event.detail?.propertyId)!==String(pid))return;const code=String(event.detail?.settings?.pricing?.rate_currency||"ARS").toUpperCase()==="USD"?"USD":"ARS";setRateCurrency(code);setDraft(current=>current&&current.currency!==code?{...current,currency:code}:current)}
+    const handler=event=>{if(String(event.detail?.propertyId)!==String(pid))return;const code=String(event.detail?.settings?.pricing?.rate_currency||"ARS").toUpperCase()==="USD"?"USD":"ARS";setRateCurrency(code);setDraft(current=>current&&!current.quoteId&&current.currency!==code?{...current,currency:code}:current)}
     window.addEventListener("hl:property-settings-updated",handler)
     return()=>window.removeEventListener("hl:property-settings-updated",handler)
   },[pid,setDraft])
@@ -173,8 +173,9 @@ export function CreateReservationDrawer(props){
   const rateStatus=!availableRooms.length?"ready":rateCheck?.key===availabilityKey?rateCheck.status:"loading"
   const commercialStatus=availabilityStatus!=="ready"?availabilityStatus:rateStatus
   const pricedRooms=useMemo(()=>availableRooms.map(room=>{const net=rateStatus==="ready"?effectiveRates[String(room.id)]:null,priced={...room,precio:net??0,calendarRateMissing:net==null,commercialRestriction:rateStatus==="ready"?commercialRestrictions[String(room.id)]:null,available:commercialStatus==="ready"&&!availability.blocked.has(String(room.id))&&!commercialRestrictions[String(room.id)]};return priced.estado==="mantenimiento"&&priced.available?{...priced,estado:"inspeccionada",currentOperationalStatus:"mantenimiento"}:priced}),[availableRooms,effectiveRates,commercialStatus,availability,rateStatus,commercialRestrictions])
-  const pricedRoomById=useMemo(()=>new Map(pricedRooms.map(room=>[Number(room.id),room])),[pricedRooms])
-  const forcedDraft=draft&&rateCurrency?{...draft,currency:rateCurrency}:draft
-  const forcedSetDraft=updater=>setDraft(current=>{const next=typeof updater==="function"?updater(current):updater;if(!next||!rateCurrency)return next;return next.currency===rateCurrency?next:{...next,currency:rateCurrency}})
-  return <><LegacyCreateReservationDrawer {...props} propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} availableRooms={pricedRooms} availabilityStatus={commercialStatus} rateStatus={rateStatus} onRetryAvailability={()=>setAvailabilityRetry(x=>x+1)} roomById={pricedRoomById} cancellationPolicies={presentationPolicies}/><GuestRecognitionPanel propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} drawerStep={props.drawerStep} roomById={pricedRoomById}/></>
+  const quoteRooms=useMemo(()=>draft?.quoteId?pricedRooms.filter(r=>selectedIds(draft).includes(String(r.id))).map(r=>({...r,precio:Number(draft.roomAssignments?.[String(r.id)]?.rate)||0,calendarRateMissing:false})):pricedRooms,[pricedRooms,draft?.quoteId,draft?.roomIds,draft?.roomAssignments]);
+  const pricedRoomById=useMemo(()=>new Map(quoteRooms.map(room=>[Number(room.id),room])),[quoteRooms])
+  const forcedDraft=draft&&!draft.quoteId&&rateCurrency?{...draft,currency:rateCurrency}:draft
+  const forcedSetDraft=updater=>setDraft(current=>{const next=typeof updater==="function"?updater(current):updater;if(!next||!rateCurrency||next.quoteId)return next;return next.currency===rateCurrency?next:{...next,currency:rateCurrency}})
+  return <><LegacyCreateReservationDrawer {...props} propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} availableRooms={quoteRooms} availabilityStatus={commercialStatus} rateStatus={rateStatus} onRetryAvailability={()=>setAvailabilityRetry(x=>x+1)} roomById={pricedRoomById} cancellationPolicies={presentationPolicies}/><GuestRecognitionPanel propertyId={pid} draft={forcedDraft} setDraft={forcedSetDraft} drawerStep={props.drawerStep} roomById={pricedRoomById}/></>
 }

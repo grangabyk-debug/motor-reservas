@@ -339,3 +339,6 @@ Publicación: PR #173 fusionada 830bd3b306fe76b81d82f830d3b812f9da8fbeaf; CI 495
 
 ## 15/12/2026 — Pie de contacto en correos de huéspedes (candidato)
 Configuración de email/teléfono/WhatsApp/dirección, fallback datos públicos del motor y respuesta de hotel; pie común con acciones, preview y texto plano en cotización, correo manual y motor. Sin enviar pruebas reales ni activar automatizaciones. Pendiente CI y publicación.
+
+## 15/12/2026 — Contacto de correos y presupuestos multimoneda
+Pie de contacto PR #174: CI aprobadas, Vercel dpl_13o7t6YDthUPxpD2bDzne4435g68 READY promovido, dominio confirmado. Pendiente recibir correo real. Candidato multimoneda: selector ARS/USD con FX de propiedad y precio persistido, vigencia independiente por moneda y conversión de reserva conservando precio/moneda; WhatsApp Web directo, opción elegir contacto y copiar. Pendiente QA y publicación.
