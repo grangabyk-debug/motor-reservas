@@ -1,6 +1,6 @@
 "use client"
 
-import{useEffect,useMemo,useState}from"react"
+import{useEffect}from"react"
 import{roomBedOptions,chooseRooming,bedKey,bedLabel}from"../../../../lib/bookingBeds.mjs"
 import v from"./roomingEditor.module.css"
 
@@ -47,14 +47,14 @@ export function reservationRoomingSummary(item,assignedRooms=[]){
 export default function RoomingEditor({draft,setDraft,rooms=[],categories=[],currency="ARS",editableRate=true}){
   const selectedKey=idsOf(rooms).join("|")
   const effectiveRooms=rooms
-  const bedConfigKey=effectiveRooms.map(room=>`${room.id}:${room.bed_configuration||""}`).join("|")
+  const bedConfigKey=effectiveRooms.map(room=>`${room.id}:${room.capacidad}:${room.bed_configuration||""}`).join("|")
   const categoryOptions=[...new Set([...(categories||[]).map(clean),...effectiveRooms.map(room=>clean(room.tipo))].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"))
   const vatRate=draft?.impuestosDesglosados===false?0:Math.max(0,Number(draft?.ivaPorcentaje)||0),rateFactor=1+vatRate/100,displayRate=value=>Math.round((Number(value)||0)*rateFactor*100)/100,netRate=value=>Math.round(((Number(value)||0)/rateFactor)*100)/100
   useEffect(()=>{
     if(!effectiveRooms.length)return
     setDraft(current=>{
       if(!current)return current
-      const ids=idsOf(effectiveRooms),existing=current.roomAssignments||{},requested=Math.max(1,Number(current.guests)||1),distribution=distributedGuests(effectiveRooms,requested),next={}
+      const ids=idsOf(effectiveRooms),existing=current.roomAssignments||{},requested=Math.max(1,Number(current.guests)||1),preserve=ids.every(id=>existing[id]&&Number.isInteger(Number(existing[id].guests))&&Number(existing[id].guests)>=0&&Number(existing[id].guests)<=roomCapacity(effectiveRooms.find(r=>String(r.id)===id)))&&ids.reduce((sum,id)=>sum+Number(existing[id].guests),0)===requested,distribution=preserve?new Map(ids.map(id=>[id,Number(existing[id].guests)])):distributedGuests(effectiveRooms,requested),next={}
       effectiveRooms.forEach(room=>{
         const id=String(room.id),desired=distribution.get(id)||0,previous=existing[id]
         if(previous){
@@ -68,7 +68,7 @@ export default function RoomingEditor({draft,setDraft,rooms=[],categories=[],cur
       if(sameAssignments&&Number(current.rate||0)===totalRate)return current
       return{...current,roomAssignments:next,rate:totalRate}
     })
-  },[selectedKey,bedConfigKey,setDraft])
+  },[selectedKey,bedConfigKey,draft?.guests])
 
   function update(room,patch){
     const id=String(room.id)
