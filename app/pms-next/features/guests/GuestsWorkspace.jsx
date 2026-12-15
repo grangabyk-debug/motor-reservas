@@ -1,6 +1,6 @@
 "use client"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
-import{SaveChanges,usePendingChanges,useDraftChanges,confirmLeave,confirmDiscard}from"../../core/SaveChanges"
+import{SaveChanges,usePendingChanges,useDraftChanges,confirmLeaveAsync,confirmDiscard}from"../../core/SaveChanges"
 import{changed}from"../../core/editState.mjs"
 
 import{useEffect,useMemo,useState}from"react"
@@ -45,7 +45,7 @@ export default function GuestsWorkspace({propertyId}){
   function openProfile(item){setSelected(item);setProfileTab("summary");setProfileUrl(item.id)}
   function closeProfile(){setSelected(null);setProfileUrl("")}
   function chooseSegment(id){setActiveSegment(id);setOverlay("")}
-  const newDirty=Boolean(formOpen&&draft&&Object.entries(draft).some(([k,v])=>v!==({full_name:"",email:"",phone:"",country:"Argentina",nationality:"Argentina",language:"es",vip_level:"standard",notes:""})[k]));usePendingChanges("guests",newDirty);const closeNew=()=>{if(!saving&&confirmLeave("guests"))setFormOpen(false)};
+  const newDirty=Boolean(formOpen&&draft&&Object.entries(draft).some(([k,v])=>v!==({full_name:"",email:"",phone:"",country:"Argentina",nationality:"Argentina",language:"es",vip_level:"standard",notes:""})[k]));usePendingChanges("guests",newDirty);const closeNew=async()=>{if(!saving&&await confirmLeaveAsync("guests",()=>{}))setFormOpen(false)};
   function openNew(){setDraft({full_name:"",email:"",phone:"",country:"Argentina",nationality:"Argentina",language:"es",vip_level:"standard",notes:""});data.setError("");setFormOpen(true)}
   async function saveNew(){if(!draft.full_name.trim())return data.setError("Ingresá el nombre del huésped.");setSaving(true);data.setError("");try{await data.createGuest(draft);notifyPms("Huésped creado.");setFormOpen(false)}catch(err){notifyPms(err?.message||"No se pudo crear el huésped.",{tone:"error"});data.setError(err?.message||"No se pudo crear el huésped.")}finally{setSaving(false)}}
   async function saveProfile(patch){if(!selected)return;setSaving(true);data.setError("");try{const updated=await data.updateGuest(selected.id,patch);setSelected(current=>({...current,...updated}));notifyPms("Datos del huésped guardados.")}catch(err){notifyPms(err?.message||"No se pudo actualizar el huésped.",{tone:"error"});data.setError(err?.message||"No se pudo actualizar el huésped.")}finally{setSaving(false)}}
