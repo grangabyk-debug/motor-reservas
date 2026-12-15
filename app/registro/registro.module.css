@@ -15,3 +15,21 @@
 @media(max-width:900px){.demoGrid{grid-template-columns:minmax(0,1fr)}.demoJourney{padding:24px}.demoTrust{padding:24px}.trustFeatures{grid-template-columns:repeat(3,minmax(0,1fr))}.trustFeatures>div{grid-template-columns:1fr}.trustFeatures strong{grid-row:auto}}@media(max-width:540px){.demoJourney,.demoTrust{padding:18px;gap:14px}.businessChoices,.trustFeatures{grid-template-columns:minmax(0,1fr)}.businessChoices button{min-height:51px}.progressSteps li{font-size:10px;gap:4px}.progressSteps li span{width:21px;height:21px}.stepActions{gap:6px}.stepActions .primary{padding:8px}.demoForm .fieldsGrid{grid-template-columns:1fr}}
 
 .lookupResults{display:grid;gap:5px;max-height:280px;overflow:auto}.lookupResults button{text-align:left;display:grid;gap:2px;background:#fff;border:1px solid #afbed0;border-radius:8px;padding:9px 12px;color:#19283e;font:inherit;cursor:pointer}.lookupResults button:hover{border-color:#a77b36;background:#fff5df}.lookupResults button small{overflow-wrap:anywhere}.lookupButton:disabled{opacity:.55;cursor:not-allowed}.lookup a{color:#76501b;text-decoration:underline}
+
+/* Simplify only the public commercial form; controls, progress and validation remain intact. */
+.demoPage{background:#fbfaf7;margin:-8px}
+.demoGrid{max-width:1320px;gap:clamp(24px,5vw,72px);padding:clamp(28px,4vw,56px) clamp(20px,4vw,56px)}
+.demoJourney{background:transparent;padding:0;gap:28px}
+.demoIntro>small,.trustEyebrow{display:none}
+.demoIntro h1{font-size:clamp(38px,4.7vw,64px);line-height:1.02;letter-spacing:-.055em;margin:0 0 14px}
+.demoIntro p{font-size:16px}
+.demoTrust{padding:30px;background:#f2eee5;border-radius:5px}
+.trustFeatures{gap:0}
+.trustFeatures>div{border:0;border-top:1px solid #d4cabb;border-radius:0;background:transparent;padding:14px 0}
+.businessChoices button{border-radius:6px;min-height:60px}
+.businessIcon{background:transparent}
+.demoPage .primary{border-radius:6px}
+.demoForm input:not([type=checkbox]),.demoForm select,.demoForm textarea{border-radius:6px}
+.quoteCard{border-radius:5px;background:#fff;box-shadow:none}
+@media(max-width:900px){.demoGrid{padding:28px 20px;gap:24px}.demoTrust{padding:23px}}
+@media(max-width:540px){.demoGrid{padding:26px 16px}.demoJourney{gap:20px}.demoIntro h1{font-size:38px}.demoTrust{padding:18px}.businessChoices button{min-height:51px}}

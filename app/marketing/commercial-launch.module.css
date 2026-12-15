@@ -67,3 +67,30 @@
  .whatsapp[data-plan-visible="true"]{visibility:hidden;pointer-events:none;opacity:0}
  .whatsapp svg{width:22px;height:22px}
 }
+
+/* Product-led editorial hero: real interface, one headline, generous negative space. */
+.hero{margin:0;border-radius:0;background:#101e31;color:#fff}
+.heroInner{width:min(1220px,calc(100% - 80px));min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,5vw,64px);padding:clamp(60px,8vw,114px) 0 clamp(36px,5vw,70px)}
+.heroCopy{max-width:1050px;margin:auto;text-align:center;animation:none}
+.hero h1{font-size:clamp(58px,9vw,128px);font-weight:720;line-height:.98;letter-spacing:-.075em;margin:0 0 24px;text-wrap:balance}
+.heroCopy>p:not(.launchNote){margin:auto;max-width:650px;font-size:clamp(16px,1.65vw,22px);line-height:1.5;color:#d1dbe6}
+.heroActions{justify-content:center;gap:12px 22px;margin-top:26px}
+.hero .primary{border-radius:7px;min-height:48px}
+.hero .watch{color:#f2f4f8}
+.launchNote{margin:15px auto 0!important;max-width:none}
+.heroVisual{width:min(980px,100%);margin:auto;animation:arrive .55s ease-out both}
+.heroVisual:before{display:none}
+.screen{border:1px solid #526174;border-radius:10px;box-shadow:0 24px 60px #0006}
+.screenBar{height:34px}.screenDots{display:none}
+.visualUnder{font-size:11px;letter-spacing:.035em}
+.productHeading .eyebrow,.hospitalityCopy>.eyebrow,.operationText>.eyebrow,.support .eyebrow,.faq .eyebrow{display:none}
+.productHeading{margin-bottom:42px}
+.explorer{background:transparent;border:0;border-radius:0}
+.tabs{padding:0;border-bottom:1px solid var(--line)}
+.explorerBody{padding:36px 0;animation:none}
+.explorerCopy{padding-left:0}
+.explorerShot,.operationVisual{border-radius:5px;box-shadow:0 14px 38px #18263814}
+.hospitality,.management,.final{border-radius:5px}
+.management{background:#f5f2eb}
+@media(max-width:760px){.heroInner{width:calc(100% - 32px);padding:48px 0 30px;gap:28px}.hero h1{font-size:clamp(42px,11.3vw,70px);margin-bottom:18px}.heroActions{gap:7px 15px;margin-top:20px}.hero .watch{font-size:13px!important}.hero .primary{min-height:44px}.screenBar{padding:0 9px}.screenCaption{padding:8px;font-size:9px}.visualUnder{gap:8px;flex-wrap:wrap}.explorerBody{padding:24px 0}.productHeading{margin-bottom:24px}}
+@media(prefers-reduced-motion:reduce){.heroVisual{animation:none}}

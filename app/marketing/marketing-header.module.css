@@ -39,3 +39,20 @@
 .header[data-theme=olivia] a:focus-visible,.header[data-theme=olivia] button:focus-visible{outline-color:#d1b5ff}
 .header .brand,.header .brand small,.header .nav a,.header .navOpen a,.header .menuToggle{transition:color .2s ease}
 @media(prefers-reduced-motion:reduce){.frame::before,.header .brand,.header .brand small,.header .nav a,.header .navOpen a,.header .menuToggle{transition:none}}
+
+/* Editorial header, with one consistent primary commercial action. */
+.header .frame::before{display:none}
+.header[data-floating=true] .frame{box-shadow:0 8px 26px #18263812}
+.navShell{gap:18px;width:min(1460px,calc(100% - 56px))}
+.nav,.navOpen{gap:clamp(10px,1.15vw,18px)}
+.headerActions{display:flex;align-items:center;gap:12px;flex:none}
+.header .demo{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border:1px solid #ffcf71;background:#ffcf71;color:#142338;font-size:13px;font-weight:750;white-space:nowrap;border-radius:7px;text-decoration:none}
+.header .demo:hover{background:#f5bc57;border-color:#f5bc57;color:#142338}
+.header .demo[aria-current=page]{outline:2px solid #956005;outline-offset:3px;color:#142338}
+.header .login{border-radius:7px;padding:10px 12px;min-height:42px;font-size:13px}
+.header .mobileLogin{display:none}
+.header[data-theme=olivia] .demo{background:#ffcf71;border-color:#ffcf71;color:#142338}
+.header[data-theme=olivia] .login{box-shadow:none}
+@media(max-width:1200px){.header{height:70px}.navShell,.header[data-floating=true] .navShell{height:auto;min-height:68px;width:calc(100% - 32px);gap:10px;flex-wrap:wrap;padding:10px 0}.menuToggle{display:block;background:none;border:0;color:#182638;font:650 13px Inter,"Segoe UI",Arial,sans-serif;padding:8px;cursor:pointer;order:4}.nav{display:none}.navOpen{order:5;display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 100%;padding:10px 0 6px;border-top:1px solid #e9e7e2}.navOpen a{padding:9px 4px;white-space:normal}.headerActions{margin-left:auto;gap:8px}.header[data-menu-open=true] .frame{max-height:calc(100dvh - 15px);overflow:auto}}
+@media(max-width:620px){.header .login{display:none}.header .mobileLogin{display:block;font-weight:750}.header .demo{font-size:12px;padding:8px 10px;min-height:38px}.headerActions{gap:0}.navShell,.header[data-floating=true] .navShell{width:calc(100% - 24px);gap:7px}.brand{font-size:16px;gap:5px}.brand img{width:32px;height:32px}.brand small{font-size:7px}.menuToggle{font-size:12px;padding:5px 2px}}
+@media(max-width:350px){.brand{font-size:14px}.brand img{width:28px;height:28px}.header .demo{padding:7px;font-size:11px}.navShell,.header[data-floating=true] .navShell{width:calc(100% - 14px);gap:5px}}

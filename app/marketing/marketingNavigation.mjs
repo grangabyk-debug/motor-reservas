@@ -7,7 +7,8 @@ export function marketingNavigation(currentPage="home",pricingHref="/precios"){
  {label:"Impulso Hotelero",href:"/impulso-hotelero",current:currentPage==="impulso"},
  {label:"Precios",href:currentPage==="precios"?"#plan":pricingHref,current:currentPage==="precios"},
  {label:"Quiénes somos",href:anchor("nosotros")},
- {label:"Ayuda",href:anchor("soporte")}
+ {label:"Ayuda",href:anchor("soporte")},
+ {label:"Solicitar demo",href:"/registro",current:currentPage==="demo",primary:true}
  ]
 }
 
