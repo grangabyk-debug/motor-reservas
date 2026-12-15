@@ -391,3 +391,5 @@ Guard de importe: prueba SQL reversible en Supabase staging wgoolznprwrjiwlgwrdo
 15/12/2026 — PR 180 candidato visual v2: tokens y shell refinados; ficha de reserva con contexto persistente y folio con resumen lateral adaptable. Referencias públicas recientes de Cloudbeds y manual visual actualizados. Sin cambios de datos, cálculos, permisos ni publicación. CI y QA visual pendientes.
 
 15/12/2026 — Identidad visual c2ae1c7c8a8cc03b6c6ff669ba30fd6e75949566: 3 checks aprobados. Candidato 10c: revisión antes del movimiento horizontal, destino de drag con conflicto visible, extensión relativa y pruebas puras. Sin cambios de DB ni publicación. Pendiente CI/QA interactivo.
+
+15/12/2026 — PR 180: lotes 11a–11d (Planning, ficha lateral, folio y catálogo) CI 3/3 aprobados en sus respectivos candidatos. Lote 11e Dashboard: recepción priorizada y previsión de ocupación física asignada 7/14 días; pruebas añadidas, CI y QA navegador pendientes. Ver hoja de ruta. No publicado, sin cambios de DB.
