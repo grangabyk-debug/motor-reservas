@@ -1,10 +1,10 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import { convertCurrency, pricingFromSettings } from "../../core/currency"
 import ReservationPaymentChargeSelector from "./ReservationPaymentChargeSelector"
-import { allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment } from "./paymentChargeUtils"
+import { accountChargeBalance, verifyFreshChargeBalance, allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment } from "./paymentChargeUtils"
 import s from "./cashActions.module.css"
 
 const RESERVATION_SELECT = "id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado"
@@ -81,6 +81,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const [selectedIds, setSelectedIds] = useState(new Set())
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const saveLock = useRef(false)
   const [error, setError] = useState("")
   const [method, setMethod] = useState("Efectivo")
   const [paymentCurrency, setPaymentCurrency] = useState("ARS")
@@ -140,7 +141,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       const [reservationRes, paymentRes, itemRes, allocationRes] = await Promise.all([
         supabase.from("reservas").select(RESERVATION_SELECT).eq("property_id", propertyId).eq("id", Number(id)).single(),
         supabase.from("pagos").select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,fx_rate,fx_source,fx_as_of,estado,refunded_amount,created_at").eq("property_id", propertyId).eq("reserva_id", Number(id)).order("created_at", { ascending: false }),
-        supabase.from("hotel_folio_items").select("id,folio_id,source_type,description,detail,service_date,total,currency,status,created_at").eq("property_id", propertyId).eq("reservation_id", Number(id)).eq("status", "active").order("created_at", { ascending: true }),
+        supabase.from("hotel_folio_items").select("id,folio_id,source_type,source_key,description,detail,service_date,total,currency,status,created_at").eq("property_id", propertyId).eq("reservation_id", Number(id)).order("created_at", { ascending: true }),
         supabase.from("hotel_folio_item_payment_allocations").select("folio_item_id,payment_id,amount").eq("property_id", propertyId).eq("reservation_id", Number(id)),
       ])
       if (reservationRes.error) throw reservationRes.error
@@ -188,17 +189,18 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
 
   const paid = useMemo(() => paidTotal(payments), [payments])
   const total = Number(reservation?.precio_total || 0)
-  const pending = Math.max(0, total - paid)
+  const pending = roundMoney(Math.max(0, total - paid))
   const lines = useMemo(() => buildChargeLines(folioItems, allocations, payments, total), [folioItems, allocations, payments, total])
+  const account = accountChargeBalance(lines, total, payments)
   const selectedDue = useMemo(() => selectedBalance(lines, selectedIds), [lines, selectedIds])
   const selectedLines = useMemo(() => lines.filter(line => selectedIds.has(String(line.id))), [lines, selectedIds])
 
   const paymentAmount = numberValue(amount)
   const rawSingleApplied = reservation ? toReservation(paymentAmount, paymentCurrency) : 0
   const roundingTolerance = reservationCurrency === "ARS" && paymentCurrency === "USD" ? Math.max(.011, fxRate / 200) : .011
-  const singleApplied = rawSingleApplied != null && Math.abs(rawSingleApplied - selectedDue) <= roundingTolerance ? roundMoney(selectedDue) : rawSingleApplied
+  const singleApplied = rawSingleApplied != null && rawSingleApplied > 0 && paymentCurrency !== reservationCurrency && Math.abs(rawSingleApplied - selectedDue) <= roundingTolerance ? roundMoney(selectedDue) : rawSingleApplied
   const singleFxReady = paymentCurrency === reservationCurrency || fxRate > 0
-  const singleValid = singleFxReady && Number(singleApplied) > 0 && Number(singleApplied) <= selectedDue + .011
+  const singleValid = singleFxReady && Number(singleApplied) > 0 && Number(singleApplied) <= selectedDue && Number(singleApplied) <= pending && account.consistent
 
   const resolvedParts = useMemo(() => {
     if (!split || !reservation || !parts.length) return []
@@ -219,7 +221,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   }, [split, reservation, parts, selectedDue, toReservation, fromReservation])
 
   const splitTotal = roundMoney(resolvedParts.reduce((sum, part) => sum + Number(part.applied || 0), 0))
-  const splitValid = split && resolvedParts.length >= 2 && resolvedParts.every(part => part.method && part.amount > 0 && part.applied > 0 && (part.currency === reservationCurrency || fxRate > 0)) && new Set(resolvedParts.map(part => part.method)).size === resolvedParts.length && Math.abs(splitTotal - selectedDue) < .011
+  const splitValid = split && resolvedParts.length >= 2 && resolvedParts.every(part => part.method && part.amount > 0 && part.applied > 0 && (part.currency === reservationCurrency || fxRate > 0)) && new Set(resolvedParts.map(part => part.method)).size === resolvedParts.length && splitTotal === selectedDue && selectedDue <= pending && account.consistent
   const cashPart = split ? resolvedParts.find(part => isCash(part.method)) : isCash(method) ? { currency: paymentCurrency, amount: paymentAmount, applied: singleApplied } : null
   const cashTarget = Number(cashPart?.amount || 0)
   const received = numberValue(cashReceived)
@@ -228,7 +230,10 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
 
   function applySelection(next) {
     const due = selectedBalance(lines, next)
+    if (saving) return
     setSelectedIds(next)
+    setSplit(false)
+    setParts([])
     const physical = fromReservation(due, paymentCurrency)
     setAmount(physical == null ? "" : String(physical || ""))
     setCashReceived("")
@@ -298,10 +303,12 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   }
 
   async function save() {
-    if (!reservation || saving) return
+    if (!reservation || saving || saveLock.current) return
+    saveLock.current = true
     setSaving(true)
     setError("")
     try {
+      if (!account.consistent || selectedDue > pending) throw new Error("Los cargos no coinciden con el saldo de la reserva. Revisá el folio antes de cobrar.")
       if (selectedDue <= 0) throw new Error("Seleccioná al menos un cargo pendiente para cobrar.")
       const finalParts = split ? resolvedParts : [{ method, currency: paymentCurrency, amount: paymentAmount, applied: roundMoney(singleApplied || 0) }]
       if (split && !splitValid) throw new Error("El pago dividido debe completar exactamente los cargos seleccionados y usar medios diferentes.")
@@ -342,6 +349,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
         }
       })
 
+      await verifyFreshChargeBalance(supabase, propertyId, reservation.id, total, paid, lines, reservationCurrency)
       const insertRes = await supabase.from("pagos").insert(payloads).select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,fx_rate,estado,created_at")
       if (insertRes.error) throw insertRes.error
       const savedPayments = insertRes.data || []
@@ -353,6 +361,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     } catch (err) {
       setError(err?.message || "No se pudo registrar el pago.")
     } finally {
+      saveLock.current = false
       setSaving(false)
     }
   }
@@ -379,17 +388,18 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
             <article className={s.due}><span>Pendiente</span><b>{money(pending, reservationCurrency)}</b><small>Saldo de la reserva</small></article>
           </div>
 
-          {pending > 0 ? <>
+          {!account.consistent ? <div className={s.alert} role="alert">Los cargos no coinciden con el saldo de la reserva. Revisá el folio antes de registrar un pago.</div> : null}
+          {pending > 0 && account.consistent ? <>
             <p className={s.hint}><b>Moneda de la reserva: {reservationCurrency}.</b> {fxCaption}. Podés recibir ARS o USD y el saldo queda siempre en la moneda original.</p>
             <div className={s.footer} style={{ justifyContent: "space-between", marginTop: 0, marginBottom: 12, paddingTop: 0, borderTop: 0 }}>
               <b style={{ fontSize: 11 }}>{split ? "Pago dividido" : "Un medio de pago"}</b>
-              <button type="button" className={s.secondary} onClick={split ? disableSplit : enableSplit}>{split ? "Usar un solo medio" : "Dividir pago"}</button>
+              <button type="button" className={s.secondary} disabled={saving || selectedDue <= 0} onClick={split ? disableSplit : enableSplit}>{split ? "Usar un solo medio" : "Dividir pago"}</button>
             </div>
 
             {!split ? <div className={s.formGrid}>
               <label className={s.field}><span>Medio de pago</span><select value={method} onChange={event => { setMethod(event.target.value); setCashReceived("") }}>{METHODS.map(item => <option key={item}>{item}</option>)}</select></label>
               <label className={s.field}><span>Moneda recibida</span><select value={paymentCurrency} onChange={event => changeSingleCurrency(event.target.value)}>{CURRENCIES.map(code => <option key={code}>{code}</option>)}</select></label>
-              <label className={s.field}><span>Importe recibido ({paymentCurrency})</span><input type="number" min="0.01" step="0.01" value={amount} onChange={event => setAmount(event.target.value)} /><div className={s.quickAmount}><button type="button" onClick={() => { const value = fromReservation(selectedDue, paymentCurrency); setAmount(value == null ? "" : String(value)) }}>Cobrar selección completa</button></div>{paymentCurrency !== reservationCurrency && singleApplied ? <small>Aplica {money(singleApplied, reservationCurrency)} a la reserva.</small> : null}</label>
+              <label className={s.field}><span>Importe recibido ({paymentCurrency})</span><input type="number" min="0.01" step="0.01" value={amount} onChange={event => { setAmount(event.target.value); setCashReceived("") }} /><div className={s.quickAmount}><button type="button" disabled={selectedDue <= 0 || saving || !singleFxReady} onClick={() => { const value = fromReservation(selectedDue, paymentCurrency); setAmount(value == null ? "" : String(value)); setCashReceived("") }}>Cobrar selección completa</button></div>{paymentCurrency !== reservationCurrency && singleApplied ? <small>Aplica {money(singleApplied, reservationCurrency)} a la reserva.</small> : null}</label>
               <label className={s.field}><span>Referencia</span><input value={reference} onChange={event => setReference(event.target.value)} placeholder="Banco, billetera, cupón…" /></label>
               <label className={`${s.field} ${s.fieldFull}`}><span>Nota</span><input value={note} onChange={event => setNote(event.target.value)} placeholder="Opcional" /></label>
             </div> : <div style={{ display: "grid", gap: 10 }}>
@@ -412,12 +422,13 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
               <div className={s.field}><span>Vuelto</span><b>{cashReceived ? money(change, cashPart.currency) : "—"}</b><small>Parte en efectivo: {money(cashTarget, cashPart.currency)}</small></div>
             </div> : null}
             {cashPart && !session ? <p className={s.hint}>La caja está cerrada. Abrila antes de registrar un cobro en efectivo.</p> : null}
-          </> : <p className={s.hint}>La cuenta está saldada.</p>}
+          </> : pending <= 0 && account.consistent ? <p className={s.hint}>La cuenta está saldada.</p> : null}
 
+          <p className={s.hint} aria-live="polite"><b>Saldo después de este cobro:</b> {money(Math.max(0, roundMoney(pending - (split ? (splitValid ? splitTotal : 0) : (singleValid ? singleApplied : 0)))), reservationCurrency)}. El saldo actual no cambia hasta registrar el pago.</p>
           <div className={s.footer}>
             <button type="button" className={s.secondary} onClick={() => setReservation(null)}>Cambiar reserva</button>
             <button type="button" className={s.secondary} onClick={onClose}>Cancelar</button>
-            <button type="button" className={s.save} disabled={saving || pending <= 0 || selectedDue <= 0 || (split ? !splitValid : !singleValid) || !cashValid} onClick={save}>{saving ? "Registrando…" : split ? "Registrar pago dividido" : "Registrar pago"}</button>
+            <button type="button" className={s.save} disabled={saving || !account.consistent || (cashPart && !session) || pending <= 0 || selectedDue <= 0 || (split ? !splitValid : !singleValid) || !cashValid} onClick={save}>{saving ? "Registrando…" : split ? "Registrar pago dividido" : "Registrar pago"}</button>
           </div>
         </>}
       </div>

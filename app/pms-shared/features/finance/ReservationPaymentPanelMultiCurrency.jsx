@@ -1,10 +1,10 @@
 "use client"
 
-import{useCallback,useEffect,useMemo,useState}from"react"
+import{useCallback,useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{convertCurrency,formatCurrency,pricingFromSettings}from"../../core/currency"
 import ReservationPaymentChargeSelector from"./ReservationPaymentChargeSelector"
-import{allocatePaymentParts,buildChargeLines,paidTotal,roundMoney,selectedBalance,validPayment}from"./paymentChargeUtils"
+import{accountChargeBalance, verifyFreshChargeBalance, allocatePaymentParts,buildChargeLines,paidTotal,roundMoney,selectedBalance,validPayment}from"./paymentChargeUtils"
 import s from"./cashActions.module.css"
 
 const RESERVATION_SELECT="id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado,servicios,cochera_total,mascotas_total,early_checkin_importe,late_checkout_importe,extra,extra_descripcion"
@@ -21,6 +21,7 @@ const violetDetailStyle={fontFamily:'Inter,ui-sans-serif,system-ui,-apple-system
 
 export default function ReservationPaymentPanelMultiCurrency({propertyId,reservationId,session,onClose,onSaved}){
   const[reservation,setReservation]=useState(null),[payments,setPayments]=useState([]),[folioItems,setFolioItems]=useState([]),[itemAllocations,setItemAllocations]=useState([]),[selectedChargeIds,setSelectedChargeIds]=useState(new Set()),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("")
+  const saveLock=useRef(false)
   const[method,setMethod]=useState("Efectivo"),[paymentCurrency,setPaymentCurrency]=useState("ARS"),[amount,setAmount]=useState(""),[reference,setReference]=useState(""),[note,setNote]=useState("")
   const[paymentParts,setPaymentParts]=useState([]),[cashReceived,setCashReceived]=useState("")
   const[query,setQuery]=useState(""),[results,setResults]=useState([]),[searching,setSearching]=useState(false)
@@ -53,7 +54,7 @@ export default function ReservationPaymentPanelMultiCurrency({propertyId,reserva
       const[reservationRes,paymentRes,itemRes,allocationRes]=await Promise.all([
         supabase.from("reservas").select(RESERVATION_SELECT).eq("property_id",propertyId).eq("id",Number(id)).single(),
         supabase.from("pagos").select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,fx_rate,fx_source,fx_as_of,estado,refunded_amount,created_at").eq("property_id",propertyId).eq("reserva_id",Number(id)).order("created_at",{ascending:false}),
-        supabase.from("hotel_folio_items").select("id,folio_id,source_type,description,detail,service_date,total,currency,status,created_at").eq("property_id",propertyId).eq("reservation_id",Number(id)).eq("status","active").order("created_at",{ascending:true}),
+        supabase.from("hotel_folio_items").select("id,folio_id,source_type,source_key,description,detail,service_date,total,currency,status,created_at").eq("property_id",propertyId).eq("reservation_id",Number(id)).order("created_at",{ascending:true}),
         supabase.from("hotel_folio_item_payment_allocations").select("folio_item_id,payment_id,amount").eq("property_id",propertyId).eq("reservation_id",Number(id)),
       ])
       if(reservationRes.error)throw reservationRes.error;if(paymentRes.error)throw paymentRes.error;if(itemRes.error)throw itemRes.error;if(allocationRes.error)throw allocationRes.error
@@ -75,8 +76,9 @@ export default function ReservationPaymentPanelMultiCurrency({propertyId,reserva
     return()=>clearTimeout(timer)
   },[query,reservation,propertyId])
 
-  const paid=useMemo(()=>paidTotal(payments),[payments]),total=Number(reservation?.precio_total||0),pending=Math.max(0,total-paid)
+  const paid=useMemo(()=>paidTotal(payments),[payments]),total=Number(reservation?.precio_total||0),pending=roundMoney(Math.max(0,total-paid))
   const lines=useMemo(()=>buildChargeLines(folioItems,itemAllocations,payments,total),[folioItems,itemAllocations,payments,total])
+  const account=accountChargeBalance(lines,total,payments)
   const selectedPending=useMemo(()=>selectedBalance(lines,selectedChargeIds),[lines,selectedChargeIds]),selectedLines=useMemo(()=>lines.filter(line=>selectedChargeIds.has(String(line.id))),[lines,selectedChargeIds])
   const numericAmount=amountNumber(amount),normalizedSingle=reservation?toReservation(numericAmount,paymentCurrency):0
   const splitActive=paymentParts.length>=2
@@ -89,11 +91,11 @@ export default function ReservationPaymentPanelMultiCurrency({propertyId,reserva
       const normalized=toReservation(amountNumber(part.amount),code);if(normalized!=null)used=roundMoney(used+normalized);return{...part,currency:code,amount:amountNumber(part.amount),normalized:normalized==null?0:normalized}
     })
   },[paymentParts,splitActive,reservationCurrency,selectedPending,effectiveFx])
-  const splitTotal=roundMoney(resolvedParts.reduce((sum,part)=>sum+Number(part.normalized||0),0)),splitRemaining=roundMoney(Math.max(0,selectedPending-splitTotal)),splitOver=roundMoney(Math.max(0,splitTotal-selectedPending)),splitUnique=resolvedParts.every((part,index)=>part.method&&resolvedParts.findIndex(other=>other.method===part.method)===index),splitPositive=resolvedParts.every(part=>Number(part.amount)>0&&Number(part.normalized)>0),splitFxReady=resolvedParts.every(part=>conversionReady(part.currency)),splitValid=splitActive&&splitUnique&&splitPositive&&splitFxReady&&selectedPending>0&&Math.abs(splitTotal-selectedPending)<.011
+  const splitTotal=roundMoney(resolvedParts.reduce((sum,part)=>sum+Number(part.normalized||0),0)),splitRemaining=roundMoney(Math.max(0,selectedPending-splitTotal)),splitOver=roundMoney(Math.max(0,splitTotal-selectedPending)),splitUnique=resolvedParts.every((part,index)=>part.method&&resolvedParts.findIndex(other=>other.method===part.method)===index),splitPositive=resolvedParts.every(part=>Number(part.amount)>0&&Number(part.normalized)>0),splitFxReady=resolvedParts.every(part=>conversionReady(part.currency)),splitValid=splitActive&&splitUnique&&splitPositive&&splitFxReady&&selectedPending>0&&splitTotal===selectedPending&&selectedPending<=pending&&account.consistent
   const cashPart=splitActive?resolvedParts.find(part=>isCashMethod(part.method)):isCashMethod(method)?{currency:paymentCurrency,amount:numericAmount,normalized:normalizedSingle}:null,cashTarget=roundMoney(Number(cashPart?.amount||0)),received=amountNumber(cashReceived),change=roundMoney(Math.max(0,received-cashTarget)),cashShort=roundMoney(Math.max(0,cashTarget-received)),hasCash=cashTarget>0,cashInputValid=!hasCash||!cashReceived||received>=cashTarget
-  const selectedPhysical=reservation?fromReservation(selectedPending,paymentCurrency):0,singleFxReady=conversionReady(paymentCurrency),singleValid=Number(normalizedSingle)>0&&Number(normalizedSingle)<=selectedPending+.011&&singleFxReady
+  const selectedPhysical=reservation?fromReservation(selectedPending,paymentCurrency):0,singleFxReady=conversionReady(paymentCurrency),singleValid=Number(normalizedSingle)>0&&Number(normalizedSingle)<=selectedPending&&Number(normalizedSingle)<=pending&&singleFxReady&&account.consistent
 
-  function applySelection(next){const target=selectedBalance(lines,next);setSelectedChargeIds(next);const physical=reservation?fromReservation(target,paymentCurrency):target;setAmount(physical==null?"":String(physical||""));setCashReceived("");setError("")}
+  function applySelection(next){if(saving)return;setPaymentParts([]);const target=selectedBalance(lines,next);setSelectedChargeIds(next);const physical=reservation?fromReservation(target,paymentCurrency):target;setAmount(physical==null?"":String(physical||""));setCashReceived("");setError("")}
   function toggleCharge(id){const next=new Set(selectedChargeIds);next.has(String(id))?next.delete(String(id)):next.add(String(id));applySelection(next)}
   function toggleAllCharges(){const unpaid=lines.filter(line=>line.remaining>.009).map(line=>String(line.id)),all=unpaid.length&&unpaid.every(id=>selectedChargeIds.has(id));applySelection(all?new Set():new Set(unpaid))}
   function changePaymentCurrency(code){const next=currency(code),physical=fromReservation(selectedPending,next);setPaymentCurrency(next);setAmount(physical==null?"":String(physical||""));setCashReceived("");setError("")}
@@ -105,9 +107,10 @@ export default function ReservationPaymentPanelMultiCurrency({propertyId,reserva
   function removePart(index){setPaymentParts(parts=>parts.length<=2?parts:parts.filter((_,i)=>i!==index));setCashReceived("")}
 
   async function save(){
-    if(!reservation||saving)return
-    setSaving(true);setError("")
+    if(!reservation||saving||saveLock.current)return
+    saveLock.current=true;setSaving(true);setError("")
     try{
+      if(!account.consistent||selectedPending>pending)throw new Error("Los cargos no coinciden con el saldo de la reserva. Revisá el folio antes de cobrar.")
       if(pending<=0)throw new Error("La reserva ya está totalmente pagada.")
       if(selectedPending<=0)throw new Error("Seleccioná al menos un cargo pendiente para cobrar.")
       let parts
@@ -118,12 +121,13 @@ export default function ReservationPaymentPanelMultiCurrency({propertyId,reserva
       const{data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError;const user=userData?.user;if(!user)throw new Error("No se pudo identificar al usuario que registra el pago.")
       const selectedLabel=`Cargos: ${selectedLines.map(line=>line.name).join(" + ")}`,baseNote=note.trim()||`Cobro desde Caja diaria · ${reservation.numero_reserva||reservation.id}`
       const payloads=parts.map((part,index)=>{const cross=currency(part.currency)!==reservationCurrency,receivedLabel=`${part.method} ${money(part.amount,part.currency)}`,appliedLabel=cross?`aplica ${money(part.normalized,reservationCurrency)} · TC ${Number(effectiveFx).toLocaleString("es-AR",{maximumFractionDigits:4})}`:null,cashLabel=isCashMethod(part.method)&&cashReceived?`Efectivo recibido ${money(received,part.currency)} · Vuelto ${money(Math.max(0,received-Number(part.amount)),part.currency)}`:null;return{user_id:user.id,created_by:user.id,property_id:propertyId,reserva_id:Number(reservation.id),monto:roundMoney(part.normalized),metodo:part.method,moneda:reservationCurrency,payment_currency:currency(part.currency),payment_amount:roundMoney(part.amount),fx_rate:fxRateFor(part.currency),fx_source:cross?fxSource:"Misma moneda",fx_as_of:cross?fxAsOf:null,estado:"confirmado",source:"manual",provider:null,referencia:reference.trim()||null,charge_allocations:allocationsByPart[index],nota:[baseNote,selectedLabel,parts.length>1?`Pago dividido · parte ${index+1}/${parts.length}`:null,receivedLabel,appliedLabel,cashLabel].filter(Boolean).join(" · ")}})
+      await verifyFreshChargeBalance(supabase,propertyId,reservation.id,total,paid,lines,reservationCurrency)
       const{data,error:insertError}=await supabase.from("pagos").insert(payloads).select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,fx_rate,estado,created_at");if(insertError)throw insertError
       const firstPayment=Array.isArray(data)?data[0]:data
       if(typeof window!=="undefined"){window.dispatchEvent(new CustomEvent("hl:pms-payment-updated",{detail:{reservationId:Number(reservation.id),paymentId:firstPayment?.id,paymentIds:(data||[]).map(row=>row.id),folioItemIds:selectedLines.map(line=>line.id)}}));window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:parts.length>1?"Pago dividido registrado":"Pago registrado",message:`${reservation.nombre_huesped} · ${parts.map(part=>`${part.method} ${money(part.amount,part.currency)}`).join(" + ")}.`}}))}
       onSaved?.({payment:firstPayment,payments:data||[],reservation})
     }catch(err){setError(err?.message||"No se pudo registrar el pago.")}
-    finally{setSaving(false)}
+    finally{saveLock.current=false;setSaving(false)}
   }
 
   const fxCaption=effectiveFx>0?`1 USD = ${money(effectiveFx,"ARS")} · ${fxSource}${fxAsOf?` · ${fxAsOf}`:""}`:fxLoading?"Actualizando cotización…":"Cotización no disponible"
@@ -133,6 +137,7 @@ export default function ReservationPaymentPanelMultiCurrency({propertyId,reserva
       {!reservation?<div className={s.searchBox}><input className={s.searchInput} value={query} onChange={event=>setQuery(event.target.value)} autoFocus placeholder="Buscar huésped o número de reserva…"/><div className={s.results}>{searching?<div className={s.empty}>Buscando reservas…</div>:results.length?results.map(row=><button type="button" className={s.result} key={row.id} disabled={row.pending<=0} onClick={()=>loadReservation(row.id)}><span><b>{row.nombre_huesped}</b><small style={violetDetailStyle}>{row.numero_reserva||`Reserva ${row.id}`} · {fmtDate(row.fecha_entrada)} → {fmtDate(row.fecha_salida)}</small></span><strong>{row.pending>0?`Pendiente ${money(row.pending,row.moneda)}`:"Pagada"}</strong></button>):<div className={s.empty}>No hay reservas para mostrar.</div>}</div></div>:loading?<div className={s.empty}>Cargando cuenta…</div>:<>
         <div className={s.account}><div className={s.accountHeader}><div><b>{reservation.nombre_huesped}</b><small style={violetDetailStyle}>Reserva {reservation.numero_reserva||reservation.id} · {fmtDate(reservation.fecha_entrada)} → {fmtDate(reservation.fecha_salida)}</small></div><strong>{money(total,reservationCurrency)}</strong></div><ReservationPaymentChargeSelector lines={lines} selectedIds={selectedChargeIds} onToggle={toggleCharge} onToggleAll={toggleAllCharges} selectedTotal={selectedPending} currency={reservationCurrency}/></div>
         <div className={s.moneyHero}><article><span>Total</span><b>{money(total,reservationCurrency)}</b><small style={violetDetailStyle}>Cuenta completa</small></article><article className={s.paid}><span>Pagado</span><b>{money(paid,reservationCurrency)}</b><small style={violetDetailStyle}>{payments.filter(validPayment).length} pago{payments.filter(validPayment).length===1?"":"s"}</small></article><article className={s.due}><span>Pendiente</span><b>{money(pending,reservationCurrency)}</b><small style={violetDetailStyle}>Saldo de la reserva</small></article></div>
+        {!account.consistent?<div className={s.alert} role="alert">Los cargos no coinciden con el saldo de la reserva. Revisá el folio antes de cobrar.</div>:null}
         {pending>0?<><div className={s.hint}><b>Moneda de la reserva: {reservationCurrency}</b> · {fxCaption}. Podés recibir ARS o USD; la reserva conserva siempre su moneda original.</div>
           <div className={s.paymentModeHead}><div><b>{splitActive?"PAGO DIVIDIDO":"MEDIO DE PAGO"}</b>{splitActive?<span>Cada medio puede cobrarse en ARS o USD. El último completa el saldo automáticamente.</span>:null}</div><button type="button" className={s.splitToggle} disabled={selectedPending<=0} onClick={splitActive?stopSplit:startSplit}>{splitActive?"Usar un solo medio":"Dividir pago"}</button></div>
           {!splitActive?<div className={s.formGrid}>
@@ -149,7 +154,7 @@ export default function ReservationPaymentPanelMultiCurrency({propertyId,reserva
           {hasCash?<div className={s.cashReceivedBox}><label><span>Efectivo recibido ({cashPart.currency})</span><input type="number" min="0" step="0.01" value={cashReceived} onChange={event=>setCashReceived(event.target.value)} placeholder={String(cashTarget)}/></label><div className={`${s.changeBox} ${cashReceived&&cashShort>0?s.changeShort:""}`}><span>{cashReceived&&cashShort>0?"Falta":"Vuelto"}</span><strong>{!cashReceived?"—":cashShort>0?money(cashShort,cashPart.currency):money(change,cashPart.currency)}</strong><small style={violetDetailStyle}>Parte en efectivo: {money(cashTarget,cashPart.currency)}</small></div></div>:null}
         </>:<p className={s.hint}>La cuenta está saldada. No hace falta registrar otro pago.</p>}
         {hasCash&&!session&&selectedPending>0?<p className={s.hint}>La caja del turno está cerrada. Podés elegir otro medio de pago o abrir la caja antes de cobrar en efectivo.</p>:null}
-        <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>{setReservation(null);setPayments([]);setFolioItems([]);setItemAllocations([]);setSelectedChargeIds(new Set());setAmount("");setPaymentParts([]);setCashReceived("")}}>Cambiar reserva</button><button type="button" className={s.secondary} onClick={onClose}>Cancelar</button><button type="button" className={s.save} disabled={saving||pending<=0||selectedPending<=0||(splitActive?!splitValid:!singleValid)||!cashInputValid} onClick={save}>{saving?"Registrando…":splitActive?"Registrar pago dividido":normalizedSingle<selectedPending?"Registrar pago parcial":"Cobrar selección"}</button></div>
+        <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>{setReservation(null);setPayments([]);setFolioItems([]);setItemAllocations([]);setSelectedChargeIds(new Set());setAmount("");setPaymentParts([]);setCashReceived("")}}>Cambiar reserva</button><button type="button" className={s.secondary} onClick={onClose}>Cancelar</button><button type="button" className={s.save} disabled={saving||!account.consistent||(hasCash&&!session)||pending<=0||selectedPending<=0||(splitActive?!splitValid:!singleValid)||!cashInputValid} onClick={save}>{saving?"Registrando…":splitActive?"Registrar pago dividido":normalizedSingle<selectedPending?"Registrar pago parcial":"Cobrar selección"}</button></div>
       </>}
     </div>
   </section></div>
