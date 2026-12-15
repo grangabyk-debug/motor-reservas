@@ -58,6 +58,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onN
     }catch(err){setError(err?.message||"No se pudo cargar la caja diaria.")}finally{setLoading(false)}
   },[propertyId,day])
   useEffect(()=>{load()},[load])
+  useEffect(()=>{const refresh=()=>load();window.addEventListener("hl:pms-payment-updated",refresh);return()=>window.removeEventListener("hl:pms-payment-updated",refresh)},[load])
   usePmsAutoRefresh(propertyId,load,["reservas","pagos","hotel_cash_movements","hotel_finance_documents","hotel_cash_sessions"])
 
   const validPayments=useMemo(()=>payments.filter(row=>!isVoid(row)),[payments]),manualOnly=useMemo(()=>manual.filter(row=>!isPaymentMirror(row)),[manual])
