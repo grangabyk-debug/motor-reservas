@@ -2,8 +2,9 @@
 import{folioSummary}from"./folioTransactionModel.mjs"
 import{money,fmtDate}from"./folioDisplayUtils.mjs"
 import s from"./folioLedger.module.css"
+import FolioCurrencyPreview from"./FolioCurrencyPreview"
 const depositStatus={held:"En garantía",applied:"Aplicado",refunded:"Devuelto",forfeited:"Retenido",cancelled:"Cancelado"}
-export default function FolioSummary({selected,selectedStats,balance,folioItems,folioAllocations=[],payments=[],financeDocuments=[],deposits=[],depositError=""}){
+export default function FolioSummary({selected,selectedStats,balance,folioItems,folioAllocations=[],payments=[],financeDocuments=[],propertyId,deposits=[],depositError=""}){
  const currency=selected.currency||"ARS",summary=folioSummary(folioItems,currency)
  const currencies=[...new Set(deposits.map(d=>d.currency).filter(Boolean))]
  const mismatch=folioItems.some(i=>i.status==="active"&&i.currency!==currency)||folioAllocations.some(a=>a.currency!==currency)||Math.abs(summary.total-selectedStats.charges)>.009
@@ -21,6 +22,7 @@ export default function FolioSummary({selected,selectedStats,balance,folioItems,
  {!!summary.other&&<div className={s.summaryCard}><div className={s.summaryLine}><b>Otros cargos y ajustes netos</b><strong>{moneyHere(summary.other)}</strong></div></div>}
  <details className={s.summaryCard}><summary><b>Impuestos ({summary.byTax.size})</b><strong>{moneyHere(summary.tax)}</strong></summary><div className={s.summaryBody}>{summary.byTax.size?[...summary.byTax].map(([label,amount])=><div key={label}><span>{label}</span><b>{moneyHere(amount)}</b></div>):<p>Sin impuestos discriminados.</p>}</div></details></>}
  {!mismatch&&<div className={s.summaryCard}><div className={s.summaryLine}><span>Total general</span><b>{moneyHere(selectedStats.charges)}</b></div><div className={s.summaryLine}><span>Pagos asignados</span><b>{moneyHere(selectedStats.paid-transfers)}</b></div>{transfers>0&&<div className={s.summaryLine}><span>Transferencias a cuenta corriente</span><b>{moneyHere(transfers)}</b></div>}{!!selectedStats.invoiced&&<div className={s.summaryLine}><span>Facturado</span><b>{moneyHere(selectedStats.invoiced)}</b></div>}<div className={s.balance}><b>Saldo pendiente</b><strong>{moneyHere(balance)}</strong></div></div>}
- <p className={s.caption}>Totales del folio completo, no del listado filtrado. Moneda original, sin conversiones estimadas.</p>
+ {!mismatch&&<FolioCurrencyPreview propertyId={propertyId} currency={currency} charges={selectedStats.charges} paid={selectedStats.paid} transfers={transfers} balance={balance}/>}
+ <p className={s.caption}>Totales contables del folio completo, no del listado filtrado, en moneda original.</p>
  </aside>
 }
