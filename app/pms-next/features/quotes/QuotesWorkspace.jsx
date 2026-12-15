@@ -10,6 +10,7 @@ import{addDays,buildQuoteText,dateKey,esc,freshForm,money,nights,effectiveQuoteS
 import{quoteToday,quoteValidityDays,quoteDefaultDays,QUOTE_VALIDITY_OPTIONS,quoteValidityLimit,adjustedQuoteValidity,validQuoteExpiry,effectiveQuoteExpiry,formatQuoteExpiry,validQuoteEmail}from"./quoteLifecycle.mjs"
 import{quoteFx,conversionRate,quoteLinesFor,quoteLineTotal,quoteCurrencyDraft}from"./quotePricing.mjs"
 import QuoteShareDialog from"./QuoteShareDialog"
+import printQuoteDocument from"./quotePrint"
 import s from"./quotes.module.css"
 
 const STATUS={draft:"Borrador",sent:"Enviado",accepted:"Aceptado",rejected:"Cancelado",expired:"Vencido"}
@@ -141,11 +142,7 @@ export default function QuotesWorkspace({propertyId,property,onNavigate}){
     }catch(err){setError(err?.message||"No se pudo enviar el presupuesto.")}
     finally{sendingQuote.current=false;setSaving(false)}
   }
-  function printQuote(quote){
-    const group=groups[quote.group_id],quoteLines=lines[quote.id]||[],taxIncluded=hasIncludedTax(quoteLines),win=window.open("","_blank","width=900,height=760");if(!win)return setError("El navegador bloqueó la ventana de impresión.")
-    const rows=quoteLines.map(line=>`<tr><td>${esc(line.description)}</td><td>${esc(line.quantity)}</td><td>${esc(money(line.unit_price,quote.currency))}</td><td>${esc(money(line.total,quote.currency))}</td></tr>`).join("")
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(quote.quote_number)}</title><style>body{font-family:Arial,sans-serif;color:#17233b;padding:44px;line-height:1.4}header{display:flex;justify-content:space-between;gap:30px;border-bottom:3px solid #4967db;padding-bottom:20px}h1{margin:0;color:#3154c8}small{color:#6b7890}table{width:100%;border-collapse:collapse;margin:30px 0}th,td{text-align:left;padding:11px;border-bottom:1px solid #dfe5f0}th{color:#3154c8}.total{text-align:right;font-size:24px;font-weight:700}.tax{text-align:right;color:#6b7890;font-size:13px}.terms{margin-top:28px;padding:18px;background:#f4f7ff;border-radius:14px}@media print{body{padding:10mm}}</style></head><body><header><div><small>HABITACIÓN LLENA</small><h1>${esc(property?.name||"Hotel")}</h1></div><div><b>${esc(quote.quote_number)}</b><br><small>Válido hasta ${esc(formatQuoteExpiry(effectiveQuoteExpiry(quote,group?.arrival_date)))}</small></div></header><h2>Presupuesto para ${esc(group?.contact_name||group?.name||"Huésped")}</h2><p>${esc(group?.arrival_date)} → ${esc(group?.departure_date)} · ${esc(group?.estimated_pax||0)} huéspedes</p><table><thead><tr><th>Concepto</th><th>Cantidad</th><th>Precio final / hab.</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="total">Precio final: ${esc(money(quote.total,quote.currency))}</div>${taxIncluded?`<div class="tax">IVA incluido</div>`:""}${quote.terms?`<div class="terms"><b>Condiciones</b><p>${esc(quote.terms)}</p></div>`:""}<script>window.onload=()=>window.print()<\/script></body></html>`);win.document.close()
-  }
+  function printQuote(quote){printQuoteDocument({quote,group:groups[quote.group_id],quoteLines:lines[quote.id]||[],property,setError})}
 
   const visibleQuotes=quotes.filter(q=>(filter==="all"||statusFor(q)===filter)&&(!query.trim()||[q.quote_number,groups[q.group_id]?.contact_name,groups[q.group_id]?.contact_email].some(v=>String(v||"").toLowerCase().includes(query.trim().toLowerCase()))));
   const selectedGroup=selected?groups[selected.group_id]:null,selectedLines=selected?(lines[selected.id]||[]):[],selectedTaxIncluded=hasIncludedTax(selectedLines)
