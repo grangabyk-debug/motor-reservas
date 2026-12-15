@@ -6,8 +6,8 @@ function splitName(value){
   return{firstName:parts[0]||"",lastName:parts.slice(1).join(" ")}
 }
 
-export default async function prepareReservationFromQuote({propertyId,quote,group,quoteLines,checkAvailability,currency,onNavigate}){
-  if(!["draft","sent"].includes(effectiveQuoteStatus(quote)))throw Error("Este presupuesto no está vigente o ya fue procesado.");
+export default async function prepareReservationFromQuote({propertyId,quote,group,quoteLines,checkAvailability,currency,onNavigate,today}){
+  if(!["draft","sent"].includes(effectiveQuoteStatus(quote,today,group?.arrival_date)))throw Error("Este presupuesto no está vigente o ya fue procesado.");
   if(!group?.arrival_date||!group?.departure_date||!(quoteLines||[]).some(line=>line.category==="room"))throw new Error("Este presupuesto no tiene estadía o habitaciones convertibles.")
   const{data:existing,error:existingError}=await supabase.from("reservas").select("id,numero_reserva,estado").eq("property_id",propertyId).eq("group_id",group.id).neq("estado","cancelada").limit(1)
   if(existingError)throw existingError
