@@ -51,3 +51,6 @@ Una vez guardadas moneda, impuestos y unidades con tarifa base, el hotel puede g
 
 ## Alta guiada de inventario
 La tarifa base de categoría se ingresa una sola vez al crear el tipo; se distingue visualmente de la tarifa comercial diaria. En altas guiadas la unidad hereda la referencia y no exige repetir el precio. La personalización posterior se realiza desde Tarifas base; la generación de calendario conserva valores existentes y no activa venta online. Fuera de la guía se conserva el ingreso de referencia inicial por unidad.
+
+## Presentación en ficha de reserva
+Cargos y extras muestran importes finales con el IVA histórico incluido, priorizando total_final del servicio cuando exista. La conciliación sigue usando los importes netos; el resumen inferior conserva base fiscal, IVA y total. No volver a gravar los snapshots finales ni cambiar los precios ingresados. Los centavos legítimos se conservan: corregir redondeo en origen, no ocultar ni redondear todos los saldos a pesos enteros.
