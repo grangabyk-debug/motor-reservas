@@ -60,3 +60,5 @@ test("export balances and held deposits are separated by currency and exclude vo
  const m=exportFinanceModel(rows,data);assert.deepEqual(m.currencies,["ARS","USD"]);assert.equal(financialExportValue(m,1,"folioBalance","ARS"),100.15);assert.equal(financialExportValue(m,1,"folioBalance","USD"),-5);assert.equal(financialExportValue(m,1,"heldDeposit","USD"),8);assert.equal(financialExportValue(m,1,"heldDeposit","ARS"),0);assert.equal(financialExportValue(m,2,"folioBalance","USD"),"");assert.equal(financialExportColumns(["folioBalance","heldDeposit"],m).length,4);
  assert.throws(()=>exportFinanceModel(rows,{...data,allocations:[{...data.allocations[0],currency:"USD"}]}),/conciliación/);
 });
+
+test("favorite tag preferences are bounded, unique and exclude invalid values",()=>{const ids=Array.from({length:6},(_,i)=>"00000000-0000-0000-0000-"+String(i+1).padStart(12,"0"));assert.deepEqual(normalizeTablePreferences({favorites:["invalid",ids[0],...ids]}).favorites,ids.slice(0,5));});
