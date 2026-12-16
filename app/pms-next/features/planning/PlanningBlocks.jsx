@@ -55,7 +55,7 @@ export function PlanningRoomBlock({block,days,onSelect}){
 }
 
 export function PlanningBlockDialog({dialog,rooms,blocks,onClose,onCreate,onRelease}){
-  const[reason,setReason]=useState(dialog?.block?.motivo||BLOCK_REASONS[0]),[detail,setDetail]=useState(dialog?.block?.detalle||""),[saving,setSaving]=useState(false),[error,setError]=useState("")
+  const[reason,setReason]=useState(dialog?.block?.motivo||dialog?.initialReason||BLOCK_REASONS[0]),[detail,setDetail]=useState(dialog?.block?.detalle||""),[saving,setSaving]=useState(false),[error,setError]=useState("")
   if(!dialog)return null
   const ids=new Set((dialog.range?.roomIds||[]).map(String)),groupBlocks=dialog.mode==="detail"?blocks.filter(item=>String(item.block_group)===String(dialog.block?.block_group||"")):[],selectedRooms=dialog.mode==="create"?rooms.filter(room=>ids.has(String(room.id))):groupBlocks.map(item=>rooms.find(room=>Number(room.id)===Number(item.habitacion_id))).filter(Boolean),start=dialog.mode==="create"?dialog.range.start:dialog.block.fecha_desde,end=dialog.mode==="create"?dialog.range.end:dialog.block.fecha_hasta
   async function submit(){setSaving(true);setError("");try{if(dialog.mode==="create")await onCreate({reason,detail});else await onRelease(dialog.block)}catch(err){setError(err?.message||"No se pudo completar la acción.")}finally{setSaving(false)}}
