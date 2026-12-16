@@ -15,7 +15,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
   const[paymentReservationId,setPaymentReservationId]=useState(null),[paymentFolioId,setPaymentFolioId]=useState(null)
   const[mode,setMode]=useState(null),[saving,setSaving]=useState(false),[error,setError]=useState("")
   const[openingArs,setOpeningArs]=useState("0"),[openingUsd,setOpeningUsd]=useState("0")
-  const[openingName,setOpeningName]=useState(""),[openingShift,setOpeningShift]=useState(()=>suggestedCashShift())
+  const[openingName,setOpeningName]=useState(""),[openingNote,setOpeningNote]=useState(""),[openingShift,setOpeningShift]=useState(()=>suggestedCashShift())
   const[countedArs,setCountedArs]=useState(""),[countedUsd,setCountedUsd]=useState(""),[note,setNote]=useState("")
   const[handoverNote,setHandoverNote]=useState(""),[handoverPending,setHandoverPending]=useState("")
   const[report,setReport]=useState(null),[previousTurn,setPreviousTurn]=useState(null)
@@ -32,7 +32,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
   useEffect(()=>{
     if(mode!=="open")return
     let cancelled=false
-    setOpeningShift(suggestedCashShift());setPreviousTurn(null)
+    setOpeningShift(suggestedCashShift());setOpeningNote("");setPreviousTurn(null)
     ;(async()=>{
       const{data}=await supabase.auth.getUser()
       if(cancelled)return
@@ -75,7 +75,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
     try{
       if(!session)throw new Error("No hay una caja abierta.")
       const meta=parseCashSessionMeta(session.notes)
-      const notes=serializeCashSessionMeta({openerName:meta.openerName,shift:meta.shift,closeNote:meta.closeNote,handoverNote:handoverNote.trim(),handoverPending})
+      const notes=serializeCashSessionMeta({openerName:meta.openerName,shift:meta.shift,openNote:meta.openNote,closeNote:meta.closeNote,handoverNote:handoverNote.trim(),handoverPending})
       const{error:updateError}=await supabase.from("hotel_cash_sessions").update({notes}).eq("id",session.id).eq("property_id",propertyId).eq("status","open").select("id").single()
       if(updateError)throw updateError
       setMode(null);onChanged?.()
@@ -90,7 +90,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
       if(!openingShift)throw new Error("Seleccioná el turno.")
       if(!Number.isFinite(ars)||ars<0||!Number.isFinite(usd)||usd<0)throw new Error("Ingresá montos iniciales válidos.")
       const user=await currentUser()
-      const notes=serializeCashSessionMeta({openerName,shift:openingShift,closeNote:"",handoverNote:"",handoverPending:[]})
+      const notes=serializeCashSessionMeta({openerName,shift:openingShift,openNote:openingNote,closeNote:"",handoverNote:"",handoverPending:[]})
       const{error:insertError}=await supabase.from("hotel_cash_sessions").insert({property_id:propertyId,opened_by:user.id,closed_by:null,opened_at:new Date().toISOString(),closed_at:null,opening_amount:ars,opening_amount_usd:usd,closing_amount:null,closing_amount_usd:null,expected_amount:null,expected_amount_usd:null,status:"open",notes})
       if(insertError)throw insertError
       setOpeningArs("0");setOpeningUsd("0");setOpeningName("");setOpeningShift(suggestedCashShift());notifyPms("Caja abierta.");finish()
@@ -128,7 +128,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
       if((Math.abs(differenceArs)>=.0099||Math.abs(differenceUsd)>=.0099)&&!note.trim())throw new Error("Explicá la diferencia de caja antes de cerrar.")
       const user=await currentUser(),ars=Number(countedArs),usd=Number(countedUsd),closedAt=new Date().toISOString()
       const meta=parseCashSessionMeta(session.notes)
-      const notes=serializeCashSessionMeta({openerName:meta.openerName,shift:meta.shift,closeNote:note.trim(),handoverNote:handoverNote.trim(),handoverPending})
+      const notes=serializeCashSessionMeta({openerName:meta.openerName,shift:meta.shift,openNote:meta.openNote,closeNote:note.trim(),handoverNote:handoverNote.trim(),handoverPending})
       const{data:written,error:updateError}=await supabase.from("hotel_cash_sessions").update({closed_by:user.id,closed_at:closedAt,closing_amount:ars,closing_amount_usd:usd,expected_amount:Number(expectedArs||0),expected_amount_usd:Number(expectedUsd||0),status:"closed",notes}).eq("id",session.id).eq("property_id",propertyId).eq("status","open").select("*").single()
       if(updateError){onChanged?.();throw updateError}
       closed=true
@@ -166,7 +166,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
             <label className={s.field}><span>Nombre de quien abre</span><input value={openingName} maxLength={120} onChange={event=>setOpeningName(event.target.value)} placeholder="Ej. Gabriel" autoFocus/></label>
             <label className={s.field}><span>Turno</span><select value={openingShift} onChange={event=>setOpeningShift(event.target.value)}><option>Mañana</option><option>Tarde</option><option>Noche</option></select></label>
             <label className={s.field}><span>Efectivo inicial ARS</span><input type="number" min="0" step="0.01" value={openingArs} onChange={event=>setOpeningArs(event.target.value)}/></label>
-            <label className={s.field}><span>Efectivo inicial USD</span><input type="number" min="0" step="0.01" value={openingUsd} onChange={event=>setOpeningUsd(event.target.value)}/></label>
+            <label className={s.field}><span>Efectivo inicial USD</span><input type="number" min="0" step="0.01" value={openingUsd} onChange={event=>setOpeningUsd(event.target.value)}/></label><label className={`${s.field} ${s.fieldFull}`}><span>Nota de apertura · opcional</span><textarea value={openingNote} maxLength={1000} onChange={event=>setOpeningNote(event.target.value)} placeholder="Aclaraciones sobre el fondo inicial"/></label>
           </div>
           <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>setMode(null)}>Cancelar</button><button type="button" className={s.save} disabled={saving||!ledgerReady} onClick={openSession}>{saving?"Abriendo…":"Abrir caja"}</button></div>
         </>:mode==="movement"?<>

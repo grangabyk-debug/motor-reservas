@@ -119,6 +119,7 @@ export function cashClosurePdf(report){
   const pending=Array.isArray(report.handover?.pending)?report.handover.pending:[]
   if(pending.length)pending.forEach((item,index)=>wrap(`${index+1}. ${item}`).forEach(text=>add(text)))
   else add("Sin pendientes informados.")
+  add("");add("NOTA DE APERTURA",true);wrap(report.openingNote||"Sin nota.").forEach(text=>add(text));
   add("");add("NOTA DE CAJA",true);wrap(report.session.notes||"Sin nota.").forEach(text=>add(text))
   add("");add(`MOVIMIENTOS (${report.rows.length})`,true)
   for(const row of report.rows){

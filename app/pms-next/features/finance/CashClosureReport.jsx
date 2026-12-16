@@ -18,7 +18,7 @@ export default function CashClosureReport({propertyId,report,onBack,onClose,onEr
   const openedByName=meta.openerName||report.openedBy
   const shift=meta.shift||"Sin especificar"
   const pending=Array.isArray(meta.handoverPending)?meta.handoverPending:[]
-  const normalized={...report,openedBy:`${openedByName}${meta.shift?` · Turno ${meta.shift}`:""}`,handover:{note:meta.handoverNote,pending},session:{...report.session,notes:meta.closeNote}}
+  const normalized={...report,openedBy:`${openedByName}${meta.shift?` · Turno ${meta.shift}`:""}`,handover:{note:meta.handoverNote,pending},openingNote:meta.openNote,session:{...report.session,notes:meta.closeNote}}
   const diffOk=Math.abs(Number(report.diff.ARS||0))<.01&&Math.abs(Number(report.diff.USD||0))<.01
 
   function download(){
@@ -64,7 +64,7 @@ export default function CashClosureReport({propertyId,report,onBack,onClose,onEr
     const pendingHtml=pending.length?`<ul>${pending.map(item=>`<li>${esc(item)}</li>`).join("")}</ul>`:"<div>Sin pendientes informados.</div>"
     popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Cierre de caja</title><style>
       @page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#172033;font-size:11px}header{border-bottom:2px solid #5966dc;padding-bottom:10px}h1{margin:4px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}.card,.note{border:1px solid #d9dfeb;border-radius:8px;padding:9px}.card small{color:#667085}.note{white-space:pre-wrap;margin-bottom:8px}.methods{display:flex;gap:8px;flex-wrap:wrap}table{width:100%;border-collapse:collapse;font-size:9px;margin-top:10px}th,td{padding:6px;border-bottom:1px solid #e5e8ef;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap;font-weight:700}tr{break-inside:avoid}ul{margin:6px 0 0;padding-left:18px}
-    </style></head><body><header><small>HABITACIÓN LLENA · CAJA DIARIA</small><h1>Cierre de caja · Turno #${esc(report.session.id)}</h1><div>${meta.shift?`Turno ${esc(meta.shift)} · `:""}Apertura ${esc(cashFmt(report.session.opened_at))} · Cierre ${esc(cashFmt(report.session.closed_at))}<br>Abierta por ${esc(openedByName)} · Cerrada por ${esc(report.closedBy)}</div></header><div class="grid">${cards}</div><h3>Medios de pago · neto</h3><div class="methods">${report.methods.map(item=>`<span><b>${esc(item.label)}</b> ${esc(cashDual(item.ARS,item.USD))}</span>`).join(" · ")}</div><h3>Libro de novedades</h3><div class="note"><b>Novedades del turno</b><br>${esc(meta.handoverNote||"Sin novedades.")}</div><div class="note"><b>Pendientes para el próximo turno</b>${pendingHtml}</div><h3>Nota de caja</h3><div class="note">${esc(meta.closeNote||"Sin nota.")}</div><h3>Movimientos (${report.rows.length})</h3><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Medio</th><th>Reserva / huésped</th><th>Concepto</th><th>Importe</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Sin movimientos.</td></tr>'}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),150)<\/script></body></html>`)
+    </style></head><body><header><small>HABITACIÓN LLENA · CAJA DIARIA</small><h1>Cierre de caja · Turno #${esc(report.session.id)}</h1><div>${meta.shift?`Turno ${esc(meta.shift)} · `:""}Apertura ${esc(cashFmt(report.session.opened_at))} · Cierre ${esc(cashFmt(report.session.closed_at))}<br>Abierta por ${esc(openedByName)} · Cerrada por ${esc(report.closedBy)}</div></header><div class="grid">${cards}</div><h3>Medios de pago · neto</h3><div class="methods">${report.methods.map(item=>`<span><b>${esc(item.label)}</b> ${esc(cashDual(item.ARS,item.USD))}</span>`).join(" · ")}</div><h3>Libro de novedades</h3><div class="note"><b>Novedades del turno</b><br>${esc(meta.handoverNote||"Sin novedades.")}</div><div class="note"><b>Pendientes para el próximo turno</b>${pendingHtml}</div><h3>Nota de apertura</h3><div class="note">${esc(meta.openNote||"Sin nota.")}</div><h3>Nota de caja</h3><div class="note">${esc(meta.closeNote||"Sin nota.")}</div><h3>Movimientos (${report.rows.length})</h3><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Medio</th><th>Reserva / huésped</th><th>Concepto</th><th>Importe</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Sin movimientos.</td></tr>'}</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),150)<\/script></body></html>`)
     popup.document.close()
   }
 
@@ -115,7 +115,7 @@ export default function CashClosureReport({propertyId,report,onBack,onClose,onEr
 
     <div className={r.note}><small>Libro de novedades · novedades del turno</small><div>{meta.handoverNote||"Sin novedades."}</div></div>
     <div className={r.note}><small>Pendientes para el próximo turno</small><div>{pending.length?pending.map((item,index)=>`${index+1}. ${item}`).join("\n"):"Sin pendientes informados."}</div></div>
-    <div className={r.note}><small>Nota de caja</small><div>{meta.closeNote||"Sin nota."}</div></div>
+    <div className={r.note}><small>Nota de apertura</small><div>{meta.openNote||"Sin nota."}</div></div><div className={r.note}><small>Nota de caja</small><div>{meta.closeNote||"Sin nota."}</div></div>
 
     <div className={r.movementsTitle}><h3>Movimientos</h3><span>{report.rows.length} registrados</span></div>
     <div className={r.movementList}>
