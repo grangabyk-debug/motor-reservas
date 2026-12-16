@@ -349,6 +349,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           fx_as_of: cross ? fxAsOf : null,
           estado: "confirmado",
           source: "manual",
+          cash_session_id: isCash(part.method) ? session?.id || null : null,
           provider: null,
           referencia: reference.trim() || null,
           charge_allocations: allocationRows[index],
