@@ -50,3 +50,6 @@ test("native Excel package has valid ZIP directory, XML cells, and no formulas f
  const end=bytes.length-22;assert.equal(v.getUint32(end,true),0x06054b50);assert.equal(v.getUint16(end+10,true),5);assert.equal(v.getUint32(end+16,true),p);
  const sheet=files["xl/worksheets/sheet1.xml"];assert.match(sheet,/t="inlineStr"><is><t xml:space="preserve">00012/);assert.match(sheet,/=1\+1 &amp; &lt;Pérez&gt;/);assert.match(sheet,/<c r="C2"><v>125.5<\/v><\/c>/);assert.doesNotMatch(sheet,/<f[ >]/);
 });
+
+import{filterOptions}from "../app/pms-next/features/reservations/reservationTableModel.mjs";
+test("reservation tag filters use stable ids and preserve archived history",()=>{const a={id:1,tags:[{id:"tag-a",label:"Llegada tarde",active:true},{id:"tag-b",label:"VIP",active:false}]};const b={id:2,tags:[{id:"tag-a",label:"Llegada tarde",active:true}]};assert.deepEqual(filterOptions([a,b],"tags"),[["tag-a","Llegada tarde"],["tag-b","VIP (archivada)"]]);assert.equal(matchesListFilters(a,["tags"],{tags:["tag-b"]}),true);assert.equal(matchesListFilters(b,["tags"],{tags:["tag-b"]}),false);assert.equal(matchesListFilters(a,["tags"],{tags:["VIP"]}),false);assert.equal(columnValue(a,"tags"),"Llegada tarde, VIP");assert.equal(columnValue({},"tags"),"")});
