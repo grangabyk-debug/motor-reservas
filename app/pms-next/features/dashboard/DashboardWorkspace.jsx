@@ -250,7 +250,10 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         .hl-frontoffice-kpi [class*="dragHandle"]{position:absolute;top:5px;right:5px}
         .hl-frontoffice-insights>article{grid-column:auto!important;min-width:0}
       `}</style>
-      <div className="hl-dash-greeting-row">
+      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
+      {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
+      {can("planning")&&<DashboardForecast data={data} offset={forecastOffset} onOffset={setForecastOffset} canFinance={can("reports")} onPlanning={()=>onNavigate?.("planning")}/>}
+      <div className="hl-dash-greeting-row" style={{marginTop:12}}>
         {welcomeVisible ? <div className="hl-dash-greeting">
           <DashboardWelcomeAvatar/>
           <DashboardHotelPhoto propertyId={propertyId} name={property?.name}/>
@@ -300,9 +303,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       </div>
 
       {can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>}
-      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
-      {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
-      {can("planning")&&<DashboardForecast data={data} offset={forecastOffset} onOffset={setForecastOffset} canFinance={can("reports")} onPlanning={()=>onNavigate?.("planning")}/>}
       <div className="hl-frontoffice-insights" style={{marginTop:10}}>
         <div style={{minWidth:0,display:"grid",gap:8}}><DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/></div>
       </div>
