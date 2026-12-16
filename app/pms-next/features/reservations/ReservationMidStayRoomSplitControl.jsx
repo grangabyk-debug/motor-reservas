@@ -11,7 +11,7 @@ const pad=value=>String(value).padStart(2,"0")
 const dateKey=date=>`${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`
 const fromKey=value=>{const[y,m,d]=String(value||"").slice(0,10).split("-").map(Number);return new Date(y,m-1,d,12)}
 const addDays=(value,amount)=>dateKey(new Date(fromKey(value).getTime()+amount*DAY))
-const minDate=(a,b)=>a&&b?(a<b?a:b):a||b
+const maxDate=(a,b)=>a&&b?(a>b?a:b):a||b
 const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",year:"numeric"}).format(fromKey(value)).replaceAll(".",""):"—"
 const uniqueIds=values=>[...new Set((values||[]).filter(Boolean).map(Number).filter(Number.isFinite))]
 const reservationIds=item=>uniqueIds([item?.habitacion_id,...(item?.habitaciones_ids||[])])
@@ -25,7 +25,8 @@ const roomOverlaps=(item,roomId,start,end)=>reservationIds(item).includes(Number
 function emit(detail){if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail}))}
 
 export default function ReservationMidStayRoomSplitControl({item,rooms=[],propertyId}){
-  const today=dateKey(new Date())
+  const[operationalDay,setOperationalDay]=useState("")
+  const today=operationalDay||dateKey(new Date())
   const initialActive=useMemo(()=>activeRoomIds(item,today),[item,today])
   const canRender=String(item?.estado||"").toLowerCase()==="alojado"&&!item?.no_show&&initialActive.length===1
   const initialSourceId=initialActive[0]||Number(item?.habitacion_id)||null
@@ -44,7 +45,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
   const[saving,setSaving]=useState(false)
   const[error,setError]=useState("")
 
-  useEffect(()=>{setOpen(false);setFresh(null);setTargetId("");setReason("");setError("")},[item?.id])
+  useEffect(()=>{setOpen(false);setFresh(null);setTargetId("");setReason("");setError("");setOperationalDay("")},[item?.id])
 
   const sourceId=useMemo(()=>{const active=fresh?activeRoomIds(fresh,today):initialActive;return active[0]||Number(fresh?.habitacion_id||initialSourceId)||null},[fresh,today,initialActive,initialSourceId])
   const sourceRoom=allRooms.find(room=>Number(room.id)===Number(sourceId))||rooms.find(room=>Number(room.id)===Number(sourceId))||initialSource||null
@@ -57,8 +58,8 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
   const currency=fresh?.moneda||item.moneda,display=value=>finalFromBookedNet(value,item),targetRate=rateMap.get(String(target?.id))??null,nextRate=reprice&&targetRate!=null?targetRate:currentRate
   const remainingNights=effectiveDate&&sourceEnd?Math.max(1,Math.round((fromKey(sourceEnd)-fromKey(effectiveDate))/DAY)):0
   const rateDifference=targetRate==null?0:display((targetRate-currentRate)*remainingNights)
-  const minSplitDate=sourceStart?addDays(sourceStart,1):""
-  const maxSplitDate=sourceEnd?minDate(today,addDays(sourceEnd,-1)):today
+  const minSplitDate=sourceStart?maxDate(today,addDays(sourceStart,1)):""
+  const maxSplitDate=sourceEnd?addDays(sourceEnd,-1):today
   const movementLocked=String(sourceDetail?.movement_locked||"").toLowerCase()==="true"||sourceDetail?.movement_locked===true
   const movementLockReason=String(sourceDetail?.movement_lock_reason||"").trim()
 
@@ -71,20 +72,22 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
     if(!propertyId||!item?.id)return
     setLoading(true);setError("")
     try{
-      const[reservationRes,roomRes]=await Promise.all([
+      const[reservationRes,roomRes,dayRes]=await Promise.all([
         supabase.from("reservas").select("id,property_id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show,tarifa_noche,moneda").eq("property_id",propertyId).eq("id",Number(item.id)).single(),
-        supabase.from("habitaciones").select("id,nombre,tipo,precio,estado,activa,sort_order").eq("property_id",propertyId).eq("activa",true).order("sort_order").order("nombre")
+        supabase.from("habitaciones").select("id,nombre,tipo,precio,estado,activa,sort_order").eq("property_id",propertyId).eq("activa",true).order("sort_order").order("nombre"),
+        supabase.rpc("hl_operational_date",{p_property_id:propertyId})
       ])
       if(reservationRes.error)throw reservationRes.error
       if(roomRes.error)throw roomRes.error
-      const row=reservationRes.data,active=activeRoomIds(row,today)
+      if(dayRes.error||!/^\d{4}-\d{2}-\d{2}$/.test(String(dayRes.data||"")))throw new Error("No se pudo confirmar el día operativo.")
+      const businessDay=String(dayRes.data),row=reservationRes.data,active=activeRoomIds(row,businessDay)
       if(String(row.estado||"").toLowerCase()!=="alojado")throw new Error("La reserva ya no está alojada.")
       if(active.length!==1)throw new Error(active.length>1?"Esta reserva tiene varias habitaciones activas. Cambiá la habitación desde el rooming del grupo.":"No encontramos una habitación activa para dividir.")
-      const source=active[0],start=roomStart(row,source),end=plannedEnd(row,source),minimum=addDays(start,1),maximum=minDate(today,addDays(end,-1))
+      const source=active[0],start=roomStart(row,source),end=plannedEnd(row,source),minimum=maxDate(businessDay,addDays(start,1)),maximum=addDays(end,-1)
       if(!minimum||!maximum||maximum<minimum)throw new Error("Todavía no hay un corte de noche válido para dividir esta estadía. Si el cambio ocurre el mismo día del ingreso, usá el cambio de habitación normal.")
       const detail=detailFor(row,source)
       if(String(detail?.movement_locked||"").toLowerCase()==="true"||detail?.movement_locked===true)throw new Error(`El movimiento de esta habitación está bloqueado${detail?.movement_lock_reason?`: ${detail.movement_lock_reason}`:""}.`)
-      setFresh(row);setAllRooms(roomRes.data||[]);setEffectiveDate(maximum);setTargetId("");setReason("");setReprice(false);setOpen(true)
+      setOperationalDay(businessDay);setFresh(row);setAllRooms(roomRes.data||[]);setEffectiveDate(minimum);setTargetId("");setReason("");setReprice(false);setOpen(true)
     }catch(err){emit({tone:"error",title:"No se puede dividir la reserva",message:err?.message||"No se pudo preparar el cambio de habitación.",duration:4800})}
     finally{setLoading(false)}
   }
@@ -93,7 +96,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
     if(!open||!fresh||!effectiveDate||!sourceEnd||!propertyId)return
     let cancelled=false
     async function check(){
-      setChecking(true);setError("");setRateMap(new Map());setReprice(false)
+      setChecking(true);setError("");setAvailability(new Map());setRateMap(new Map());setReprice(false)
       try{
         const[reservationRes,blockRes,pricing]=await Promise.all([
           supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).neq("id",Number(item.id)).neq("estado","cancelada").eq("no_show",false).lt("fecha_entrada",sourceEnd).gt("fecha_salida",effectiveDate),
@@ -115,7 +118,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
         }
         if(cancelled)return
         setAvailability(next);setRateMap(pricing.rates);setRateIssue(pricing.rateIssue)
-        setTargetId(current=>current&&!next.get(Number(current))?current:"")
+        setTargetId(current=>current&&next.has(Number(current))&&!next.get(Number(current))?current:"")
       }catch(err){if(!cancelled)setError(err?.message||"No se pudo comprobar la disponibilidad de habitaciones.")}
       finally{if(!cancelled)setChecking(false)}
     }
@@ -128,7 +131,8 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
     if(reprice&&targetRate==null)return setError(rateIssue||"No hay tarifa confirmada.")
     if(!targetId)return setError("Elegí la habitación de destino.")
     if(!reason.trim())return setError("Escribí el motivo del cambio de habitación.")
-    if(availability.get(Number(targetId)))return setError("La habitación elegida ya no está disponible para todo el tramo.")
+    if(!effectiveDate||effectiveDate<minSplitDate||effectiveDate>maxSplitDate)return setError("Elegí una fecha válida, a partir del día operativo.")
+    if(!availability.has(Number(targetId))||availability.get(Number(targetId)))return setError("La habitación elegida ya no está disponible para todo el tramo.")
     setSaving(true);setError("")
     try{
       if(reprice){const quote=await roomRatesForStay(propertyId,effectiveDate,sourceEnd,currency,[target]);const next=quote.rates.get(String(target.id))??null;if(next==null||Math.abs(next-targetRate)>.000001){setRateMap(quote.rates);setRateIssue(quote.rateIssue);setReprice(false);setError("La tarifa cambió. Revisá el nuevo precio antes de confirmar.");return}}
@@ -141,6 +145,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
         p_reason:reason.trim()
       })
       if(rpcError)throw rpcError
+      if(!data||Number(data.id)!==Number(item.id)||String(data.property_id)!==String(propertyId))throw new Error("No se confirmó la reserva actualizada. Revisá la ficha antes de volver a intentar.")
       setOpen(false)
       if(typeof window!=="undefined"){
         window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:Number(item.id),propertyId}}))
@@ -179,7 +184,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
         </div>
 
         <div className={s.formGrid}>
-          <label><span>Fecha del cambio</span><input type="date" min={minSplitDate} max={maxSplitDate} value={effectiveDate} disabled={saving} onChange={event=>{setEffectiveDate(event.target.value);setTargetId("")}}/><small>El tramo anterior termina ese día y el nuevo empieza desde esa misma fecha.</small></label>
+          <label><span>Fecha del cambio</span><input type="date" min={minSplitDate} max={maxSplitDate} value={effectiveDate} disabled={saving} onChange={event=>{setEffectiveDate(event.target.value);setTargetId("")}}/><small>El tramo anterior termina ese día y el nuevo empieza desde esa misma fecha. No se modifican noches operativas cerradas.</small></label>
           <label><span>Habitación de destino</span><select value={targetId} disabled={saving||checking} onChange={event=>{setTargetId(event.target.value);setReprice(false)}}><option value="">{checking?"Comprobando disponibilidad…":"Seleccionar habitación"}</option>{targetRooms.map(room=>{const unavailable=availability.get(Number(room.id));return <option key={room.id} value={room.id} disabled={Boolean(unavailable)}>Hab. {room.nombre} · {room.tipo||"Habitación"}{unavailable?` · ${unavailable}`:room.estado&&!["limpia","inspeccionada","libre"].includes(String(room.estado).toLowerCase())?` · ${room.estado}`:""}</option>})}</select><small>Solo aparecen como elegibles habitaciones libres durante todo el tramo restante.</small></label>
         </div>
 
@@ -199,7 +204,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
           <p>Los cargos ya registrados permanecen en su folio. Si un consumo debe pasar al nuevo tramo, se puede transferir entre folios desde la cuenta de la reserva.</p>
         </section>
 
-        <footer className={s.footer}><button type="button" className={s.cancel} disabled={saving} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" className={s.confirm} disabled={saving||checking||!targetId||!reason.trim()} onClick={confirm}>{saving?"Dividiendo…":"Confirmar división"}</button></footer>
+        <footer className={s.footer}><button type="button" className={s.cancel} disabled={saving} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" className={s.confirm} disabled={saving||checking||!targetId||!reason.trim()||!availability.has(Number(targetId))||Boolean(availability.get(Number(targetId)))} onClick={confirm}>{saving?"Dividiendo…":"Confirmar división"}</button></footer>
       </section>
     </div>:null}
   </>
