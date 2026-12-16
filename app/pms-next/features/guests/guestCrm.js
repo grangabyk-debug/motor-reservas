@@ -17,7 +17,7 @@ export function isOtaChannel(value){return /(booking(?:\.com)?|airbnb|expedia|de
 export function marketingState(guest={}){
   const marketing=guest.preferences?.marketing||{}
   const status=String(guest.status||"").toLowerCase()
-  const globalBlock=marketing.do_not_contact===true||marketing.suppressed===true||["blocked","deleted"].includes(status)
+  const globalBlock=marketing.do_not_contact===true||marketing.suppressed===true||["blocked","deleted","restricted"].includes(status)
   const email=marketing.email===true,whatsapp=marketing.whatsapp===true
   const emailBlocked=globalBlock||marketing.email_unsubscribed===true||marketing.email_suppressed===true
   const whatsappBlocked=globalBlock||marketing.whatsapp_unsubscribed===true||marketing.whatsapp_suppressed===true

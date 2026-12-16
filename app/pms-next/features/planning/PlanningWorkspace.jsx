@@ -1,4 +1,5 @@
 "use client"
+import{guestSelectionDraft}from"./guestSelectionModel.mjs"
 import{guestDetailsPayload,guestComposition}from"./reservationGuestModel.mjs"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{usePendingChanges,confirmDiscardAsync}from"../../core/SaveChanges"
@@ -35,7 +36,7 @@ const roomHas=(item,roomId)=>Number(item.habitacion_id)===Number(roomId)||(item.
 const overlaps=(item,start,end)=>item.fecha_entrada<end&&item.fecha_salida>start
 const uniqueIds=values=>[...new Set((values||[]).filter(Boolean).map(value=>String(value)))]
 
-export default function PlanningWorkspace({propertyId,property,onNavigate,newReservationRequest=0,active=true,allowedViews=[]}){
+export default function PlanningWorkspace({propertyId,property,onNavigate,newReservationRequest=0,newReservationGuest=null,active=true,allowedViews=[]}){
   const today=keyFromDate(new Date())
   const[anchor,setAnchor]=useState(today),[query,setQuery]=useState(""),[roomQuery,setRoomQuery]=useState(""),[typeFilter,setTypeFilter]=useState("all"),[channelFilter,setChannelFilter]=useState("all"),[statusFilter,setStatusFilter]=useState("all")
   const[selected,setSelected]=useState(null),[preview,setPreview]=useState(null),[dragging,setDragging]=useState(null),[dropCell,setDropCell]=useState(""),[saving,setSaving]=useState(false),[rateMove,setRateMove]=useState(null)
@@ -86,7 +87,7 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   useEffect(()=>{if(!preview)return;const clear=()=>setPreview(null),escape=event=>{if(event.key==="Escape")clear()};window.addEventListener("scroll",clear,true);window.addEventListener("resize",clear);window.addEventListener("blur",clear);window.addEventListener("keydown",escape);return()=>{window.removeEventListener("scroll",clear,true);window.removeEventListener("resize",clear);window.removeEventListener("blur",clear);window.removeEventListener("keydown",escape)}},[preview]);
   function closePlanningRecord(){setSelected(null);setPreview(null);data.load(true)}
   function openReservationRecord(id,section){onNavigate?.("reservations",{reservationId:id,reservationTab:section==="folio"?"folio":null,restoreScroll:false});if(typeof window!=="undefined")requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"auto"}))}
-  useEffect(()=>{if(!newReservationRequest||!data.rooms.length||lastNewReservationRequest.current===newReservationRequest)return;lastNewReservationRequest.current=newReservationRequest;openNewReservation()},[newReservationRequest,data.rooms.length,defaultRoomId])
+  useEffect(()=>{if(!newReservationRequest||!data.rooms.length||lastNewReservationRequest.current===newReservationRequest)return;lastNewReservationRequest.current=newReservationRequest;openNewReservation();if(newReservationGuest?.id)setDraft(d=>d?{...d,...guestSelectionDraft(newReservationGuest)}:d)},[newReservationRequest,data.rooms.length,defaultRoomId,newReservationGuest])
   useEffect(()=>{if(!quoteSeedKey||!data.rooms.length||typeof window==="undefined")return;const handler=()=>consumeQuoteSeed();handler();window.addEventListener("hl:pms-start-reservation-from-quote",handler);return()=>window.removeEventListener("hl:pms-start-reservation-from-quote",handler)},[quoteSeedKey,data.rooms.length])
   function clearDraft(){clearTimeout(draftTimer.current);draftTimer.current=null;clearReservationPending();if(draftKey)try{localStorage.removeItem(draftKey)}catch{}setHasSavedDraft(false);setDraft(null);setDraftState("");setFormError("")}
   function discardDraft(){if(saveLock.current)return;clearDraft();setFormOpen(false);setDrawerStep(0);data.setError("")}
