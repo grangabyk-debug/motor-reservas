@@ -7,6 +7,7 @@ import{supabase}from"../../../../lib/supabase"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{paidTotal,checkoutBalance}from"../../../pms-shared/core/paymentStatus.mjs"
 import useReservationsData from"./useReservationsData"
+import useReservationTags from"./useReservationTags"
 import ReservationRecord from"./ReservationRecord"
 import ReservationEditPanel from"./ReservationEditPanel"
 import ReservationActionBar from"./ReservationActionBar"
@@ -27,12 +28,13 @@ const RECORD_SELECT="id,numero_reserva,nombre_huesped,email_huesped,telefono_hue
 
 export default function ReservationsWorkspace({propertyId,onNavigate,allowedViews=[],focusReservationId,onFocusHandled,embedded=false,onCloseEmbedded}){
   const data=useReservationsData(propertyId,{completeHistory:!embedded})
+  const tagging=useReservationTags(propertyId,!embedded)
   const[query,setQuery]=useState(""),[mode,setMode]=useState("all"),[filterOpen,setFilterOpen]=useState(false),[paymentFilter,setPaymentFilter]=useState("all"),[createdFilter,setCreatedFilter]=useState("all"),[sortMode,setSortMode]=useState("created-desc"),[selected,setSelected]=useState(null),[saving,setSaving]=useState(""),[editOpen,setEditOpen]=useState(false),[checkoutConfirm,setCheckoutConfirm]=useState(null),[checkinConfirm,setCheckinConfirm]=useState(null),[checkinError,setCheckinError]=useState(""),[noShowConfirm,setNoShowConfirm]=useState(null),[noShowError,setNoShowError]=useState(""),[cancelConfirm,setCancelConfirm]=useState(null),[cancelError,setCancelError]=useState("")
   const {tableFilters,setTableFilters,tableColumns,setTableColumns,tableSort,setTableSort,tablePageSize,setTablePageSize}=useReservationTablePreferences(propertyId)
   const [tablePage,setTablePage]=useState(1)
   const focusReloadRef=useRef(null)
   const roomById=useMemo(()=>new Map(data.rooms.map(room=>[Number(room.id),room])),[data.rooms])
-  const items=useMemo(()=>data.reservations.map(item=>{const paid=data.paymentByReservation.get(Number(item.id))||0,rooms=roomIds(item).map(id=>roomById.get(id)).filter(Boolean);return{...item,property_id:propertyId,paid,payment:paymentState(item,paid),room:rooms[0]||roomById.get(Number(item.habitacion_id)),rooms}}),[data.reservations,data.paymentByReservation,roomById,propertyId])
+  const items=useMemo(()=>data.reservations.map(item=>{const paid=data.paymentByReservation.get(Number(item.id))||0,rooms=roomIds(item).map(id=>roomById.get(id)).filter(Boolean);return{...item,property_id:propertyId,paid,payment:paymentState(item,paid),room:rooms[0]||roomById.get(Number(item.habitacion_id)),rooms,tags:tagging.byReservation.get(String(item.id))||[]}}),[data.reservations,data.paymentByReservation,roomById,propertyId,tagging.byReservation])
   const modeCounts=useMemo(()=>({all:items.length,active:items.filter(item=>item.estado!=="cancelada"&&!item.no_show).length,noshow:items.filter(item=>item.no_show).length,trash:items.filter(item=>item.estado==="cancelada").length}),[items])
   const modeTitle=mode==="all"?"Todas las reservas":mode==="noshow"?"No Shows":mode==="trash"?"Reservas canceladas":"Reservas activas"
 
@@ -101,5 +103,5 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
   }
 
   if(embedded)return <div role="status" style={{padding:24,color:"var(--muted)"}}>{data.error||"Cargando ficha de la reserva…"}</div>
-  return <><ReservationList canExport={allowedViews.includes("reports")||allowedViews.includes("receptionreports")} tableFilters={tableFilters} setTableFilters={setTableFilters} tableColumns={tableColumns} setTableColumns={setTableColumns} tableSort={tableSort} setTableSort={setTableSort} tablePage={tablePage} setTablePage={setTablePage} tablePageSize={tablePageSize} setTablePageSize={setTablePageSize} allItems={items} propertyId={propertyId} mode={mode} setMode={setMode} modeTitle={modeTitle} modeCounts={modeCounts} query={query} setQuery={setQuery} sortMode={sortMode} setSortMode={setSortMode} filterOpen={filterOpen} setFilterOpen={setFilterOpen} paymentFilter={paymentFilter} setPaymentFilter={setPaymentFilter} createdFilter={createdFilter} setCreatedFilter={setCreatedFilter} visible={visible} data={data} saving={saving} onOpen={openRecord} onCheckin={requestCheckIn} onCheckout={checkout} onNoShow={requestNoShow} onCancel={cancel} onRestore={restore}/>{checkinDialog}{noShowDialog}{cancellationDialog}{checkoutDialog}</>
+  return <><ReservationList tagging={tagging} canExport={allowedViews.includes("reports")||allowedViews.includes("receptionreports")} tableFilters={tableFilters} setTableFilters={setTableFilters} tableColumns={tableColumns} setTableColumns={setTableColumns} tableSort={tableSort} setTableSort={setTableSort} tablePage={tablePage} setTablePage={setTablePage} tablePageSize={tablePageSize} setTablePageSize={setTablePageSize} allItems={items} propertyId={propertyId} mode={mode} setMode={setMode} modeTitle={modeTitle} modeCounts={modeCounts} query={query} setQuery={setQuery} sortMode={sortMode} setSortMode={setSortMode} filterOpen={filterOpen} setFilterOpen={setFilterOpen} paymentFilter={paymentFilter} setPaymentFilter={setPaymentFilter} createdFilter={createdFilter} setCreatedFilter={setCreatedFilter} visible={visible} data={data} saving={saving} onOpen={openRecord} onCheckin={requestCheckIn} onCheckout={checkout} onNoShow={requestNoShow} onCancel={cancel} onRestore={restore}/>{checkinDialog}{noShowDialog}{cancellationDialog}{checkoutDialog}</>
 }
