@@ -22,5 +22,5 @@ export default function useReservationTablePreferences(propertyId){
  },[propertyId])
  useEffect(()=>{if(entry.key)try{window.localStorage.setItem(entry.key,JSON.stringify(entry.prefs))}catch{}},[entry])
  function update(field,value){setEntry(old=>({...old,prefs:normalizeTablePreferences({...old.prefs,[field]:typeof value==="function"?value(old.prefs[field]):value})}))}
- return{tableFilters:entry.prefs.filters,setTableFilters:v=>update("filters",v),tableColumns:entry.prefs.columns,setTableColumns:v=>update("columns",v),tableSort:entry.prefs.sort,setTableSort:v=>update("sort",v),tablePageSize:entry.prefs.pageSize,setTablePageSize:v=>update("pageSize",v)}
+ return{favorites:entry.prefs.favorites,setFavorites:v=>update("favorites",v),tableFilters:entry.prefs.filters,setTableFilters:v=>update("filters",v),tableColumns:entry.prefs.columns,setTableColumns:v=>update("columns",v),tableSort:entry.prefs.sort,setTableSort:v=>update("sort",v),tablePageSize:entry.prefs.pageSize,setTablePageSize:v=>update("pageSize",v)}
 }
