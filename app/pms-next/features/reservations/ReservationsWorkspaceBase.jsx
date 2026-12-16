@@ -16,7 +16,8 @@ import ReservationCancellationDialog from"./ReservationCancellationDialog"
 import CheckoutBalanceDialog from"./CheckoutBalanceDialog"
 import ReservationList from"./ReservationList"
 import{matchesReservationSearch}from"./reservationListPresentation.mjs"
-import{defaultColumns,defaultEnabled,matchesListFilters}from"./reservationTableModel.mjs"
+import{matchesListFilters}from"./reservationTableModel.mjs"
+import useReservationTablePreferences from"./useReservationTablePreferences"
 
 const roomIds=item=>[...new Set([item.habitacion_id,...(item.habitaciones_ids||[])].filter(Boolean).map(Number))]
 const dateKey=date=>{const value=date instanceof Date?date:new Date(date);return`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,"0")}-${String(value.getDate()).padStart(2,"0")}`}
@@ -25,9 +26,10 @@ const reservationStatusLabel=value=>value==="alojado"?"En hotel":value==="finali
 const RECORD_SELECT="id,numero_reserva,nombre_huesped,email_huesped,telefono_huesped,habitacion_id,habitaciones_ids,habitaciones_detalle,fecha_entrada,fecha_salida,estado,no_show,no_show_at,no_show_release_date,no_show_penalty_amount,no_show_penalty_status,no_show_note,garantia_tipo,garantia_marca,garantia_ultimos4,canal_reserva,codigo_canal,precio_total,precio_sin_impuestos_nacionales,iva_porcentaje,iva_importe,impuestos_desglosados,condicion_iva_huesped,subtotal,descuento_tipo,descuento_valor,descuento_importe,tarifa_noche,noches,moneda,cantidad_huespedes,guest_profile_id,notas,created_at,tipo_estadia,servicios,mascotas_total,cochera_total,extra,extra_descripcion,early_checkin_importe,late_checkout_importe,regimen,hora_llegada_estimada,hora_salida_estimada,pais_huesped,nacionalidad_huesped,tipo_documento_huesped,dni_huesped,cancellation_policy_id,cancellation_policy_snapshot,cancelled_at,cancellation_penalty_amount,cancellation_penalty_status,cancellation_note"
 
 export default function ReservationsWorkspace({propertyId,onNavigate,allowedViews=[],focusReservationId,onFocusHandled,embedded=false,onCloseEmbedded}){
-  const data=useReservationsData(propertyId)
+  const data=useReservationsData(propertyId,{completeHistory:!embedded})
   const[query,setQuery]=useState(""),[mode,setMode]=useState("all"),[filterOpen,setFilterOpen]=useState(false),[paymentFilter,setPaymentFilter]=useState("all"),[createdFilter,setCreatedFilter]=useState("all"),[sortMode,setSortMode]=useState("created-desc"),[selected,setSelected]=useState(null),[saving,setSaving]=useState(""),[editOpen,setEditOpen]=useState(false),[checkoutConfirm,setCheckoutConfirm]=useState(null),[checkinConfirm,setCheckinConfirm]=useState(null),[checkinError,setCheckinError]=useState(""),[noShowConfirm,setNoShowConfirm]=useState(null),[noShowError,setNoShowError]=useState(""),[cancelConfirm,setCancelConfirm]=useState(null),[cancelError,setCancelError]=useState("")
-  const [tableFilters,setTableFilters]=useState({enabled:[...defaultEnabled],values:{}}),[tableColumns,setTableColumns]=useState([...defaultColumns]),[tableSort,setTableSort]=useState({key:"booked",direction:"desc"}),[tablePage,setTablePage]=useState(1),[tablePageSize,setTablePageSize]=useState(25)
+  const {tableFilters,setTableFilters,tableColumns,setTableColumns,tableSort,setTableSort,tablePageSize,setTablePageSize}=useReservationTablePreferences(propertyId)
+  const [tablePage,setTablePage]=useState(1)
   const focusReloadRef=useRef(null)
   const roomById=useMemo(()=>new Map(data.rooms.map(room=>[Number(room.id),room])),[data.rooms])
   const items=useMemo(()=>data.reservations.map(item=>{const paid=data.paymentByReservation.get(Number(item.id))||0,rooms=roomIds(item).map(id=>roomById.get(id)).filter(Boolean);return{...item,property_id:propertyId,paid,payment:paymentState(item,paid),room:rooms[0]||roomById.get(Number(item.habitacion_id)),rooms}}),[data.reservations,data.paymentByReservation,roomById,propertyId])
