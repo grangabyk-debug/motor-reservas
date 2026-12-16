@@ -8,6 +8,7 @@ import useDashboardData from "./useDashboardData"
 import DashboardOperationsPulse from "./DashboardOperationsPulse"
 import s from "./dashboard.module.css"
 import ReceptionDesk from "./ReceptionDesk"
+import PlanningReservationSheet from "../planning/PlanningReservationSheet"
 import DashboardForecast from "./DashboardForecast"
 import v from "./dashboardViz.module.css"
 import u from "./dashboardUnified.module.css"
@@ -85,9 +86,11 @@ function DashboardWelcomeAvatar() {
 import ReceptionCounters from "./ReceptionCounters"
 
 export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [], active = true }) {
-  const data = useDashboardData(propertyId, allowedViews.includes("maintenance"),allowedViews.includes("planning"))
-  const m = data.metrics
   const [opsDay, setOpsDay] = useState(0),[deskView,setDeskView]=useState("arrivals")
+  const [deskReservation,setDeskReservation]=useState(null),[forecastOffset,setForecastOffset]=useState(0)
+  const data = useDashboardData(propertyId, allowedViews.includes("maintenance"),allowedViews.includes("planning"),opsDay,allowedViews.includes("reservations"),forecastOffset)
+  const m = data.metrics
+  useEffect(()=>{setDeskReservation(null);setOpsDay(0);setForecastOffset(0)},[propertyId])
   const [opsQuery, setOpsQuery] = useState("")
   const [pendingOnly,setPendingOnly] = useState(false)
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGETS)
@@ -143,7 +146,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   }
 
   const quickLinks = shortcuts.filter((item) => can(item.id))
-  const ops = data.operationsByOffset?.[opsDay] || { arrivals: [], inhouse: [], departures: [] }
+  const ops = data.deskOps
   const assistantContext = useMemo(() => {
     const current = data.operationsByOffset?.[0] || { arrivals: [], inhouse: [], departures: [] }
     const unique = new Map()
@@ -184,7 +187,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
     }
   }, [data.operationsByOffset, m, propertyId, property?.name])
 
-  const openReservation = (item) => onNavigate?.("reservations", { reservationId: item.id })
+  const openReservation = (item,section="overview") => setDeskReservation({propertyId,item,section})
 
   const widgets = {
     occupancy: { label: "Ocupación prevista", value: `${m.occupancy.toFixed(0)}%`, note: `${m.inhouse} / ${m.totalRooms} hab. reservadas`, view: "planning", tone: "violet", icon: "occupancy" },
@@ -247,7 +250,10 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         .hl-frontoffice-kpi [class*="dragHandle"]{position:absolute;top:5px;right:5px}
         .hl-frontoffice-insights>article{grid-column:auto!important;min-width:0}
       `}</style>
-      <div className="hl-dash-greeting-row">
+      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
+      {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
+      {can("planning")&&<DashboardForecast data={data} offset={forecastOffset} onOffset={setForecastOffset} canFinance={can("reports")} onPlanning={()=>onNavigate?.("planning")}/>}
+      <div className="hl-dash-greeting-row" style={{marginTop:12}}>
         {welcomeVisible ? <div className="hl-dash-greeting">
           <DashboardWelcomeAvatar/>
           <DashboardHotelPhoto propertyId={propertyId} name={property?.name}/>
@@ -297,8 +303,6 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       </div>
 
       {can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>}
-      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation}/>}
-      {can("planning")&&<DashboardForecast data={data} onPlanning={()=>onNavigate?.("planning")}/>}
       <div className="hl-frontoffice-insights" style={{marginTop:10}}>
         <div style={{minWidth:0,display:"grid",gap:8}}><DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/></div>
       </div>
