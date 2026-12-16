@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import { convertCurrency, pricingFromSettings } from "../../core/currency"
 import ReservationPaymentChargeSelector from "./ReservationPaymentChargeSelector"
+import useCashReceiptDrawer from "./useCashReceiptDrawer"
 import { accountChargeBalance, verifyFreshChargeBalance, allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment, scopedPaymentLines, readFolioPaymentScope } from "./paymentChargeUtils"
 import s from "./cashActions.module.css"
 
@@ -73,7 +74,9 @@ function SearchReservations({ propertyId, onSelect }) {
   </div>
 }
 
-export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session, onClose, onSaved, actualReceiptsOnly = false }) {
+export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session: initialSession, onClose, onSaved, actualReceiptsOnly = false }) {
+  const drawer=useCashReceiptDrawer(propertyId,initialSession)
+  const session=drawer.session
   const [reservation, setReservation] = useState(null)
   const [targetFolio,setTargetFolio]=useState(null)
   const [payments, setPayments] = useState([])
@@ -433,8 +436,8 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
               <label className={s.field}><span>Efectivo recibido ({cashPart.currency})</span><input type="number" min="0" step="0.01" value={cashReceived} onChange={event => setCashReceived(event.target.value)} placeholder={String(cashTarget)} /></label>
               <div className={s.field}><span>Vuelto</span><b>{cashReceived ? money(change, cashPart.currency) : "—"}</b><small>Parte en efectivo: {money(cashTarget, cashPart.currency)}</small></div>
             </div> : null}
-            {cashPart && session ? <p className={s.hint}><b>Caja que recibe el efectivo:</b> {session.drawer_name||"Caja principal"}</p> : null}
-            {cashPart && !session ? <p className={s.hint}>La caja está cerrada. Abrila antes de registrar un cobro en efectivo.</p> : null}
+            {cashPart&&drawer.shifts.length>1?<label className={s.field}><span>Caja que recibe el efectivo</span><select value={drawer.choice} disabled={saving} onChange={e=>drawer.setChoice(e.target.value)}><option value="">Seleccioná una caja abierta</option>{drawer.shifts.map(r=><option key={r.id} value={r.id}>{r.drawer_name||"Caja principal"}</option>)}</select></label>:cashPart&&session?<p className={s.hint}><b>Caja que recibe el efectivo:</b> {session.drawer_name||"Caja principal"}</p>:null}
+            {cashPart && !session ? <p className={s.hint}>{drawer.error||(!drawer.ready?"Consultando cajas…":drawer.shifts.length?"Seleccioná la caja que recibe el efectivo.":"La caja está cerrada. Abrila antes de registrar un cobro en efectivo.")}</p> : null}
           </> : pending <= 0 && account.consistent ? <p className={s.hint}>La cuenta está saldada.</p> : null}
 
           <p className={s.hint} aria-live="polite"><b>Saldo después de este cobro:</b> {money(Math.max(0, roundMoney(pending - (split ? (splitValid ? splitTotal : 0) : (singleValid ? singleApplied : 0)))), reservationCurrency)}. El saldo actual no cambia hasta registrar el pago.</p>
