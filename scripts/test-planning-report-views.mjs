@@ -81,3 +81,5 @@ test("cash history distinguishes overages and shortages in each currency, never 
 
 import{resolveOpenCashSession}from"../app/pms-next/features/finance/financePresentationModel.mjs"
 test("cash session routing never infers latest drawer or accepts another property's shift",()=>{const a={id:"a",property_id:"p",status:"open"},b={id:"b",property_id:"p",status:"open"};assert.equal(resolveOpenCashSession([],"p"),null);assert.equal(resolveOpenCashSession([a],"p"),a);assert.throws(()=>resolveOpenCashSession([a,b],"p"),/varias cajas/);assert.equal(resolveOpenCashSession([a,b],"p","b"),b);assert.throws(()=>resolveOpenCashSession([{...a,status:"closed"}],"p","a"),/no está abierta/);assert.throws(()=>resolveOpenCashSession([{...b,property_id:"other"}],"p","b"),/propiedad/)})
+
+test("drawer history preserves old default sessions and isolates another drawer",()=>{const rows=[{id:"old",drawer_id:null},{id:"a",drawer_id:"main"},{id:"b",drawer_id:"restaurant"}];assert.deepEqual(filterCashSessions(rows,{drawer:"main",defaultDrawerId:"main"}).map(r=>r.id),["old","a"]);assert.deepEqual(filterCashSessions(rows,{drawer:"restaurant",defaultDrawerId:"main"}).map(r=>r.id),["b"])})
