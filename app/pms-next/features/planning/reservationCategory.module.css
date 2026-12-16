@@ -14,3 +14,5 @@
 .confirmDestination{display:grid;gap:5px;font-size:12px;color:var(--muted)}.confirmDestination select{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panelSolid);color:var(--text);padding:6px 8px;font:inherit}
 
 .splitOption{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panelSolid)}.splitOption .policyFact:last-of-type{border-bottom:0}
+
+.autoAssign{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:9px;border:1px solid var(--line);border-radius:8px}.autoAssign small{flex:1;min-width:150px;color:var(--muted);font-size:11px;line-height:1.4}
