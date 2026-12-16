@@ -8,7 +8,7 @@ import{supabase}from"../../../../lib/supabase"
 import usePlanningData from"./usePlanningData"
 import PlanningToolbar from"./PlanningToolbar"
 import PlanningCalendar from"./PlanningCalendar"
-import{normalizeZoom}from"./planningZoom.mjs"
+import{normalizeZoom,normalizePlanningWindow}from"./planningZoom.mjs"
 import{planningMoveDates}from"./planningMovementModel.mjs"
 import{planningSearchProjection}from"./planningSearchModel.mjs"
 import ReservationPreview from"./ReservationPreview"
@@ -30,7 +30,7 @@ const fromKey=value=>{const[y,m,d]=String(value).split("-").map(Number);return n
 const addDays=(value,amount)=>keyFromDate(new Date(fromKey(value).getTime()+amount*DAY))
 const diffDays=(a,b)=>Math.round((fromKey(b)-fromKey(a))/DAY)
 const shortDate=value=>new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short"}).format(fromKey(value)).replace(".","")
-const DEFAULT_SETTINGS={zoom:38,expanded:true,showAvailability:true,showOccupancy:false,showPrice:false,showId:false,showFilters:false,shadeWeekends:true,blockDiagonal:false}
+const DEFAULT_SETTINGS={zoom:38,windowDays:14,expanded:true,showAvailability:true,showOccupancy:false,showPrice:false,showId:false,showFilters:false,shadeWeekends:true,blockDiagonal:false}
 const roomHas=(item,roomId)=>Number(item.habitacion_id)===Number(roomId)||(item.habitaciones_ids||[]).map(Number).includes(Number(roomId))
 const overlaps=(item,start,end)=>item.fecha_entrada<end&&item.fecha_salida>start
 const uniqueIds=values=>[...new Set((values||[]).filter(Boolean).map(value=>String(value)))]
@@ -43,8 +43,8 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const[settings,setSettings]=useState(DEFAULT_SETTINGS),[settingsOpen,setSettingsOpen]=useState(false),[selecting,setSelecting]=useState(false),[rangeSelection,setRangeSelection]=useState(null)
   const lastNewReservationRequest=useRef(0),formErrorTimer=useRef(null),draftTimer=useRef(null),saveLock=useRef(false)
 
-  const days=useMemo(()=>Array.from({length:52},(_,index)=>addDays(anchor,index-2)),[anchor]),windowStart=days[0],windowEndExclusive=addDays(days.at(-1),1)
-  const data=usePlanningData(propertyId,windowStart,windowEndExclusive),dayWidth=normalizeZoom(settings.zoom)
+  const windowDays=normalizePlanningWindow(settings.windowDays),days=useMemo(()=>Array.from({length:windowDays},(_,index)=>addDays(anchor,index)),[anchor,windowDays]),windowStart=days[0],windowEndExclusive=addDays(days.at(-1),1)
+  const data=usePlanningData(propertyId,addDays(anchor,-2),addDays(anchor,50)),dayWidth=normalizeZoom(settings.zoom)
   const roomById=useMemo(()=>new Map(data.rooms.map(room=>[Number(room.id),room])),[data.rooms])
   const defaultRoomId=useMemo(()=>[...data.rooms].filter(room=>room.activa!==false&&room.estado!=="mantenimiento").sort((a,b)=>(Number(a.precio)||0)-(Number(b.precio)||0)||String(a.nombre||"").localeCompare(String(b.nombre||""),"es",{numeric:true}))[0]?.id||data.rooms[0]?.id||null,[data.rooms])
   const defaultPolicyId=useMemo(()=>data.cancellationPolicies?.find(policy=>policy.is_default)?.id||"",[data.cancellationPolicies])
@@ -60,7 +60,7 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const searchActive=Boolean(query.trim()||roomQuery.trim())
   const selectableRooms=useMemo(()=>expandedPlanningRooms(roomGroups,collapsedGroups,searchActive),[roomGroups,collapsedGroups,searchActive])
   const selectableKey=JSON.stringify(selectableRooms.map(room=>String(room.id)))
-  useEffect(()=>{setSelecting(false);setRangeSelection(null)},[selectableKey,anchor])
+  useEffect(()=>{setSelecting(false);setRangeSelection(null)},[selectableKey,anchor,windowDays])
   function toggleRoomGroup(key){if(searchActive||dragging||selecting||rangeSelection||saving||selected||formOpen||rateMove)return;setPreview(null);setCollapsedGroups(current=>({...current,[key]:!current[key]}))}
   const visibleReservations=useMemo(()=>planningSearchProjection(data.reservations.filter(item=>{if(item.no_show)return false;if(statusFilter!=="all"&&planningStage(item,today)!==statusFilter)return false;if(channelFilter!=="all"&&(item.canal_reserva||"Walk-in")!==channelFilter)return false;return true}),roomById,query),[data.reservations,statusFilter,channelFilter,query,roomById,today])
   const searchMatches=useMemo(()=>new Set(visibleReservations.filter(item=>item._planningSearchMatch===true&&visibleRooms.some(room=>roomHas(item,room.id))&&overlaps(item,windowStart,windowEndExclusive)).map(item=>String(item.id))).size,[visibleReservations,visibleRooms,windowStart,windowEndExclusive])
@@ -74,7 +74,7 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   useEffect(()=>{if(draft&&!draft.cancellationPolicyId&&defaultPolicyId)setDraft(current=>({...current,cancellationPolicyId:defaultPolicyId}))},[defaultPolicyId,draft?.cancellationPolicyId])
 
   function showFormError(message){setFormError(message);if(formErrorTimer.current)clearTimeout(formErrorTimer.current);formErrorTimer.current=setTimeout(()=>setFormError(""),4200)}
-  function changeSetting(name,value){if(name==="zoom"){value=normalizeZoom(value);setPreview(null)}if(name==="showFilters"&&value){setSettingsOpen(false);setPreview(null)}setSettings(current=>({...current,[name]:value}))}
+  function changeSetting(name,value){if(name==="windowDays"){value=normalizePlanningWindow(value);setPreview(null)}if(name==="zoom"){value=normalizeZoom(value);setPreview(null)}if(name==="showFilters"&&value){setSettingsOpen(false);setPreview(null)}setSettings(current=>({...current,[name]:value}))}
   useEffect(()=>{if(!active||selected||formOpen){setSettings(current=>current.showFilters?{...current,showFilters:false}:current);setSettingsOpen(false)}},[active,selected,formOpen]);
   function roomRate(roomIds){return uniqueIds(roomIds).reduce((sum,id)=>sum+(Number(data.rooms.find(room=>String(room.id)===id)?.precio)||0),0)}
   function makeDraft(roomId=defaultRoomId,start=today,end=addDays(start,1),roomIds=[roomId]){const ids=uniqueIds(roomIds.length?roomIds:[roomId]);return{firstName:"",lastName:"",email:"",phone:"",country:"",roomId:ids[0]||"",roomIds:ids,start,end,status:"confirmada",guests:1,rate:roomRate(ids),currency:"ARS",channel:"Walk-in",voucher:"",discountType:"none",discountValue:0,discountReason:"",discountReasonDetail:"",notes:"",cancellationPolicyId:defaultPolicyId}}
