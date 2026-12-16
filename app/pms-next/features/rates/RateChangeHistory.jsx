@@ -2,7 +2,7 @@
 import{useEffect,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./rates.module.css"
-const labels={price:"Precio neto",min_stay:"Estadía mínima",stop_sell:"Venta cerrada",closed_to_arrival:"Cerrado llegada",closed_to_departure:"Cerrado salida"}
+const labels={price:"Precio neto",min_stay:"Estadía mínima",max_stay:"Estadía máxima",stop_sell:"Venta cerrada",closed_to_arrival:"Cerrado llegada",closed_to_departure:"Cerrado salida"}
 const value=v=>v==null?"—":typeof v==="boolean"?v?"Sí":"No":new Intl.NumberFormat("es-AR",{maximumFractionDigits:6}).format(v)
 export default function RateChangeHistory({propertyId,rooms,onClose}){
  const[page,setPage]=useState(0),[rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("")
