@@ -8,7 +8,7 @@ export const emptyGuestFilters={country:"",status:"",level:"",tag:"",from:"",to:
 export default function GuestDirectory({rows,guests,loading,error,query,setQuery,order,setOrder,segment,setSegment,counts,filters,setFilters,onNew,onOpen,onRefresh,fmtDate,vipLabel,spendLabel,canEdit,crmEnabled}){
  const[page,setPage]=useState(1),[pageSize,setPageSize]=useState(25),[advanced,setAdvanced]=useState(false)
  const pages=Math.max(1,Math.ceil(rows.length/pageSize)),current=Math.min(page,pages),shown=rows.slice((current-1)*pageSize,current*pageSize)
- const countries=[...new Set(guests.map(guestCountry).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")),tags=[...new Set(guests.flatMap(g=>g.tags||[]))].sort((a,b)=>a.localeCompare(b,"es"))
+ const countries=[...new Map(guests.map(guestCountry).filter(Boolean).map(c=>[normalizeGuest(c),c])).values()].sort((a,b)=>a.localeCompare(b,"es")),tags=[...new Set(guests.flatMap(g=>g.tags||[]))].sort((a,b)=>a.localeCompare(b,"es"))
  useEffect(()=>{setPage(1)},[query,order,segment,filters,pageSize])
  const change=(key,value)=>setFilters(v=>({...v,[key]:value}))
  const reset=()=>{setQuery("");setSegment("");setOrder("name");setFilters({...emptyGuestFilters})}

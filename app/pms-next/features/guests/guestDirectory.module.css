@@ -15,7 +15,7 @@
 .scroll table{width:100%;min-width:950px;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
 .scroll :is(th,td){padding:10px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}
 .scroll th{background:var(--bg);color:var(--muted);font-size:12px;position:sticky;top:0;z-index:1;white-space:nowrap}
-.scroll tr:hover td{background:var(--bg2)}.scroll td small{display:block;margin-top:4px}
+.directory .scroll :is(th,td):nth-child(3){min-width:92px;overflow-wrap:normal;word-break:normal}.scroll tr:hover td{background:var(--bg2)}.scroll td small{display:block;margin-top:4px}
 .scroll p{padding:10px}
 .directory .name,.history .name{font-weight:750;color:var(--accent);border:0;background:transparent;padding:0;text-align:left;min-height:26px;cursor:pointer}
 .status{font-size:11px;font-weight:700;border-radius:5px;padding:4px 6px;background:var(--bg2);white-space:nowrap}

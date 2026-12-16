@@ -2,7 +2,7 @@ const day=v=>String(v||"").slice(0,10)
 const excluded=r=>r.no_show===true||["cancelada","fusionada","no_show","borrador","presupuesto","tentativa_vencida"].includes(r.estado)
 export const normalizeGuest=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()
 const digits=v=>String(v||"").replace(/\D/g,"")
-export const guestCountry=g=>g.country||g.nationality||""
+export const guestCountry=g=>String(g.country||g.nationality||"").trim().replace(/\s+/g," ").replace(/^\p{Ll}/u,c=>c.toUpperCase())
 export const guestStatusLabel=value=>({active:"Activo",watch:"Atención",restricted:"Restringido"})[value]||"Sin estado"
 export function guestStayKind(r,today){
  if(r.no_show||r.estado==="no_show")return"no_show"
@@ -22,7 +22,7 @@ export function guestDirectoryRows(guests,query="",segment=null,order="name",fil
  if(from&&to&&from>to)return []
  return guests.filter(g=>
   !g.merged_into_id&&(!segment||segment.match(g))&&
-  (!country||guestCountry(g)===country)&&(!status||g.status===status)&&(!level||g.vip_level===level)&&(!tag||(g.tags||[]).includes(tag))&&
+  (!country||normalizeGuest(guestCountry(g))===normalizeGuest(country))&&(!status||g.status===status)&&(!level||g.vip_level===level)&&(!tag||(g.tags||[]).includes(tag))&&
   ((!from&&!to)||(g.history||[]).some(r=>["completed","inhouse","upcoming","pending"].includes(r.stayKind)&&(!from||day(r.fecha_salida)>from)&&(!to||day(r.fecha_entrada)<=to)))&&
   (!q||normalizeGuest([g.full_name,g.email,g.phone,g.document_number,g.country,g.nationality,g.dominantChannel,...(g.tags||[]),...(g.history||[]).map(r=>r.numero_reserva||r.id)].join(" ")).includes(q)||(phoneDigits.length>=5&&/^\+?[\d\s()-]+$/.test(q)&&[g.phone,g.document_number].some(v=>digits(v).includes(phoneDigits))))
  ).sort((a,b)=>{
