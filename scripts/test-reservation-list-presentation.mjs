@@ -22,3 +22,19 @@ test("sort amounts separately by currency and keep mandatory columns",()=>{
  assert.deepEqual(cleanColumns(["guest","total","total","invalid"]),["number","guest","total"])
  assert.deepEqual(cleanColumns(defaultColumns),defaultColumns)
 });
+
+import{normalizeTablePreferences,reservationPreferenceKey}from "../app/pms-next/features/reservations/reservationTablePreferences.mjs";
+test("table preferences sanitize stale schema, invalid dates, required columns and page sizes",()=>{
+ const p=normalizeTablePreferences({filters:{enabled:["arrival","invalid","status","status"],values:{arrival:{from:"2026-12-31",to:"2026-12-01"},status:["confirmada","confirmada",42]}},columns:["room","total","invalid"],sort:{key:"invalid",direction:"asc"},pageSize:500});
+ assert.deepEqual(p.filters,{enabled:["arrival","status"],values:{status:["confirmada"]}});
+ assert.deepEqual(p.columns,["guest","number","room","total"]);
+ assert.deepEqual(p.sort,{key:"booked",direction:"asc"});assert.equal(p.pageSize,25);
+ assert.deepEqual(normalizeTablePreferences(p),p);
+ assert.deepEqual(normalizeTablePreferences({filters:{enabled:[],values:{status:["confirmada"]}}}).filters,{enabled:[],values:{}});
+});
+test("preferences are scoped by authenticated user and property",()=>{
+ assert.notEqual(reservationPreferenceKey("u1","p1"),reservationPreferenceKey("u1","p2"));
+ assert.notEqual(reservationPreferenceKey("u1","p1"),reservationPreferenceKey("u2","p1"));
+ assert.equal(reservationPreferenceKey(null,"p1"),null);
+ assert.notEqual(reservationPreferenceKey("a:b","c"),reservationPreferenceKey("a","b:c"));
+});
