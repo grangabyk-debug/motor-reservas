@@ -2,7 +2,7 @@
 const money=n=>{const v=Number(n);if(n==null||!Number.isFinite(v))throw Error("Importe contable no disponible.");return Math.round(v*100)}
 const currency=v=>{const s=String(v||"").toUpperCase();if(!/^[A-Z]{3}$/.test(s))throw Error("Moneda contable no disponible.");return s}
 export function exportFinanceModel(reservations,{folios,items,allocations,deposits}){
- const ids=new Set(reservations.map(r=>String(r.id))), byId=new Map(), currencies=new Set()
+ const ids=new Set(reservations.map(r=>String(r.id))), byId=new Map(), currencies=new Set(reservations.map(r=>currency(r.moneda)))
  const result=id=>{id=String(id);if(!ids.has(id))throw Error("Movimiento fuera de la selección.");if(!byId.has(id))byId.set(id,{folios:new Map(),deposits:new Map()});return byId.get(id)}
  const fm=new Map()
  for(const f of folios){const cur=currency(f.currency),r=result(f.reservation_id);currencies.add(cur);fm.set(String(f.id),{r,cur,id:String(f.reservation_id)});if(!r.folios.has(cur))r.folios.set(cur,0)}
@@ -19,6 +19,6 @@ export function financialExportValue(model,id,key,cur){
  return ""
 }
 export function financialExportColumns(selected,model){
- const currencies=model.currencies.length?model.currencies:["ARS"]
+ const currencies=model.currencies
  return selected.flatMap(k=>k==="folioBalance"||k==="heldDeposit"?currencies.map(cur=>({key:k,currency:cur,label:(k==="folioBalance"?"Saldo de folios":"Depósitos retenidos")+" ("+cur+")"})):[{key:k}])
 }
