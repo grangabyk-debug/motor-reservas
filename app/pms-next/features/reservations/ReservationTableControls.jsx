@@ -2,7 +2,7 @@
 import{useState}from"react"
 import{listColumns,defaultColumns,defaultEnabled,filterLabels,dateFilters,filterOptions,hasCriterion,cleanColumns}from"./reservationTableModel.mjs"
 import s from"./reservationList.module.css"
-function Field({name,value,onChange,items}){
+export function Field({name,value,onChange,items}){
  if(dateFilters.includes(name))return <div className={s.dateRange}><label>Desde<input type="date" value={value?.from||""} onChange={e=>onChange({...value,from:e.target.value})}/></label><label>Hasta<input type="date" min={value?.from||undefined} value={value?.to||""} onChange={e=>onChange({...value,to:e.target.value})}/></label></div>
  const options=filterOptions(items,name),selected=Array.isArray(value)?value:[]
  return <div className={s.optionList}>{options.length?options.map(([id,label])=><label key={id}><input type="checkbox" checked={selected.includes(id)} onChange={e=>onChange(e.target.checked?[...selected,id]:selected.filter(v=>v!==id))}/>{label}</label>):<small>Sin opciones en las reservas cargadas.</small>}</div>
