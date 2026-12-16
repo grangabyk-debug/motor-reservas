@@ -73,7 +73,7 @@ function SearchReservations({ propertyId, onSelect }) {
   </div>
 }
 
-export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session, onClose, onSaved }) {
+export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session, onClose, onSaved, actualReceiptsOnly = false }) {
   const [reservation, setReservation] = useState(null)
   const [targetFolio,setTargetFolio]=useState(null)
   const [payments, setPayments] = useState([])
@@ -84,6 +84,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const [saving, setSaving] = useState(false)
   const saveLock = useRef(false)
   const [error, setError] = useState("")
+  const availableMethods=actualReceiptsOnly?METHODS.filter(m=>["Efectivo","Transferencia bancaria","Tarjeta de débito","Tarjeta de crédito","Billetera virtual / QR"].includes(m)):METHODS
   const [method, setMethod] = useState("Efectivo")
   const [paymentCurrency, setPaymentCurrency] = useState("ARS")
   const [amount, setAmount] = useState("")
@@ -269,7 +270,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   function enableSplit() {
     if (selectedDue <= 0) return
     const firstMethod = method || "Efectivo"
-    const secondMethod = METHODS.find(item => item !== firstMethod) || "Transferencia bancaria"
+    const secondMethod = availableMethods.find(item => item !== firstMethod) || "Transferencia bancaria"
     const halfApplied = roundMoney(selectedDue / 2)
     const halfPhysical = fromReservation(halfApplied, paymentCurrency)
     setParts([
@@ -297,7 +298,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     setParts(current => {
       if (current.length >= 4) return current
       const used = new Set(current.map(part => part.method))
-      const nextMethod = METHODS.find(item => !used.has(item))
+      const nextMethod = availableMethods.find(item => !used.has(item))
       if (!nextMethod) return current
       return [...current.slice(0, -1), { method: nextMethod, currency: reservationCurrency, amount: 0 }, current[current.length - 1]]
     })
@@ -320,6 +321,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       const finalParts = split ? resolvedParts : [{ method, currency: paymentCurrency, amount: paymentAmount, applied: roundMoney(singleApplied || 0) }]
       if (split && !splitValid) throw new Error("El pago dividido debe completar exactamente los cargos seleccionados y usar medios diferentes.")
       if (!split && !singleValid) throw new Error(`El pago no puede superar ${money(selectedDue, reservationCurrency)}.`)
+      if(actualReceiptsOnly&&finalParts.some(part=>!availableMethods.includes(part.method)))throw new Error("Seleccioná un medio de cobro real.")
       if (finalParts.some(part => isCash(part.method)) && !session) throw new Error("Para cobrar en efectivo primero tenés que abrir la caja del turno.")
       if (!cashValid) throw new Error(`El efectivo recibido es menor al importe a cobrar. Faltan ${money(cashTarget - received, cashPart.currency)}.`)
 
@@ -407,7 +409,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
             </div>
 
             {!split ? <div className={s.formGrid}>
-              <label className={s.field}><span>Medio de pago</span><select value={method} onChange={event => { setMethod(event.target.value); setCashReceived("") }}>{METHODS.map(item => <option key={item}>{item}</option>)}</select></label>
+              <label className={s.field}><span>Medio de pago</span><select value={method} onChange={event => { setMethod(event.target.value); setCashReceived("") }}>{availableMethods.map(item => <option key={item}>{item}</option>)}</select></label>
               <label className={s.field}><span>Moneda recibida</span><select value={paymentCurrency} onChange={event => changeSingleCurrency(event.target.value)}>{CURRENCIES.map(code => <option key={code}>{code}</option>)}</select></label>
               <label className={s.field}><span>Importe recibido ({paymentCurrency})</span><input type="number" min="0.01" step="0.01" value={amount} onChange={event => { setAmount(event.target.value); setCashReceived("") }} /><div className={s.quickAmount}><button type="button" disabled={selectedDue <= 0 || saving || !singleFxReady} onClick={() => { const value = fromReservation(selectedDue, paymentCurrency); setAmount(value == null ? "" : String(value)); setCashReceived("") }}>Cobrar selección completa</button></div>{paymentCurrency !== reservationCurrency && singleApplied ? <small>Aplica {money(singleApplied, reservationCurrency)} a la reserva.</small> : null}</label>
               <label className={s.field}><span>Referencia</span><input value={reference} onChange={event => setReference(event.target.value)} placeholder="Banco, billetera, cupón…" /></label>
@@ -416,7 +418,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
               {resolvedParts.map((part, index) => {
                 const auto = index === resolvedParts.length - 1
                 return <div key={index} className={s.formGrid} style={{ padding: 10, border: "1px solid var(--line)", borderRadius: 12 }}>
-                  <label className={s.field}><span>Medio {index + 1}</span><select value={parts[index]?.method || part.method} onChange={event => updatePart(index, { method: event.target.value })}>{METHODS.map(item => <option key={item}>{item}</option>)}</select></label>
+                  <label className={s.field}><span>Medio {index + 1}</span><select value={parts[index]?.method || part.method} onChange={event => updatePart(index, { method: event.target.value })}>{availableMethods.map(item => <option key={item}>{item}</option>)}</select></label>
                   <label className={s.field}><span>Moneda</span><select value={parts[index]?.currency || part.currency} onChange={event => updatePart(index, { currency: event.target.value })}>{CURRENCIES.map(code => <option key={code}>{code}</option>)}</select></label>
                   {auto ? <div className={s.field}><span>Resto automático</span><b>{money(part.amount, part.currency)}</b><small>Aplica {money(part.applied, reservationCurrency)}</small></div> : <label className={s.field}><span>Importe recibido</span><input type="number" min="0.01" step="0.01" value={parts[index]?.amount ?? ""} onChange={event => updatePart(index, { amount: event.target.value })} />{part.currency !== reservationCurrency ? <small>Aplica {money(part.applied, reservationCurrency)}</small> : null}</label>}
                   {parts.length > 2 ? <div className={s.field}><span>&nbsp;</span><button type="button" className={s.secondary} onClick={() => removePart(index)}>Quitar</button></div> : null}
