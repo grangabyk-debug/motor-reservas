@@ -78,6 +78,7 @@ export default function useReservationsData(propertyId,{completeHistory=false}={
 
   const paymentByReservation=useMemo(()=>paidByReservation(payments),[payments])
   const notifyUpdate=id=>{if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:Number(id)}}))}
+  const confirmPendingReservation=useCallback(async(id,expectedStatus)=>{if(!["pendiente","tentativa"].includes(expectedStatus))throw Error("La reserva no está pendiente de confirmación.");const{data,error}=await supabase.from("reservas").update({estado:"confirmada"}).eq("id",id).eq("property_id",propertyId).eq("estado",expectedStatus).or("no_show.is.null,no_show.eq.false").select().single();if(error)throw error;setReservations(list=>list.map(item=>item.id===data.id?{...item,...data}:item));notifyUpdate(id);return data},[propertyId])
   const updateReservation=useCallback(async(id,patch)=>{const{data,error:updateError}=await supabase.from("reservas").update(patch).eq("id",id).eq("property_id",propertyId).select().single();if(updateError)throw updateError;setReservations(list=>list.map(item=>item.id===data.id?{...item,...data}:item));notifyUpdate(id);return data},[propertyId])
   const previewMove=useCallback(async({reservationId,roomId,start,end})=>{
     const target=rooms.find(room=>Number(room.id)===Number(roomId))
@@ -104,5 +105,5 @@ export default function useReservationsData(propertyId,{completeHistory=false}={
   const restoreNoShow=useCallback(async(id,note="")=>{const{data,error:rpcError}=await supabase.rpc("hl_restore_no_show_atomic",{p_reserva_id:Number(id),p_note:note||null});if(rpcError)throw rpcError;setReservations(list=>list.map(item=>Number(item.id)===Number(data.id)?{...item,...data}:item));notifyUpdate(id);return data},[])
   const cancelReservation=useCallback(async(id,{penaltyStatus="none",note=""}={})=>{const{data,error:rpcError}=await supabase.rpc("hl_cancel_reservation_policy_atomic",{p_reserva_id:Number(id),p_penalty_status:penaltyStatus||"none",p_note:note||null});if(rpcError)throw rpcError;setReservations(list=>list.map(item=>Number(item.id)===Number(data.id)?{...item,...data}:item));notifyUpdate(id);return data},[])
 
-  return{reservations,rooms,payments,paymentByReservation,loading,loadingMore,hasMore,error,setError,load,loadMore,updateReservation,previewMove,addRoomToReservation,mergeReservations,moveReservation,checkin,checkout,markNoShow,restoreNoShow,cancelReservation}
+  return{reservations,rooms,payments,paymentByReservation,loading,loadingMore,hasMore,error,setError,load,loadMore,confirmPendingReservation,updateReservation,previewMove,addRoomToReservation,mergeReservations,moveReservation,checkin,checkout,markNoShow,restoreNoShow,cancelReservation}
 }
