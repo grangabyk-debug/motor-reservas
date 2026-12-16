@@ -1,9 +1,10 @@
 "use client"
 import{useEffect,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import{useHousekeepingPreferences}from"../housekeeping/useHousekeepingCoordination"
 import{planningCleaningOptions,inspectionChecklistReady}from"./planningCleaningModel.mjs"
 export default function PlanningCleaningCondition({propertyId,room}){
- const options=planningCleaningOptions(room)
+ const prefs=useHousekeepingPreferences(propertyId),options=planningCleaningOptions(room).filter(([k])=>k!=="inspeccionada"||prefs.enable_inspection)
  const[choice,setChoice]=useState(""),[checks,setChecks]=useState(null),[checked,setChecked]=useState([]),[error,setError]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("")
  const lock=useRef(false)
  useEffect(()=>{setChoice("");setChecked([]);setChecks(null)},[room.estado,room.id,propertyId])

@@ -1,0 +1,8 @@
+"use client"
+import{useState}from"react"
+import useHousekeepingCoordination from"./useHousekeepingCoordination"
+export default function RoomCoordinationPanel({propertyId,roomId}){
+ const coord=useHousekeepingCoordination(propertyId),m=coord.data?.meta[String(roomId)]||{},people=coord.data?.people||[],[note,setNote]=useState(null)
+ if(!coord.data)return <p>{coord.error||"Consultando responsable y comentarios…"}</p>
+ return <div style={{display:"grid",gap:8,marginBottom:10}}><label>Responsable<select style={{display:"block",width:"100%"}} value={m.person_id||""} disabled={coord.busy||coord.loading} onChange={e=>coord.coordinate([roomId],{person_id:e.target.value||null})}><option value="">Sin asignar</option>{people.filter(p=>p.active||p.id===m.person_id).map(p=><option key={p.id} value={p.id}>{p.name}{p.active?"":" (inactivo)"}</option>)}</select></label><label><input type="checkbox" checked={Boolean(m.do_not_disturb)} disabled={coord.busy||coord.loading} onChange={e=>coord.coordinate([roomId],{do_not_disturb:e.target.checked})}/> No molestar</label>{note===null?<><small>Comentarios</small><p>{m.note||"Sin comentarios"}</p><button onClick={()=>setNote(m.note||"")}>Editar comentario</button></>:<><textarea aria-label="Comentario de habitación" maxLength={2000} rows={4} value={note} onChange={e=>setNote(e.target.value)}/><button disabled={coord.busy||coord.loading} onClick={async()=>{if(await coord.coordinate([roomId],{note}))setNote(null)}}>Guardar comentario</button><button disabled={coord.busy} onClick={()=>setNote(null)}>Cancelar</button></>}{coord.error&&<p role="alert">{coord.error}</p>}</div>
+}

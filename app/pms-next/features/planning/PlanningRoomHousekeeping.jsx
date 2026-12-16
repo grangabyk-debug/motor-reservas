@@ -1,6 +1,7 @@
 "use client"
 import{useEffect,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
+import RoomCoordinationPanel from"../housekeeping/RoomCoordinationPanel"
 import{HK_STATUS,HK_TYPE,PRIORITY,dateTime}from"../housekeeping/housekeepingStatus.mjs"
 
 export default function PlanningRoomHousekeeping({propertyId,roomId}){
@@ -10,5 +11,5 @@ export default function PlanningRoomHousekeeping({propertyId,roomId}){
  if(propertyId&&roomId)load();else setState({loading:false,error:true,tasks:[]})
  const refresh=()=>load();window.addEventListener("focus",refresh);window.addEventListener("hl:pms-room-status-updated",refresh);return()=>{active=false;window.removeEventListener("focus",refresh);window.removeEventListener("hl:pms-room-status-updated",refresh)}
  },[propertyId,roomId])
- return <div aria-live="polite">{state.loading?<p>Consultando tareas…</p>:state.error?<p>No se pudieron consultar las tareas. Revisalas desde Housekeeping.</p>:!state.tasks.length?<p>No se encontraron tareas activas.</p>:<><p>Tareas activas próximas{state.tasks.length>5?" (primeras cinco)":""}</p>{state.tasks.slice(0,5).map(task=><div key={task.id} style={{padding:"7px 0",borderTop:"1px solid var(--line)"}}><b>{HK_TYPE[task.task_type]||"Tarea"} · {HK_STATUS[task.status]||"Estado sin clasificar"}</b><p>{PRIORITY[task.priority]||"Prioridad sin informar"} · {task.assigned_to?"Con responsable":"Sin responsable"}{task.scheduled_for?" · "+dateTime(task.scheduled_for):""}</p></div>)}</>}</div>
+ return <div aria-live="polite"><RoomCoordinationPanel propertyId={propertyId} roomId={roomId}/>{state.loading?<p>Consultando tareas…</p>:state.error?<p>No se pudieron consultar las tareas. Revisalas desde Housekeeping.</p>:!state.tasks.length?<p>No se encontraron tareas activas.</p>:<><p>Tareas activas próximas{state.tasks.length>5?" (primeras cinco)":""}</p>{state.tasks.slice(0,5).map(task=><div key={task.id} style={{padding:"7px 0",borderTop:"1px solid var(--line)"}}><b>{HK_TYPE[task.task_type]||"Tarea"} · {HK_STATUS[task.status]||"Estado sin clasificar"}</b><p>{PRIORITY[task.priority]||"Prioridad sin informar"} · {task.assigned_to?"Con responsable":"Sin responsable"}{task.scheduled_for?" · "+dateTime(task.scheduled_for):""}</p></div>)}</>}</div>
 }
