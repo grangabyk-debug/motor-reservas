@@ -12,3 +12,5 @@
 @media(max-width:520px){.dateControls{width:100%}.dateControls>input{flex:1;min-width:0}.dateControls>button{flex:0 0 auto}}
 
 .physical{padding:12px;min-width:0}.physical header h2{font-size:16px;margin:0 0 5px}.physical header p{font-size:12px;color:var(--muted);margin:0 0 12px}.physicalSummary{overflow:auto;border:1px solid var(--line);border-radius:8px}.physicalSummary table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;min-width:330px}.physicalSummary :is(th,td){padding:10px;border-bottom:1px solid var(--line)}.physicalSummary :is(td,thead th:not(:first-child)){text-align:right;font-variant-numeric:tabular-nums}.physicalSummary thead,.physicalSummary tbody tr:last-child{background:var(--bg);font-weight:800}.physicalSummary tbody th{font-weight:600}.physical .ledger{padding:12px 0}
+
+.drawerSelect{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:700}.drawerSelect select{border:1px solid var(--line);border-radius:8px;padding:7px;color:var(--text);background:var(--panelSolid);max-width:190px;min-height:34px}

@@ -431,6 +431,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
               <label className={s.field}><span>Efectivo recibido ({cashPart.currency})</span><input type="number" min="0" step="0.01" value={cashReceived} onChange={event => setCashReceived(event.target.value)} placeholder={String(cashTarget)} /></label>
               <div className={s.field}><span>Vuelto</span><b>{cashReceived ? money(change, cashPart.currency) : "—"}</b><small>Parte en efectivo: {money(cashTarget, cashPart.currency)}</small></div>
             </div> : null}
+            {cashPart && session ? <p className={s.hint}><b>Caja que recibe el efectivo:</b> {session.drawer_name||"Caja principal"}</p> : null}
             {cashPart && !session ? <p className={s.hint}>La caja está cerrada. Abrila antes de registrar un cobro en efectivo.</p> : null}
           </> : pending <= 0 && account.consistent ? <p className={s.hint}>La cuenta está saldada.</p> : null}
 

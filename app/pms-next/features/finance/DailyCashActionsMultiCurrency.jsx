@@ -12,7 +12,7 @@ import s from"./cashActions.module.css"
 import CashHistory from"./CashHistory"
 import CashDrawerManager from"./CashDrawerManager"
 import useCashOpeningDrawer from"./useCashOpeningDrawer"
-export default function DailyCashActionsMultiCurrency({propertyId,session,drawers=[],canManage=false,physicalMode=false,ledgerReady=true,expectedArs=0,expectedUsd=0,focusReservationId,focusFolioId,onFocusHandled,onChanged}){
+export default function DailyCashActionsMultiCurrency({propertyId,session,openSessions=[],selectedDrawerId="",drawers=[],canManage=false,physicalMode=false,ledgerReady=true,expectedArs=0,expectedUsd=0,focusReservationId,focusFolioId,onFocusHandled,onChanged}){
   const[paymentOpen,setPaymentOpen]=useState(false)
   const[paymentReservationId,setPaymentReservationId]=useState(null),[paymentFolioId,setPaymentFolioId]=useState(null)
   const[mode,setMode]=useState(null),[saving,setSaving]=useState(false),[error,setError]=useState("")
@@ -21,7 +21,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,drawer
   const[countedArs,setCountedArs]=useState(""),[countedUsd,setCountedUsd]=useState(""),[note,setNote]=useState("")
   const[handoverNote,setHandoverNote]=useState(""),[handoverPending,setHandoverPending]=useState("")
   const[report,setReport]=useState(null)
-  const{drawerId,setDrawerId,previousTurn}=useCashOpeningDrawer({mode,propertyId,drawers,setOpeningArs,setOpeningUsd,setError})
+  const{drawerId,setDrawerId,previousTurn}=useCashOpeningDrawer({mode,propertyId,drawers,selectedDrawerId,setOpeningArs,setOpeningUsd,setError})
   const[cashOnlyMovement,setCashOnlyMovement]=useState(false)
   const[form,setForm]=useState({kind:"expense",other_direction:"expense",method:"Efectivo",amount:"",currency:"ARS",concept:"",reference:""})
   const savedHandover=parseCashSessionMeta(session?.notes),handoverDirty=mode==="handover"&&(handoverNote.trim()!==(savedHandover.handoverNote||"").trim()||handoverPending.trim()!==(savedHandover.handoverPending||[]).join("\n").trim());usePendingChanges("dailycash",handoverDirty);const closeMode=()=>{if(!saving&&confirmDiscard(handoverDirty))setMode(null)};
@@ -85,6 +85,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,drawer
     }catch(err){notifyPms(err?.message||"No se pudo guardar el libro de novedades.",{tone:"error"});setError(err?.message||"No se pudo guardar el libro de novedades.")}finally{setSaving(false)}
   }
   async function openSession(){
+    if(!ledgerReady||openSessions.length>0)return
     setSaving(true);setError("")
     try{
       const ars=Number(openingArs||0),usd=Number(openingUsd||0),openerName=openingName.trim()
@@ -96,11 +97,12 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,drawer
       const notes=serializeCashSessionMeta({openerName,shift:openingShift,openNote:openingNote,closeNote:"",handoverNote:"",handoverPending:[]})
       const{error:insertError}=await supabase.from("hotel_cash_sessions").insert({property_id:propertyId,drawer_id:drawerId,opened_by:user.id,closed_by:null,opened_at:new Date().toISOString(),closed_at:null,opening_amount:ars,opening_amount_usd:usd,closing_amount:null,closing_amount_usd:null,expected_amount:null,expected_amount_usd:null,status:"open",notes})
       if(insertError)throw insertError
-      setOpeningArs("0");setOpeningUsd("0");setOpeningName("");setOpeningShift(suggestedCashShift());notifyPms("Caja abierta.");finish()
+      setOpeningArs("0");setOpeningUsd("0");setOpeningName("");setOpeningShift(suggestedCashShift());notifyPms("Caja abierta.");setMode(null);setError("");onChanged?.(drawerId)
     }catch(err){notifyPms(err?.message||"No se pudo abrir la caja.",{tone:"error"});setError(err?.message||"No se pudo abrir la caja.")}finally{setSaving(false)}
   }
   function openMovement(kind=null){setError("");setCashOnlyMovement(Boolean(kind));setForm(v=>({...v,kind:kind||"expense",method:kind?"Efectivo":v.method,amount:"",concept:"",reference:""}));setMode("movement")}
   async function addMovement(){
+    if(!ledgerReady)return
     setSaving(true);setError("")
     try{
       if(!session)throw new Error("Abrí una caja antes de registrar movimientos.")
@@ -151,12 +153,12 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,drawer
 
   return<>
     <div className={s.actions}>
-      <button type="button" className={s.action} onClick={()=>{setPaymentReservationId(null);setPaymentFolioId(null);setPaymentOpen(true)}}>＋ Cobrar reserva</button>
+      <button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>{setPaymentReservationId(null);setPaymentFolioId(null);setPaymentOpen(true)}}>＋ Cobrar reserva</button>
       {session&&physicalMode?<><button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>openMovement("income")}>＋ Añadir efectivo</button><button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>openMovement("expense")}>− Retirar efectivo</button></>:session?<button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>openMovement()}>＋ Movimiento</button>:null}
       {session?<button type="button" className={s.action} onClick={openHandover}>Libro de novedades</button>:null}
       <button type="button" className={s.action} onClick={()=>{setError("");setMode("history")}}>Cierres</button>
       <button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>{setError("");setMode("drawers")}}>{canManage?"Administrar cajas":"Ver cajas"}</button>
-      <button type="button" className={`${s.primary} ${s.shiftPrimary}`} data-cash-state={session?"open":"closed"} disabled={!ledgerReady} onClick={openClose} aria-label={session?"Arqueo y cierre":"Abrir caja"}><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/>{session?<path d="M8 10V7a4 4 0 0 1 8 0v3"/>:<path d="M8 10V7a4 4 0 0 1 7.7-1.5"/>}<path d="M12 14v3"/></svg><span className={s.shiftPrimaryText}><strong>{session?"Arqueo y cierre":"Abrir caja"}</strong><span>{session?(Date.now()-Date.parse(session.opened_at)>=12*3600000?"Turno pendiente de cierre":"Turno abierto"):"Iniciar turno"}</span></span><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button type="button" className={`${s.primary} ${s.shiftPrimary}`} data-cash-state={session?"open":"closed"} disabled={!ledgerReady||(!session&&openSessions.length>0)} onClick={openClose} aria-label={session?"Arqueo y cierre":"Abrir caja"}><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/>{session?<path d="M8 10V7a4 4 0 0 1 8 0v3"/>:<path d="M8 10V7a4 4 0 0 1 7.7-1.5"/>}<path d="M12 14v3"/></svg><span className={s.shiftPrimaryText}><strong>{session?"Arqueo y cierre":"Abrir caja"}</strong><span>{session?(Date.now()-Date.parse(session.opened_at)>=12*3600000?"Turno pendiente de cierre":"Turno abierto"):"Iniciar turno"}</span></span><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
     </div>
     {paymentOpen?<ReservationPaymentPanel propertyId={propertyId} reservationId={paymentReservationId} initialFolioId={paymentFolioId} session={session} onClose={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null)}} onSaved={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null);onChanged?.()}}/>:null}
     {mode?<div className={s.overlay} role="dialog" aria-modal="true" aria-label={title}><section className={`${s.panel} ${mode==="report"?s.panelWide:""}`}>
@@ -164,7 +166,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,drawer
       <div className={s.body}>
         {error?<div className={s.alert}>{error}</div>:null}
         {!ledgerReady&&["open","close","movement"].includes(mode)&&<p role="alert" className={s.alert}>Los saldos no están verificados. Esperá a que finalice la actualización o cerrá el diálogo y volvé a actualizar.</p>}
-        {mode==="drawers"?<CashDrawerManager propertyId={propertyId} drawers={drawers} session={session} canManage={canManage} onChanged={onChanged}/>:mode==="open"?<>
+        {mode==="drawers"?<CashDrawerManager propertyId={propertyId} drawers={drawers} openSessions={openSessions} canManage={canManage} onChanged={onChanged}/>:mode==="open"?<>
           <label className={s.field}><span>Caja física</span><select value={drawerId} onChange={e=>setDrawerId(e.target.value)}>{drawers.filter(d=>d.active).map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><p className={s.hint}>Contá el fondo que realmente recibís. No se agrega al ingreso del día.</p>{previousTurn?<div style={{padding:12,marginBottom:12,border:"1px solid var(--line)",borderRadius:10}}><b>Último cierre · {cashFmt(previousTurn.closed_at)}</b><p className={s.hint}>Efectivo contado: {cashDual(previousTurn.closing_amount,previousTurn.closing_amount_usd)}. Usalo solo si ese dinero quedó físicamente en caja.</p><button type="button" className={s.secondary} onClick={()=>{setOpeningArs(String(previousTurn.closing_amount||0));setOpeningUsd(String(previousTurn.closing_amount_usd||0))}}>Usar fondo del cierre anterior</button>{parseCashSessionMeta(previousTurn.notes).handoverNote?<p className={s.hint}>{parseCashSessionMeta(previousTurn.notes).handoverNote}</p>:null}{parseCashSessionMeta(previousTurn.notes).handoverPending.length?<div className={s.hint}><b>Pendientes del turno anterior</b><ul>{parseCashSessionMeta(previousTurn.notes).handoverPending.map((item,index)=><li key={index}>{item}</li>)}</ul></div>:null}</div>:null}
           <div className={s.formGrid}>
             <label className={s.field}><span>Nombre de quien abre</span><input value={openingName} maxLength={120} onChange={event=>setOpeningName(event.target.value)} placeholder="Ej. Gabriel" autoFocus/></label>
