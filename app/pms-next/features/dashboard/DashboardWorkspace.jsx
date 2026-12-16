@@ -87,10 +87,10 @@ import ReceptionCounters from "./ReceptionCounters"
 
 export default function DashboardWorkspace({ propertyId, property, onNavigate, allowedViews = [], active = true }) {
   const [opsDay, setOpsDay] = useState(0),[deskView,setDeskView]=useState("arrivals")
-  const [deskReservation,setDeskReservation]=useState(null)
-  const data = useDashboardData(propertyId, allowedViews.includes("maintenance"),allowedViews.includes("planning"),opsDay,allowedViews.includes("reservations"))
+  const [deskReservation,setDeskReservation]=useState(null),[forecastOffset,setForecastOffset]=useState(0)
+  const data = useDashboardData(propertyId, allowedViews.includes("maintenance"),allowedViews.includes("planning"),opsDay,allowedViews.includes("reservations"),forecastOffset)
   const m = data.metrics
-  useEffect(()=>{setDeskReservation(null);setOpsDay(0)},[propertyId])
+  useEffect(()=>{setDeskReservation(null);setOpsDay(0);setForecastOffset(0)},[propertyId])
   const [opsQuery, setOpsQuery] = useState("")
   const [pendingOnly,setPendingOnly] = useState(false)
   const [widgetOrder, setWidgetOrder] = useState(DEFAULT_WIDGETS)
@@ -187,7 +187,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
     }
   }, [data.operationsByOffset, m, propertyId, property?.name])
 
-  const openReservation = (item) => setDeskReservation({propertyId,item})
+  const openReservation = (item,section="overview") => setDeskReservation({propertyId,item,section})
 
   const widgets = {
     occupancy: { label: "Ocupación prevista", value: `${m.occupancy.toFixed(0)}%`, note: `${m.inhouse} / ${m.totalRooms} hab. reservadas`, view: "planning", tone: "violet", icon: "occupancy" },
@@ -300,9 +300,9 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       </div>
 
       {can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>}
-      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation}/>}
-      {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={onNavigate} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
-      {can("planning")&&<DashboardForecast data={data} onPlanning={()=>onNavigate?.("planning")}/>}
+      {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
+      {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
+      {can("planning")&&<DashboardForecast data={data} offset={forecastOffset} onOffset={setForecastOffset} canFinance={can("reports")} onPlanning={()=>onNavigate?.("planning")}/>}
       <div className="hl-frontoffice-insights" style={{marginTop:10}}>
         <div style={{minWidth:0,display:"grid",gap:8}}><DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/></div>
       </div>

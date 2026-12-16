@@ -27,7 +27,7 @@ const validPayment = (payment) => !["void", "cancelado", "anulado", "cancelled"]
 const validReservation = (reservation) => !reservation.no_show && !["cancelada", "cancelado", "cancelled"].includes(String(reservation.estado || "").toLowerCase())
 const roomIds = (item) => [...new Set([item.habitacion_id, ...(item.habitaciones_ids || [])].filter(Boolean).map(Number))]
 
-export default function useDashboardData(propertyId, maintenanceEnabled = false, forecastEnabled = false, deskOffset = 0, deskEnabled = true) {
+export default function useDashboardData(propertyId, maintenanceEnabled = false, forecastEnabled = false, deskOffset = 0, deskEnabled = true, forecastOffset = 0) {
   const empty = useMemo(() => ({ rooms: [], reservations: [], bookingActivity: [], maintenance: [], housekeeping: [], paymentsToday: [], reservationPayments: [], guestProfiles: [] }), [propertyId])
   const [snapshot, setSnapshot] = useState(null)
   const [refreshing, setRefreshing] = useState(true)
@@ -50,7 +50,7 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
     const dayAfter = dateKey(2)
     const pickupStart = localDayStartISO(-6)
     const pickupEnd = localDayStartISO(1)
-    const forecastEnd=forecastDate(today,14)
+    const forecastStart=forecastDate(today,forecastOffset),forecastEnd=forecastDate(forecastStart,14)
     try {
       const [roomRes, resRes, pickupRes, maintRes, hkRes, payTodayRes, forecastRes, deskRes] = await Promise.all([
         supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id", propertyId).eq("activa", true),
@@ -59,7 +59,7 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
         maintenanceEnabled ? supabase.from("hotel_maintenance_tickets").select("id,priority,status").eq("property_id", propertyId).in("status", ["open","assigned","in_progress","waiting_parts","waiting_vendor"]) : Promise.resolve({data:[],error:null}),
         supabase.from("hotel_housekeeping_tasks").select("id,status,checklist,scheduled_for").eq("property_id", propertyId).gte("scheduled_for", `${today}T00:00:00`).lt("scheduled_for", `${tomorrow}T00:00:00`),
         supabase.from("pagos").select("id,reserva_id,monto,refunded_amount,estado,moneda,created_at").eq("property_id", propertyId).gte("created_at", `${today}T00:00:00`).lt("created_at", `${tomorrow}T00:00:00`),
-        forecastEnabled?Promise.all([allRateRows(()=>supabase.from("habitaciones").select("id,tipo,activa").eq("property_id",propertyId).eq("activa",true)),allRateRows(()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).lt("fecha_entrada",forecastEnd).gt("fecha_salida",today).neq("estado","cancelada"))]).then(([rooms,rows])=>({rooms,rows})).catch(()=>({error:true})):Promise.resolve(null),
+        forecastEnabled?Promise.all([allRateRows(()=>supabase.from("habitaciones").select("id,tipo,activa,estado").eq("property_id",propertyId).eq("activa",true)),allRateRows(()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show,tarifa_noche,moneda,canal_reserva,tipo_estadia,descuento_importe").eq("property_id",propertyId).lt("fecha_entrada",forecastEnd).gt("fecha_salida",forecastStart).neq("estado","cancelada")),allRateRows(()=>supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta").eq("property_id",propertyId).lt("fecha_desde",forecastEnd).gt("fecha_hasta",forecastStart)),supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle()]).then(([rooms,rows,blocks,prefs])=>{if(prefs.error)throw prefs.error;return{rooms,rows,blocks,baseCurrency:prefs.data?.settings?.preferences?.currency||"ARS"}}).catch(()=>({error:true})):Promise.resolve(null),
         deskEnabled?Promise.all([allRateRows(()=>supabase.from("reservas").select("id,numero_reserva,nombre_huesped,email_huesped,telefono_huesped,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,cantidad_huespedes,canal_reserva,hora_llegada_estimada,hora_salida_estimada,notas,guest_profile_id,created_at,cancelled_at").eq("property_id",propertyId).neq("estado","fusionada").or(`and(fecha_entrada.lte.${selectedDay},fecha_salida.gte.${selectedDay}),and(created_at.gte.${selectedStart},created_at.lt.${selectedEnd}),and(cancelled_at.gte.${selectedStart},cancelled_at.lt.${selectedEnd})`)),allRateRows(()=>supabase.from("bloqueos").select("id,habitacion_id,fecha_desde,fecha_hasta").eq("property_id",propertyId).lte("fecha_desde",selectedDay).gt("fecha_hasta",selectedDay))]).then(([rows,blocks])=>({rows,blocks})).catch(()=>({error:true})):Promise.resolve(null),
       ])
       for (const result of [roomRes, resRes, pickupRes, hkRes, payTodayRes]) if (result.error) throw result.error
@@ -82,7 +82,7 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
       setSnapshot({ propertyId, rooms: roomRes.data || [], reservations: reservationRows,
         bookingActivity: (pickupRes.data || []).filter(validReservation), maintenance: maintRes.error ? [] : maintRes.data || [], maintenanceUnavailable: Boolean(maintRes.error),
         housekeeping: hkRes.data || [], paymentsToday: payTodayRes.data || [],
-        reservationPayments: allPayments, guestProfiles: profiles, deskDay:selectedDay, deskRows:deskRes?.rows||[],deskBlocks:deskRes?.blocks||[],deskReady:Boolean(deskRes&&!deskRes.error),deskError:Boolean(deskRes?.error), forecastStart:today, forecastRooms:forecastRes?.rooms||[],forecastReservations:forecastRes?.rows||[],forecastReady:Boolean(forecastRes&&!forecastRes.error),forecastError:Boolean(forecastRes?.error) })
+        reservationPayments: allPayments, guestProfiles: profiles, deskDay:selectedDay, deskRows:deskRes?.rows||[],deskBlocks:deskRes?.blocks||[],deskReady:Boolean(deskRes&&!deskRes.error),deskError:Boolean(deskRes?.error), forecastStart, forecastRooms:forecastRes?.rooms||[],forecastReservations:forecastRes?.rows||[],forecastBlocks:forecastRes?.blocks||[],forecastCurrency:forecastRes?.baseCurrency||"ARS",forecastReady:Boolean(forecastRes&&!forecastRes.error),forecastError:Boolean(forecastRes?.error) })
       setError("")
     } catch (err) {
       if (flight.current === request) setError(err?.message || "No se pudo cargar la operación de recepción.")
@@ -93,7 +93,7 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
         else setRefreshing(false)
       }
     }
-  }, [propertyId, maintenanceEnabled,forecastEnabled,deskOffset,deskEnabled])
+  }, [propertyId, maintenanceEnabled,forecastEnabled,deskOffset,deskEnabled,forecastOffset])
 
   useEffect(() => { load(); return () => { flight.current = null } }, [load])
   usePmsAutoRefresh(propertyId, load, ["reservas", "pagos", "habitaciones", "hotel_housekeeping_tasks", "hotel_maintenance_tickets", "hotel_guest_profiles","bloqueos"])
@@ -224,5 +224,5 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
   const deskReady=deskEnabled&&hasData&&snapshot.deskDay===selectedDay&&snapshot.deskReady
   const deskError=deskEnabled&&hasData&&snapshot.deskDay===selectedDay&&snapshot.deskError
   const deskOps=useMemo(()=>deskReady?buildReceptionDay(snapshot.deskRows.map(enrich),rooms,snapshot.deskBlocks,selectedDay,localDateKey):{day:selectedDay},[deskReady,snapshot,enrich,rooms,selectedDay])
-  return { metrics, operationsByOffset, bookingInsights,deskReady,deskError,deskOps, forecastReady:forecastEnabled&&hasData&&Boolean(snapshot.forecastReady),forecastError:forecastEnabled&&hasData&&Boolean(snapshot.forecastError),forecastStart:hasData?snapshot.forecastStart:null,forecastRooms:hasData?snapshot.forecastRooms:[],forecastReservations:hasData?snapshot.forecastReservations:[], loading, refreshing, hasData, error, load, maintenanceUnavailable: maintenanceEnabled && hasData && Boolean(snapshot.maintenanceUnavailable) }
+  return { metrics, operationsByOffset, bookingInsights,deskReady,deskError,deskOps, forecastReady:forecastEnabled&&hasData&&snapshot.forecastStart===forecastDate(dateKey(0),forecastOffset)&&Boolean(snapshot.forecastReady),forecastError:forecastEnabled&&hasData&&snapshot.forecastStart===forecastDate(dateKey(0),forecastOffset)&&Boolean(snapshot.forecastError),forecastStart:forecastDate(dateKey(0),forecastOffset),forecastBlocks:hasData?snapshot.forecastBlocks:[],forecastCurrency:hasData?snapshot.forecastCurrency:"ARS",forecastRooms:hasData?snapshot.forecastRooms:[],forecastReservations:hasData?snapshot.forecastReservations:[], loading, refreshing, hasData, error, load, maintenanceUnavailable: maintenanceEnabled && hasData && Boolean(snapshot.maintenanceUnavailable) }
 }
