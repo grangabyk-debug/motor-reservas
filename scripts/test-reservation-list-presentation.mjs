@@ -4,3 +4,21 @@ test("reservation search matches accents, multiple name terms, email, formatted 
  for(const q of ["perez maria","MARÍA","maria@example.invalid","11 5555 0123","HL-123","OTA-789","204","42",""])assert.equal(matchesReservationSearch(item,q),true,q)
  for(const q of ["otro@example.invalid","Pérez 999","55550124"])assert.equal(matchesReservationSearch(item,q),false,q)
 });
+
+import{matchesListFilters,sortListRows,cleanColumns,defaultColumns,columnValue}from "../app/pms-next/features/reservations/reservationTableModel.mjs";
+test("stay overlaps nights, checkout is excluded from occupancy",()=>{
+ const r={fecha_entrada:"2026-12-15",fecha_salida:"2026-12-18",created_at:"2026-12-01T12:00:00Z",estado:"confirmada",rooms:[{tipo:"Doble"}],regimen:"Desayuno"}
+ assert.equal(matchesListFilters(r,["stay"],{stay:{from:"2026-12-18",to:"2026-12-18"}}),false)
+ assert.equal(matchesListFilters(r,["stay","category"],{stay:{from:"2026-12-17",to:"2026-12-18"},category:["Doble"]}),true)
+ assert.equal(matchesListFilters(r,["arrival"],{arrival:{from:"2026-12-16"}}),false)
+ assert.equal(matchesListFilters(r,["booked"],{booked:{from:"2026-12-01",to:"2026-12-01"}}),true)
+ assert.equal(matchesListFilters({...r,no_show:true},["status"],{status:["confirmada"]}),false)
+ assert.equal(matchesListFilters(r,[],{category:["Otra"]}),true)
+});
+test("sort amounts separately by currency and keep mandatory columns",()=>{
+ const rows=[{id:1,moneda:"USD",precio_total:1,paid:0},{id:2,moneda:"ARS",precio_total:500,paid:200},{id:3,moneda:"ARS",precio_total:100,paid:0}]
+ assert.deepEqual(sortListRows(rows,"total","desc").map(r=>r.id),[2,3,1])
+ assert.equal(columnValue(rows[1],"balance"),300)
+ assert.deepEqual(cleanColumns(["guest","total","total","invalid"]),["number","guest","total"])
+ assert.deepEqual(cleanColumns(defaultColumns),defaultColumns)
+});
