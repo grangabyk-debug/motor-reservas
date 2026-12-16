@@ -1,5 +1,6 @@
 "use client"
 
+import{explicitPolicy,policyTermsKey}from"./reservationPolicyReview.mjs"
 import{extraQuote,extrasAllowed}from"./reservationExtrasModel.mjs"
 import{guestDetailsPayload,guestComposition}from"./reservationGuestModel.mjs"
 import{useCallback,useEffect,useState}from"react"
@@ -65,7 +66,7 @@ export default function usePlanningData(propertyId,windowStart,windowEndExclusiv
     const{data:userData,error:userError}=await supabase.auth.getUser();if(userError)throw userError
     const roomIds=uniqueNumeric(draft.roomIds?.length?draft.roomIds:[draft.roomId]);if(!roomIds.length||roomIds.length>5)throw new Error("Elegí entre una y cinco habitaciones.");if(!validStayRange(draft.start,draft.end)||nightsBetween(draft.start,draft.end)>365)throw Error("Revisá las fechas (máximo 365 noches).")
     const selectedRooms=roomIds.map(id=>rooms.find(room=>Number(room.id)===id)).filter(Boolean);if(selectedRooms.length!==roomIds.length)throw new Error("Hay una habitación seleccionada que ya no está disponible en esta propiedad.")
-    const policy=cancellationPolicies.find(row=>String(row.id)===String(draft.cancellationPolicyId))||cancellationPolicies.find(row=>row.is_default)||cancellationPolicies[0];if(!policy)throw new Error("Configurá una política de cancelación antes de crear la reserva.")
+    const displayedPolicy=explicitPolicy(cancellationPolicies,draft.cancellationPolicyId);if(!displayedPolicy)throw Error("Elegí una política de cancelación activa antes de crear la reserva.");const{data:policy,error:policyError}=await supabase.from("hotel_cancellation_policies").select("id,code,name,description,policy_type,language,currency,cancellation_rules,no_show_rule,early_checkout_rule,prepayment_required,prepayment_percent,active,is_default").eq("property_id",propertyId).eq("id",displayedPolicy.id).eq("active",true).maybeSingle();if(policyError)throw policyError;if(!policy||policyTermsKey(policy)!==policyTermsKey(displayedPolicy)){await load(true);throw Error("La política cambió. Revisá las condiciones antes de confirmar de nuevo.")}
     const dates=stayDateKeys(draft.start,draft.end)
     const [conflicts,blocks,freshRooms,freshTypes,calendarRows]=await Promise.all([
       allRateRows(()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).neq("estado","cancelada").lt("fecha_entrada",draft.end).gt("fecha_salida",draft.start)),
