@@ -9,8 +9,8 @@ import CashClosureReport from"./CashClosureReport"
 import{buildCashClosureReport,cashDual,cashFmt,cashMoney}from"./cashClosureReport"
 import{parseCashSessionMeta,serializeCashSessionMeta,suggestedCashShift}from"./cashSessionMeta"
 import s from"./cashActions.module.css"
-
-export default function DailyCashActionsMultiCurrency({propertyId,session,ledgerReady=true,expectedArs=0,expectedUsd=0,focusReservationId,focusFolioId,onFocusHandled,onChanged}){
+import CashHistory from"./CashHistory"
+export default function DailyCashActionsMultiCurrency({propertyId,session,physicalMode=false,ledgerReady=true,expectedArs=0,expectedUsd=0,focusReservationId,focusFolioId,onFocusHandled,onChanged}){
   const[paymentOpen,setPaymentOpen]=useState(false)
   const[paymentReservationId,setPaymentReservationId]=useState(null),[paymentFolioId,setPaymentFolioId]=useState(null)
   const[mode,setMode]=useState(null),[saving,setSaving]=useState(false),[error,setError]=useState("")
@@ -18,7 +18,8 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,ledger
   const[openingName,setOpeningName]=useState(""),[openingShift,setOpeningShift]=useState(()=>suggestedCashShift())
   const[countedArs,setCountedArs]=useState(""),[countedUsd,setCountedUsd]=useState(""),[note,setNote]=useState("")
   const[handoverNote,setHandoverNote]=useState(""),[handoverPending,setHandoverPending]=useState("")
-  const[history,setHistory]=useState([]),[report,setReport]=useState(null),[previousTurn,setPreviousTurn]=useState(null)
+  const[report,setReport]=useState(null),[previousTurn,setPreviousTurn]=useState(null)
+  const[cashOnlyMovement,setCashOnlyMovement]=useState(false)
   const[form,setForm]=useState({kind:"expense",other_direction:"expense",method:"Efectivo",amount:"",currency:"ARS",concept:"",reference:""})
   const savedHandover=parseCashSessionMeta(session?.notes),handoverDirty=mode==="handover"&&(handoverNote.trim()!==(savedHandover.handoverNote||"").trim()||handoverPending.trim()!==(savedHandover.handoverPending||[]).join("\n").trim());usePendingChanges("dailycash",handoverDirty);const closeMode=()=>{if(!saving&&confirmDiscard(handoverDirty))setMode(null)};
   const differenceArs=Number(countedArs||0)-Number(expectedArs||0)
@@ -28,16 +29,6 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,ledger
     if(!focusReservationId)return
     setPaymentReservationId(Number(focusReservationId));setPaymentFolioId(focusFolioId||null);setPaymentOpen(true);onFocusHandled?.()
   },[focusReservationId,focusFolioId,onFocusHandled])
-  useEffect(()=>{
-    if(mode!=="history"||!propertyId)return
-    let cancelled=false
-    ;(async()=>{
-      const result=await supabase.from("hotel_cash_sessions").select("id,opened_by,closed_by,opened_at,closed_at,opening_amount,opening_amount_usd,closing_amount,closing_amount_usd,expected_amount,expected_amount_usd,status,notes").eq("property_id",propertyId).eq("status","closed").order("closed_at",{ascending:false}).limit(12)
-      if(!cancelled&&!result.error)setHistory(result.data||[])
-      if(!cancelled&&result.error)setError(result.error.message||"No se pudieron cargar los cierres.")
-    })()
-    return()=>{cancelled=true}
-  },[mode,propertyId])
   useEffect(()=>{
     if(mode!=="open")return
     let cancelled=false
@@ -105,6 +96,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,ledger
       setOpeningArs("0");setOpeningUsd("0");setOpeningName("");setOpeningShift(suggestedCashShift());notifyPms("Caja abierta.");finish()
     }catch(err){notifyPms(err?.message||"No se pudo abrir la caja.",{tone:"error"});setError(err?.message||"No se pudo abrir la caja.")}finally{setSaving(false)}
   }
+  function openMovement(kind=null){setError("");setCashOnlyMovement(Boolean(kind));setForm(v=>({...v,kind:kind||"expense",method:kind?"Efectivo":v.method,amount:"",concept:"",reference:""}));setMode("movement")}
   async function addMovement(){
     setSaving(true);setError("")
     try{
@@ -149,7 +141,6 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,ledger
     finally{setSaving(false)}
   }
 
-  const recent=useMemo(()=>history.map(row=>{const meta=parseCashSessionMeta(row.notes);return{...row,meta,diffArs:Number(row.closing_amount||0)-Number(row.expected_amount||0),diffUsd:Number(row.closing_amount_usd||0)-Number(row.expected_amount_usd||0)}}),[history])
   const hasDifference=Math.abs(differenceArs)>=.0099||Math.abs(differenceUsd)>=.0099
   const closeReady=ledgerReady&&countedArs!==""&&countedUsd!==""&&Number.isFinite(Number(countedArs))&&Number.isFinite(Number(countedUsd))&&Number(countedArs)>=0&&Number(countedUsd)>=0&&(!hasDifference||Boolean(note.trim()))
   const title=mode==="open"?"Abrir caja":mode==="movement"?"Registrar movimiento":mode==="handover"?"Libro de novedades":mode==="history"?"Cierres de caja":mode==="report"?"Cierre de caja":"Arqueo y cierre de caja"
@@ -158,7 +149,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,ledger
   return<>
     <div className={s.actions}>
       <button type="button" className={s.action} onClick={()=>{setPaymentReservationId(null);setPaymentFolioId(null);setPaymentOpen(true)}}>＋ Cobrar reserva</button>
-      {session?<button type="button" className={s.action} onClick={()=>{setError("");setMode("movement")}}>＋ Movimiento</button>:null}
+      {session&&physicalMode?<><button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>openMovement("income")}>＋ Añadir efectivo</button><button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>openMovement("expense")}>− Retirar efectivo</button></>:session?<button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>openMovement()}>＋ Movimiento</button>:null}
       {session?<button type="button" className={s.action} onClick={openHandover}>Libro de novedades</button>:null}
       <button type="button" className={s.action} onClick={()=>{setError("");setMode("history")}}>Cierres</button>
       <button type="button" className={`${s.primary} ${s.shiftPrimary}`} data-cash-state={session?"open":"closed"} disabled={!ledgerReady} onClick={openClose} aria-label={session?"Arqueo y cierre":"Abrir caja"}><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/>{session?<path d="M8 10V7a4 4 0 0 1 8 0v3"/>:<path d="M8 10V7a4 4 0 0 1 7.7-1.5"/>}<path d="M12 14v3"/></svg><span className={s.shiftPrimaryText}><strong>{session?"Arqueo y cierre":"Abrir caja"}</strong><span>{session?(Date.now()-Date.parse(session.opened_at)>=12*3600000?"Turno pendiente de cierre":"Turno abierto"):"Iniciar turno"}</span></span><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
@@ -180,9 +171,9 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,ledger
           <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>setMode(null)}>Cancelar</button><button type="button" className={s.save} disabled={saving||!ledgerReady} onClick={openSession}>{saving?"Abriendo…":"Abrir caja"}</button></div>
         </>:mode==="movement"?<>
           <div className={s.formGrid}>
-            <label className={s.field}><span>Tipo</span><select value={form.kind} onChange={event=>setForm(current=>({...current,kind:event.target.value}))}><option value="income">Ingreso</option><option value="expense">Egreso</option><option value="spending">Gasto</option><option value="refund">Devolución</option><option value="other">Otro</option></select></label>
+            <label className={s.field}><span>Tipo</span><select disabled={cashOnlyMovement} value={form.kind} onChange={event=>setForm(current=>({...current,kind:event.target.value}))}><option value="income">Ingreso</option><option value="expense">Egreso</option><option value="spending">Gasto</option><option value="refund">Devolución</option><option value="other">Otro</option></select></label>
             {form.kind==="other"?<label className={s.field}><span>Impacta como</span><select value={form.other_direction} onChange={event=>setForm(current=>({...current,other_direction:event.target.value}))}><option value="income">Ingreso</option><option value="expense">Egreso</option></select></label>:null}
-            <label className={s.field}><span>Medio</span><select value={form.method} onChange={event=>setForm(current=>({...current,method:event.target.value}))}><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option><option>Otro</option></select></label>
+            <label className={s.field}><span>Medio</span><select disabled={cashOnlyMovement} value={form.method} onChange={event=>setForm(current=>({...current,method:event.target.value}))}><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option><option>Otro</option></select></label>
             <label className={s.field}><span>Importe</span><input type="number" min="0.01" step="0.01" value={form.amount} onChange={event=>setForm(current=>({...current,amount:event.target.value}))}/></label>
             <label className={s.field}><span>Moneda</span><select value={form.currency} onChange={event=>setForm(current=>({...current,currency:event.target.value}))}><option>ARS</option><option>USD</option></select></label>
             <label className={`${s.field} ${s.fieldFull}`}><span>Concepto</span><input value={form.concept} onChange={event=>setForm(current=>({...current,concept:event.target.value}))} placeholder="Ej. compra de insumos, retiro, proveedor…"/></label>
@@ -216,9 +207,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,ledger
           <label className={`${s.field} ${s.fieldFull}`}><span>Nota de caja · {hasDifference&&countedArs!==""&&countedUsd!==""?"obligatoria por diferencia":"opcional"}</span><textarea maxLength={1000} value={note} onChange={event=>setNote(event.target.value)} placeholder="Diferencias justificadas, comprobantes pendientes o aclaraciones financieras…"/></label>
           <p className={s.hint} style={{marginTop:10}}>La versión que ves acá se adjunta al cierre, PDF y email.</p>
           <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>setMode(null)}>Cancelar</button><button type="button" className={s.danger} disabled={saving||!closeReady} onClick={closeSession}>{saving?"Cerrando…":"Cerrar caja y guardar pase"}</button></div>
-        </>:mode==="history"?<>
-          {saving?<div className={s.empty}>Cargando cierre…</div>:recent.length?<div className={s.history}><h3>Últimos cierres</h3><div className={s.historyRows}><div className={`${s.historyRow} ${s.historyHead}`}><span>Turno</span><span>Apertura</span><span>Esperado</span><span>Contado</span><span>Diferencia</span></div>{recent.map(row=><div className={s.historyRow} key={row.id}><span><b>{cashFmt(row.closed_at)}</b><small>{row.meta.shift?`Turno ${row.meta.shift} · `:""}{row.meta.openerName||`Abierta ${cashFmt(row.opened_at)}`}{row.meta.handoverNote||row.meta.handoverPending.length?" · Con novedades":""}</small><button type="button" className={s.secondary} style={{height:27,padding:"0 8px",marginTop:4}} onClick={()=>showReport(row)}>Ver cierre</button></span><span>{cashDual(row.opening_amount,row.opening_amount_usd)}</span><span>{cashDual(row.expected_amount,row.expected_amount_usd)}</span><span>{cashDual(row.closing_amount,row.closing_amount_usd)}</span><strong className={Math.abs(row.diffArs)<.01&&Math.abs(row.diffUsd)<.01?s.good:s.bad}>{cashDual(row.diffArs,row.diffUsd)}</strong></div>)}</div></div>:<div className={s.empty}>Todavía no hay cierres guardados.</div>}
-        </>:mode==="report"&&report?<CashClosureReport propertyId={propertyId} report={report} onBack={()=>setMode("history")} onClose={()=>setMode(null)} onError={setError}/>:null}
+        </>:mode==="history"?<CashHistory propertyId={propertyId} saving={saving} onViewReport={showReport}/>:mode==="report"&&report?<CashClosureReport propertyId={propertyId} report={report} onBack={()=>setMode("history")} onClose={()=>setMode(null)} onError={setError}/>:null}
       </div>
     </section></div>:null}
   </>
