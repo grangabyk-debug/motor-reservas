@@ -16,7 +16,8 @@ function Action({label,icon,onClick,disabled,tone="",children}){return <button t
 function Cell({item,col,onOpen,onTag,canTag}){
  const v=columnValue(item,col)
  if(col==="tags")return <div className={s.tagCell}>{(item.tags||[]).map(t=><TagBadge key={t.id} tag={t}/>)}{canTag&&<button type="button" className={s.tagAdd} aria-label={"Etiquetas de reserva "+(item.numero_reserva||item.id)} onClick={()=>onTag(item)}>＋</button>}{!item.tags?.length&&!canTag&&"—"}</div>
- if(col==="number"||col==="guest")return <button type="button" className={s.guest} onClick={()=>onOpen(item)}>{v||"Sin nombre"}</button>
+ if(col==="guest")return <div className={s.guestCell}><button type="button" className={s.guest} onClick={()=>onOpen(item)}>{v||"Sin nombre"}</button>{canTag&&<button type="button" className={s.guestTagLink} aria-label={"Gestionar etiquetas de "+(item.numero_reserva||item.id)} onClick={()=>onTag(item)}>+ Etiqueta{item.tags?.length?" ("+item.tags.length+")":""}</button>}</div>
+ if(col==="number")return <button type="button" className={s.guest} onClick={()=>onOpen(item)}>{v||"Sin nombre"}</button>
  if(col==="status")return <span className={s.dotStatus} data-status={v}><i/>{stateLabel(item)||"—"}</span>
  if(col==="payment")return <span className={s.payment} data-payment={v}>{paymentLabel(v)}</span>
  if(["arrival","departure","booked"].includes(col))return <span className={s.date}>{fmtDate(v)}</span>
