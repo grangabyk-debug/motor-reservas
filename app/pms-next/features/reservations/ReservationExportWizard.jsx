@@ -5,23 +5,23 @@ import{matchesReservationSearch,stateLabel}from"./reservationListPresentation.mj
 import{listColumns,defaultColumns,filterLabels,dateFilters,matchesListFilters,columnValue,sortListRows}from"./reservationTableModel.mjs"
 import{reservationXlsx}from"./reservationXlsx.mjs"
 import s from"./reservationList.module.css"
-const columns=listColumns.filter(([k])=>!["balance","payment"].includes(k))
-const defaults=defaultColumns.filter(k=>columns.some(([id])=>id===k))
+const exportColumns=listColumns.filter(([k])=>!["balance","payment"].includes(k))
 const mandatory=["number","guest"]
-const label=k=>columns.find(([id])=>id===k)?.[1]||k
+const label=k=>exportColumns.find(([id])=>id===k)?.[1]||k
 function exportRows(rows,selected){
  const keys=selected.flatMap(k=>k==="total"?["total","currency"]: [k])
  return [keys.map(k=>k==="currency"?"Moneda":label(k)),...rows.map(r=>keys.map(k=>k==="currency"?r.moneda||"":k==="status"?stateLabel(r):columnValue(r,k)??""))]
 }
-export default function ReservationExportWizard({items,onClose}){
+export default function ReservationExportWizard({items,onClose,tagsReady=false}){
+ const columns=exportColumns.filter(([k])=>k!=="tags"||tagsReady),defaults=defaultColumns.filter(k=>columns.some(([id])=>id===k))
  const [step,setStep]=useState(0),[query,setQuery]=useState(""),[filters,setFilters]=useState({enabled:[],values:{}}),[selected,setSelected]=useState([...defaults]),[search,setSearch]=useState(""),[error,setError]=useState(""),[done,setDone]=useState(false)
- const rows=useMemo(()=>sortListRows(items.filter(r=>matchesReservationSearch(r,query)&&matchesListFilters(r,filters.enabled,filters.values)),"booked","desc"),[items,filters,query])
+ const rows=useMemo(()=>sortListRows(items.filter(r=>matchesReservationSearch(r,query)&&matchesListFilters(r,filters.enabled.filter(k=>k!=="tags"||tagsReady),filters.values)),"booked","desc"),[items,filters,query,tagsReady])
  const invalid=filters.enabled.some(k=>dateFilters.includes(k)&&filters.values[k]?.from&&filters.values[k]?.to&&filters.values[k].from>filters.values[k].to)
- const filterKeys=Object.keys(filterLabels).filter(k=>k!=="payment")
+ const filterKeys=Object.keys(filterLabels).filter(k=>k!=="payment"&&(k!=="tags"||tagsReady))
  function move(k,n){setSelected(old=>{const i=old.indexOf(k),j=i+n;if(j<0||j>=old.length)return old;const a=[...old];[a[i],a[j]]=[a[j],a[i]];return a})}
  function download(){
   try{
-   setError("");const bytes=reservationXlsx(exportRows(rows,selected)),blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a")
+   setError("");const bytes=reservationXlsx(exportRows(rows,selected.filter(k=>k!=="tags"||tagsReady))),blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a")
    a.href=url;a.download="reservas-"+new Date().toISOString().slice(0,10)+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setDone(true);setStep(3)
   }catch(e){setError(e?.message||"No se pudo preparar el archivo.")}
  }
