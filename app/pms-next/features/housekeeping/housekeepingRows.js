@@ -1,0 +1,1 @@
+export async function readHousekeepingRows(build){const rows=[];for(let offset=0;offset<20000;offset+=500){const r=await build().range(offset,offset+499);if(r.error)throw r.error;rows.push(...(r.data||[]));if((r.data||[]).length<500)return{data:rows,error:null}}throw Error("Se superó el límite de consulta de 20.000 registros. Consultá con soporte.")}

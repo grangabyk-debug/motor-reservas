@@ -10,7 +10,7 @@ const PRIORITY={low:"Baja",normal:"Media",high:"Alta",urgent:"Urgente"}
 const SCORE={urgent:4,high:3,normal:2,low:1}
 const SUPERVISOR_ROLES=new Set(["owner","manager","admin","supervisor","housekeeping_supervisor"])
 const activeTask=task=>task&&task.status!=="done"
-const isOccupied=room=>Boolean(room?.reservation)&&!/Sin estadía activa/i.test(room?.occupancy||"")
+const isOccupied=room=>room?.movement?.occupied===true
 
 function Icon({kind,size=17}){
   const common={width:size,height:size,viewBox:"0 0 24 24",fill:"none","aria-hidden":true}
