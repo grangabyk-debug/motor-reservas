@@ -8,10 +8,14 @@ export function financialTotals(reservations,payments){
 }
 export function filterCashMovements(rows,{currency="all",direction="all",method="all",query=""}={},reservations=new Map(),group=x=>x){
  const q=String(query).trim().toLowerCase()
- return rows.filter(r=>{const reservation=reservations.get(Number(r.reservation_id));return(currency==="all"||r.currency===currency)&&(direction==="all"||r.direction===direction)&&(method==="all"||group(r.method)===method)&&(!q||[r.concept,r.reference,r.method,reservation?.numero_reserva,reservation?.nombre_huesped].some(x=>String(x||"").toLowerCase().includes(q)))})
+ return rows.filter(r=>{const reservation=reservations.get(Number(r.reservation_id));return(currency==="all"||r.currency===currency)&&(direction==="all"||r.direction===direction)&&(method==="all"||group(r.method)===method)&&(!q||[r.concept,r.reference,r.method,reservation?.numero_reserva,reservation?.nombre_huesped,reservation?.habitacion_nombre].some(x=>String(x||"").toLowerCase().includes(q)))})
 }
 export function cashMovementTotals(rows){
  const out=new Map()
  for(const row of rows){const c=code(row.currency),s=out.get(c)||{currency:c,income:0,expense:0};s[row.direction==="out"?"expense":"income"]+=number(row.amount);out.set(c,s)}
  return [...out.values()].sort((a,b)=>a.currency.localeCompare(b.currency))
 }
+
+// Presentation only. No changes to accounting or settlement amounts.
+export function groupCashRows(rows,key,reservations=new Map(),profiles=new Map(),methodLabel=x=>x){if(!key||key==="none")return[{label:"",rows}];const groups=new Map();for(const r of rows){const reservation=reservations.get(Number(r.reservation_id));const label=key==="currency"?r.currency:key==="method"?methodLabel(r.method):key==="user"?profiles.get(r.created_by)?.full_name||"Usuario sin identificar":key==="reservation"?reservation?.numero_reserva||"Sin reserva":"Sin grupo";if(!groups.has(label))groups.set(label,[]);groups.get(label).push(r)}return [...groups].sort(([a],[b])=>String(a).localeCompare(String(b),"es")).map(([label,rows])=>({label,rows}))}
+export function sortCashRows(rows,key="date",ascending=false,reservations=new Map()){const val=r=>key==="amount"?number(r.amount):key==="reservation"?reservations.get(Number(r.reservation_id))?.numero_reserva||"":key==="concept"?r.concept||"":r.created_at||"";return [...rows].sort((a,b)=>(ascending?1:-1)*(key==="amount"?val(a)-val(b):String(val(a)).localeCompare(String(val(b)),"es",{numeric:true})))}
