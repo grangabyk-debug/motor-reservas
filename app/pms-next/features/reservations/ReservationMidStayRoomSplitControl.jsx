@@ -204,7 +204,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
           <p>Los cargos ya registrados permanecen en su folio. Si un consumo debe pasar al nuevo tramo, se puede transferir entre folios desde la cuenta de la reserva.</p>
         </section>
 
-        <footer className={s.footer}><button type="button" className={s.cancel} disabled={saving} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" className={s.confirm} disabled={saving||checking||!targetId||!reason.trim()||!availability.has(Number(targetId))||Boolean(availability.get(Number(targetId)))} onClick={confirm}>{saving?"Dividiendo…":"Confirmar división"}</button></footer>
+        <footer className={s.footer}><button type="button" className={s.cancel} disabled={saving} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" className={s.confirm} data-hl-primary="" disabled={saving||checking||!targetId||!reason.trim()||!availability.has(Number(targetId))||Boolean(availability.get(Number(targetId)))} onClick={confirm}>{saving?"Dividiendo…":"Confirmar división"}</button></footer>
       </section>
     </div>:null}
   </>
