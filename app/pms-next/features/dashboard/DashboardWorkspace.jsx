@@ -8,6 +8,7 @@ import useDashboardData from "./useDashboardData"
 import DashboardOperationsPulse from "./DashboardOperationsPulse"
 import s from "./dashboard.module.css"
 import ReceptionDesk from "./ReceptionDesk"
+import useReservationTags from "../reservations/useReservationTags"
 import PlanningReservationSheet from "../planning/PlanningReservationSheet"
 import DashboardForecast from "./DashboardForecast"
 import v from "./dashboardViz.module.css"
@@ -89,6 +90,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const [opsDay, setOpsDay] = useState(0),[deskView,setDeskView]=useState("arrivals")
   const [deskReservation,setDeskReservation]=useState(null),[forecastOffset,setForecastOffset]=useState(0)
   const data = useDashboardData(propertyId, allowedViews.includes("maintenance"),allowedViews.includes("planning"),opsDay,allowedViews.includes("reservations"),forecastOffset)
+  const tagging=useReservationTags(propertyId,allowedViews.includes("reservations"))
   const m = data.metrics
   useEffect(()=>{setDeskReservation(null);setOpsDay(0);setForecastOffset(0)},[propertyId])
   const [opsQuery, setOpsQuery] = useState("")
@@ -146,7 +148,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   }
 
   const quickLinks = shortcuts.filter((item) => can(item.id))
-  const ops = data.deskOps
+  const ops = useMemo(()=>Object.fromEntries(Object.entries(data.deskOps).map(([key,value])=>[key,Array.isArray(value)?value.map(item=>({...item,reservationTags:tagging.permissions.view?tagging.byReservation.get(String(item.id))||[]:[]})):value])),[data.deskOps,tagging.permissions.view,tagging.byReservation])
   const assistantContext = useMemo(() => {
     const current = data.operationsByOffset?.[0] || { arrivals: [], inhouse: [], departures: [] }
     const unique = new Map()
