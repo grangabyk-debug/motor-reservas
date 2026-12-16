@@ -1,0 +1,15 @@
+"use client"
+import{useEffect,useState}from"react"
+import{supabase}from"../../../../lib/supabase"
+import{downloadXlsx}from"../reports/reportDocumentExport"
+import s from"./trialBalance.module.css"
+const labels={deposit:"Depósitos retenidos",guest:"Libro de huéspedes",receivable:"Libro de cuentas por cobrar",internal:"Cuentas internas (detalle adicional)"}
+const money=(v,c)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:c,currencyDisplay:"code"}).format(Number(v))
+export default function OperationalBookBalances({propertyId,property}){
+ const[data,setData]=useState(null),[error,setError]=useState(""),[version,setVersion]=useState(0),[loading,setLoading]=useState(true)
+ useEffect(()=>{let active=true;setData(null);setError("");setLoading(true);supabase.rpc("hl_operational_book_balances",{p_property_id:propertyId}).then(r=>{if(!active)return;if(r.error||r.data?.property_id!==propertyId||!Array.isArray(r.data?.rows))throw r.error||Error("Respuesta inválida.");setData(r.data)}).catch(e=>{if(active)setError(e.message||"No se pudieron cargar los libros.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[propertyId,version])
+ const rows=data?.property_id===propertyId?data.rows:[]
+ const ready=Boolean(data&&!loading&&!error)
+ function exportRows(){if(!ready)return;downloadXlsx({fileName:"saldos-libros-actuales",title:"Saldos operativos de libros",subtitle:"Vista actual, no histórica ni conciliación fiscal. Depósitos: pasivo; restantes: saldo neto por cobrar.",day:data.as_of.slice(0,10),propertyName:property?.name||property?.nombre||"",columns:[{key:"book",label:"Libro"},{key:"currency",label:"Moneda"},{key:"balance",label:"Saldo"}],rows:rows.map(r=>({...r,book:labels[r.book],balance:Number(r.balance)})),totalText:"No sumar monedas ni compensar depósitos con deudas"})}
+ return <div className={s.tableCard}><div className={s.filter}><h3>Saldos de los libros · actual</h3><button type="button" disabled={loading} onClick={()=>setVersion(v=>v+1)}>Actualizar</button><button type="button" disabled={!ready} onClick={exportRows}>Exportar Excel</button></div><p className={s.empty}>Vista operativa actual, independiente de la fecha del diario. Los folios asignados a una empresa se cuentan sólo en cuentas por cobrar; el resto, en huéspedes. Los depósitos retenidos son un pasivo. No representa una transferencia al mayor ni una conciliación histórica.</p>{loading?<p className={s.empty} role="status">Consultando libros…</p>:error?<p role="alert" className={s.notice}>{error}</p>:ready?<><div className={s.scroll}><table><thead><tr><th>Libro</th><th>ARS</th><th>USD</th></tr></thead><tbody>{Object.entries(labels).map(([key,label])=><tr key={key}><td>{label}</td>{["ARS","USD"].map(c=><td key={c}>{money(rows.find(r=>r.book===key&&r.currency===c)?.balance||0,c)}</td>)}</tr>)}</tbody></table></div><p className={s.empty}>Folios con monedas incompatibles excluidos: {data.inconsistent_folios}. Reservas sin folio: {data.reservations_without_folio}. Saldos no compensados entre libros o monedas.</p></>:null}</div>
+}
