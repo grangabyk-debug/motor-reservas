@@ -1,0 +1,25 @@
+"use client"
+import{useEffect,useRef,useState}from"react"
+import{supabase}from"../../../../lib/supabase"
+import{money}from"./folioDisplayUtils.mjs"
+import s from"./folioLedger.module.css"
+const methods={cash:"Efectivo",bank:"Transferencia bancaria",wallets:"Tarjeta"}
+export default function FolioDrawerOperation({propertyId,reservationId,mode,deposit,payment,onClose,onSaved}){
+ const fx=mode==="fx",refund=mode!=="receive",locked=mode==="deposit_refund"
+ const[form,setForm]=useState(()=>({key:crypto.randomUUID(),amount:locked?String(deposit.amount):"",currency:locked?deposit.currency:fx?payment.payment_currency:"ARS",accounting:"",rate:fx?String(payment.fx_rate||""):"",asset:"bank",reference:"",session:"",ack:false}))
+ const[shifts,setShifts]=useState([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState("")
+ const lock=useRef(false)
+ useEffect(()=>{let active=true;supabase.from("hotel_cash_sessions").select("id,drawer_name").eq("property_id",propertyId).eq("status","open").order("opened_at").then(r=>{if(!active)return;if(r.error)throw r.error;setShifts(r.data||[]);if(r.data?.length===1)setForm(f=>({...f,session:r.data[0].id}))}).catch(e=>{if(active)setError(e.message||"No se pudieron cargar las cajas.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[propertyId])
+ const change=(k,v)=>setForm(f=>({...f,[k]:v,ack:k==="ack"?v:false}))
+ const valid=Number(form.amount)>0&&form.reference.trim()&&form.ack&&(form.asset!=="cash"||form.session)&&(!fx||Number(form.accounting)>0&&Number(form.rate)>0)
+ async function submit(e){e.preventDefault();if(lock.current||!valid||loading)return;lock.current=true;setSaving(true);setError("");try{
+ const common={p_property_id:propertyId,p_session_id:form.asset==="cash"?form.session:null,p_reference:form.reference.trim()}
+ let result
+ if(mode==="receive")result=await supabase.rpc("hl_receive_deposit_drawer",{...common,p_reservation_id:Number(reservationId),p_deposit_id:form.key,p_amount:Number(form.amount),p_currency:form.currency,p_method:methods[form.asset]})
+ else if(locked)result=await supabase.rpc("hl_night_audit_record_deposit_refund_drawer",{...common,p_deposit_id:deposit.id,p_asset_key:form.asset,p_currency:deposit.currency,p_amount:Number(deposit.amount)})
+ else result=await supabase.rpc("hl_night_audit_record_fx_refund_drawer",{...common,p_payment_id:Number(payment.id),p_operation_key:form.key,p_accounting_amount:Number(form.accounting),p_settlement_amount:Number(form.amount),p_settlement_currency:payment.payment_currency,p_fx_rate:Number(form.rate),p_asset_key:form.asset})
+ if(result.error||!result.data)throw result.error||Error("No se confirmó la operación.")
+ await onSaved?.();onClose()
+ }catch(e){setError(e.message||"No se confirmó la operación. Revisá el registro antes de repetir.")}finally{lock.current=false;setSaving(false)}}
+ return <form className={s.managementFields} onSubmit={submit}><h4>{fx?"Registrar reintegro multimoneda":refund?"Devolver depósito":"Recibir depósito"}</h4><p className={s.caption}>Sólo registra dinero efectivamente {refund?"reintegrado":"recibido"}. Requiere diario inicializado y fecha abierta; no ejecuta pagos externos.</p>{fx&&<p>Pago original {money(payment.monto,payment.moneda)} · recibido {money(payment.payment_amount,payment.payment_currency)}.</p>}<label>Moneda<select value={form.currency} disabled={locked||fx||saving} onChange={e=>change("currency",e.target.value)}><option>ARS</option><option>USD</option></select></label><label>{fx?"Importe efectivamente devuelto":"Importe"}<input type="number" step=".01" min=".01" required disabled={locked||saving} value={form.amount} onChange={e=>change("amount",e.target.value)}/></label>{fx&&<><label>Importe contable · {payment.moneda}<input type="number" min=".01" step=".01" required value={form.accounting} onChange={e=>change("accounting",e.target.value)}/></label><label>Cotización ARS/USD<input type="number" min=".000001" step="any" required value={form.rate} onChange={e=>change("rate",e.target.value)}/></label></>}<label>Medio<select value={form.asset} disabled={saving} onChange={e=>change("asset",e.target.value)}>{Object.entries(methods).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>{form.asset==="cash"&&<label>Caja física<select required value={form.session} disabled={saving||loading} onChange={e=>change("session",e.target.value)}><option value="">Seleccioná una caja abierta</option>{shifts.map(x=><option key={x.id} value={x.id}>{x.drawer_name||"Caja principal"}</option>)}</select></label>}<label>Referencia del comprobante<input required maxLength={250} value={form.reference} onChange={e=>change("reference",e.target.value)}/></label><label className={s.moveItem}><input type="checkbox" checked={form.ack} onChange={e=>change("ack",e.target.checked)}/> Confirmo el movimiento real y su importe.</label>{error&&<p role="alert" className={s.error}>{error}</p>}<button type="submit" disabled={saving||loading||!valid}>{saving?"Guardando…":"Registrar"}</button><button type="button" disabled={saving} onClick={onClose}>Cancelar</button></form>
+}
