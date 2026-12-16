@@ -12,6 +12,7 @@ import c from"./planningCanvas.module.css"
 import{groupRoomsForView}from"../../core/roomOrder"
 import{planningDayInventory}from"./planningInventoryModel.mjs"
 import{planningTargetIssue}from"./planningMovementModel.mjs"
+import{quickBlockDecision}from"./planningQuickActionsModel.mjs"
 import g from"./planningInventory.module.css"
 import t from"./planningToday.module.css"
 import l from"./planningLifecycle.module.css"
@@ -98,7 +99,7 @@ export default function PlanningCalendar({property,days,today,settings,roomOrder
   const calendarRef=usePlanningWheelZoom({zoom:settings.zoom,onZoom,locked:zoomLocked||Boolean(dragging)||selectionPointer.active||Boolean(dialog)||referenceOpen});
   const orderedRooms=rooms,roomGroups=providedGroups||groupRoomsForView(orderedRooms,roomOrder)
   const grid={gridTemplateColumns:`repeat(${days.length},var(--day-width))`},months=monthSegments(days),selectedRangeIds=new Set((rangeSelection?.roomIds||[]).map(String)),rangeConflictRooms=rangeSelection?orderedRooms.filter(room=>selectedRangeIds.has(String(room.id))&&availabilityItems.some(item=>roomHas(item,room.id)&&overlaps(item,rangeSelection.start,rangeSelection.end))):[],rangeBlocked=rangeConflictRooms.length>0,rangeBlockedMessage=rangeBlocked?`${rangeConflictRooms.length===1?`La habitación ${rangeConflictRooms[0].nombre} ya está ocupada o bloqueada`:`Las habitaciones ${rangeConflictRooms.slice(0,3).map(room=>room.nombre).join(", ")}${rangeConflictRooms.length>3?"…":""} no están disponibles`} en parte de ese rango.`:""
-  useEffect(()=>{if(!quickBlockRequest)return;onQuickBlockHandled?.();if(dialog||zoomLocked||dragging||!rangeSelection||quickBlockRequest.range!==rangeSelection)return;if(rangeBlocked){toast({tone:"error",title:"Rango no disponible",message:rangeBlockedMessage});return}setDialog({mode:"create",range:rangeSelection,initialReason:quickBlockRequest.reason})},[quickBlockRequest,rangeSelection,rangeBlocked,rangeBlockedMessage,dialog,zoomLocked,dragging,onQuickBlockHandled,setDialog])
+  useEffect(()=>{if(!quickBlockRequest)return;onQuickBlockHandled?.();const decision=quickBlockDecision(quickBlockRequest,rangeSelection,{busy:Boolean(dialog||zoomLocked||dragging),blocked:rangeBlocked});if(decision==="ignore")return;if(decision==="conflict"){toast({tone:"error",title:"Rango no disponible",message:rangeBlockedMessage});return}setDialog({mode:"create",range:rangeSelection,initialReason:quickBlockRequest.reason})},[quickBlockRequest,rangeSelection,rangeBlocked,rangeBlockedMessage,dialog,zoomLocked,dragging,onQuickBlockHandled,setDialog])
   function startSelection(event){setSelectionPointer({active:true,x:event.clientX,y:event.clientY})}
   function moveSelection(event){if((event.buttons&1)!==1){setSelectionPointer(current=>current.active?{...current,active:false}:current);return}setSelectionPointer({active:true,x:event.clientX,y:event.clientY})}
   function endSelection(){setSelectionPointer(current=>current.active?{...current,active:false}:current)}
