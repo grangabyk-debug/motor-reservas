@@ -137,7 +137,7 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
     const result = {}
     for (const offset of [-1, 0, 1]) {
       const day = dateKey(offset)
-      result[offset] = buildReceptionDay(reservations.map(enrich),rooms,[],day,localDateKey)
+      result[offset] = buildReceptionDay(reservations.map(enrich),rooms,[],day,localDateKey,dateKey(0))
     }
     return result
   }, [reservations, enrich, rooms])
@@ -215,6 +215,6 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
   const selectedDay=dateKey(deskOffset)
   const deskReady=deskEnabled&&hasData&&snapshot.deskDay===selectedDay&&snapshot.deskReady
   const deskError=deskEnabled&&hasData&&snapshot.deskDay===selectedDay&&snapshot.deskError
-  const deskOps=useMemo(()=>deskReady?buildReceptionDay(snapshot.deskRows.map(enrich),rooms,snapshot.deskBlocks,selectedDay,localDateKey):{day:selectedDay},[deskReady,snapshot,enrich,rooms,selectedDay])
+  const deskOps=useMemo(()=>deskReady?buildReceptionDay(snapshot.deskRows.map(enrich),rooms,snapshot.deskBlocks,selectedDay,localDateKey,dateKey(0)):{day:selectedDay},[deskReady,snapshot,enrich,rooms,selectedDay])
   return { metrics, operationsByOffset, bookingInsights,deskReady,deskError,deskOps, forecastReady:forecastEnabled&&hasData&&snapshot.forecastStart===forecastDate(dateKey(0),forecastOffset)&&Boolean(snapshot.forecastReady),forecastError:forecastEnabled&&hasData&&snapshot.forecastStart===forecastDate(dateKey(0),forecastOffset)&&Boolean(snapshot.forecastError),forecastStart:forecastDate(dateKey(0),forecastOffset),forecastBlocks:hasData?snapshot.forecastBlocks:[],forecastCurrency:hasData?snapshot.forecastCurrency:"ARS",forecastRooms:hasData?snapshot.forecastRooms:[],forecastReservations:hasData?snapshot.forecastReservations:[], loading, refreshing, hasData, error, load, maintenanceUnavailable: maintenanceEnabled && hasData && Boolean(snapshot.maintenanceUnavailable) }
 }

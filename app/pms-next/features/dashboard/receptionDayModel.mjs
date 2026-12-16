@@ -10,10 +10,11 @@ export function receptionMovement(item,day,kind){
  return movements.length?{ids:movements.map(m=>m.id),total:movements.length,pending:movements.filter(m=>!m.done).length}:null
 }
 const movementsOn=(rows,day,kind)=>rows.flatMap(item=>{const movement=receptionMovement(item,day,kind);return movement?[{...item,receptionMovement:movement}]:[]})
-export function buildReceptionDay(rows,rooms,blocks,day,dateOf){
+export function buildReceptionDay(rows,rooms,blocks,day,dateOf,actualDay=null){
  const next=forecastDate(day,1),live=rows.filter(valid),active=rooms.filter(r=>r.activa!==false),activeIds=new Set(active.map(r=>String(r.id))),byRoom=new Map()
- const inhouse=live.filter(r=>r.fecha_entrada<=day&&r.fecha_salida>day&&r.estado!=="finalizada")
- for(const r of inhouse)for(const id of unavailableRoomIds([r],[],day,next)){if(!activeIds.has(id))continue;if(!byRoom.has(id))byRoom.set(id,[]);byRoom.get(id).push(r)}
+ const overnight=live.filter(r=>r.fecha_entrada<=day&&r.fecha_salida>day&&r.estado!=="finalizada")
+ const inhouse=live.filter(r=>overnight.includes(r)||(day===actualDay&&r.estado==="alojado"&&r.fecha_entrada<=day&&r.fecha_salida===day))
+ for(const r of overnight)for(const id of unavailableRoomIds([r],[],day,next)){if(!activeIds.has(id))continue;if(!byRoom.has(id))byRoom.set(id,[]);byRoom.get(id).push(r)}
  const conflicts=new Map();for(const list of byRoom.values())if(list.length>1)for(const r of list)conflicts.set(r.id,r)
  const blocked=unavailableRoomIds([],blocks,day,next),offline=new Set(active.filter(r=>["mantenimiento","fuera_servicio"].includes(r.estado)).map(r=>String(r.id)))
  const unavailable=new Set([...byRoom.keys(),...blocked,...offline].filter(id=>activeIds.has(id)))
