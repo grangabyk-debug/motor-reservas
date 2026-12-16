@@ -15,7 +15,7 @@ export default function useReservationTags(propertyId,enabled=true){
   try{
    const {data:permissions,error}=await supabase.rpc("hl_reservation_tag_permissions",{p_property_id:propertyId});if(error)throw error
    const [catalog,links]=permissions?.view?await Promise.all([
-    pages(()=>supabase.from("hotel_reservation_tag_catalog").select("id,label,color,description,active").eq("property_id",propertyId).order("id")),
+    pages(()=>supabase.from("hotel_reservation_tag_catalog").select("id,label,color,description,active,category,icon").eq("property_id",propertyId).order("id")),
     pages(()=>supabase.from("hotel_reservation_tag_links").select("reservation_id,tag_id").eq("property_id",propertyId).order("reservation_id").order("tag_id"))
    ]):[[],[]]
    if(run.current===n)setState({scope:propertyId,catalog,links,permissions:permissions||none,loading:false,error:""})
@@ -32,7 +32,7 @@ export default function useReservationTags(propertyId,enabled=true){
   const{data,error}=await supabase.rpc("hl_assign_reservation_tags",{p_property_id:propertyId,p_reservation_ids:ids,p_tag_ids:tags});if(error)throw error;try{await load()}catch{}return data||[]
  }
  async function save(tag){
-  const patch={label:tag.label.trim(),color:tag.color,description:tag.description.trim()}
+  const patch={label:tag.label.trim(),color:tag.color,description:tag.description.trim(),category:String(tag.category||"").trim(),icon:tag.icon||""}
   const q=tag.id?supabase.from("hotel_reservation_tag_catalog").update(patch).eq("property_id",propertyId).eq("id",tag.id):supabase.from("hotel_reservation_tag_catalog").insert({...patch,property_id:propertyId})
   const{data,error}=await q.select("id").single();if(error)throw error;await load();return data
  }
