@@ -1,5 +1,6 @@
 "use client"
 import{confirmPms}from"../../core/pmsConfirm"
+import{needsArrivalConfirmation,arrivalStatusAllowsCheckin}from"./reservationRoomArrivalModel.mjs"
 import{confirmLeaveAsync}from"../../core/SaveChanges"
 
 import{useEffect,useMemo,useRef,useState}from"react"
@@ -64,7 +65,8 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
 
   async function patch(item,changes,label){setSaving(String(item.id));data.setError("");try{const updated=await data.updateReservation(item.id,changes);if(selected?.id===item.id)setSelected(current=>({...current,...updated}));return true}catch(err){data.setError(err?.message||`No se pudo ${label}.`);return false}finally{setSaving("")}}
   function requestCheckIn(item){setCheckinError("");setCheckinConfirm(item)}
-  async function performCheckIn(item,confirmedDirty=false,selectedRooms=null){if(!item||saving)return;setSaving(String(item.id));data.setError("");setCheckinError("");try{const updated=await data.checkin(item.id,confirmedDirty,selectedRooms);if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setCheckinConfirm(null);if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"Check-in realizado",message:`${item.nombre_huesped} · ingreso registrado para las habitaciones seleccionadas.`}}))}catch(err){const message=err?.message||"No se pudo realizar el check-in.";setCheckinError(message);data.setError(message)}finally{setSaving("")}}
+  async function confirmArrivalReservation(item){if(!item||saving||!needsArrivalConfirmation(item))return;setSaving(String(item.id));setCheckinError("");try{const updated=await data.confirmPendingReservation(item.id,item.estado);setCheckinConfirm(current=>current?.id===item.id?{...current,...updated}:current);setSelected(current=>current?.id===item.id?{...current,...updated}:current);notifyPms("Reserva confirmada. Revisá los controles antes de registrar el ingreso.",{title:"Reserva confirmada"})}catch(err){setCheckinError(err?.message||"No se pudo confirmar la reserva.")}finally{setSaving("")}}
+  async function performCheckIn(item,confirmedDirty=false,selectedRooms=null){if(!item||saving)return;if(!arrivalStatusAllowsCheckin(item)){setCheckinError("Confirmá la reserva antes de registrar el ingreso.");return;}setSaving(String(item.id));data.setError("");setCheckinError("");try{const updated=await data.checkin(item.id,confirmedDirty,selectedRooms);if(selected?.id===item.id)setSelected(current=>({...current,...updated}));setCheckinConfirm(null);if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail:{title:"Check-in realizado",message:`${item.nombre_huesped} · ingreso registrado para las habitaciones seleccionadas.`}}))}catch(err){const message=err?.message||"No se pudo realizar el check-in.";setCheckinError(message);data.setError(message)}finally{setSaving("")}}
   async function checkout(item){
     if(!item||saving)return
     setSaving(String(item.id));data.setError("")
@@ -95,7 +97,7 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
   async function restore(item){await patch(item,{estado:"confirmada",no_show:false},"restaurar la reserva")}
 
   const checkoutDialog=<CheckoutBalanceDialog item={checkoutConfirm} saving={saving===String(checkoutConfirm?.id)} onClose={()=>setCheckoutConfirm(null)} onPay={()=>payBeforeCheckout(checkoutConfirm)}/>
-  const checkinDialog=<ReservationCheckinDialog item={checkinConfirm} saving={saving===String(checkinConfirm?.id)} error={checkinError} onClose={()=>{setCheckinConfirm(null);setCheckinError("")}} onHousekeeping={openHousekeepingFromCheckin} onConfirm={(confirmed,roomIds)=>performCheckIn(checkinConfirm,confirmed,roomIds)}/>
+  const checkinDialog=<ReservationCheckinDialog item={checkinConfirm} saving={saving===String(checkinConfirm?.id)} error={checkinError} onClose={()=>{setCheckinConfirm(null);setCheckinError("")}} onHousekeeping={openHousekeepingFromCheckin} onConfirmReservation={()=>confirmArrivalReservation(checkinConfirm)} onConfirm={(confirmed,roomIds)=>performCheckIn(checkinConfirm,confirmed,roomIds)}/>
   const noShowDialog=<ReservationNoShowDialog item={noShowConfirm} saving={saving===String(noShowConfirm?.id)} error={noShowError} onClose={()=>{setNoShowConfirm(null);setNoShowError("")}} onPay={()=>payBeforeNoShow(noShowConfirm)} onConfirm={options=>performNoShow(noShowConfirm,options)}/>
   const cancellationDialog=<ReservationCancellationDialog item={cancelConfirm} saving={saving===String(cancelConfirm?.id)} error={cancelError} onClose={()=>{setCancelConfirm(null);setCancelError("")}} onPay={()=>payBeforeCancel(cancelConfirm)} onConfirm={options=>performCancel(cancelConfirm,options)}/>
 

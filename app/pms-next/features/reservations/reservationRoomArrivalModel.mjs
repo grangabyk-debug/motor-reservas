@@ -9,3 +9,6 @@ export function roomArrivalState(item,day){
  return{active,checked:legacy?active:checked,pending,eligible,partial:item?.estado==="alojado"&&pending.length>0}
 }
 export function roomSelection(state,requested){const ids=[...new Set((requested||[]).map(String))];return ids.length&&ids.every(id=>state.eligible.includes(id))?ids.map(Number):[]}
+
+export const needsArrivalConfirmation=item=>["pendiente","tentativa"].includes(item?.estado)&&!item?.no_show
+export const arrivalStatusAllowsCheckin=item=>["confirmada","alojado"].includes(item?.estado)&&!item?.no_show
