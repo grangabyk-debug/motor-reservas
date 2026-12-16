@@ -36,3 +36,5 @@ test("explicit reservation guest selection protects identity and restricted prof
  assert.throws(()=>guestSelectionPayload({...draft,guestProfileStatus:"restricted"}),/restringido/)
  assert.deepEqual(guestSelectionPayload({}),{})
 })
+
+test("country filter treats case differences as one country",()=>{const profiles=[{id:"a",country:"argentina",full_name:"A"},{id:"b",country:"ARGENTINA",full_name:"B"}];assert.equal(guestDirectoryRows(profiles,"",null,"name",{country:"Argentina"}).length,2)})
