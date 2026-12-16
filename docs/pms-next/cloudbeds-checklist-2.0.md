@@ -228,3 +228,6 @@ Referencias del calendario nuevo, no clásico: https://myfrontdesk.cloudbeds.com
 - [ ] 04D Mover y extender, conservar/recalcular tarifa, conflictos y permisos; estadías consecutivas sólo tras contrato transaccional, no simular con multihabitación.
 - [ ] 04E Bloqueos, estados habitación, housekeeping, grupos y reservas tentativas según permisos/grants.
 - [ ] 04F QA integral en Preview aislado, Opera, roles, segundo tenant, teclado, responsive, persistencia y errores. No publicar producción sin autorización.
+
+### Criterio de paridad reafirmado por Gabriel — 16/12/2026
+Objetivo: máxima equivalencia funcional y operativa con Cloudbeds actual, pantalla por pantalla y acción por acción, incluyendo ubicación, orden, menús, campos, valores iniciales, configuración, preferencias, secuencias, estados y efectos verificables. La identidad visual, marca y código son propios de Habitación Llena; no copiar recursos ni código ajenos. Comparar las funciones existentes contra la referencia, no conservar diferencias sólo por estar implementadas; documentar cualquier desviación necesaria por seguridad, regulación argentina, permisos o alcance de módulos y no presentarla como paridad. Las funciones no verificadas quedan pendientes; no deducir comportamiento exacto de una captura estática. Mantener el gate de staging y QA antes de producción.
