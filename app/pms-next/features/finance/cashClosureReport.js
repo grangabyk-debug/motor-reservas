@@ -1,6 +1,7 @@
 "use client"
 
 import{supabase}from"../../../../lib/supabase"
+import{loadCashShiftMovements}from"./cashShiftLedger"
 
 export const cashMoney=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
 export const cashFmt=value=>value?new Intl.DateTimeFormat("es-AR",{dateStyle:"short",timeStyle:"short"}).format(new Date(value)):"—"
@@ -31,14 +32,15 @@ function physicalPayment(row){
   return{amount:round(Math.max(0,Number(row.payment_amount??row.monto)||0)*ratio),currency:currency(row.payment_currency||row.moneda)}
 }
 export async function buildCashClosureReport(propertyId,session,currentUser=null){
-  const[paymentRes,movementRes]=await Promise.all([
+  const exact=Boolean(session.drawer_id)
+  const[paymentRes,movementRes]=exact?[{data:[],error:null},{data:await loadCashShiftMovements(propertyId,session.id),error:null}]:await Promise.all([
     supabase.from("pagos").select("id,reserva_id,monto,metodo,created_at,moneda,payment_currency,payment_amount,refunded_amount,estado,referencia,external_ref,nota,created_by").eq("property_id",propertyId).gte("created_at",session.opened_at).lte("created_at",session.closed_at).order("created_at",{ascending:true}),
     supabase.from("hotel_cash_movements").select("id,reservation_id,movement_type,method,amount,currency,concept,reference,created_by,created_at").eq("property_id",propertyId).eq("session_id",session.id).order("created_at",{ascending:true}),
   ])
   if(paymentRes.error)throw paymentRes.error
   if(movementRes.error)throw movementRes.error
   const payments=(paymentRes.data||[]).filter(row=>!voided(row))
-  const movements=(movementRes.data||[]).filter(row=>!paymentMirror(row))
+  const movements=(movementRes.data||[]).filter(row=>exact||!paymentMirror(row))
   const reservationIds=[...new Set([...payments.map(row=>row.reserva_id),...movements.map(row=>row.reservation_id)].filter(Boolean).map(Number))]
   const profileIds=[...new Set([session.opened_by,session.closed_by,...payments.map(row=>row.created_by),...movements.map(row=>row.created_by)].filter(Boolean))]
   const[reservationRes,profileRes]=await Promise.all([
@@ -62,7 +64,7 @@ export async function buildCashClosureReport(propertyId,session,currentUser=null
   for(const row of movements){
     const out=["expense","refund"].includes(norm(row.movement_type)),reservation=reservations.get(Number(row.reservation_id))
     rows.push({
-      key:`m-${row.id}`,created_at:row.created_at,type:norm(row.movement_type)==="refund"?"Devolución":out?"Egreso / gasto":"Ingreso",
+      key:`m-${row.id}`,created_at:row.created_at,type:paymentMirror(row)?"Cobro":norm(row.movement_type)==="refund"?"Devolución":out?"Egreso / gasto":"Ingreso",
       method:row.method,amount:Number(row.amount||0),currency:currency(row.currency),direction:out?"out":"in",
       concept:row.concept||"Movimiento de caja",reference:row.reference||"",
       reservation:reservation?[reservation.numero_reserva,reservation.nombre_huesped].filter(Boolean).join(" · "):"",
@@ -101,7 +103,7 @@ function wrap(value,width=88){
 }
 export function cashClosurePdf(report){
   const lines=[],add=(text="",bold=false)=>lines.push({text:ascii(text),bold})
-  add("HABITACIONLLENA.COM",true);add("CIERRE DE CAJA",true);add(`Turno #${report.session.id}`)
+  add("HABITACIONLLENA.COM",true);add("CIERRE DE CAJA",true);add(`Caja: ${report.session.drawer_name||"Caja principal (historica)"}`);add(`Turno #${report.session.id}`);if(report.session.drawer_id)add("Movimientos vinculados al turno; el resumen general se consulta en Caja diaria.")
   add(`Apertura: ${cashFmt(report.session.opened_at)} | Cierre: ${cashFmt(report.session.closed_at)}`)
   add(`Abierta por: ${report.openedBy} | Cerrada por: ${report.closedBy}`);add("")
   add("RESUMEN",true)
