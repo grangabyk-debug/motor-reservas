@@ -9,3 +9,13 @@ export function listActions(item,mode){
 }
 export const stateLabel=item=>item.no_show?"No Show":({alojado:"En hotel",finalizada:"Finalizada",cancelada:"Cancelada",tentativa:"Tentativa",pendiente:"Pendiente",confirmada:"Confirmada"}[item.estado]||"")
 export const activeFilterCount=(payment,created)=>Number(payment!=="all")+Number(created!=="all")
+
+const normalizeSearch=value=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ")
+export function matchesReservationSearch(item,query){
+ const term=normalizeSearch(query)
+ if(!term)return true
+ const fields=[item.numero_reserva,item.id,item.nombre_huesped,item.email_huesped,item.telefono_huesped,item.canal_reserva,item.codigo_canal,...(item.rooms||[]).map(room=>room.nombre)].map(normalizeSearch)
+ if(term.split(" ").every(part=>fields.some(field=>field.includes(part))))return true
+ const phone=term.replace(/\D/g,"")
+ return /^[+\d\s().-]+$/.test(term)&&phone.length>=3&&String(item.telefono_huesped||"").replace(/\D/g,"").includes(phone)
+}
