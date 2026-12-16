@@ -1,6 +1,6 @@
 "use client"
 
-import{useEffect,useMemo,useState}from"react"
+import{useEffect,useMemo,useState,useRef}from"react"
 import{supabase}from"../../../../lib/supabase"
 import ReservationRecordBase from"./ReservationRecordBase"
 import ReservationGroupCheckoutDialog from"./ReservationGroupCheckoutDialog"
@@ -16,7 +16,7 @@ const dateNights=(start,end)=>{
 }
 
 export default function ReservationRecord(props){
-  const{item,rooms=[],propertyId,onPrimaryAction,onNavigate}=props
+  const{item,rooms=[],propertyId,onPrimaryAction,onNavigate,initialAction}=props
   const[groupCheckoutOpen,setGroupCheckoutOpen]=useState(false)
   const[operationsMode,setOperationsMode]=useState(null)
   const[chargeBasis,setChargeBasis]=useState(null)
@@ -28,7 +28,9 @@ export default function ReservationRecord(props){
     ;(async()=>{const{data,error}=await supabase.rpc("hl_get_reservation_charge_basis",{p_reservation_id:Number(item.id)});if(!cancelled&&!error)setChargeBasis(data||null)})()
     return()=>{cancelled=true}
   },[item?.id,item?.precio_total,item?.subtotal,item?.tarifa_noche,item?.habitaciones_detalle,propertyId,rooms.length])
-  const isGroupCheckout=item?.estado==="alojado"&&rooms.length>1
+  const isGroupCheckout=item?.estado==="alojado"&&(rooms.length>1||(item.habitaciones_ids?.length||0)>1)
+  const directCheckoutHandled=useRef(null)
+  useEffect(()=>{if(initialAction!=="checkout"||!item?.id||directCheckoutHandled.current===item.id||item.estado!=="alojado"||item.no_show)return;directCheckoutHandled.current=item.id;setGroupCheckoutOpen(true)},[initialAction,item?.id,item?.estado,item?.no_show])
   const displayItem=useMemo(()=>{
     const details=Array.isArray(item?.habitaciones_detalle)?item.habitaciones_detalle:[]
     if(rooms.length<=1)return item
