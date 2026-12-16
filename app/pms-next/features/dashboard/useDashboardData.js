@@ -24,7 +24,7 @@ const localDateKey = (value) => {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("en-CA")
 }
 const validPayment = (payment) => !["void", "cancelado", "anulado", "cancelled"].includes(String(payment.estado || "").toLowerCase())
-const validReservation = (reservation) => !reservation.no_show && !["cancelada", "cancelado", "cancelled"].includes(String(reservation.estado || "").toLowerCase())
+const validReservation = (reservation) => reservation.estado!=="fusionada" && !reservation.no_show && !["cancelada", "cancelado", "cancelled"].includes(String(reservation.estado || "").toLowerCase())
 const roomIds = (item) => [...new Set([item.habitacion_id, ...(item.habitaciones_ids || [])].filter(Boolean).map(Number))]
 
 export default function useDashboardData(propertyId, maintenanceEnabled = false, forecastEnabled = false, deskOffset = 0, deskEnabled = true, forecastOffset = 0) {
@@ -54,7 +54,7 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
     try {
       const [roomRes, resRes, pickupRes, maintRes, hkRes, payTodayRes, forecastRes, deskRes] = await Promise.all([
         supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id", propertyId).eq("activa", true),
-        supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,cantidad_huespedes,canal_reserva,hora_llegada_estimada,hora_salida_estimada,notas,guest_profile_id").eq("property_id", propertyId).lte("fecha_entrada", dayAfter).gte("fecha_salida", yesterday).neq("estado", "cancelada"),
+        supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,cantidad_huespedes,canal_reserva,hora_llegada_estimada,hora_salida_estimada,notas,guest_profile_id,tipo_estadia").eq("property_id", propertyId).lte("fecha_entrada", dayAfter).gte("fecha_salida", yesterday).neq("estado", "cancelada"),
         supabase.from("reservas").select("id,created_at,estado,no_show,canal_reserva").eq("property_id", propertyId).gte("created_at", pickupStart).lt("created_at", pickupEnd),
         maintenanceEnabled ? supabase.from("hotel_maintenance_tickets").select("id,priority,status").eq("property_id", propertyId).in("status", ["open","assigned","in_progress","waiting_parts","waiting_vendor"]) : Promise.resolve({data:[],error:null}),
         supabase.from("hotel_housekeeping_tasks").select("id,status,checklist,scheduled_for").eq("property_id", propertyId).gte("scheduled_for", `${today}T00:00:00`).lt("scheduled_for", `${tomorrow}T00:00:00`),
@@ -137,14 +137,10 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
     const result = {}
     for (const offset of [-1, 0, 1]) {
       const day = dateKey(offset)
-      const valid = reservations.filter(validReservation)
-      const arrivals = valid.filter((r) => r.fecha_entrada === day).map(enrich)
-      const departures = valid.filter((r) => r.fecha_salida === day).map(enrich)
-      const inhouse = valid.filter((r) => r.fecha_entrada <= day && r.fecha_salida > day && r.estado !== "finalizada").map(enrich)
-      result[offset] = { day, arrivals, inhouse, departures }
+      result[offset] = buildReceptionDay(reservations.map(enrich),rooms,[],day,localDateKey)
     }
     return result
-  }, [reservations, enrich])
+  }, [reservations, enrich, rooms])
 
   const bookingInsights = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, index) => {
@@ -182,12 +178,8 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
 
   const metrics = useMemo(() => {
     const today = dateKey(0)
-    const valid = reservations.filter(validReservation)
-    const arrivals = valid.filter((r) => r.fecha_entrada === today).length
-    const departures = valid.filter((r) => r.fecha_salida === today).length
-    const occupiedIds = new Set()
-    for (const reservation of valid.filter((r) => r.fecha_entrada <= today && r.fecha_salida > today && r.estado !== "finalizada")) roomIds(reservation).forEach((id) => occupiedIds.add(id))
-    const inhouse = occupiedIds.size
+    const current=operationsByOffset[0]
+    const arrivals=current.arrivals.length,departures=current.departures.length,inhouse=current.inventory.reserved
     const occupancy = rooms.length ? Math.min(100, (inhouse / rooms.length) * 100) : 0
     let checkDone = 0
     let checkTotal = 0
@@ -218,7 +210,7 @@ export default function useDashboardData(propertyId, maintenanceEnabled = false,
       ready: rooms.filter((room) => ["libre", "limpia", "inspeccionada"].includes(room.estado)).length,
       totalRooms: rooms.length,
     }
-  }, [rooms, reservations, maintenance, housekeeping, paymentsToday, maintenanceEnabled])
+  }, [rooms, operationsByOffset, maintenance, housekeeping, paymentsToday, maintenanceEnabled])
 
   const selectedDay=dateKey(deskOffset)
   const deskReady=deskEnabled&&hasData&&snapshot.deskDay===selectedDay&&snapshot.deskReady
