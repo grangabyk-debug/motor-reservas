@@ -6,6 +6,7 @@ import{usePendingChanges,confirmDiscardAsync}from"../../core/SaveChanges"
 import{useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import usePlanningData from"./usePlanningData"
+import usePlanningPreferences from"./usePlanningPreferences"
 import PlanningToolbar from"./PlanningToolbar"
 import PlanningCalendar from"./PlanningCalendar"
 import{normalizeZoom}from"./planningZoom.mjs"
@@ -30,7 +31,6 @@ const fromKey=value=>{const[y,m,d]=String(value).split("-").map(Number);return n
 const addDays=(value,amount)=>keyFromDate(new Date(fromKey(value).getTime()+amount*DAY))
 const diffDays=(a,b)=>Math.round((fromKey(b)-fromKey(a))/DAY)
 const shortDate=value=>new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short"}).format(fromKey(value)).replace(".","")
-const DEFAULT_SETTINGS={zoom:38,expanded:true,showAvailability:true,showOccupancy:false,showPrice:false,showId:false,showFilters:false,shadeWeekends:true,blockDiagonal:false}
 const roomHas=(item,roomId)=>Number(item.habitacion_id)===Number(roomId)||(item.habitaciones_ids||[]).map(Number).includes(Number(roomId))
 const overlaps=(item,start,end)=>item.fecha_entrada<end&&item.fecha_salida>start
 const uniqueIds=values=>[...new Set((values||[]).filter(Boolean).map(value=>String(value)))]
@@ -41,7 +41,8 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const[selected,setSelected]=useState(null),[preview,setPreview]=useState(null),[dragging,setDragging]=useState(null),[dropCell,setDropCell]=useState(""),[saving,setSaving]=useState(false),[rateMove,setRateMove]=useState(null)
   const[formOpen,setFormOpen]=useState(false),[drawerStep,setDrawerStep]=useState(0),[draft,setDraft]=useState(null),[draftState,setDraftState]=useState(""),[,setHasSavedDraft]=useState(false),[formError,setFormError]=useState("")
   const[quickBlockRequest,setQuickBlockRequest]=useState(null)
-  const[settings,setSettings]=useState(DEFAULT_SETTINGS),[settingsOpen,setSettingsOpen]=useState(false),[selecting,setSelecting]=useState(false),[rangeSelection,setRangeSelection]=useState(null)
+  const[settings,setSettings]=usePlanningPreferences(propertyId)
+  const[settingsOpen,setSettingsOpen]=useState(false),[selecting,setSelecting]=useState(false),[rangeSelection,setRangeSelection]=useState(null)
   const lastNewReservationRequest=useRef(0),formErrorTimer=useRef(null),draftTimer=useRef(null),saveLock=useRef(false)
 
   const days=useMemo(()=>Array.from({length:52},(_,index)=>addDays(anchor,index-2)),[anchor]),windowStart=days[0],windowEndExclusive=addDays(days.at(-1),1)
@@ -50,7 +51,7 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const defaultRoomId=useMemo(()=>[...data.rooms].filter(room=>room.activa!==false&&room.estado!=="mantenimiento").sort((a,b)=>(Number(a.precio)||0)-(Number(b.precio)||0)||String(a.nombre||"").localeCompare(String(b.nombre||""),"es",{numeric:true}))[0]?.id||data.rooms[0]?.id||null,[data.rooms])
   const defaultPolicyId=useMemo(()=>data.cancellationPolicies?.find(policy=>policy.is_default)?.id||"",[data.cancellationPolicies])
   const clearReservationPending=usePendingChanges("planning",Boolean(formOpen&&draft),discardDraft);
-  const draftKey=propertyId?`hl:pms-next:reservation-draft:${propertyId}`:"",settingsKey=propertyId?`hl:pms-next:planning-settings:${propertyId}`:"",quoteSeedKey=propertyId?`hl:pms-next:quote-reservation-seed:${propertyId}`:""
+  const draftKey=propertyId?`hl:pms-next:reservation-draft:${propertyId}`:"",quoteSeedKey=propertyId?`hl:pms-next:quote-reservation-seed:${propertyId}`:""
   const roomTypes=useMemo(()=>[...new Set(data.rooms.map(room=>room.tipo||"Sin tipo"))].sort(),[data.rooms]),channels=useMemo(()=>[...new Set(data.reservations.filter(item=>!item.no_show).map(item=>item.canal_reserva||"Walk-in"))].sort(),[data.reservations])
   const availabilityReservations=useMemo(()=>data.reservations.filter(item=>!item.no_show),[data.reservations])
   const [roomOrder,setRoomOrder]=useRoomViewOrder(propertyId)
@@ -67,8 +68,6 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const searchMatches=useMemo(()=>new Set(visibleReservations.filter(item=>item._planningSearchMatch===true&&visibleRooms.some(room=>roomHas(item,room.id))&&overlaps(item,windowStart,windowEndExclusive)).map(item=>String(item.id))).size,[visibleReservations,visibleRooms,windowStart,windowEndExclusive])
 
   useEffect(()=>{if(draftKey)try{setHasSavedDraft(Boolean(localStorage.getItem(draftKey)))}catch{}},[draftKey])
-  useEffect(()=>{if(settingsKey)try{const raw=localStorage.getItem(settingsKey);if(raw)setSettings({...DEFAULT_SETTINGS,...JSON.parse(raw),showFilters:false})}catch{}},[settingsKey])
-  useEffect(()=>{if(settingsKey)try{localStorage.setItem(settingsKey,JSON.stringify({...settings,showFilters:false}))}catch{}},[settings,settingsKey])
   useEffect(()=>{if(!draftKey||!draft)return;draftTimer.current=setTimeout(()=>{try{localStorage.setItem(draftKey,JSON.stringify({...draft,savedAt:new Date().toISOString()}));setHasSavedDraft(true);setDraftState("Borrador guardado automáticamente")}catch{setDraftState("No se pudo guardar el borrador")}},220);return()=>{clearTimeout(draftTimer.current);draftTimer.current=null}},[draft,draftKey])
   useEffect(()=>()=>{if(formErrorTimer.current)clearTimeout(formErrorTimer.current)},[])
   useEffect(()=>{if(!selected)return;const fresh=data.reservations.find(item=>Number(item.id)===Number(selected.id));if(fresh&&fresh!==selected)setSelected(fresh)},[data.reservations,selected?.id])
