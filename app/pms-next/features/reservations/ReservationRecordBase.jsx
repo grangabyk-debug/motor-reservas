@@ -12,6 +12,7 @@ import ReservationFolioBilling from"./ReservationFolioBilling"
 import{commercialChargeAmount}from"./commercialChargeAmount.mjs"
 import s from"./reservationRecord.module.css"
 import v from"./reservationDesk.module.css"
+import{roomArrivalState}from"./reservationRoomArrivalModel.mjs"
 import PlanningPinnedSections from"./PlanningPinnedSections"
 
 const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",year:"numeric"}).format(new Date(`${String(value).slice(0,10)}T12:00:00`)).replace(".",""):"—"
@@ -66,7 +67,7 @@ function serviceLines(item,room,rooms=[]){
   return lines
 }
 
-export default function ReservationRecord({item,room,rooms=[],payments=[],propertyId,onBack,onNavigate,onPrimaryAction,onNoShow,onCancel,onEdit,saving,allowedViews=[],attachments,operationalActions,canShowCancel=false,embedded=false,initialSection}){
+export default function ReservationRecord({item,room,rooms=[],payments=[],propertyId,onBack,onNavigate,onPrimaryAction,onNoShow,onCancel,onEdit,saving,allowedViews=[],attachments,operationalActions,canShowCancel=false,embedded=false,initialSection,onPendingCheckin}){
   const[events,setEvents]=useState([]),[conversation,setConversation]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[section,setSection]=useState("overview"),[noteDraft,setNoteDraft]=useState(item.notas||""),[noteSaving,setNoteSaving]=useState(false),[chargeOpen,setChargeOpen]=useState(false),[,setChargeRevision]=useState(0),[historyDate,setHistoryDate]=useState(""),[historyOpen,setHistoryOpen]=useState(true)
   const canOpenMessages=allowedViews.includes("messages")
   const[savedNote,setSavedNote]=useState(item.notas||"");const noteDirty=noteDraft.trim()!==savedNote.trim();usePendingChanges("reservations",noteDirty);
@@ -92,11 +93,12 @@ export default function ReservationRecord({item,room,rooms=[],payments=[],proper
   async function saveInternalNote(){if(noteSaving||!noteDirty)return;setNoteSaving(true);setError("");try{const value=noteDraft.trim();const{data:written,error:updateError}=await supabase.from("reservas").update({notas:value||null}).eq("id",item.id).eq("property_id",propertyId).select("notas").single();if(updateError||!written||(written.notas||"")!==value)throw updateError||Error("No se confirmó el guardado de la nota.");setSavedNote(value);setNoteDraft(value);notifyPms("Nota guardada")}catch(err){notifyPms(err?.message||"No se pudo guardar la nota interna.",{tone:"error"});setError(err?.message||"No se pudo guardar la nota interna.")}finally{setNoteSaving(false)}}
 
   const tabs=[["overview","Resumen"],["rooms","Habitaciones"],["folio","Folio"],["guest","Huésped"],["notes","Notas y operación"],["documents","Documentos"],["activity","Actividad"]]
+  const arrivalState=roomArrivalState(item,new Date().toLocaleDateString("en-CA"))
   const primaryAllowed=!saving&&!item.no_show&&!["finalizada","cancelada"].includes(item.estado)
   async function go(next){if(next===section||noteSaving)return;if(noteDirty&&!await confirmLeaveAsync("reservations",()=>setNoteDraft(savedNote)))return;setSection(next)}
   return <div className={v.desk} data-reservation-desk>
     {!embedded&&<button type="button" className={v.back} data-pms-back onClick={async()=>{if(!noteSaving&&await confirmLeaveAsync("reservations",()=>{}))onBack?.()}}>← Reservas</button>}
-    <div className={v.layout}><aside className={v.context} aria-label="Datos de la estadía"><header className={v.header}><div><small>Reserva {item.numero_reserva||item.id}</small><h2>{item.nombre_huesped}</h2><p>{roomSummary} · {channel.label}</p></div><div className={v.headerActions}><span className={v.state}>{statusLabel(item)}</span><button type="button" className={v.primary} disabled={!primaryAllowed} onClick={onPrimaryAction}>{item.estado==="alojado"?"Check-out":"Check-in"}</button></div></header>
+    <div className={v.layout}><aside className={v.context} aria-label="Datos de la estadía"><header className={v.header}><div><small>Reserva {item.numero_reserva||item.id}</small><h2>{item.nombre_huesped}</h2><p>{roomSummary} · {channel.label}</p></div><div className={v.headerActions}><span className={v.state}>{statusLabel(item)}</span><button type="button" className={v.primary} disabled={!primaryAllowed} onClick={onPrimaryAction}>{item.estado==="alojado"?"Check-out":"Check-in"}</button>{arrivalState.partial&&onPendingCheckin&&<button type="button" disabled={saving} onClick={onPendingCheckin}>Ingresar pendientes ({arrivalState.pending.length})</button>}</div></header>
     <div className={v.stay}><div><small>Entrada</small><b>{fmtDate(item.fecha_entrada)}</b></div><div><small>Salida</small><b>{fmtDate(item.fecha_salida)}</b></div><div><small>Noches</small><b>{nights}</b></div><div><small>Huéspedes</small><b>{item.cantidad_huespedes||1}</b></div><div className={v.stayAmount}><small>Total de reserva</small><b>{money(total,item.moneda)}</b></div><div className={v.stayAmount}><small>Saldo de reserva</small><b>{money(balance,item.moneda)}</b></div></div><div className={v.contextActions}><button type="button" disabled={saving} onClick={onEdit}>Editar reserva</button><button type="button" onClick={()=>go("folio")}>Ver folio</button></div></aside>
     <div className={v.workspace}>
     {embedded&&<PlanningPinnedSections propertyId={propertyId} tabs={tabs} section={section} onGo={go} disabled={noteSaving}/>}
