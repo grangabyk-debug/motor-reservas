@@ -187,7 +187,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
     }
   }, [data.operationsByOffset, m, propertyId, property?.name])
 
-  const openReservation = (item,section="overview") => setDeskReservation({propertyId,item,section})
+  const openReservation = (item,section="overview",action=null) => setDeskReservation({propertyId,item,section,action})
 
   const widgets = {
     occupancy: { label: "Ocupación prevista", value: `${m.occupancy.toFixed(0)}%`, note: `${m.inhouse} / ${m.totalRooms} hab. reservadas`, view: "planning", tone: "violet", icon: "occupancy" },
@@ -251,7 +251,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
         .hl-frontoffice-insights>article{grid-column:auto!important;min-width:0}
       `}</style>
       {can("reservations")&&<ReceptionDesk data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
-      {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
+      {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} initialAction={deskReservation.action} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
       {can("planning")&&<DashboardForecast data={data} offset={forecastOffset} onOffset={setForecastOffset} canFinance={can("reports")} onPlanning={()=>onNavigate?.("planning")}/>}
       <div className="hl-dash-greeting-row" style={{marginTop:12}}>
         {welcomeVisible ? <div className="hl-dash-greeting">
