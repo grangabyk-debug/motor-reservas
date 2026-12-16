@@ -13,7 +13,7 @@ const roomPlannedEnd=(item,roomId)=>{const value=roomDetail(item,roomId)?.fecha_
 const roomCheckoutDate=(item,roomId)=>{const value=item?.room_checkout_dates?.[String(roomId)];return validDate(value)?String(value):""}
 const effectiveRoomEnd=(item,roomId)=>{const planned=roomPlannedEnd(item,roomId),release=roomCheckoutDate(item,roomId);return release&&release<planned?release:planned}
 
-export default function useReservationsData(propertyId){
+export default function useReservationsData(propertyId,{completeHistory=false}={}){
   const[reservations,setReservations]=useState([])
   const[rooms,setRooms]=useState([])
   const[payments,setPayments]=useState([])
@@ -21,7 +21,7 @@ export default function useReservationsData(propertyId){
   const[loadingMore,setLoadingMore]=useState(false)
   const[hasMore,setHasMore]=useState(false)
   const[error,setError]=useState("")
-  const pageRef=useRef(0)
+  const pageRef=useRef(0),historyRun=useRef(0)
 
   const fetchPage=useCallback(async(page,{replace=false}={})=>{
     if(!propertyId)return
@@ -36,10 +36,45 @@ export default function useReservationsData(propertyId){
     setReservations(current=>replace?pageReservations:[...current,...pageReservations]);setPayments(current=>replace?pagePayments:[...current,...pagePayments]);if(replace)setRooms(roomRes.data||[]);setHasMore(pageReservations.length===PAGE_SIZE);pageRef.current=page
   },[propertyId])
 
-  const load=useCallback(async()=>{if(!propertyId)return;setLoading(true);setError("");pageRef.current=0;try{await fetchPage(0,{replace:true})}catch(err){setError(err?.message||"No se pudieron cargar las reservas.")}finally{setLoading(false)}},[propertyId,fetchPage])
-  useEffect(()=>{load()},[load])
+  const load=useCallback(async()=>{
+    if(!propertyId)return
+    const run=++historyRun.current,active=()=>historyRun.current===run
+    setLoading(true);setError("");pageRef.current=0
+    if(completeHistory)setHasMore(true)
+    try{
+      if(!completeHistory){await fetchPage(0,{replace:true});return}
+      // Keyset traversal over the authorized property, not an offset over a changing list.
+      const all=[],allPayments=[],allRooms=[]
+      let roomCursor=null
+      for(;;){
+        let q=supabase.from("habitaciones").select("id,nombre,tipo,capacidad,precio,estado,activa").eq("property_id",propertyId).order("id").limit(PAGE_SIZE)
+        if(roomCursor!==null)q=q.gt("id",roomCursor)
+        const result=await q;if(!active())return;if(result.error)throw result.error
+        const rows=result.data||[];if(!rows.length)break;allRooms.push(...rows);roomCursor=rows.at(-1).id
+      }
+      let cursor=null
+      for(;;){
+        let q=supabase.from("reservas").select("id,numero_reserva,nombre_huesped,email_huesped,telefono_huesped,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show,no_show_at,no_show_release_date,no_show_penalty_amount,no_show_penalty_status,no_show_note,garantia_tipo,garantia_marca,garantia_ultimos4,canal_reserva,codigo_canal,precio_total,precio_sin_impuestos_nacionales,iva_porcentaje,iva_importe,impuestos_desglosados,condicion_iva_huesped,subtotal,descuento_tipo,descuento_valor,descuento_importe,descuento_motivo,descuento_origen,tarifa_noche,noches,moneda,cantidad_huespedes,guest_profile_id,notas,created_at,tipo_estadia,servicios,mascotas_total,cochera_total,extra,extra_descripcion,early_checkin_importe,late_checkout_importe,regimen,hora_llegada_estimada,hora_salida_estimada,pais_huesped,nacionalidad_huesped,tipo_documento_huesped,dni_huesped,cancellation_policy_id,cancellation_policy_snapshot,cancelled_at,cancellation_penalty_amount,cancellation_penalty_status,cancellation_note,merged_into_id,merged_at,merge_note").eq("property_id",propertyId).neq("estado","fusionada").order("id",{ascending:false}).limit(PAGE_SIZE)
+        if(cursor!==null)q=q.lt("id",cursor)
+        const result=await q;if(!active())return;if(result.error)throw result.error
+        const rows=result.data||[];if(!rows.length)break
+        all.push(...rows);cursor=rows.at(-1).id
+        let payCursor=null
+        for(;;){
+          let pq=supabase.from("pagos").select("id,reserva_id,monto,estado,refunded_amount,moneda,metodo,nota,source,referencia,created_at").eq("property_id",propertyId).in("reserva_id",rows.map(row=>row.id)).order("id").limit(PAGE_SIZE)
+          if(payCursor!==null)pq=pq.gt("id",payCursor)
+          const pay=await pq;if(!active())return;if(pay.error)throw pay.error
+          const payments=pay.data||[];if(!payments.length)break
+          allPayments.push(...payments);payCursor=payments.at(-1).id
+        }
+      }
+      if(active()){setReservations(all);setRooms(allRooms);setPayments(allPayments);setHasMore(false)}
+    }catch(err){if(active())setError(err?.message||"No se pudieron cargar las reservas.")}
+    finally{if(active())setLoading(false)}
+  },[propertyId,fetchPage,completeHistory])
+  useEffect(()=>{load();return()=>{historyRun.current++}},[load])
   useEffect(()=>{if(typeof window==="undefined")return;const refresh=()=>load();window.addEventListener("hl:pms-reservation-updated",refresh);window.addEventListener("hl:pms-payment-updated",refresh);return()=>{window.removeEventListener("hl:pms-reservation-updated",refresh);window.removeEventListener("hl:pms-payment-updated",refresh)}},[load])
-  const loadMore=useCallback(async()=>{if(!propertyId||loading||loadingMore||!hasMore)return;setLoadingMore(true);setError("");try{await fetchPage(pageRef.current+1)}catch(err){setError(err?.message||"No se pudo cargar más historial.")}finally{setLoadingMore(false)}},[propertyId,loading,loadingMore,hasMore,fetchPage])
+  const loadMore=useCallback(async()=>{if(completeHistory){if(!loading)await load();return}if(!propertyId||loading||loadingMore||!hasMore)return;setLoadingMore(true);setError("");try{await fetchPage(pageRef.current+1)}catch(err){setError(err?.message||"No se pudo cargar más historial.")}finally{setLoadingMore(false)}},[propertyId,loading,loadingMore,hasMore,fetchPage,completeHistory,load])
 
   const paymentByReservation=useMemo(()=>paidByReservation(payments),[payments])
   const notifyUpdate=id=>{if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:Number(id)}}))}
