@@ -38,3 +38,18 @@ test("explicit reservation guest selection protects identity and restricted prof
 })
 
 test("country filter treats case differences as one country",()=>{const profiles=[{id:"a",country:"argentina",full_name:"A"},{id:"b",country:"ARGENTINA",full_name:"B"}];assert.equal(guestDirectoryRows(profiles,"",null,"name",{country:"Argentina"}).length,2)})
+
+import{reviewedIdentity}from"../app/pms-next/features/guests/guestDirectoryModel.mjs"
+test("reviewed identity rejects shared contact alone and contradictory documents",()=>{
+ const a={full_name:"Ana QA",email:"qa@example.invalid",document_type:"DNI",document_number:"12345678",birth_date:"1990-01-01"}
+ assert.equal(reviewedIdentity(a,{...a,full_name:"Otra",document_number:null,birth_date:null}).eligible,false)
+ assert.equal(reviewedIdentity(a,{...a,document_number:"12345679"}).eligible,false)
+ assert.equal(reviewedIdentity(a,{...a,email:"old@example.invalid"}).eligible,true)
+})
+test("logical consolidation preserves original reservation and deduplicates alias participants",()=>{
+ const profiles=[{id:"main",full_name:"Principal",custom_status_id:"custom"},{id:"alias",full_name:"Anterior",email:"old@example.invalid",merged_into_id:"main"},{id:"older",full_name:"Primero",merged_into_id:"alias"}]
+ const booking={id:1,guest_profile_id:"older",estado:"finalizada",fecha_entrada:"2026-11-01",fecha_salida:"2026-11-03",precio_total:99,moneda:"ARS"}
+ const rows=projectGuestProfiles(profiles,[booking],[{guest_profile_id:"main",reservation_id:1},{guest_profile_id:"alias",reservation_id:1}],today)
+ assert.equal(booking.guest_profile_id,"older");assert.equal(rows.length,1);assert.equal(rows[0].history.length,1);assert.equal(rows[0].history[0].guestRole,"Titular");assert.equal(rows[0].spentByCurrency.ARS,99);assert.equal(rows[0].aliases.length,2)
+ assert.equal(guestDirectoryRows(rows,"old@example.invalid").length,1);assert.equal(guestDirectoryRows(rows,"",null,"name",{customStatus:"custom"}).length,1);assert.equal(guestDirectoryRows(rows,"",null,"name",{customStatus:"other"}).length,0)
+})
