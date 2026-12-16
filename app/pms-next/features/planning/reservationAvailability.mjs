@@ -19,7 +19,7 @@ export function unavailableRoomIds(reservations,blocks,start,end){
 }
 export function reservationAvailabilityState({status,rooms=[],selectedIds=[],guests=1}){
  if(status!=="ready")return {kind:status,canContinue:false,showPrice:false,count:0,capacity:0}
- const free=rooms.filter(r=>r.activa!==false&&r.available&&r.estado!=="mantenimiento"),capacity=free.reduce((sum,r)=>sum+roomCapacity(r),0),requested=Math.max(1,Number(guests)||1),selection=new Set(selectedIds.map(String)),chosen=free.filter(r=>selection.has(String(r.id))),chosenCapacity=chosen.reduce((sum,r)=>sum+roomCapacity(r),0)
+ const free=rooms.filter(r=>r.activa!==false&&r.available&&!["mantenimiento","fuera_servicio"].includes(r.estado)),capacity=free.reduce((sum,r)=>sum+roomCapacity(r),0),requested=Math.max(1,Number(guests)||1),selection=new Set(selectedIds.map(String)),chosen=free.filter(r=>selection.has(String(r.id))),chosenCapacity=chosen.reduce((sum,r)=>sum+roomCapacity(r),0)
  const kind=!free.length?"unavailable":capacity<requested?"capacity":"available"
  return {kind,canContinue:kind==="available",showPrice:kind==="available"&&chosen.length>0&&chosenCapacity>=requested,count:free.length,capacity}
 }
