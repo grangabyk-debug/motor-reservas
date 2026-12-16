@@ -1,91 +1,58 @@
 "use client"
-
-import{useCallback,useEffect,useMemo,useState}from"react"
+import{useCallback,useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import usePmsAutoRefresh from"../../core/usePmsAutoRefresh"
-import{isBookingChannel,isOtaChannel}from"./guestCrm"
-import{guestStayKind}from"./guestDirectoryModel.mjs"
+import{projectGuestProfiles}from"./guestDirectoryModel.mjs"
 
-function canonicalKey(draft){
-  const email=draft.email?.trim().toLowerCase();if(email)return`email:${email}`
-  const phone=draft.phone?.replace(/\D/g,"");if(phone)return`phone:${phone}`
-  return`manual:${crypto.randomUUID()}`
+const profileFields="id,full_name,email,phone,document_type,document_number,birth_date,nationality,language,address,city,province,country,postal_code,occupation,travel_reason,preferences,tags,vip_level,status,notes,last_stay_at,created_at,updated_at,merged_into_id"
+const todayKey=timeZone=>{try{return new Intl.DateTimeFormat("en-CA",{timeZone,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}catch{return new Date().toLocaleDateString("en-CA")}}
+async function allRows(makeQuery){
+ const rows=[];for(let offset=0;;offset+=500){const{data,error}=await makeQuery().order("id").range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)return rows}
 }
-const todayKey=()=>new Date().toLocaleDateString("en-CA")
-async function allRows(makeQuery){const rows=[];for(let offset=0;;offset+=500){const {data,error}=await makeQuery().order("id").range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)return rows}}
-const nightsBetween=(from,to)=>{const a=new Date(`${from}T12:00:00`),b=new Date(`${to}T12:00:00`);return Number.isNaN(a.getTime())||Number.isNaN(b.getTime())?0:Math.max(0,Math.round((b-a)/86400000))}
-const emptyStats=profile=>({stays:0,nights:0,spent:0,spentByCurrency:{},lastStay:profile?.last_stay_at||null,nextStay:null,currentStay:null,channelCounts:{},dominantChannel:"",lastChannel:"",otaStays:0,bookingStays:0,directStays:0})
-
-export default function useGuestsData(propertyId){
-  const[profiles,setProfiles]=useState([])
-  const[reservations,setReservations]=useState([])
-  const[loading,setLoading]=useState(true)
-  const[error,setError]=useState("")
-
-  const load=useCallback(async()=>{
-    if(!propertyId)return
-    setLoading(true);setError("")
-    try{
-      const[profileRows,reservationRows]=await Promise.all([
-        allRows(()=>supabase.from("hotel_guest_profiles").select("id,full_name,email,phone,document_type,document_number,birth_date,nationality,language,address,city,province,country,preferences,tags,vip_level,status,notes,last_stay_at,created_at,updated_at").eq("property_id",propertyId)),
-        allRows(()=>supabase.from("reservas").select("id,numero_reserva,guest_profile_id,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,canal_reserva,habitacion_id").eq("property_id",propertyId)),
-      ])
-      setProfiles(profileRows);setReservations(reservationRows)
-    }catch(err){setError(err?.message||"No se pudo cargar el CRM de huéspedes.")}
-    finally{setLoading(false)}
-  },[propertyId])
-
-  useEffect(()=>{load()},[load])
-  usePmsAutoRefresh(propertyId,load,["reservas","hotel_guest_profiles"])
-
-  const statsByProfile=useMemo(()=>{
-    const map=new Map(),today=todayKey()
-    for(const reservation of reservations){
-      if(!reservation.guest_profile_id)continue
-      const key=reservation.guest_profile_id,existing=map.get(key)||emptyStats()
-      const start=String(reservation.fecha_entrada||"").slice(0,10),end=String(reservation.fecha_salida||"").slice(0,10)
-      if(!start)continue
-      const kind=guestStayKind(reservation,today),isFuture=kind==="upcoming",isCurrent=kind==="inhouse"
-      if(!isFuture&&!isCurrent&&kind!=="completed")continue
-      const channel=String(reservation.canal_reserva||"Directa").trim()||"Directa"
-
-      if(isFuture){
-        if(!existing.nextStay||start<existing.nextStay)existing.nextStay=start
-        map.set(key,existing);continue
-      }
-
-      existing.stays+=1
-      existing.nights+=nightsBetween(start,end)
-      const currency=String(reservation.moneda||"ARS").toUpperCase(),amount=Number(reservation.precio_total)||0
-      // Nominal reservation values, not confirmed payments. Keep currency breakdown only.
-      existing.spentByCurrency[currency]=(existing.spentByCurrency[currency]||0)+amount
-      existing.channelCounts[channel]=(existing.channelCounts[channel]||0)+1
-      if(isOtaChannel(channel))existing.otaStays+=1;else existing.directStays+=1
-      if(isBookingChannel(channel))existing.bookingStays+=1
-
-      if(isCurrent){
-        if(!existing.currentStay||start>existing.currentStay.checkIn)existing.currentStay={reservationId:reservation.id,checkIn:start,checkOut:end,channel}
-      }else if(end&&(!existing.lastStay||end>existing.lastStay)){
-        existing.lastStay=end;existing.lastChannel=channel
-      }
-      map.set(key,existing)
-    }
-    for(const stats of map.values())stats.dominantChannel=Object.entries(stats.channelCounts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0]||stats.lastChannel||stats.currentStay?.channel||""
-    return map
-  },[reservations])
-
-  const guests=useMemo(()=>profiles.map(profile=>({...profile,...(statsByProfile.get(profile.id)||emptyStats(profile))})),[profiles,statsByProfile])
-
-  const createGuest=useCallback(async draft=>{
-    const payload={property_id:propertyId,canonical_key:canonicalKey(draft),full_name:draft.full_name.trim(),email:draft.email?.trim()||null,phone:draft.phone?.trim()||null,country:draft.country?.trim()||null,nationality:draft.nationality?.trim()||null,language:draft.language||"es",preferences:{},tags:[],vip_level:draft.vip_level||"standard",status:"active",notes:draft.notes?.trim()||null}
-    const{data,error:insertError}=await supabase.from("hotel_guest_profiles").insert(payload).select().single();if(insertError)throw insertError
-    setProfiles(list=>[data,...list]);return data
-  },[propertyId])
-
-  const updateGuest=useCallback(async(id,patch)=>{
-    const{data,error:updateError}=await supabase.from("hotel_guest_profiles").update({...patch,updated_at:new Date().toISOString()}).eq("id",id).eq("property_id",propertyId).select().single();if(updateError)throw updateError
-    setProfiles(list=>list.map(item=>item.id===data.id?data:item));return data
-  },[propertyId])
-
-  return{guests,reservations,loading,error,setError,load,createGuest,updateGuest}
+function canonicalKey(draft){
+ const email=draft.email?.trim().toLowerCase();if(email)return "email:"+email
+ const document=draft.document_number?.trim().toLowerCase();if(document)return "doc:"+document
+ const phone=draft.phone?.replace(/\D/g,"");if(phone)return "phone:"+phone
+ return "manual:"+crypto.randomUUID()
+}
+export default function useGuestsData(propertyId,timeZone){
+ const [snapshot,setSnapshot]=useState({profiles:[],reservations:[],participants:[]}),[loading,setLoading]=useState(true),[error,setError]=useState("")
+ const seq=useRef(0),mutating=useRef(false)
+ const load=useCallback(async()=>{
+  if(!propertyId||mutating.current)return
+  const request=++seq.current;setLoading(true);setError("")
+  try{
+   const [profiles,reservations,participants,rooms]=await Promise.all([
+    allRows(()=>supabase.from("hotel_guest_profiles").select(profileFields).eq("property_id",propertyId).is("merged_into_id",null)),
+    allRows(()=>supabase.from("reservas").select("id,numero_reserva,guest_profile_id,fecha_entrada,fecha_salida,checkout_real_at,estado,no_show,precio_total,moneda,canal_reserva,codigo_canal,habitacion_id,habitaciones_detalle,created_at,tarifa_noche,notas").eq("property_id",propertyId)),
+    allRows(()=>supabase.from("hotel_reservation_guests").select("id,reservation_id,guest_profile_id").eq("property_id",propertyId).not("guest_profile_id","is",null)),
+    allRows(()=>supabase.from("habitaciones").select("id,nombre,tipo").eq("property_id",propertyId))
+   ])
+   if(request!==seq.current)return
+   const roomMap=new Map(rooms.map(r=>[String(r.id),r]))
+   const withRooms=reservations.map(r=>({...r,roomLabel:(Array.isArray(r.habitaciones_detalle)?r.habitaciones_detalle.map(x=>x.nombre||roomMap.get(String(x.habitacion_id))?.nombre).filter(Boolean).join(", "):"")||roomMap.get(String(r.habitacion_id))?.nombre||"Sin asignar"}))
+   setSnapshot({profiles,reservations:withRooms,participants})
+  }catch(err){if(request===seq.current)setError(err?.message||"No se pudo cargar el directorio.")}
+  finally{if(request===seq.current)setLoading(false)}
+ },[propertyId])
+ useEffect(()=>{load();return()=>{seq.current++}},[load])
+ usePmsAutoRefresh(propertyId,load,["reservas","hotel_guest_profiles","hotel_reservation_guests","habitaciones"])
+ const guests=useMemo(()=>projectGuestProfiles(snapshot.profiles,snapshot.reservations,snapshot.participants,todayKey(timeZone)),[snapshot,timeZone])
+ const mutate=useCallback(async(fn)=>{
+  if(mutating.current)throw Error("Hay una operación de huésped en curso.")
+  mutating.current=true;seq.current++;setLoading(false)
+  try{return await fn()}finally{mutating.current=false}
+ },[])
+ const createGuest=useCallback(draft=>mutate(async()=>{
+  const payload={...draft,property_id:propertyId,canonical_key:canonicalKey(draft),preferences:draft.preferences||{},tags:draft.tags||[],vip_level:draft.vip_level||"standard",status:draft.status||"active"}
+  const{data,error}=await supabase.from("hotel_guest_profiles").insert(payload).select(profileFields).single();if(error)throw error
+  setSnapshot(v=>({...v,profiles:[data,...v.profiles]}));return data
+ }),[propertyId,mutate])
+ const updateGuest=useCallback((id,patch,expected)=>mutate(async()=>{
+  if(!expected)throw Error("Volvé a cargar la ficha antes de guardar.")
+  const{data,error}=await supabase.from("hotel_guest_profiles").update({...patch,updated_at:new Date().toISOString()}).eq("property_id",propertyId).eq("id",id).eq("updated_at",expected).is("merged_into_id",null).select(profileFields).maybeSingle()
+  if(error)throw error;if(!data)throw Error("El perfil cambió mientras editabas. Recargá y revisá los datos.")
+  setSnapshot(v=>({...v,profiles:v.profiles.map(p=>p.id===id?data:p)}));return data
+ }),[propertyId,mutate])
+ return{guests,loading,error,setError,load,createGuest,updateGuest}
 }
