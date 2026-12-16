@@ -7,7 +7,8 @@ import DailyCashActions from"./DailyCashActions"
 import{parseCashSessionMeta}from"./cashSessionMeta"
 import s from"./dailyCash.module.css"
 import CashLedger from"./CashLedger"
-import{resolveOpenCashSession}from"./financePresentationModel.mjs"
+import{resolveOpenCashSession,physicalDrawerRows,physicalDrawerTotals}from"./financePresentationModel.mjs"
+import{loadCashShiftMovements}from"./cashShiftLedger"
 
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
 const dual=(ars,usd)=>`${money(ars,"ARS")}${Math.abs(Number(usd)||0)>.009?` · ${money(usd,"USD")}`:""}`
@@ -48,7 +49,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,rol
       setDrawers(drawerRes.data||[]);setPayments(pay);setManual(mov);setDocuments(docs);setSession(active)
 
       let ledgerPayments=[],ledgerMovements=[]
-      if(active){const[ledgerPaymentRes,ledgerMovementRes]=await Promise.all([
+      if(active?.drawer_id){ledgerMovements=await loadCashShiftMovements(propertyId,active.id)}else if(active){const[ledgerPaymentRes,ledgerMovementRes]=await Promise.all([
         supabase.from("pagos").select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,estado,refunded_amount,created_at,referencia,external_ref,nota,created_by").eq("property_id",propertyId).gte("created_at",active.opened_at),
         supabase.from("hotel_cash_movements").select("id,reservation_id,movement_type,method,amount,currency,reference,created_at,concept,created_by").eq("property_id",propertyId).eq("session_id",active.id),
       ]);if(ledgerPaymentRes.error)throw ledgerPaymentRes.error;if(ledgerMovementRes.error)throw ledgerMovementRes.error;ledgerPayments=ledgerPaymentRes.data||[];ledgerMovements=ledgerMovementRes.data||[]}
@@ -73,6 +74,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,rol
   },[validPayments,manualOnly])
   const sessionCash=useMemo(()=>{
     if(!session)return null
+    if(session.drawer_id)return physicalDrawerTotals(session,sessionLedger.movements)
     const income=blankPair(),expense=blankPair()
     for(const row of sessionLedger.payments){if(isVoid(row)||methodGroup(row.metodo)!=="cash")continue;const actual=physicalPayment(row);income[actual.currency]+=actual.amount}
     for(const row of sessionLedger.movements){if(isPaymentMirror(row)||methodGroup(row.method)!=="cash")continue;const code=currency(row.currency),amount=Number(row.amount||0);if(["expense","refund"].includes(normalize(row.movement_type)))expense[code]+=amount;else income[code]+=amount}
@@ -84,7 +86,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,rol
     return[...paymentRows,...manualRows].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))
   }
   const movements=useMemo(()=>projectMovements(validPayments,manualOnly),[validPayments,manualOnly])
-  const physicalRows=useMemo(()=>projectMovements(sessionLedger.payments.filter(r=>!isVoid(r)&&methodGroup(r.metodo)==="cash"),sessionLedger.movements.filter(r=>!isPaymentMirror(r)&&methodGroup(r.method)==="cash")),[sessionLedger])
+  const physicalRows=useMemo(()=>session?.drawer_id?projectMovements([],physicalDrawerRows(session,sessionLedger.movements)):projectMovements(sessionLedger.payments.filter(r=>!isVoid(r)&&methodGroup(r.metodo)==="cash"),sessionLedger.movements.filter(r=>!isPaymentMirror(r)&&methodGroup(r.method)==="cash")),[session,sessionLedger])
   const isToday=day===dateKey(new Date()),sessionMeta=useMemo(()=>parseCashSessionMeta(session?.notes),[session?.notes]),shiftHours=session?Math.max(0,Math.floor((Date.now()-Date.parse(session.opened_at))/3600000)):0
 
   function openReservation(id){if(!id)return;onNavigate?.("reservations",{reservationId:Number(id),restoreScroll:false})}
