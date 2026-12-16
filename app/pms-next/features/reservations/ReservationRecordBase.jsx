@@ -12,6 +12,7 @@ import ReservationFolioBilling from"./ReservationFolioBilling"
 import{commercialChargeAmount}from"./commercialChargeAmount.mjs"
 import s from"./reservationRecord.module.css"
 import v from"./reservationDesk.module.css"
+import PlanningPinnedSections from"./PlanningPinnedSections"
 
 const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",year:"numeric"}).format(new Date(`${String(value).slice(0,10)}T12:00:00`)).replace(".",""):"—"
 const fmtDateTime=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value)).replace(".",""):"—"
@@ -98,6 +99,7 @@ export default function ReservationRecord({item,room,rooms=[],payments=[],proper
     <div className={v.layout}><aside className={v.context} aria-label="Datos de la estadía"><header className={v.header}><div><small>Reserva {item.numero_reserva||item.id}</small><h2>{item.nombre_huesped}</h2><p>{roomSummary} · {channel.label}</p></div><div className={v.headerActions}><span className={v.state}>{statusLabel(item)}</span><button type="button" className={v.primary} disabled={!primaryAllowed} onClick={onPrimaryAction}>{item.estado==="alojado"?"Check-out":"Check-in"}</button></div></header>
     <div className={v.stay}><div><small>Entrada</small><b>{fmtDate(item.fecha_entrada)}</b></div><div><small>Salida</small><b>{fmtDate(item.fecha_salida)}</b></div><div><small>Noches</small><b>{nights}</b></div><div><small>Huéspedes</small><b>{item.cantidad_huespedes||1}</b></div><div className={v.stayAmount}><small>Total de reserva</small><b>{money(total,item.moneda)}</b></div><div className={v.stayAmount}><small>Saldo de reserva</small><b>{money(balance,item.moneda)}</b></div></div><div className={v.contextActions}><button type="button" disabled={saving} onClick={onEdit}>Editar reserva</button><button type="button" onClick={()=>go("folio")}>Ver folio</button></div></aside>
     <div className={v.workspace}>
+    {embedded&&<PlanningPinnedSections propertyId={propertyId} tabs={tabs} section={section} onGo={go} disabled={noteSaving}/>}
     <nav className={v.tabs} aria-label="Secciones de la reserva" data-hl-tabs="section">{tabs.map(([key,label])=><button type="button" key={key} aria-pressed={section===key} onClick={()=>go(key)}>{label}</button>)}</nav>
     {error&&<p role="alert" className={v.error}>{error}</p>}
     <div className={v.body}>
