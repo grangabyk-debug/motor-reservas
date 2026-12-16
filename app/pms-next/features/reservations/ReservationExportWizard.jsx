@@ -1,5 +1,5 @@
 "use client"
-import{useMemo,useState}from"react"
+import{useEffect,useMemo,useRef,useState}from"react"
 import{Field}from"./ReservationTableControls"
 import{matchesReservationSearch,stateLabel}from"./reservationListPresentation.mjs"
 import{listColumns,defaultColumns,filterLabels,dateFilters,matchesListFilters,columnValue,sortListRows}from"./reservationTableModel.mjs"
@@ -17,6 +17,8 @@ function exportRows(rows,selected,finance){
 export default function ReservationExportWizard({items,onClose,tagsReady=false,propertyId}){
  const columns=exportColumns.filter(([k])=>k!=="tags"||tagsReady),defaults=defaultColumns.filter(k=>columns.some(([id])=>id===k))
  const [step,setStep]=useState(0),[query,setQuery]=useState(""),[filters,setFilters]=useState({enabled:[],values:{}}),[selected,setSelected]=useState([...defaults]),[search,setSearch]=useState(""),[error,setError]=useState(""),[done,setDone]=useState(false),[busy,setBusy]=useState(false),[dragKey,setDragKey]=useState(null)
+ const alive=useRef(true)
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
  const rows=useMemo(()=>sortListRows(items.filter(r=>matchesReservationSearch(r,query)&&matchesListFilters(r,filters.enabled.filter(k=>k!=="tags"||tagsReady),filters.values)),"booked","desc"),[items,filters,query,tagsReady])
  const tagsUnavailable=!tagsReady&&(selected.includes("tags")||filters.enabled.includes("tags"))
  const invalid=filters.enabled.some(k=>dateFilters.includes(k)&&filters.values[k]?.from&&filters.values[k]?.to&&filters.values[k].from>filters.values[k].to)
@@ -27,9 +29,9 @@ export default function ReservationExportWizard({items,onClose,tagsReady=false,p
   if(busy)return;setBusy(true)
   try{
    if(tagsUnavailable)throw Error("Las etiquetas no están disponibles. Cerrá y volvé a abrir la exportación.")
-   setError("");const finance=selected.some(k=>["folioBalance","heldDeposit"].includes(k))?await loadReservationExportFinance(propertyId,rows):{byId:new Map(),currencies:[]};const bytes=reservationXlsx(exportRows(rows,selected,finance)),blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a")
+   setError("");const finance=selected.some(k=>["folioBalance","heldDeposit"].includes(k))?await loadReservationExportFinance(propertyId,rows):{byId:new Map(),currencies:[]};if(!alive.current)return;const bytes=reservationXlsx(exportRows(rows,selected,finance)),blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),url=URL.createObjectURL(blob),a=document.createElement("a")
    a.href=url;a.download="reservas-"+new Date().toISOString().slice(0,10)+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setDone(true);setStep(3)
-  }catch(e){setError(e?.message||"No se pudo preparar el archivo.")}finally{setBusy(false)}
+  }catch(e){if(alive.current)setError(e?.message||"No se pudo preparar el archivo.")}finally{if(alive.current)setBusy(false)}
  }
  return <div className={s.drawerOverlay}><section className={s.drawer} role="dialog" aria-modal="true" aria-label="Exportar reservas a Excel"><header><h3>Exportar reservas</h3><button type="button" aria-label="Cerrar exportación" disabled={busy} onClick={onClose}>×</button></header><div className={s.drawerBody}>
  <p>Excel (.xlsx) · Paso {step+1} de 4</p><div className={s.exportSteps}>{["Filtros","Columnas","Confirmación","Descarga"].map((name,i)=><span key={name} data-current={i===step}>{name}</span>)}</div>
