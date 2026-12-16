@@ -7,6 +7,7 @@ import DailyCashActions from"./DailyCashActions"
 import{parseCashSessionMeta}from"./cashSessionMeta"
 import s from"./dailyCash.module.css"
 import CashLedger from"./CashLedger"
+import{resolveOpenCashSession}from"./financePresentationModel.mjs"
 
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
 const dual=(ars,usd)=>`${money(ars,"ARS")}${Math.abs(Number(usd)||0)>.009?` · ${money(usd,"USD")}`:""}`
@@ -38,10 +39,10 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onN
         supabase.from("pagos").select("id,reserva_id,monto,metodo,created_at,moneda,payment_currency,payment_amount,fx_rate,fx_source,fx_as_of,estado,source,provider,referencia,external_ref,refunded_amount,created_by,nota").eq("property_id",propertyId).gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}),
         supabase.from("hotel_cash_movements").select("id,reservation_id,movement_type,method,amount,currency,concept,reference,created_by,created_at,session_id").eq("property_id",propertyId).gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}),
         supabase.from("hotel_finance_documents").select("id,reservation_id,document_type,number,status,currency,total,balance,issued_at,created_at,created_by").eq("property_id",propertyId).gte("created_at",start).lt("created_at",end).order("created_at",{ascending:false}),
-        supabase.from("hotel_cash_sessions").select("id,opened_by,closed_by,opened_at,closed_at,opening_amount,opening_amount_usd,closing_amount,closing_amount_usd,expected_amount,expected_amount_usd,status,notes").eq("property_id",propertyId).eq("status","open").order("opened_at",{ascending:false}).limit(1),
+        supabase.from("hotel_cash_sessions").select("id,property_id,opened_by,closed_by,opened_at,closed_at,opening_amount,opening_amount_usd,closing_amount,closing_amount_usd,expected_amount,expected_amount_usd,status,notes").eq("property_id",propertyId).eq("status","open").order("opened_at",{ascending:false}).limit(2),
       ])
       for(const result of[paymentRes,movementRes,documentRes,sessionRes])if(result.error)throw result.error
-      const pay=paymentRes.data||[],mov=movementRes.data||[],docs=documentRes.data||[],active=sessionRes.data?.[0]||null
+      const pay=paymentRes.data||[],mov=movementRes.data||[],docs=documentRes.data||[],active=resolveOpenCashSession(sessionRes.data||[],propertyId)
       setPayments(pay);setManual(mov);setDocuments(docs);setSession(active)
 
       let ledgerPayments=[],ledgerMovements=[]
@@ -55,7 +56,7 @@ export default function DailyCashWorkspaceMultiCurrency({propertyId,property,onN
       const[reservationRes,profileRes]=await Promise.all([reservationIds.length?supabase.from("reservas").select("id,numero_reserva,nombre_huesped,habitacion_id").eq("property_id",propertyId).in("id",reservationIds):Promise.resolve({data:[],error:null}),profileIds.length?supabase.from("profiles").select("id,full_name").in("id",profileIds):Promise.resolve({data:[],error:null})])
       if(reservationRes.error)throw reservationRes.error;if(profileRes.error)throw profileRes.error
       setReservations(new Map((reservationRes.data||[]).map(row=>[Number(row.id),row])));setProfiles(new Map((profileRes.data||[]).map(row=>[row.id,row])))
-    }catch(err){setError(err?.message||"No se pudo cargar la caja diaria.")}finally{setLoading(false)}
+    }catch(err){setSession(null);setSessionLedger({payments:[],movements:[]});setError(err?.message||"No se pudo cargar la caja diaria.")}finally{setLoading(false)}
   },[propertyId,day])
   useEffect(()=>{load()},[load])
   useEffect(()=>{const refresh=()=>load();window.addEventListener("hl:pms-payment-updated",refresh);return()=>window.removeEventListener("hl:pms-payment-updated",refresh)},[load])
