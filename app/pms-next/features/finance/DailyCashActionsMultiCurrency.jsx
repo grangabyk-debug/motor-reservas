@@ -9,12 +9,7 @@ import CashClosureReport from"./CashClosureReport"
 import{buildCashClosureReport,cashDual,cashFmt,cashMoney}from"./cashClosureReport"
 import{parseCashSessionMeta,serializeCashSessionMeta,suggestedCashShift}from"./cashSessionMeta"
 import s from"./cashActions.module.css"
-import{cashSessionDifference,filterCashSessions}from"./financePresentationModel.mjs"
-import{downloadXlsx}from"../reports/reportDocumentExport"
-const localDay=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`
-function defaultHistory(){const now=new Date(),yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);return{from:localDay(yesterday),to:localDay(now),user:"all",difference:"all",query:""}}
-function historyBounds(filter){const from=new Date(filter.from+"T00:00:00"),to=new Date(filter.to+"T00:00:00");if(!Number.isFinite(+from)||!Number.isFinite(+to)||from>to||+to-+from>366*86400000)throw Error("Seleccioná un rango válido de hasta un año.");to.setDate(to.getDate()+1);return[from.toISOString(),to.toISOString()]}
-
+import CashHistory from"./CashHistory"
 export default function DailyCashActionsMultiCurrency({propertyId,session,physicalMode=false,ledgerReady=true,expectedArs=0,expectedUsd=0,focusReservationId,focusFolioId,onFocusHandled,onChanged}){
   const[paymentOpen,setPaymentOpen]=useState(false)
   const[paymentReservationId,setPaymentReservationId]=useState(null),[paymentFolioId,setPaymentFolioId]=useState(null)
@@ -23,8 +18,8 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
   const[openingName,setOpeningName]=useState(""),[openingShift,setOpeningShift]=useState(()=>suggestedCashShift())
   const[countedArs,setCountedArs]=useState(""),[countedUsd,setCountedUsd]=useState(""),[note,setNote]=useState("")
   const[handoverNote,setHandoverNote]=useState(""),[handoverPending,setHandoverPending]=useState("")
-  const[history,setHistory]=useState([]),[report,setReport]=useState(null),[previousTurn,setPreviousTurn]=useState(null)
-  const[historyFilter,setHistoryFilter]=useState(defaultHistory),[historyDraft,setHistoryDraft]=useState(defaultHistory),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState(""),[historyProfiles,setHistoryProfiles]=useState(new Map()),[cashOnlyMovement,setCashOnlyMovement]=useState(false)
+  const[report,setReport]=useState(null),[previousTurn,setPreviousTurn]=useState(null)
+  const[cashOnlyMovement,setCashOnlyMovement]=useState(false)
   const[form,setForm]=useState({kind:"expense",other_direction:"expense",method:"Efectivo",amount:"",currency:"ARS",concept:"",reference:""})
   const savedHandover=parseCashSessionMeta(session?.notes),handoverDirty=mode==="handover"&&(handoverNote.trim()!==(savedHandover.handoverNote||"").trim()||handoverPending.trim()!==(savedHandover.handoverPending||[]).join("\n").trim());usePendingChanges("dailycash",handoverDirty);const closeMode=()=>{if(!saving&&confirmDiscard(handoverDirty))setMode(null)};
   const differenceArs=Number(countedArs||0)-Number(expectedArs||0)
@@ -34,20 +29,6 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
     if(!focusReservationId)return
     setPaymentReservationId(Number(focusReservationId));setPaymentFolioId(focusFolioId||null);setPaymentOpen(true);onFocusHandled?.()
   },[focusReservationId,focusFolioId,onFocusHandled])
-  useEffect(()=>{
-    if(mode!=="history"||!propertyId)return
-    let cancelled=false
-    setHistoryLoading(true);setHistoryError("");setHistory([]);setHistoryProfiles(new Map())
-    ;(async()=>{try{
-      const[from,to]=historyBounds(historyFilter),rows=[]
-      for(let offset=0;;offset+=500){const result=await supabase.from("hotel_cash_sessions").select("id,opened_by,closed_by,opened_at,closed_at,opening_amount,opening_amount_usd,closing_amount,closing_amount_usd,expected_amount,expected_amount_usd,status,notes").eq("property_id",propertyId).eq("status","closed").gte("closed_at",from).lt("closed_at",to).order("closed_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+499);if(result.error)throw result.error;if(cancelled)return;rows.push(...(result.data||[]));if(rows.length>2000)throw Error("Hay más de 2000 cierres. Reducí el período para consultar o exportar todos.");if((result.data||[]).length<500)break}
-      const ids=[...new Set(rows.flatMap(row=>[row.opened_by,row.closed_by]).filter(Boolean))]
-      const profiles=[]
-      for(let i=0;i<ids.length;i+=100){const result=await supabase.from("profiles").select("id,full_name").in("id",ids.slice(i,i+100));if(result.error)throw result.error;if(cancelled)return;profiles.push(...(result.data||[]))}
-      if(!cancelled){setHistory(rows);setHistoryProfiles(new Map(profiles.map(p=>[p.id,p.full_name])))}
-    }catch(err){if(!cancelled)setHistoryError(err?.message||"No se pudieron cargar los cierres.")}finally{if(!cancelled)setHistoryLoading(false)}})()
-    return()=>{cancelled=true}
-  },[mode,propertyId,historyFilter.from,historyFilter.to])
   useEffect(()=>{
     if(mode!=="open")return
     let cancelled=false
@@ -160,10 +141,6 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
     finally{setSaving(false)}
   }
 
-  const recent=useMemo(()=>filterCashSessions(history,historyFilter).map(row=>{const meta=parseCashSessionMeta(row.notes),diff=cashSessionDifference(row);return{...row,meta,diffArs:diff?.ARS,diffUsd:diff?.USD}}),[history,historyFilter])
-  const historyUsers=[...new Set(history.map(r=>r.opened_by).filter(Boolean))]
-  const updateHistory=(key,value)=>setHistoryDraft(v=>({...v,[key]:value}))
-  const exportHistory=()=>{const cols=[["id","ID del cierre"],["opened","Apertura"],["closed","Cierre"],["user","Usuario autenticado"],["shift","Turno"],["initialArs","Inicial ARS"],["initialUsd","Inicial USD"],["expectedArs","Esperado ARS"],["expectedUsd","Esperado USD"],["countedArs","Contado ARS"],["countedUsd","Contado USD"],["diffArs","Diferencia ARS"],["diffUsd","Diferencia USD"],["closeNote","Nota de cierre"]];const num=v=>v==null?null:Number(v);downloadXlsx({fileName:"cierres-de-caja.xlsx",title:"Informe de caja",subtitle:"Cierres guardados · período por fecha de cierre",day:historyFilter.from+" a "+historyFilter.to,propertyName:"",columns:cols.map(([key,label])=>({key,label})),rows:recent.map(r=>({id:r.id,opened:cashFmt(r.opened_at),closed:cashFmt(r.closed_at),user:historyProfiles.get(r.opened_by)||r.opened_by||"",shift:r.meta.shift,initialArs:num(r.opening_amount),initialUsd:num(r.opening_amount_usd),expectedArs:num(r.expected_amount),expectedUsd:num(r.expected_amount_usd),countedArs:num(r.closing_amount),countedUsd:num(r.closing_amount_usd),diffArs:r.diffArs??null,diffUsd:r.diffUsd??null,closeNote:r.meta.closeNote})),totalText:recent.length+" cierres"})}
   const hasDifference=Math.abs(differenceArs)>=.0099||Math.abs(differenceUsd)>=.0099
   const closeReady=ledgerReady&&countedArs!==""&&countedUsd!==""&&Number.isFinite(Number(countedArs))&&Number.isFinite(Number(countedUsd))&&Number(countedArs)>=0&&Number(countedUsd)>=0&&(!hasDifference||Boolean(note.trim()))
   const title=mode==="open"?"Abrir caja":mode==="movement"?"Registrar movimiento":mode==="handover"?"Libro de novedades":mode==="history"?"Cierres de caja":mode==="report"?"Cierre de caja":"Arqueo y cierre de caja"
@@ -230,9 +207,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,physic
           <label className={`${s.field} ${s.fieldFull}`}><span>Nota de caja · {hasDifference&&countedArs!==""&&countedUsd!==""?"obligatoria por diferencia":"opcional"}</span><textarea maxLength={1000} value={note} onChange={event=>setNote(event.target.value)} placeholder="Diferencias justificadas, comprobantes pendientes o aclaraciones financieras…"/></label>
           <p className={s.hint} style={{marginTop:10}}>La versión que ves acá se adjunta al cierre, PDF y email.</p>
           <div className={s.footer}><button type="button" className={s.secondary} onClick={()=>setMode(null)}>Cancelar</button><button type="button" className={s.danger} disabled={saving||!closeReady} onClick={closeSession}>{saving?"Cerrando…":"Cerrar caja y guardar pase"}</button></div>
-        </>:mode==="history"?<>
-          <div className={s.formGrid}><label className={s.field}><span>Desde</span><input type="date" value={historyDraft.from} onChange={e=>updateHistory("from",e.target.value)}/></label><label className={s.field}><span>Hasta</span><input type="date" value={historyDraft.to} onChange={e=>updateHistory("to",e.target.value)}/></label><label className={s.field}><span>Usuario que abrió</span><select value={historyDraft.user} onChange={e=>updateHistory("user",e.target.value)}><option value="all">Todos</option>{historyUsers.map(id=><option key={id} value={id}>{historyProfiles.get(id)||id}</option>)}</select></label><label className={s.field}><span>Vista</span><select value={historyDraft.difference} onChange={e=>updateHistory("difference",e.target.value)}><option value="all">Todos los cierres</option><option value="surplus">Con sobrantes</option><option value="shortage">Con faltantes</option><option value="balanced">Sin diferencias</option></select></label><label className={`${s.field} ${s.fieldFull}`}><span>ID de cierre</span><input value={historyDraft.query} onChange={e=>updateHistory("query",e.target.value)} placeholder="Buscar identificador"/></label></div><div className={s.footer}><button type="button" className={s.secondary} disabled={historyLoading} onClick={()=>{const next=defaultHistory();setHistoryDraft(next);setHistoryFilter(next)}}>Limpiar</button><button type="button" className={s.save} disabled={historyLoading} onClick={()=>{setError("");try{historyBounds(historyDraft);setHistoryFilter({...historyDraft})}catch(err){setError(err.message)}}}>Aplicar</button><button type="button" className={s.secondary} disabled={historyLoading||Boolean(historyError)||!recent.length} onClick={exportHistory}>Exportar Excel</button></div>{historyError?<p role="alert" className={s.alert}>{historyError}</p>:saving||historyLoading?<div className={s.empty}>Cargando cierre…</div>:recent.length?<div className={s.history}><h3>{recent.length} cierres · {historyFilter.from} a {historyFilter.to}</h3><div className={s.historyRows}><div className={`${s.historyRow} ${s.historyHead}`}><span>Turno</span><span>Apertura</span><span>Esperado</span><span>Contado</span><span>Diferencia</span></div>{recent.map(row=><div className={s.historyRow} key={row.id}><span><b>{cashFmt(row.closed_at)}</b><small>{row.meta.shift?`Turno ${row.meta.shift} · `:""}{row.meta.openerName||`Abierta ${cashFmt(row.opened_at)}`}{row.meta.handoverNote||row.meta.handoverPending.length?" · Con novedades":""}</small><small title={row.id}>ID: {String(row.id).slice(0,8)}…</small><small>{historyProfiles.get(row.opened_by)||"Usuario sin identificar"}</small><button type="button" className={s.secondary} style={{height:27,padding:"0 8px",marginTop:4}} onClick={()=>showReport(row)}>Ver cierre</button></span><span>{cashDual(row.opening_amount,row.opening_amount_usd)}</span><span>{cashDual(row.expected_amount,row.expected_amount_usd)}</span><span>{cashDual(row.closing_amount,row.closing_amount_usd)}</span><strong className={Math.abs(row.diffArs)<.01&&Math.abs(row.diffUsd)<.01?s.good:s.bad}>{row.diffArs==null?"No registrado":cashDual(row.diffArs,row.diffUsd)}</strong></div>)}</div></div>:<div className={s.empty}>No hay cierres que coincidan con el período y los filtros.</div>}
-        </>:mode==="report"&&report?<CashClosureReport propertyId={propertyId} report={report} onBack={()=>setMode("history")} onClose={()=>setMode(null)} onError={setError}/>:null}
+        </>:mode==="history"?<CashHistory propertyId={propertyId} saving={saving} onViewReport={showReport}/>:mode==="report"&&report?<CashClosureReport propertyId={propertyId} report={report} onBack={()=>setMode("history")} onClose={()=>setMode(null)} onError={setError}/>:null}
       </div>
     </section></div>:null}
   </>
