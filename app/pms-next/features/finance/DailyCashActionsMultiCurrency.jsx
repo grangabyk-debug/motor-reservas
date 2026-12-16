@@ -85,6 +85,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,openSe
     }catch(err){notifyPms(err?.message||"No se pudo guardar el libro de novedades.",{tone:"error"});setError(err?.message||"No se pudo guardar el libro de novedades.")}finally{setSaving(false)}
   }
   async function openSession(){
+    if(!ledgerReady||openSessions.length>0)return
     setSaving(true);setError("")
     try{
       const ars=Number(openingArs||0),usd=Number(openingUsd||0),openerName=openingName.trim()
@@ -101,6 +102,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,openSe
   }
   function openMovement(kind=null){setError("");setCashOnlyMovement(Boolean(kind));setForm(v=>({...v,kind:kind||"expense",method:kind?"Efectivo":v.method,amount:"",concept:"",reference:""}));setMode("movement")}
   async function addMovement(){
+    if(!ledgerReady)return
     setSaving(true);setError("")
     try{
       if(!session)throw new Error("Abrí una caja antes de registrar movimientos.")
@@ -158,7 +160,7 @@ export default function DailyCashActionsMultiCurrency({propertyId,session,openSe
       <button type="button" className={s.action} disabled={!ledgerReady} onClick={()=>{setError("");setMode("drawers")}}>{canManage?"Administrar cajas":"Ver cajas"}</button>
       <button type="button" className={`${s.primary} ${s.shiftPrimary}`} data-cash-state={session?"open":"closed"} disabled={!ledgerReady||(!session&&openSessions.length>0)} onClick={openClose} aria-label={session?"Arqueo y cierre":"Abrir caja"}><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/>{session?<path d="M8 10V7a4 4 0 0 1 8 0v3"/>:<path d="M8 10V7a4 4 0 0 1 7.7-1.5"/>}<path d="M12 14v3"/></svg><span className={s.shiftPrimaryText}><strong>{session?"Arqueo y cierre":"Abrir caja"}</strong><span>{session?(Date.now()-Date.parse(session.opened_at)>=12*3600000?"Turno pendiente de cierre":"Turno abierto"):"Iniciar turno"}</span></span><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
     </div>
-    {paymentOpen?<ReservationPaymentPanel propertyId={propertyId} reservationId={paymentReservationId} initialFolioId={paymentFolioId} session={ledgerReady?session:null} onClose={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null)}} onSaved={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null);onChanged?.()}}/>:null}
+    {paymentOpen?<ReservationPaymentPanel propertyId={propertyId} reservationId={paymentReservationId} initialFolioId={paymentFolioId} session={session} onClose={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null)}} onSaved={()=>{setPaymentOpen(false);setPaymentReservationId(null);setPaymentFolioId(null);onChanged?.()}}/>:null}
     {mode?<div className={s.overlay} role="dialog" aria-modal="true" aria-label={title}><section className={`${s.panel} ${mode==="report"?s.panelWide:""}`}>
       <header className={s.panelHeader}><div><small>CAJA DIARIA · TURNO MULTIMONEDA</small><h2>{title}</h2><p>{subtitle}</p></div><button type="button" className={s.close} onClick={()=>{setMode(null);setError("")}}>×</button></header>
       <div className={s.body}>
