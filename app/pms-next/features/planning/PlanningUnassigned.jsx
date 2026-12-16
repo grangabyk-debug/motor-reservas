@@ -1,16 +1,14 @@
 "use client"
 
-import{useCallback,useEffect,useMemo,useState}from"react"
+import{useCallback,useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./planningUnassigned.module.css"
+import{assignmentPendingView,assignmentRoomCandidates}from"./planningUnassignedModel.mjs"
 
 const ACTIONABLE_STATE=new Set(["overbooked","partial","unassigned"])
 const ACTIONABLE_UNIT=new Set(["overbooked","unassigned"])
 const CLOSED_RESERVATION=new Set(["cancelada","cancelled","anulada","canceled","finalizada"])
 const CLOSED_REVISION=new Set(["cancelled","canceled","anulada","cancelada"])
-const assignedIds=item=>new Set([item?.habitacion_id,...(item?.habitaciones_ids||[])].filter(Boolean).map(Number))
-const roomHas=(item,roomId)=>Number(item?.habitacion_id)===Number(roomId)||(item?.habitaciones_ids||[]).map(Number).includes(Number(roomId))
-const overlaps=(item,start,end)=>item?.fecha_entrada<end&&item?.fecha_salida>start
 const normalize=value=>String(value||"").trim().toLocaleLowerCase("es")
 const formatDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short"}).format(new Date(`${value}T12:00:00`)).replace(".",""):"—"
 function toast(detail){if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail}))}
@@ -24,6 +22,8 @@ function pendingReason({unitStatus,stateStatus}){
 export default function PlanningUnassigned({propertyId,days,reservations=[],rooms=[],availabilityItems=[],grid}){
   const[channelStates,setChannelStates]=useState([]),[channelRooms,setChannelRooms]=useState([]),[open,setOpen]=useState(false),[loading,setLoading]=useState(false),[assigning,setAssigning]=useState(""),[choices,setChoices]=useState({}),[error,setError]=useState("")
 
+  const[dayFilter,setDayFilter]=useState(""),[arrivalsOnly,setArrivalsOnly]=useState(false),assignmentLock=useRef(false)
+  function openForDay(day=""){setDayFilter(day);setArrivalsOnly(false);setOpen(true)}
   const load=useCallback(async()=>{
     if(!propertyId){setChannelStates([]);setChannelRooms([]);return}
     setLoading(true);setError("")
@@ -56,18 +56,12 @@ export default function PlanningUnassigned({propertyId,days,reservations=[],room
 
   useEffect(()=>{if(open&&!loading&&!pending.length)setOpen(false)},[open,loading,pending.length])
 
-  const availableRooms=useCallback(item=>{
-    const alreadyAssigned=assignedIds(item.reservation)
-    return rooms.filter(room=>{
-      if(room.activa===false||["mantenimiento","fuera_servicio"].includes(normalize(room.estado))||alreadyAssigned.has(Number(room.id)))return false
-      if(item.roomType&&normalize(room.tipo)!==normalize(item.roomType))return false
-      return !availabilityItems.some(existing=>Number(existing.id)!==Number(item.reservationId)&&roomHas(existing,room.id)&&overlaps(existing,item.arrival,item.departure))
-    }).sort((a,b)=>String(a.nombre||"").localeCompare(String(b.nombre||""),"es",{numeric:true}))
-  },[rooms,availabilityItems])
+  const availableRooms=useCallback(item=>assignmentRoomCandidates(item,rooms,availabilityItems),[rooms,availabilityItems])
+  const visiblePending=useMemo(()=>assignmentPendingView(pending,dayFilter,arrivalsOnly),[pending,dayFilter,arrivalsOnly])
 
   async function assign(item){
-    const roomId=Number(choices[item.key]);if(!roomId)return
-    setAssigning(item.key);setError("")
+    const roomId=Number(choices[item.key]);if(!roomId||assignmentLock.current||loading||!availableRooms(item).some(room=>Number(room.id)===roomId))return
+    assignmentLock.current=true;setAssigning(item.key);setError("")
     try{
       const{data:result,error:rpcError}=await supabase.rpc("hl_assign_channel_booking_room_atomic",{p_booking_room_id:item.bookingRoomId,p_habitacion_id:roomId});if(rpcError)throw rpcError
       setChoices(current=>{const next={...current};delete next[item.key];return next})
@@ -75,16 +69,16 @@ export default function PlanningUnassigned({propertyId,days,reservations=[],room
       if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:item.reservationId}}))
       const remaining=Number(result?.remaining_pending)||0
       toast({tone:"success",title:remaining?"Unidad asignada":"Overbooking resuelto",message:remaining?`La habitación quedó asignada. La reserva todavía tiene ${remaining} unidad${remaining===1?"":"es"} pendiente${remaining===1?"":"s"}.`:`La reserva de ${item.reservation?.nombre_huesped||"huésped"} quedó completamente asignada.`})
-    }catch(err){setError(err?.message||"No se pudo asignar la habitación. El Planning no fue modificado.")}finally{setAssigning("")}
+    }catch(err){setError(err?.message||"No se pudo asignar la habitación. El Planning no fue modificado.")}finally{assignmentLock.current=false;setAssigning("")}
   }
 
   if(!pending.length)return null
   const counts=days.map(day=>pending.filter(item=>item.arrival<=day&&item.departure>day).length)
   return <>
     <div className={s.row}>
-      <button type="button" className={s.label} onClick={()=>setOpen(true)} title="Abrir pendientes reales de asignación"><b>Sin asignar</b><small>{pending.length}</small></button>
-      <div className={s.days} style={grid}>{days.map((day,index)=><button type="button" key={day} style={{borderRight:"1px solid color-mix(in srgb,var(--muted) 48%,var(--line))"}} data-active={counts[index]>0?"true":"false"} onClick={()=>counts[index]>0&&setOpen(true)} aria-label={counts[index]>0?`${counts[index]} pendiente${counts[index]===1?"":"s"} de asignación el ${day}`:`Sin pendientes el ${day}`}>{counts[index]||"·"}</button>)}</div>
+      <button type="button" className={s.label} onClick={()=>openForDay()} title="Abrir pendientes reales de asignación"><b>Sin asignar</b><small>{pending.length}</small></button>
+      <div className={s.days} style={grid}>{days.map((day,index)=><button type="button" key={day} style={{borderRight:"1px solid color-mix(in srgb,var(--muted) 48%,var(--line))"}} data-active={counts[index]>0?"true":"false"} onClick={()=>counts[index]>0&&openForDay(day)} aria-label={counts[index]>0?`${counts[index]} pendiente${counts[index]===1?"":"s"} de asignación el ${day}`:`Sin pendientes el ${day}`}>{counts[index]||"·"}</button>)}</div>
     </div>
-    {open?<div className={s.backdrop} onMouseDown={event=>event.target===event.currentTarget&&setOpen(false)}><section className={s.dialog} role="dialog" aria-modal="true" aria-label="Pendientes de asignación"><header><div><small>PLANNING · ACCIÓN REQUERIDA</small><h2>Pendientes de asignación</h2><p>Acá aparecen únicamente unidades OTA que tienen una categoría válida y todavía necesitan una habitación física. Los conflictos de mapeo se resuelven en Channel Manager y no se muestran como overbooking.</p></div><button type="button" onClick={()=>setOpen(false)} aria-label="Cerrar">×</button></header>{error?<div className={s.error}>{error}</div>:null}<div className={s.list}>{pending.map(item=>{const candidates=availableRooms(item),choice=choices[item.key]||"",badge=item.overbooked?(item.stateStatus==="partial"?"Overbooking · parcial":"Overbooking real"):(item.stateStatus==="partial"?"Asignación parcial":"Sin asignar");return <article key={item.key} className={s.card} data-overbooked={item.overbooked?"true":"false"}><div className={s.cardTop}><div><span className={item.overbooked?s.danger:s.pending}>{badge}</span><h3>{item.reservation?.nombre_huesped||"Huésped"}</h3><p>{item.ota} · Reserva {item.bookingCode} · {formatDate(item.arrival)} → {formatDate(item.departure)} · {item.guests} pax</p></div><strong>{item.roomType}</strong></div><div style={{marginTop:10,padding:"9px 10px",borderRadius:11,background:"color-mix(in srgb,var(--muted) 6%,var(--panelSolid))",fontSize:12,lineHeight:1.45,color:"var(--muted)"}}><b style={{color:"var(--text)"}}>Motivo:</b> {item.reason}</div><div className={s.assignRow}>{candidates.length?<><select value={choice} onChange={event=>setChoices(current=>({...current,[item.key]:event.target.value}))} aria-label={`Habitación para ${item.reservation?.nombre_huesped||"la reserva"}`}><option value="">Elegir habitación compatible libre…</option>{candidates.map(room=><option key={room.id} value={room.id}>{room.nombre} · {room.tipo||"Habitación"}</option>)}</select><button type="button" onClick={()=>assign(item)} disabled={!choice||assigning===item.key}>{assigning===item.key?"Comprobando y asignando…":"Asignar habitación"}</button></>:<div className={s.noRoom}>No hay una habitación libre compatible para esas fechas. El pendiente queda visible hasta que se libere una unidad válida o cambie el inventario.</div>}</div></article>})}</div><footer><span>{pending.length} unidad{pending.length===1?"":"es"} pendiente{pending.length===1?"":"s"}</span><button type="button" onClick={load} disabled={loading}>{loading?"Actualizando…":"Actualizar"}</button></footer></section></div>:null}
+    {open?<div className={s.backdrop} onMouseDown={event=>event.target===event.currentTarget&&setOpen(false)}><section className={s.dialog} role="dialog" aria-modal="true" aria-label="Pendientes de asignación"><header><div><small>PLANNING · ACCIÓN REQUERIDA</small><h2>Pendientes de asignación</h2><p>Acá aparecen únicamente unidades OTA que tienen una categoría válida y todavía necesitan una habitación física. Los conflictos de mapeo se resuelven en Channel Manager y no se muestran como overbooking.</p><div className={s.scope}><label>Fecha <select value={dayFilter} disabled={Boolean(assigning)} onChange={event=>{setDayFilter(event.target.value);setArrivalsOnly(false)}}><option value="">Todo el período cargado</option>{days.map(day=><option key={day} value={day}>{formatDate(day)}</option>)}</select></label><label><input type="checkbox" checked={arrivalsOnly} disabled={!dayFilter||Boolean(assigning)} onChange={event=>setArrivalsOnly(event.target.checked)}/> Solo ingresos del día</label></div></div><button type="button" onClick={()=>setOpen(false)} aria-label="Cerrar">×</button></header>{error?<div className={s.error}>{error}</div>:null}<div className={s.list}>{!visiblePending.length?<p role="status" className={s.empty}>No hay unidades pendientes para esta selección.</p>:null}{visiblePending.map(item=>{const candidates=availableRooms(item),choice=candidates.some(room=>String(room.id)===String(choices[item.key]))?choices[item.key]:"",badge=item.overbooked?(item.stateStatus==="partial"?"Overbooking · parcial":"Overbooking real"):(item.stateStatus==="partial"?"Asignación parcial":"Sin asignar");return <article key={item.key} className={s.card} data-overbooked={item.overbooked?"true":"false"}><div className={s.cardTop}><div><span className={item.overbooked?s.danger:s.pending}>{badge}</span><h3>{item.reservation?.nombre_huesped||"Huésped"}</h3><p>{item.ota} · Reserva {item.bookingCode} · {formatDate(item.arrival)} → {formatDate(item.departure)} · {item.guests} pax</p></div><strong>{item.roomType}</strong></div><div style={{marginTop:10,padding:"9px 10px",borderRadius:11,background:"color-mix(in srgb,var(--muted) 6%,var(--panelSolid))",fontSize:12,lineHeight:1.45,color:"var(--muted)"}}><b style={{color:"var(--text)"}}>Motivo:</b> {item.reason}</div><div className={s.assignRow}>{candidates.length?<><select value={choice} disabled={Boolean(assigning)||loading} onChange={event=>setChoices(current=>({...current,[item.key]:event.target.value}))} aria-label={`Habitación para ${item.reservation?.nombre_huesped||"la reserva"}`}><option value="">Elegir habitación compatible libre…</option>{candidates.map(room=><option key={room.id} value={room.id}>{room.nombre} · {room.tipo||"Habitación"} · {room.estado||"Limpieza sin informar"}</option>)}</select><button type="button" onClick={()=>assign(item)} disabled={!choice||Boolean(assigning)||loading}>{assigning===item.key?"Comprobando y asignando…":"Asignar habitación"}</button></>:<div className={s.noRoom}>No hay una habitación libre compatible para esas fechas. El pendiente queda visible hasta que se libere una unidad válida o cambie el inventario.</div>}</div></article>})}</div><footer><span>{visiblePending.length} de {pending.length} unidades pendientes · Disponibilidad a confirmar por el servidor</span><button type="button" onClick={load} disabled={loading||Boolean(assigning)}>{loading?"Actualizando…":"Actualizar"}</button></footer></section></div>:null}
   </>
 }
