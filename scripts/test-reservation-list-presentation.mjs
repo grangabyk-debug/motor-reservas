@@ -38,3 +38,15 @@ test("preferences are scoped by authenticated user and property",()=>{
  assert.equal(reservationPreferenceKey(null,"p1"),null);
  assert.notEqual(reservationPreferenceKey("a:b","c"),reservationPreferenceKey("a","b:c"));
 });
+
+import{reservationXlsx}from "../app/pms-next/features/reservations/reservationXlsx.mjs";
+test("native Excel package has valid ZIP directory, XML cells, and no formulas from user text",()=>{
+ const bytes=reservationXlsx([["Reserva","Huésped","Total"],["00012","=1+1 & <Pérez>",125.5]]);
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),decoder=new TextDecoder(),files={};let p=0;
+ while(v.getUint32(p,true)===0x04034b50){
+  const length=v.getUint32(p+18,true),nl=v.getUint16(p+26,true),el=v.getUint16(p+28,true),name=decoder.decode(bytes.slice(p+30,p+30+nl)),start=p+30+nl+el;files[name]=decoder.decode(bytes.slice(start,start+length));p=start+length;
+ }
+ assert.equal(Object.keys(files).length,5);assert.equal(v.getUint32(p,true),0x02014b50);
+ const end=bytes.length-22;assert.equal(v.getUint32(end,true),0x06054b50);assert.equal(v.getUint16(end+10,true),5);assert.equal(v.getUint32(end+16,true),p);
+ const sheet=files["xl/worksheets/sheet1.xml"];assert.match(sheet,/t="inlineStr"><is><t xml:space="preserve">00012/);assert.match(sheet,/=1\+1 &amp; &lt;Pérez&gt;/);assert.match(sheet,/<c r="C2"><v>125.5<\/v><\/c>/);assert.doesNotMatch(sheet,/<f[ >]/);
+});
