@@ -1,19 +1,19 @@
 // Public launch navigation; full modules are preserved in the development branch.
-export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","directbooking","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services"]);
+export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","groups","messages","requests","dailycontrol","tasks","maintenance","inventory","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services"]);
 export const PUBLIC_LAUNCH_GROUPS=Object.freeze([
- {label:"Principal",items:[["dashboard","Dashboard","grid"],["planning","Planning","calendar"],["reservations","Reservas","booking"],["quotes","Presupuestos","quote"],["directbooking","Reservas directas","link"],["guests","Huéspedes","guest"]]},
- {label:"Operación",items:[["dailycash","Caja y finanzas","cash"],["housekeeping","Housekeeping","clean"],["rates","Tarifas y disponibilidad","rates"],["reports","Informes","report"]]},
+ {label:"Principal",items:[["dashboard","Dashboard","grid"],["planning","Planning","calendar"],["reservations","Reservas","booking"],["quotes","Presupuestos","quote"],["guests","Huéspedes","guest"]]},
+ {label:"Operación",items:[["dailycash","Caja y finanzas","cash"],["housekeeping","Housekeeping","clean"],["maintenance","Mantenimiento","wrench"],["rates","Tarifas y disponibilidad","rates"],["reports","Informes","report"]]},
  {label:"Administración",items:[["staff","Equipo","team"],["settings","Configuración","settings"],["onboarding","Puesta en marcha","activity"],["support","Ayuda y soporte","help"],["subscription","Mi suscripción","subscription"]]}
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
 // Keep commercial authorization independent of sidebar placement.
 export const OPTIONAL_GROUPS=Object.freeze([
- {label:"Gestión adicional",items:[["portfolio","Multipropiedad","portfolio"],["maintenance","Mantenimiento","wrench"],["channelmanager","Channel Manager","link"]]}
+ {label:"Gestión adicional",items:[["portfolio","Multipropiedad","portfolio"],["directbooking","Motor de reservas","link"],["channelmanager","Channel Manager","link"]]}
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
 export const RELATED_GROUPS=Object.freeze({
- dashboard:[["dashboard","Dashboard"],["dailycontrol","Registro de recepción"]],
+ reservations:[["reservations","Reservas"],["groups","Grupos y eventos"],["dailycontrol","Registro de recepción"]],
  guests:[["guests","Huéspedes"],["messages","Conversaciones"],["requests","Peticiones del huésped"],["integrationmessages","Canales de mensajería"]],
- housekeeping:[["housekeeping","Housekeeping"],["inventory","Inventario"]],
- reports:[["reports","Ocupación y rendimiento"],["receptionreports","Recepción"],["audit","Actividad"],["growth","Ventas y crecimiento"],["revenue","Revenue"],["intelligence","Inteligencia"],["tasks","Pulso y automatización"]],
+ housekeeping:[["housekeeping","Housekeeping"],["inventory","Inventario y compras"]],
+ reports:[["reports","Ocupación y rendimiento"],["receptionreports","Recepción"],["audit","Actividad"],["growth","Ventas y crecimiento"],["revenue","Revenue"],["intelligence","Inteligencia"],["tasks","Control operativo"]],
  directbooking:[["directbooking","Motor de reservas"],["website","Sitio web"],["integrationpayments","Cobros online"]],
  settings:[["settings","Configuración general"],["services","Servicios y extras"],["integrations","Apps externas"]],
  dailycash:[["dailycash","Caja diaria"],["finance","Resumen, cobros y gastos"]],
@@ -21,7 +21,7 @@ export const RELATED_GROUPS=Object.freeze({
 });
 const relatedAliases=Object.fromEntries(Object.entries(RELATED_GROUPS).flatMap(([parent,items])=>items.filter(([id])=>id!==parent).map(([id])=>[id,parent])));
 export const PUBLIC_LAUNCH_ALIASES=Object.freeze(relatedAliases);
-const optionalViews=new Set(["portfolio","tasks","requests","messages","dailycontrol","maintenance","inventory","growth","revenue","intelligence","website","channelmanager","integrations","integrationmessages","integrationpayments"]);
+const optionalViews=new Set(["portfolio","directbooking","growth","revenue","intelligence","website","channelmanager","integrations","integrationmessages","integrationpayments"]);
 export function isOptionalView(id){return optionalViews.has(id)}
 export function relatedViewItems(view,allowedViews){
   const parent=PUBLIC_LAUNCH_ALIASES[view]||view;
@@ -34,7 +34,7 @@ export const PUBLIC_FINANCE_TABS=Object.freeze(["dashboard","payments","expenses
 export const PUBLIC_SETTINGS_TABS=Object.freeze(["property","preferences","floors","types","rooms","inventory-sets","sources","cancellation","guest-emails","taxes","payments","fees","commissions","roles"]);
 export const PUBLIC_RESERVATION_ACTIONS=Object.freeze(["guest","police"]);
 export function isPublicLaunchView(id){return PUBLIC_LAUNCH_VIEWS.includes(id)}
-export function publicMenuGroups(allowedViews){const allowed=new Set(allowedViews);return [...PUBLIC_LAUNCH_GROUPS,...OPTIONAL_GROUPS].map(g=>({...g,items:g.items.filter(item=>allowed.has(item.id)||Object.entries(PUBLIC_LAUNCH_ALIASES).some(([child,parent])=>parent===item.id&&allowed.has(child)))})).filter(g=>g.items.length)}
+export function publicMenuGroups(allowedViews){const allowed=new Set(allowedViews);return [...PUBLIC_LAUNCH_GROUPS,...OPTIONAL_GROUPS].map(g=>({...g,items:g.items.filter(item=>allowed.has(item.id)||Object.entries(PUBLIC_LAUNCH_ALIASES).some(([child,parent])=>parent===item.id&&allowed.has(child))).map(item=>{if(allowed.has(item.id))return item;const first=RELATED_GROUPS[item.id]?.find(([id])=>allowed.has(id));return first?{...item,label:first[1]}:item})})).filter(g=>g.items.length)}
 export function menuDestination(id,allowedViews){if(allowedViews.includes(id))return id;return Object.keys(PUBLIC_LAUNCH_ALIASES).find(child=>PUBLIC_LAUNCH_ALIASES[child]===id&&allowedViews.includes(child))||null}
 export function publicNotificationAllowed(item,allowedViews){const target=item?.target==="reservation"?"reservations":item?.target;return allowedViews.includes(target)&&(isPublicLaunchView(target)||isOptionalView(target))}
 

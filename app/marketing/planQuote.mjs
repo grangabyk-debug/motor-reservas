@@ -1,4 +1,16 @@
-export const ADDONS=Object.freeze([{id:"channel_manager",monthly:89900,name:"Channel Manager",description:"Sincronización con Booking y otros canales.",status:"En validación"},{id:"arca",monthly:89900,name:"Facturación electrónica ARCA",description:"Emisión de comprobantes fiscales.",status:"En validación"},{id:"whatsapp",monthly:149900,name:"OlivIA Ventas 24/7",description:"Atención comercial y seguimiento de consultas por WhatsApp.",status:"En desarrollo"},{id:"ai",monthly:89900,name:"OlivIA Agents",description:"Agentes para recepción, administración y operación. Rutinas y alertas con control humano.",status:"En desarrollo"},{id:"revenue",monthly:149900,name:"Tarifas inteligentes",description:"Herramientas para optimizar ingresos.",status:"En validación"},{"id":"maintenance","monthly":24900,"name":"Mantenimiento","description":"Órdenes de trabajo, incidencias y seguimiento de reparaciones.","status":"En desarrollo"},{"id":"purchasing","monthly":34900,"name":"Inventario y compras","description":"Control de stock, proveedores, movimientos y compras.","status":"En desarrollo"},{"id":"guest_crm","monthly":49900,"name":"CRM de huéspedes","description":"Segmentación, historial comercial y seguimiento de oportunidades.","status":"En desarrollo"},{"id":"intelligence","monthly":59900,"name":"Inteligencia y multipropiedad","description":"Indicadores avanzados y visión consolidada de propiedades autorizadas.","status":"En desarrollo"},{"id":"automations","monthly":39900,"name":"Automatizaciones operativas","description":"Rutinas, tareas, alertas y seguimiento de procesos.","status":"En desarrollo"},{"id":"groups","monthly":29900,"name":"Grupos y eventos","description":"Gestión avanzada de contingentes, cupos y coordinación grupal.","status":"En desarrollo"},{"id":"keys_access","monthly":24900,"name":"Llaves y accesos","description":"Gestión de accesos e integraciones compatibles; hardware no incluido.","status":"En desarrollo"},{"id":"website_booking","monthly":39900,"name":"Sitio web del hotel","description":"Sitio propio personalizable conectado al motor de reservas incluido en Base.","status":"En desarrollo"}])
+export const ADDONS=Object.freeze([
+{"id":"booking_engine","name":"Motor de reservas directas","monthly":49900,"description":"Enlace de reservas propio, calendario de precios y disponibilidad del PMS. Funciona sin contratar el sitio web.","status":"En validación"},
+{"id":"channel_manager","monthly":89900,"name":"Channel Manager","description":"Sincronización con Booking y otros canales.","status":"En validación"},
+{"id":"arca","monthly":89900,"name":"Facturación electrónica ARCA","description":"Emisión de comprobantes fiscales.","status":"En validación"},
+{"id":"whatsapp","monthly":149900,"name":"OlivIA Ventas 24/7","description":"Atención comercial y seguimiento de consultas por WhatsApp.","status":"En desarrollo"},
+{"id":"ai","monthly":89900,"name":"OlivIA Agents","description":"Agentes para recepción, administración y operación. Rutinas y alertas con control humano.","status":"En desarrollo"},
+{"id":"revenue","monthly":149900,"name":"Tarifas inteligentes","description":"Herramientas para optimizar ingresos.","status":"En validación"},
+{"id":"guest_crm","monthly":49900,"name":"CRM Marketing","description":"Segmentación, campañas y seguimiento de oportunidades comerciales.","status":"En desarrollo"},
+{"id":"intelligence","monthly":59900,"name":"Inteligencia avanzada y multipropiedad","description":"Indicadores avanzados y visión consolidada de propiedades autorizadas.","status":"En desarrollo"},
+{"id":"automations","monthly":39900,"name":"Automatizaciones avanzadas","description":"Flujos configurables, integraciones y acciones recurrentes.","status":"En desarrollo"},
+{"id":"keys_access","monthly":24900,"name":"Llaves y accesos","description":"Gestión de accesos e integraciones compatibles; hardware no incluido.","status":"En desarrollo"},
+{"id":"website_booking","monthly":39900,"name":"Sitio web del hotel","description":"Web personalizable con contacto directo. Integra reservas si se contrata el motor.","status":"En desarrollo"}
+])
 export const BASE_TIERS=Object.freeze([[5,39900],[10,59900],[15,79900],[20,99900],[30,139900]].map(Object.freeze))
 export const baseTierFor=count=>BASE_TIERS.find(([limit])=>Number(count)>0&&Number(count)<=limit)||null
 export const formatMoney=n=>new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(n)
@@ -19,9 +31,13 @@ export const TIMES=AGENDA.starts
 export const BASE_FEATURES=Object.freeze([
  ["Dashboard, Planning y reservas","Ocupación, recepción, reservas individuales o múltiples habitaciones, huéspedes y bloqueos."],
  ["Presupuestos convertibles","Cotizá y convertí en reserva, reconfirmando disponibilidad."],
- ["Motor de reservas directas","Enlace personalizable, calendario de precios, selección de estadía y pago en el alojamiento."],
+ ["Mantenimiento","Incidencias, órdenes de trabajo y seguimiento de reparaciones."],
+ ["Inventario y compras","Control de existencias, entradas, consumos, proveedores y compras."],
+ ["Grupos y eventos","Coordinación de contingentes, fechas, participantes y reservas vinculadas."],
+ ["Atención al huésped","Historial, conversaciones del portal, notas internas y peticiones."],
+ ["Operación diaria","Tareas, alertas y registro de recepción."],
  ["Tarifas y disponibilidad","Precios por fecha, restricciones, categorías, inventario y generación inicial del calendario."],
- ["Servicios y extras","Catálogo de cargos vinculados a la estadía; incorporación al Starter en validación."],
+ ["Servicios y extras","Catálogo de servicios y cargos vinculados a la estadía."],
  ["Caja y finanzas","Cobros registrados, folios, arqueo, resumen y gastos; sin emisión ARCA."],
  ["Housekeeping","Estado de habitaciones, limpieza y tareas coordinadas con recepción."],
  ["Informes y actividad","Ocupación, ADR, RevPAR, informes de recepción e historial de cambios."],
@@ -37,9 +53,9 @@ export function quoteEditHref(q){const p=new URLSearchParams({habitaciones:Strin
 
 export const MODULE_GROUPS=Object.freeze([
  {id:"ia",name:"Inteligencia artificial",icon:"spark",ids:["ai","whatsapp"],copy:"Asistencia comercial y agentes para la operación hotelera."},
- {id:"distribution",name:"Distribución y web",icon:"globe",ids:["channel_manager","website_booking"],copy:"Herramientas para ampliar los canales de venta directa e indirecta."},
+ {id:"distribution",name:"Distribución y web",icon:"globe",ids:["booking_engine","channel_manager","website_booking"],copy:"Herramientas para ampliar los canales de venta directa e indirecta."},
  {id:"revenue",name:"Ingresos",icon:"chart",ids:["revenue"],copy:"Herramientas previstas para optimizar ingresos y servicios adicionales."},
- {id:"operations",name:"Operación",icon:"tool",ids:["maintenance","automations","keys_access"],copy:"Coordinación de tareas, incidencias y accesos."},
- {id:"commercial",name:"Gestión comercial",icon:"people",ids:["guest_crm","groups"],copy:"Relaciones con huéspedes y organización de grupos."},
- {id:"administration",name:"Administración",icon:"wallet",ids:["arca","purchasing","intelligence"],copy:"Administración, compras y análisis de propiedades autorizadas."}
+ {id:"operations",name:"Operación",icon:"tool",ids:["automations","keys_access"],copy:"Coordinación de tareas, incidencias y accesos."},
+ {id:"commercial",name:"Gestión comercial",icon:"people",ids:["guest_crm"],copy:"Relaciones con huéspedes y organización de grupos."},
+ {id:"administration",name:"Administración",icon:"wallet",ids:["arca","intelligence"],copy:"Facturación fiscal y análisis de propiedades autorizadas."}
 ].map(g=>Object.freeze({...g,ids:Object.freeze(g.ids)})))

@@ -292,3 +292,6 @@ Para agregar una nueva `view`, antes de darla por terminada deben existir todos 
 11. Entrada o procedimiento en el manual/centro de ayuda cuando sea una función visible al cliente.
 
 Si uno de los primeros cinco puntos falta, `check:pms-sitemap` debe fallar antes del build.
+<!-- view:groups -->
+### Grupos y eventos
+Reservas · Grupos y eventos. Gestión por propiedad y rol. Cargar un grupo no reserva habitaciones por sí solo. Vincular únicamente reservas del hotel.

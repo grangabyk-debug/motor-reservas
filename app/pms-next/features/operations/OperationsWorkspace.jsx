@@ -40,6 +40,6 @@ function MaintenanceContext({propertyId}){
 
 export default function OperationsWorkspace(props){
   if(props.initialTab==="maintenance")return <MaintenanceContext propertyId={props.propertyId}/>
-  if(props.initialTab==="tasks")return <div style={{padding:"18px 20px 0"}}><ReceptionAutomationPanel propertyId={props.propertyId} onNavigate={props.onNavigate} allowedViews={props.allowedViews}/><OperationsControlWorkspace propertyId={props.propertyId} property={props.property} onNavigate={props.onNavigate} allowedViews={props.allowedViews}/></div>
+  if(props.initialTab==="tasks")return <div style={{padding:"18px 20px 0"}}>{props.advanced&&<ReceptionAutomationPanel propertyId={props.propertyId} onNavigate={props.onNavigate} allowedViews={props.allowedViews}/>}<OperationsControlWorkspace propertyId={props.propertyId} property={props.property} onNavigate={props.onNavigate} allowedViews={props.allowedViews}/></div>
   return <OperationsWorkspaceLegacy {...props}/>
 }

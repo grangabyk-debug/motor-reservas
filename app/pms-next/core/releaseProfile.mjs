@@ -1,7 +1,7 @@
 // Perfil comercial: la autorización del servidor y los adicionales asignados determinan el acceso.
 export const RELEASE_VERSION="1.0.0";
-export const LAUNCH_PLAN=Object.freeze({code:"base",label:"Habitación Llena",currency:"ARS",monthlyPrice:79900,roomLimit:15,trialDays:14,modules:Object.freeze(["core_pms","finance","housekeeping"])});
-export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","directbooking","guests","housekeeping","finance","dailycash","receptionreports","rates","reports","audit","staff","settings","onboarding","help","support","subscription","services"]);
+export const LAUNCH_PLAN=Object.freeze({code:"base",label:"Habitación Llena",currency:"ARS",monthlyPrice:79900,roomLimit:15,trialDays:14,modules:Object.freeze(["core_pms","finance","housekeeping","maintenance","purchasing","groups"])});
+export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","groups","messages","requests","dailycontrol","tasks","maintenance","inventory","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services"]);
 export const LAUNCH_FINANCE_TABS=Object.freeze(["cash","dashboard","payments","expenses"]);
 export function isLaunchSubscription(subscription){return subscription?.plan_code===LAUNCH_PLAN.code;}
 export function launchSubscriptionActive(subscription,now=Date.now()){
@@ -25,6 +25,7 @@ export function resolveCommercial(snapshot){
   if(!snapshot||snapshot.error||!snapshot.resolved_modules||typeof snapshot.resolved_modules!=="object"||Array.isArray(snapshot.resolved_modules))return null;
   const launch=isLaunchSubscription(snapshot.subscription);
   const modules=Object.fromEntries(Object.keys(snapshot.resolved_modules).map(code=>[code,moduleAllowed(snapshot,code)]));
+  if(modules.core_pms===true)for(const code of ["maintenance","purchasing","groups"])modules[code]=true;
   return {launch,modules,subscription:snapshot.subscription||null};
 }
 export function launchViewAllowed(view,flags){
