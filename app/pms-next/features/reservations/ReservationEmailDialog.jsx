@@ -30,20 +30,7 @@ const textToHtml=value=>String(value||"").split(/\n{2,}/).map(block=>`<p>${inlin
 const htmlToText=value=>String(value||"").replace(/<br\s*\/?\s*>/gi,"\n").replace(/<\/p>/gi,"\n\n").replace(/<\/div>/gi,"\n").replace(/<li>/gi,"• ").replace(/<\/li>/gi,"\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#039;/g,"'").replace(/\n{3,}/g,"\n\n").trim()
 const looksLikeHtml=value=>/<\/?[a-z][\s\S]*>/i.test(String(value||""))
 
-const BUILT_INS=[["preconfirmation","Pre-confirmación de reserva"],["confirmation","Confirmación de reserva"],["cancellation","Cancelación de reserva"],["availability","Disponibilidad"],["budget","Presupuesto"],["payment","Confirmación de pago"],["invoice","Envío de factura"]]
-function buildTemplate(key,context){
-  const{hotel,guest,reservation,arrival,departure,rooms,pax,total}=context
-  const details=`Reserva: **${reservation}**\nEntrada: ${arrival}\nSalida: ${departure}\nHabitación: ${rooms}\nPasajeros: ${pax}\nTotal de la reserva: ${total}`
-  const shortDetails=`Reserva: **${reservation}**\nEntrada: ${arrival}\nSalida: ${departure}\nHabitación: ${rooms}`
-  if(key==="preconfirmation")return{subject:`${hotel} · Pre-confirmación de reserva ${reservation}`,text:`Hola ${guest},\n\nRecibimos tu solicitud de reserva en ${hotel}. Te compartimos los datos registrados para que puedas revisarlos:\n\n${details}\n\nLa reserva queda pendiente de confirmación final. Si necesitás corregir algún dato, respondé este correo.\n\nSaludos,\n${hotel}`}
-  if(key==="cancellation")return{subject:`${hotel} · Cancelación de reserva ${reservation}`,text:`Hola ${guest},\n\nTe informamos que tu reserva en ${hotel} fue cancelada.\n\n${shortDetails}\n\nSi necesitás volver a reservar o tenés alguna consulta, respondé este correo.\n\nSaludos,\n${hotel}`}
-  if(key==="availability")return{subject:`${hotel} · Disponibilidad para tu estadía`,text:`Hola ${guest},\n\nTe compartimos la disponibilidad registrada para las fechas consultadas en ${hotel}:\n\n${shortDetails}\nPasajeros: ${pax}\n\nPodemos ajustar esta propuesta antes de confirmar la reserva.\n\nSaludos,\n${hotel}`}
-  if(key==="budget")return{subject:`${hotel} · Presupuesto de estadía`,text:`Hola ${guest},\n\nTe enviamos el presupuesto para tu estadía en ${hotel}:\n\n${details}\n\nSaludos,\n${hotel}`}
-  if(key==="payment")return{subject:`${hotel} · Confirmación de pago · Reserva ${reservation}`,text:`Hola ${guest},\n\nConfirmamos la recepción del pago asociado a tu reserva en ${hotel}.\n\nResumen de la reserva:\n${details}\n\nSaludos,\n${hotel}`}
-  if(key==="invoice")return{subject:`${hotel} · Envío de factura · Reserva ${reservation}`,text:`Hola ${guest},\n\nTe enviamos adjunta la factura correspondiente a tu estadía en ${hotel}.\n\n${shortDetails}\n\nSaludos,\n${hotel}`}
-  return{subject:`${hotel} · Confirmación de reserva ${reservation}`,text:`Hola ${guest},\n\nTu reserva en ${hotel} está confirmada.\n\n${details}\n\nSi necesitás hacer algún cambio o agregar una solicitud, respondé este correo.\n\nSaludos,\n${hotel}`}
-}
-
+import{BUILT_INS,buildTemplate,stayTerms,defaultMessage}from"./bookingMailTemplates.mjs"
 const TOKENS=[["guest","Nombre del huésped"],["reservation","Número de reserva"],["arrival","Fecha de entrada"],["departure","Fecha de salida"],["rooms","Categoría de habitación"],["pax","Cantidad de pasajeros"],["total","Total de la reserva"],["hotel","Nombre del alojamiento"]]
 const SNIPPETS=[["greeting","Saludo"],["thanks","Agradecimiento"],["reply","Invitación a responder"],["payment","Recordatorio de pago"],["closing","Despedida"]]
 function replaceTokens(value,context){const aliases={guest:["guest","guest_name","nombre_huesped","huesped"],reservation:["reservation","reservation_number","numero_reserva"],arrival:["arrival","checkin","fecha_entrada"],departure:["departure","checkout","fecha_salida"],rooms:["rooms","room","habitaciones","habitacion","categoria","room_category"],pax:["pax","guests","pasajeros"],total:["total","reservation_total","precio_total"],hotel:["hotel","hotel_name","alojamiento"]};let out=String(value||"");for(const[key,names]of Object.entries(aliases))for(const name of names)out=out.replace(new RegExp(`{{\\s*${name}\\s*}}`,`gi`),String(context[key]??""));return out}
@@ -78,9 +65,9 @@ function invoicePdf(doc,context){
 const safeFile=value=>latin1(value||"factura").replace(/[^A-Za-z0-9._-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"")||"factura"
 
 export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose,onSent,initialAttachment=null,initialSubject="",initialMessage=""}){
-  const[hotel,setHotel]=useState("Habitación Llena"),[fromName,setFromName]=useState(""),[fromEmail,setFromEmail]=useState(""),[subject,setSubject]=useState(""),[templates,setTemplates]=useState([]),[invoices,setInvoices]=useState([]),[activeTemplate,setActiveTemplate]=useState("confirmation"),[selectedInvoiceId,setSelectedInvoiceId]=useState(""),[attachments,setAttachments]=useState(initialAttachment?[initialAttachment]:[]),[busy,setBusy]=useState(false),[error,setError]=useState("")
+  const[hotel,setHotel]=useState(""),[fromName,setFromName]=useState(""),[fromEmail,setFromEmail]=useState(""),[subject,setSubject]=useState(""),[templates,setTemplates]=useState([]),[invoices,setInvoices]=useState([]),[activeTemplate,setActiveTemplate]=useState(()=>defaultMessage(item?.estado)),[selectedInvoiceId,setSelectedInvoiceId]=useState(""),[attachments,setAttachments]=useState(initialAttachment?[initialAttachment]:[]),[busy,setBusy]=useState(false),[error,setError]=useState("")
   const editorRef=useRef(null),editorHtmlRef=useRef(""),fileRef=useRef(null),initialized=useRef(false)
-  const context=useMemo(()=>({hotel,guest:item?.nombre_huesped||"huésped",reservation:item?.numero_reserva||item?.id||"—",arrival:fmt(item?.fecha_entrada),departure:fmt(item?.fecha_salida),rooms:soldCategoryLabel(item,rooms),pax:Number(item?.cantidad_huespedes)||1,total:money(item?.precio_total,item?.moneda)}),[hotel,item,rooms])
+  const context=useMemo(()=>({hotel,guest:item?.nombre_huesped||"huésped",reservation:item?.numero_reserva||item?.id||"—",arrival:fmt(item?.fecha_entrada),departure:fmt(item?.fecha_salida),stayTerms:stayTerms(item),rooms:soldCategoryLabel(item,rooms),pax:Number(item?.cantidad_huespedes)||1,total:money(item?.precio_total,item?.moneda)}),[hotel,item,rooms])
 
   useEffect(()=>{
     let active=true
@@ -95,13 +82,13 @@ export default function ReservationEmailDialog({item,rooms=[],propertyId,onClose
       setHotel(h);setFromName(mail.sender_name||opsMail.from_name||h);setFromEmail(mail.sender_email||opsMail.from_email||opsMail.reply_to||"")
       setTemplates((templateRes.data||[]).filter(row=>!row.channel||String(row.channel).toLowerCase()==="email"))
       setInvoices((invoiceRes.data||[]).filter(row=>String(row.status||"").toLowerCase()==="issued"))
-    }).catch(()=>{})
+    }).catch(()=>{if(active)setHotel("Habitación Llena")})
     return()=>{active=false}
   },[propertyId,item?.id])
 
   function setEditor(next){const value=String(next||"");editorHtmlRef.current=value;if(editorRef.current&&editorRef.current.innerHTML!==value)editorRef.current.innerHTML=value}
   function syncEditor(){if(editorRef.current)editorHtmlRef.current=editorRef.current.innerHTML}
-  useEffect(()=>{if(initialized.current||!hotel)return;const template=buildTemplate("confirmation",context);setSubject(initialSubject||template.subject);setEditor(textToHtml(initialMessage||template.text));initialized.current=true},[hotel,context])
+  useEffect(()=>{if(initialized.current||!hotel||subject||editorHtmlRef.current)return;const template=buildTemplate(defaultMessage(item?.estado),context);setSubject(initialSubject||template.subject);setEditor(textToHtml(initialMessage||template.text));initialized.current=true},[hotel,context])
 
   function command(name,value=null){editorRef.current?.focus();document.execCommand(name,false,value);syncEditor()}
   function insertHtml(value){editorRef.current?.focus();document.execCommand("insertHTML",false,value);syncEditor()}

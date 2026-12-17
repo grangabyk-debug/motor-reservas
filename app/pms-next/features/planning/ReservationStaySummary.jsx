@@ -8,12 +8,12 @@ export default function ReservationStaySummary({drawerStep,edit,saving,draft,pri
  const action=i=>drawerStep>i?<button type="button" disabled={saving} onClick={()=>edit(i)}>Editar {["estadía","habitaciones","titular"][i]}</button>:null
  return <aside className={w.staySidebar} data-open={open} aria-label="Resumen de reserva">
  <header><small>Resumen de reserva</small><b>{priceReady?amount(totalWithTax):validDates?nights+(nights===1?" noche":" noches"):"Elegí fechas"}</b>
- <span>{priceReady?"Total estimado · "+(draft.currency||"ARS"):guests+(guests===1?" huésped":" huéspedes")}</span>
+ <span>{priceReady?"Total estimado · "+(draft.currency||"ARS"):(guests+(draft.sharedCount||0))+" pasajeros"}</span>
  <button type="button" onClick={()=>toggle(!open)} aria-expanded={open}>{open?"Cerrar":"Detalle"}</button></header>
  <div className={w.stayFacts}>
- <div><small>Estadía</small><b>{stayLabel}</b><span>{guests} {guests===1?"huésped":"huéspedes"} · {draft.channel||"Sin origen"}</span>{draft.directPlanCode&&<span>Código {draft.directPlanCode}</span>}{action(0)}</div>
+ <div><small>Estadía</small><b>{stayLabel}</b><span>{guests+(draft.sharedCount||0)} pasajeros{draft.sharedCount?" · "+draft.sharedCount+" sin cargo":""} · {draft.channel||"Sin origen"}</span>{draft.directPlanCode&&<span>Código {draft.directPlanCode}</span>}{action(0)}</div>
  <div><small>Habitaciones</small>{!selectedRoomIds.length&&<span>Pendiente de selección</span>}
- {selectedRoomIds.map((id,i)=><div key={id}><b>{roomNames[i]||id}</b>{priceReady&&<span> · {draft.roomPlans?.[id]?.name||(draft.roomAssignments?.[id]?.manualRate?"Tarifa manual":"Tarifa base")}</span>}</div>)}{action(1)}</div>
+ {selectedRoomIds.map((id,i)=><div key={id}><b>{roomNames[i]||id}</b>{priceReady&&<span> · {(draft.roomPlans?.[id]?.name?draft.roomPlans[id].name+" · "+amount(draft.roomPlans[id].net_total)+" neto":null)||(draft.roomAssignments?.[id]?.manualRate?"Tarifa manual":"Tarifa base")}</span>}</div>)}{action(1)}</div>
  {drawerStep>=2&&<div><small>Titular</small><b>{[draft.firstName,draft.lastName].filter(Boolean).join(" ")||"Por completar"}</b>{action(2)}</div>}
  {priceReady&&<div className={w.stayBreakdown}><span>Alojamiento <b>{amount(grossTotal-planDelta)}</b></span>
  {!!planDelta&&<span>Ajuste por planes <b>{amount(planDelta)}</b></span>}

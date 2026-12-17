@@ -4,14 +4,6 @@ import{supabase}from"../../../../lib/supabase"
 import{codeOf,offerQuery,propose,fits,writeChoices}from"./roomPlanModel.mjs"
 import s from"./roomPlans.module.css"
 
-export function StayParty({draft,setDraft}){
- const minors=Number(draft.minorCount||0),adults=Math.max(1,Number(draft.guests||1)-minors)
- if(draft.quoteId)return <label>Huéspedes<input readOnly value={draft.guests}/></label>
- function change(a,m){setDraft(d=>({...d,guests:a+m,minorCount:m,roomMinors:{},minorLayout:null}))}
- return <><label>Adultos<input type="number" min="1" value={adults} onChange={e=>change(Math.max(1,Math.floor(+e.target.value)),minors)}/></label>
- <label>Menores<input type="number" min="0" value={minors} onChange={e=>change(adults,Math.max(0,Math.floor(+e.target.value)))}/></label>
-</>
-}
 const modes={automatic:"Automática",suggested:"Sugerida",code:"Con código",manual:"Manual"}
 export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,rooms,request,policies,format,nights,blocked}){
  const [manual,showManual]=useState({})
@@ -19,11 +11,11 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
  const {key,rooms:lines,ready}=request,code=codeOf(draft)
  const layout=JSON.stringify([draft.minorCount,lines.map(r=>[r.id,r.guests])])
  useEffect(()=>{
-  if(blocked||draft.minorCount==null||ready||!lines.length)return
+  if(draft.minorCount==null||ready||!lines.length||draft.quoteId)return
   setDraft(d=>{
    if(!d||d.minorLayout===layout)return d
    let left=Number(d.minorCount),roomMinors={}
-   for(const r of lines){const count=Math.min(left,r.guests);roomMinors[r.id]=String(count);left-=count}
+   for(const r of [...lines].reverse()){const count=Math.min(left,r.guests);roomMinors[r.id]=String(count);left-=count}
    return {...d,minorLayout:layout,roomMinors}
   })
  },[layout,ready,blocked,setDraft])
@@ -40,9 +32,9 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
     if(!live)return
     setDraft(d=>{
      if(!d)return d
-     const explicit=d.explicitPlans||{}
+     const explicit=d.explicitKey===key?d.explicitPlans||{}:{}
      const {chosen,review}=propose(lines,data,explicit,code)
-     return writeChoices(d,key,chosen,explicit,review)
+     return writeChoices({...d,explicitKey:key},key,chosen,explicit,review)
     })
     setResult({key,data})
    }catch{if(live)setResult({key,error:true})}
@@ -50,7 +42,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
   return ()=>{live=false;clearTimeout(timer)}
  },[propertyId,key,ready,blocked,retry,setDraft])
  if(blocked)return draft.quoteId?<p>Se respeta el importe del presupuesto.</p>:<p>Descuento manual vigente. <button type="button" onClick={()=>setDraft(d=>({...d,discountType:"none",discountValue:0,planKey:null}))}>Quitar descuento y ver planes</button></p>
- if(!ready)return <p role="status">Distribuí los {draft.guests} huéspedes{draft.minorCount!=null?" (incluidos "+draft.minorCount+" menores)":""} entre las habitaciones para ver las tarifas.</p>
+ if(!ready)return <p role="status">Distribuí los {draft.guests} huéspedes{draft.minorCount!=null?" (incluidos "+draft.minorCount+" menores con plaza)":""} entre las habitaciones para ver las tarifas.</p>
  if(result?.key!==key)return <p role="status">Consultando tarifas y cupos…</p>
  if(result.error)return <div role="alert">No pudimos consultar los planes. <button type="button" onClick={()=>setRetry(n=>n+1)}>Reintentar</button> <button type="button" onClick={()=>{setDraft(d=>writeChoices(d,key,{},Object.fromEntries(lines.map(r=>[r.id,null]))));setResult({key,data:{}})}}>Continuar con tarifa base</button></div>
  const offers=result.data,chosen=draft.roomPlans||{},review=draft.planReview||[]
@@ -65,19 +57,22 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
  }
  return <section className={s.box} aria-label="Tarifas por habitación">
  <b>Tarifas por estadía · {nights} {nights===1?"noche":"noches"}</b>
+ <button type="button" onClick={()=>{setDraft(d=>({...d,planKey:null,explicitPlans:{}}));setResult(null);setRetry(n=>n+1)}}>Volver a consultar promociones</button>
+ {lines.some(r=>chosen[r.id])&&<strong role="status">Planes aplicados en {lines.filter(r=>chosen[r.id]).length} de {lines.length} habitaciones</strong>}
  {code&&!lines.some(r=>offers[r.id]?.some(p=>p.application==="code"))&&<p role="status">El código {code} no tiene ofertas para esta selección. Revisalo en Estadía.</p>}
  {review.length>0&&<p role="alert">Un plan ya no está disponible. Volvé a elegir una tarifa para las habitaciones indicadas.</p>}
  {lines.map(r=>{
   const options=offers[r.id]||[],selected=chosen[r.id],name=rooms.find(x=>String(x.id)===r.id)?.nombre
   const base=Number(options[0]?.base_total??r.rate*nights)
-  return <fieldset key={r.id}><legend>{name} · {r.guests} huéspedes {review.includes(r.id)?"· Revisar":""}</legend>
+  return <fieldset key={r.id}><legend>{name} · {r.guests} {r.guests===1?"plaza":"plazas"} {review.includes(r.id)?"· Revisar":""}</legend>
+  {r.manual?<small>Tarifa negociada. Volvé al calendario para consultar promociones.</small>:!options.length?<small>{r.guests?"Sin planes vigentes para esta habitación, ocupación y fechas.":"Asigná huéspedes para ver promociones."}</small>:null}
   {[null,...options.filter(p=>p.application!=="manual"||manual[r.id]||p.id===selected?.id)].map(p=>{
    const active=!review.includes(r.id)&&(!p?!selected:selected?.id===p.id),available=fits(p,chosen,r.id)
    const policy=policies.find(x=>x.id===p?.policy_id)
    return <label key={p?.id||"base"} data-active={active}>
     <input type="radio" name={"plan-"+r.id} checked={active} disabled={!available||!!p?.policy_id&&!policy} onChange={()=>select(r.id,p)}/>
     <span>{p?.name||(r.manual?"Tarifa manual":"Tarifa base")}
-    {p&&<small>{modes[p.application]}{policy?" · "+policy.name:""}{!available?" · Cupo agotado o política incompatible":p.policy_id&&!policy?" · Política no disponible":""}</small>}</span>
+    {p&&<small>{active?"Aplicada · ":""}{modes[p.application]}{p.net_total<base?" · "+Math.round((1-p.net_total/base)*100)+" % de ahorro":""}{policy?" · "+policy.name:""}{!available?" · Cupo agotado o política incompatible":p.policy_id&&!policy?" · Política no disponible":""}</small>}</span>
     <strong>{format(p?.net_total??base)}{p&&p.net_total<base&&<small>Ahorrás {format(base-p.net_total)}</small>}</strong>
    </label>
   })}

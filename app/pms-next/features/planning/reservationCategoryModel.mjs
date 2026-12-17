@@ -6,16 +6,30 @@ export function categoryOffer(rooms,selected=[]){
 export function categoryUnits(rooms,selected,count){const n=Number(count),offer=categoryOffer(rooms,selected);if(!Number.isInteger(n)||n<1||n>offer.max)return [];return offer.priced.slice(0,n).map(r=>String(r.id))}
 export function selectionRate(ids,assignments,roomById){return [...new Set(ids.map(String))].reduce((sum,id)=>sum+(Number(assignments?.[id]?.rate??roomById.get(Number(id))?.precio)||0),0)}
 
-export function suggestRoomsForGuests(rooms,selected,guests){
- const used=new Set((selected||[]).map(String)),requested=Number(guests);
- if(!Number.isSafeInteger(requested)||requested<1||used.size>=5)return [];
- const capacity=r=>Number.isSafeInteger(Number(r?.capacidad))&&Number(r.capacidad)>0?Number(r.capacidad):0;
- const chosen=(rooms||[]).filter(r=>used.has(String(r.id))&&selectableReservationRoom(r));
- if(chosen.length!==used.size)return [];
- const remaining=requested-chosen.reduce((sum,r)=>sum+capacity(r),0);
- if(remaining<=0)return [];
- const candidates=categoryOffer(rooms||[],[...used]).priced.filter(r=>capacity(r)>0&&!r.commercialRestriction).sort((a,b)=>capacity(b)-capacity(a)||Number(a.precio)-Number(b.precio)||String(a.nombre||a.id).localeCompare(String(b.nombre||b.id),"es",{numeric:true}));
- const ids=[];let supplied=0;
- for(const room of candidates){if(ids.length+used.size>=5)break;if(ids.includes(String(room.id)))continue;ids.push(String(room.id));supplied+=capacity(room);if(supplied>=remaining)return ids}
- return [];
+// Keep the order provided by Planning for equivalent units. Never silently upgrade a party.
+export function suggestRoomsForGuests(rooms=[],selected=[],guests){
+ const used=new Set(selected.map(String)),requested=Number(guests)
+ if(!Number.isSafeInteger(requested)||requested<1||used.size>=5)return []
+ const capacity=r=>Number.isSafeInteger(+r.capacidad)&&+r.capacidad>0?+r.capacidad:0
+ const chosen=rooms.filter(r=>used.has(String(r.id))&&selectableReservationRoom(r)&&!r.commercialRestriction)
+ if(chosen.length!==used.size)return []
+ const need=requested-chosen.reduce((n,r)=>n+capacity(r),0)
+ if(need<=0)return []
+ const priced=new Set(categoryOffer(rooms,selected).priced.map(r=>String(r.id)))
+ const candidates=rooms.filter(r=>priced.has(String(r.id))&&!r.commercialRestriction&&capacity(r)>0)
+ const exact=candidates.find(r=>capacity(r)===need)
+ if(exact)return [String(exact.id)]
+ // Find the fewest rooms adding up to exactly the requested places.
+ const best=new Map([[0,[]]]),seen=new Set()
+ for(const room of candidates){
+  const id=String(room.id)
+  if(seen.has(id))continue
+  seen.add(id)
+  for(const [sum,ids] of [...best]){
+   const n=sum+capacity(room)
+   if(n>need||ids.length+used.size>=5||best.has(n)&&best.get(n).length<=ids.length+1)continue
+   best.set(n,[...ids,id])
+  }
+ }
+ return best.get(need)||[]
 }

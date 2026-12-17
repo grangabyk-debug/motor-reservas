@@ -36,7 +36,7 @@ export default function ConsecutiveDrawer({propertyId,draft,setDraft,drawerStep,
  {visibleError&&<p role="alert">{visibleError}</p>}
  {drawerStep===2?<ReservationHolder {...{propertyId,draft,setDraft}}/>:<>
  <section className={w.chapter}><h3>{drawerStep===3?[draft.firstName,draft.lastName].join(" "):"Una estadía con un cambio de habitación"}</h3>
- <p className={w.tip}>{draft.guests} huéspedes · {draft.channel} · Cambio el {date(segments[0].end)}</p>
+ <p className={w.tip}>{draft.guests+(draft.sharedCount||0)} pasajeros · {draft.sharedCount||0} sin cargo · {draft.channel} · Cambio el {date(segments[0].end)}</p>
  <p>Se crean dos reservas juntas a tarifa base, con una referencia común en las notas. Cada una tiene su propio folio, pago, cancelación y check-in. Los servicios se agregan después en cada folio.</p></section>
  {segments.map((t,i)=><section className={w.chapter} key={t.roomId}><div className={w.chapterHead}><h3>{i+1}. {t.name} · {t.category}</h3><strong>{money(amount(t),draft.currency)}</strong></div>
  <p>{date(t.start)} al {date(t.end)} · {t.nights} noche(s)</p><small>{t.beds?.matrimonial||0} camas matrimoniales · {t.beds?.individual||0} individuales</small>
