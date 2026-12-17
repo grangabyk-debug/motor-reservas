@@ -1,4 +1,5 @@
 "use client"
+import { watchRefresh } from "../../lib/watchRefresh"
 import{useCallback,useEffect,useState}from"react"
 import{supabase}from"../../lib/supabase"
 import{AdminSignature}from"./AdminTeam"
@@ -28,7 +29,7 @@ export default function AdminWorkTools({propertyId=null,properties=[]}={}){
  useEffect(()=>{if(expanded&&open&&["chat","notes","tasks","files"].includes(tab))setVisited(old=>old[tab]?old:{...old,[tab]:true})},[expanded,open,tab])
  const {templates,error,loading,reload}=useSharedTemplates(expanded&&open&&tab==="messages")
  const refreshTasks=useCallback(async()=>{setTasksLoading(true);setTaskError("");const{data,error}=await supabase.rpc("hl_admin_open_tasks");if(error)setTaskError("No se pudo consultar la agenda.");else setTasks(data||[]);setTasksLoading(false)},[])
- useEffect(()=>{if(!expanded||!open||tab!=="tasks")return;refreshTasks();const handler=()=>refreshTasks();window.addEventListener("hl:admin-work-items-changed",handler);window.addEventListener("focus",handler);const timer=setInterval(handler,30000);return()=>{clearInterval(timer);window.removeEventListener("hl:admin-work-items-changed",handler);window.removeEventListener("focus",handler)}},[expanded,open,tab,refreshTasks])
+ useEffect(()=>{if(!expanded||!open||tab!=="tasks")return;refreshTasks();const handler=()=>refreshTasks();window.addEventListener("hl:admin-work-items-changed",handler);const stop=watchRefresh("tasks",handler,30000,60000);return()=>{stop();window.removeEventListener("hl:admin-work-items-changed",handler)}},[expanded,open,tab,refreshTasks])
  useEffect(()=>{if(!expanded)return;const key=e=>{if(e.key==="Escape"&&!e.defaultPrevented&&!document.querySelector("dialog[open]")){if(open)setOpen(false);else setExpanded(false)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[expanded,open])
  useEffect(()=>{const handler=()=>{setExpanded(true);setOpen(true);setTab("messages")};window.addEventListener("hl:admin-open-templates",handler);return()=>window.removeEventListener("hl:admin-open-templates",handler)},[])
  useEffect(()=>{const t=new URLSearchParams(window.location.search).get("tool");if(["tasks","notes","messages","chat","links","monitor","files","olivia"].includes(t)){setExpanded(true);setTab(t);setOpen(true)}},[])

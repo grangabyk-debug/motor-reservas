@@ -1,4 +1,5 @@
 "use client"
+import { watchRefresh } from "../../../../lib/watchRefresh"
 import{useCallback,useEffect,useLayoutEffect,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{useSupportAttachment,uploadSupportImage,discardSupportImage,ImagePicker,ImageDraft,SupportImage}from"./SupportImages"
@@ -9,7 +10,7 @@ const closed=t=>["closed","resolved"].includes(t?.status)
 export function useHotelSupportAlerts(propertyId,userId,enabled){
  const scope=enabled&&propertyId&&userId?propertyId+":"+userId:""
  const[state,setState]=useState({scope:"",data:empty,alert:null})
- const audio=useRef(null),seen=useRef(""),generation=useRef(0),running=useRef(false)
+ const again=useRef(false),audio=useRef(null),seen=useRef(""),generation=useRef(0),running=useRef(false)
  const key="hl:support:last:"+scope
  useEffect(()=>{
   if(!scope)return
@@ -19,7 +20,7 @@ export function useHotelSupportAlerts(propertyId,userId,enabled){
  },[scope])
  function play(){try{const ctx=audio.current;if(!ctx||ctx.state!=="running"||document.visibilityState!=="visible")return;for(const [i,f] of [659.25,880,1046.5].entries()){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.115;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.075,t+.035);g.gain.exponentialRampToValueAtTime(.001,t+.20);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.22)}}catch{}}
  const refresh=useCallback(async()=>{
-  if(!scope||running.current)return
+  if(!scope)return;if(running.current){again.current=true;return}
   const n=generation.current;running.current=true
   try{
    const {data,error}=await supabase.rpc("hl_hotel_support_unread",{p_property_id:propertyId})
@@ -28,9 +29,9 @@ export function useHotelSupportAlerts(propertyId,userId,enabled){
    let newer=false
    if(stamp&&stamp>seen.current){seen.current=stamp;newer=true;try{const old=localStorage.getItem(key)||"";if(stamp>old){localStorage.setItem(key,stamp);play()}}catch{play()}}
    setState(prev=>({scope,data,alert:newer?latest:prev.scope===scope?prev.alert:null}))
-  }catch{}finally{if(n===generation.current)running.current=false}
+  }catch{}finally{if(n===generation.current){running.current=false;if(again.current){again.current=false;void refresh()}}}
  },[scope,propertyId,key])
- useEffect(()=>{generation.current++;running.current=false;seen.current="";setState({scope,data:empty,alert:null});if(!scope)return;refresh();const tick=()=>refresh();const timer=setInterval(tick,5000);window.addEventListener("focus",tick);window.addEventListener("hl:hotel-support-read",tick);return()=>{generation.current++;running.current=false;clearInterval(timer);window.removeEventListener("focus",tick);window.removeEventListener("hl:hotel-support-read",tick)}},[scope,refresh])
+ useEffect(()=>{generation.current++;running.current=false;again.current=false;seen.current="";setState({scope,data:empty,alert:null});if(!scope)return;refresh();const tick=()=>refresh();const stop=watchRefresh("support:"+propertyId,tick,5000,30000);window.addEventListener("hl:hotel-support-read",tick);return()=>{generation.current++;running.current=false;stop();window.removeEventListener("hl:hotel-support-read",tick)}},[scope,refresh,propertyId])
  const data=state.scope===scope?state.data:empty
  return{...data,alert:state.scope===scope?state.alert:null,refresh}
 }
@@ -87,7 +88,7 @@ export default function HotelSupportDock({propertyId,alerts,active:dashboardActi
   }catch(e){if(n===serial.current)setError(e.message)}
   finally{if(n===serial.current)setLoading(false)}
  },[propertyId,selected])
- useEffect(()=>{if(!active||!open)return;setLoading(true);refresh();const tick=()=>{if(!sending.current)refresh()};const timer=setInterval(tick,5000);window.addEventListener("focus",tick);return()=>{serial.current++;clearInterval(timer);window.removeEventListener("focus",tick)}},[active,open,refresh])
+ useEffect(()=>{if(!active||!open)return;setLoading(true);refresh();const tick=()=>{if(!sending.current)return refresh()};const stop=watchRefresh("support:"+propertyId,tick,5000,30000);return()=>{serial.current++;stop()}},[active,open,refresh,propertyId])
  useEffect(()=>{if(open&&!selected&&threads.length)setSelected(alerts.latest?.thread_id||threads[0].id)},[open,selected,threads,alerts.latest])
  useEffect(()=>{if(open&&active)last.current?.scrollIntoView({block:"nearest"})},[open,active,messages.at(-1)?.id])
  function choose(id){if(sending.current||id===selected)return;if((draft.trim()||attachment.file)&&!window.confirm("¿Descartar el borrador de esta consulta?"))return;serial.current++;setSelected(id);setMessages([]);setDraft("");attachment.clear()}
