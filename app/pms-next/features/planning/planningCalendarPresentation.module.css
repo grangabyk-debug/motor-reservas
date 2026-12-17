@@ -55,7 +55,7 @@
 .shell [data-planning-guest-name]>small{display:none}
 .fixedLabel{display:none;font-size:10px;font-weight:700;white-space:nowrap}
 .barMeta{display:none;min-width:0;align-items:center;gap:4px;white-space:nowrap;font-size:10px;color:var(--muted)}
-@container(min-width:125px){.barMeta,.fixedLabel{display:inline-flex}}
+@container(min-width:190px){.barMeta,.fixedLabel{display:inline-flex}}
 @container(min-width:220px){.shell [data-planning-guest-name]>small{display:inline}}
 .shell [data-planning-payment]{height:2px!important}
 .shell [data-planning-resize-handle]{width:12px;right:0;top:0;height:100%;opacity:0;border-radius:3px}
@@ -65,3 +65,9 @@
 .shell [data-planning-range-highlight]{top:3px;height:calc(var(--planning-room) - 6px)}
 .shell [data-planning-range-actions]{top:var(--planning-bar-top)}
 .shell [data-planning-range-actions]>button{width:var(--planning-bar);height:var(--planning-bar)}
+
+.shell[data-planning-modern] [data-planning-stock-cell]{container-type:inline-size}
+.shell[data-planning-modern] .dailyRate{display:block;max-width:100%;padding:1px 2px;font-size:10px!important;font-weight:650!important;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.dailyRate .compactRate,.dailyRate .fullRate{font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;white-space:nowrap}
+.dailyRate .fullRate{display:none}
+@container(min-width:106px){.dailyRate .compactRate{display:none}.dailyRate .fullRate{display:inline}}

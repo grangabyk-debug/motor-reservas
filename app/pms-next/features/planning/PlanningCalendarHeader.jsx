@@ -31,8 +31,8 @@ function DailyRate({rooms,day,rates}){
  if(rates.error)return <span className={modern.dailyRate} title="No se pudieron consultar las tarifas">—</span>
  const quote=planningDailyPrice(rooms,day,rates.index,rates.toCommercial)
  if(quote.kind!=="ready")return <span className={modern.dailyRate} title="Sin tarifa de calendario completa">—</span>
- const full=formatCurrency(quote.min,rates.currency,{maximumFractionDigits:2}),mixed=quote.min!==quote.max,format=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1}),short=(rates.currency==="USD"?"US$":"$")+format.format(quote.min).replace(".",","),title=(mixed?"Desde ":"")+full+(mixed?" hasta "+formatCurrency(quote.max,rates.currency,{maximumFractionDigits:2}):"")+" · "+rates.taxLabel+" · tarifa del calendario por noche, no cotización"
- return <span className={modern.dailyRate} title={title} aria-label={title}>{mixed?"≥":""}{short}</span>
+ const full=formatCurrency(quote.min,rates.currency,{maximumFractionDigits:2}),mixed=quote.min!==quote.max,format=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:0}),short=(rates.currency==="USD"?"US$":"$")+format.format(quote.min).replace(".",","),title=(mixed?"Desde ":"")+full+(mixed?" hasta "+formatCurrency(quote.max,rates.currency,{maximumFractionDigits:2}):"")+" · "+rates.taxLabel+" · tarifa del calendario por noche, no cotización"
+ return <span className={modern.dailyRate} title={title} aria-label={title}><span className={modern.compactRate}>{mixed?"≥":""}{short}</span><span className={modern.fullRate}>{mixed?"≥":""}{full}</span></span>
 }
 export function InventoryStrip({days,rooms,reservations,today,settings,grid,covers,rates,groupName,collapsed=false,onToggle,disabled=false}){
  if(!groupName&&!settings.showAvailability&&!settings.showOccupancy)return null

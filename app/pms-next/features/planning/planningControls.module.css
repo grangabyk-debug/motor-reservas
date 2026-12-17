@@ -21,3 +21,6 @@
 
 .rangeSelect{min-height:32px;border:1px solid var(--line);border-radius:8px;padding:0 7px;background:var(--panelSolid);color:var(--text);font:inherit;font-size:11px;max-width:140px;cursor:pointer}
 .rangeSelect:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.roomOrderSelect{min-width:122px;flex:0 0 122px}
+@media(max-width:760px){.roomOrderSelect{min-width:104px;flex-basis:104px}}
