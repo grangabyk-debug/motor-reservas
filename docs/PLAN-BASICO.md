@@ -1,14 +1,18 @@
 # PLAN BÁSICO — contrato comercial y funcional
 Actualizado: 12/12/2026. Estado: implementado a nivel de navegación y componentes, en QA funcional; no certificar como terminado al 100%.
-Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseProfile.mjs; Supabase hotel_plan_modules y resolución de permisos. Base = core_pms + finance + housekeeping. OlivIA básica usa el acceso core_pms, no exige el adicional ai.
-## Inventario de 19 áreas
+Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseProfile.mjs; Supabase hotel_plan_modules y resolución de permisos. Base = core_pms + finance + housekeeping + maintenance + purchasing + groups. OlivIA básica usa el acceso core_pms, no exige el adicional ai.
+## Áreas incluidas
 | Área | Alcance incluido / límite |
 |---|---|
 | Dashboard | Resumen de operación, llegadas, salidas, ocupación y alertas; no confundir con inteligencia avanzada. |
 | Planning | Inventario por habitación, reservas y bloqueos; crear, mover y extender según disponibilidad y permisos. |
 | Reservas | Individuales y múltiples habitaciones, ficha, huéspedes, estadía, estado, folios y cobros; verificar check-in/out, no-show y modificaciones. |
 | Presupuestos | Cotización y conversión a reserva con revalidación de disponibilidad. |
-| Reservas directas | Motor público personalizable, disponibilidad y precios, calendario con rango, categorías/unidades, vista privada, enlace/publicación y pago en alojamiento. |
+| Mantenimiento | Órdenes, bloqueos y seguimiento. |
+| Inventario y compras | Stock, mínimos y movimientos. |
+| Grupos y eventos | Coordinación y vínculo a reservas. |
+| Mensajes y peticiones | Conversaciones del portal, atención manual e historial. |
+| Tareas y control diario | Seguimiento y avisos internos. |
 | Huéspedes | Fichas, historial y datos autorizados; sin prometer CRM avanzado. |
 | Caja diaria | Cobros, medios de pago, movimientos, arqueo y comprobantes internos. |
 | Finanzas | Resumen, Pagos, Gastos; no emisión electrónica ARCA ni automatización de cobros en Base. |
@@ -26,17 +30,17 @@ Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseP
 ## Alcances condicionados
 - Correos a huéspedes: plantillas, preferencias y vista previa. Envíos automáticos no habilitados (proveedor/programador pendientes); no venderlos como activos.
 - OlivIA Base: asistencia de consultas, resumen e informes y borradores, con permisos y disponibilidad del proveedor; landing indica hasta 300 consultas mensuales, verificar cuota efectiva antes de cerrar QA. No envía mensajes ni ejecuta acciones automáticamente.
-- Motor: requiere habitaciones habilitadas, tarifas y publicación por el hotel. No confundir vista previa con venta activa. No publicar el motor por defecto.
+- Motor adicional: requiere habitaciones habilitadas, tarifas y publicación por el hotel. No confundir vista previa con venta activa. No publicar el motor por defecto.
 - Plantillas comunes: 3 políticas de cancelación, 4 tareas de limpieza, 16 cuentas contables; respetar personalización y archivo.
 ## Oferta y precios
 Cotizador actual app/marketing/planQuote.mjs (ARS mensuales orientativos, condiciones/impuestos a confirmar): hasta 5 hab 39.900; hasta 10 59.900; hasta 15 79.900; hasta 20 99.900; hasta 30 139.900; más de 30 a medida. Demo personalizada, sin anunciar duración. Mantener condiciones de pruebas ya acordadas. No sobrescribir precios ni límites de suscripciones existentes. Referencia de 15 habitaciones corregida a 79.900; el alta asistida permite elegir los cinco tramos del cotizador y conserva el precio acordado explícitamente. Más de 30 requiere propuesta a medida. No alterar suscripciones existentes.
 ## No incluido
-Channel Manager/OTAs, emisión ARCA, OlivIA Agents, OlivIA Ventas 24/7, tarifas inteligentes y otras capacidades del catálogo adicional. Una reserva ingresada manualmente desde una OTA no significa sincronización automática.
+Motor de reservas público, sitio web, Channel Manager/OTAs, emisión ARCA, OlivIA Agents, OlivIA Ventas 24/7, tarifas inteligentes y otras capacidades del catálogo adicional. Una reserva ingresada manualmente desde una OTA no significa sincronización automática.
 ## Criterio comercial
 La landing debe declarar exactamente lo disponible, lo condicionado y lo pendiente. Una captura, un menú o un código implementado no acreditan que el recorrido esté validado de extremo a extremo. Mantener este inventario y la landing en cada release. No cambiar el alcance comercial sin decisión explícita.
 
 ## Evolución aprobada del motor de reservas (12/12/2026)
-El motor directo permanece incluido en Base. Objetivo de desarrollo: 1) rediseño responsive, recorrido de compra, galería por categoría y calendario existente; 2) planes tarifarios, promociones y códigos, selección múltiple y combinaciones por capacidad; 3) cobros online, confirmaciones, medición de conversión, widgets y seguimiento de abandono por canales autorizados. No anunciar estas capacidades como operativas hasta validar cada circuito. Costos de proveedores de pagos/mensajería no implican gratuidad. Seguimiento por WhatsApp requiere el módulo y conexión oficial autorizados; el comparador real OTA, Google Hotels y OlivIA Ventas 24/7 quedan fuera de Base como adicionales pagos; catálogo de servicios y cargos pasa a Base por decisión posterior. No cambiar precios ni habilitar módulos por este documento. Todas las mejoras usan el motor compartido, políticas, inventario y tarifas de cada propiedad.
+El motor directo pasa a ser adicional en staging. Objetivo de desarrollo: 1) rediseño responsive, recorrido de compra, galería por categoría y calendario existente; 2) planes tarifarios, promociones y códigos, selección múltiple y combinaciones por capacidad; 3) cobros online, confirmaciones, medición de conversión, widgets y seguimiento de abandono por canales autorizados. No anunciar estas capacidades como operativas hasta validar cada circuito. Costos de proveedores de pagos/mensajería no implican gratuidad. Seguimiento por WhatsApp requiere el módulo y conexión oficial autorizados; el comparador real OTA, Google Hotels y OlivIA Ventas 24/7 quedan fuera de Base como adicionales pagos; catálogo de servicios y cargos pasa a Base por decisión posterior. No cambiar precios ni habilitar módulos por este documento. Todas las mejoras usan el motor compartido, políticas, inventario y tarifas de cada propiedad.
 
 ## Alcance de correo transaccional aprobado (13/12/2026)
 Starter debe incluir avisos esenciales de operación del hotel y comunicación de estadía (pendiente, confirmación, modificación, cancelación, pago, llegada y agradecimiento); resumen diario opcional, respuesta de soporte y alta asistida. Avisos comerciales/soporte de plataforma son internos, no un grant del hotel. Catálogo y criterios en [notification-email-rollout](pms-next/notification-email-rollout.md). Alcance objetivo aprobado, todavía no operativo de punta a punta; no modificar oferta pública hasta QA. Campañas y secuencias comerciales avanzadas fuera de Base.
@@ -71,3 +75,6 @@ Centro de informes por producción, recepción y finanzas (según permisos), bú
 
 ### 16/12/2026 — Configuración contextual y modo claro del PMS (staging)
 Por indicación de Gabriel, en modo claro el lateral principal conserva el azul marino. Esta pauta reemplaza las franjas oscuras y los bordes dorados permanentes de navegación interior. Usar superficies blancas, fondo gris claro, separadores neutros, selección dorada suave y foco visible. Mantener la semántica operativa y modo noche. Configuración agrupa Propiedad (perfil, políticas y orígenes), Alojamientos (tipos, habitaciones, pisos y conjuntos), Usuarios, Sistema, Correos, Finanzas, Productos e Integraciones según acceso. Cada categoría presenta sólo sus opciones. Búsqueda transversal, enlaces previos y puesta en marcha se conservan. No cambia el alcance del plan, los permisos ni los datos.
+
+## Punto 14 · 17/12/2026 · Staging
+La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Se separan CRM Marketing, automatizaciones avanzadas e inteligencia avanzada de la operación diaria. Hay 11 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.

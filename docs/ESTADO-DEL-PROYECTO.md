@@ -475,3 +475,6 @@ En Conversaciones, OlivIA Agents requiere guest_crm y ai. Owner, admin y manager
 ## 17/12/2026 · Refinamiento de Reservas directas en staging
 
 Panel del hotelero con vista previa única en cabecera, estado de publicación, avisos contextuales, navegación por disponibilidad, filtros y datos del huésped. Se simplificaron los botones y la portada, se agruparon los campos de contacto y estadía y se ajustó el foco visible y la disposición móvil. Conserva la pestaña en direct_tab al recargar. Sin cambios en la página pública, permisos, asignación, tarifas o publicación de hoteles. QA visual manual pendiente.
+
+## Punto 14 · 17/12/2026 · Staging
+La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Se separan CRM Marketing, automatizaciones avanzadas e inteligencia avanzada de la operación diaria. Hay 11 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.

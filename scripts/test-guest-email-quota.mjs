@@ -27,7 +27,7 @@ import{ADDONS,MODULE_GROUPS}from"../app/marketing/planQuote.mjs"
 import{ADDON_DETAILS}from"../app/marketing/addonDetails.mjs"
 const explorer=readFileSync(new URL("../app/pms-next/features/settings/AddonExplorer.jsx",import.meta.url),"utf8")
 test("additional module prices use the canonical commercial catalog without promising sales",()=>{
- assert.equal(ADDONS.length,13)
+ assert.equal(ADDONS.length,11)
  assert.equal(new Set(ADDONS.map(a=>a.id)).size,ADDONS.length)
  for(const a of ADDONS){assert.ok(Number.isSafeInteger(a.monthly)&&a.monthly>0);assert.ok(["En desarrollo","En validación"].includes(a.status))}
  assert.ok(subscription.includes("<AddonExplorer key={propertyId} modules={modules} onSupport={onSupport}/>"))
@@ -133,7 +133,9 @@ test("workspace hierarchy groups navigation, actions and filters without changin
 })
 
 test("legacy compact header reset never strips the new bar or hero surfaces",()=>{
- const shell=readFileSync(new URL("../app/pms-next/PmsNextApp.jsx",import.meta.url),"utf8")
+ const app=readFileSync(new URL("../app/pms-next/PmsNextApp.jsx",import.meta.url),"utf8")
+ assert.ok(app.includes("<style>{compact}</style>"))
+ const shell=app+readFileSync(new URL("../app/pms-next/core/pmsCompact.mjs",import.meta.url),"utf8")
  assert.ok(shell.includes("[data-compact-controls]:not([data-hl-bar]):not([data-hl-hero])"))
  assert.ok(!shell.includes("[data-workspace] [data-compact-controls]{"))
 })
