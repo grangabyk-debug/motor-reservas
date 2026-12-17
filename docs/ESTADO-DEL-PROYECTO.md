@@ -478,3 +478,6 @@ Panel del hotelero con vista previa única en cabecera, estado de publicación, 
 
 ## Punto 14 · 17/12/2026 · Staging
 La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Se separan CRM Marketing, automatizaciones avanzadas e inteligencia avanzada de la operación diaria. Hay 11 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.
+
+## Punto 15 · 17/12/2026 · Staging
+Ver docs/pms-next/punto-15-experiencia.md. Portada editorial para hosterías y cabañas, historia de Gabriel y Vanina, recorrido y precios del punto 14. Acceso en dos columnas con las mismas reglas de autenticación. Navegación compacta y móvil, búsqueda por sección y datos permitidos, foco y movimiento reducido. Sin modificaciones de contratos, cobros, permisos comerciales, base de datos o producción. Pendiente QA funcional, visual y por rol.

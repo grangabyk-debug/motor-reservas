@@ -25,18 +25,18 @@
 
 /* Contextual glass palette. Only this component owns header colors. */
 .frame::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 81% 12%,rgba(91,44,157,.48),transparent 68%),radial-gradient(ellipse at 14% 100%,rgba(72,35,116,.35),transparent 60%);opacity:0;transition:opacity .26s ease}
-.header[data-theme=olivia]{color:#f9f7ff}
-.header[data-theme=olivia] .frame{background:rgba(13,10,25,.94);border-color:#bca1fa45;box-shadow:0 10px 32px #0006,0 0 24px #a477ff18;backdrop-filter:blur(18px) saturate(135%)}
-.header[data-theme=olivia] .frame::before{opacity:1}
-.header[data-theme=olivia] a,.header[data-theme=olivia] .brand{color:#f9f7ff}
-.header[data-theme=olivia] .brand small{color:#c7b8df}
-.header[data-theme=olivia] .nav,.header[data-theme=olivia] .navOpen,.header[data-theme=olivia] .nav a,.header[data-theme=olivia] .navOpen a{background:transparent;color:#f9f7ff}
-.header[data-theme=olivia] .nav a:hover,.header[data-theme=olivia] .navOpen a:hover,.header[data-theme=olivia] a[aria-current=page]{color:#d7bfff}
-.header[data-theme=olivia] .login{background:#a275f325;border-color:#bda0ff80;color:#f4eaff;box-shadow:inset 0 0 14px #a275f30c}
-.header[data-theme=olivia] .login:hover{background:#a275f347;border-color:#d7bfff;color:#fff}
-.header[data-theme=olivia] .menuToggle{background:transparent;color:#f4eaff}
-.header[data-theme=olivia] .navOpen{border-top-color:#bda0ff35}
-.header[data-theme=olivia] a:focus-visible,.header[data-theme=olivia] button:focus-visible{outline-color:#d1b5ff}
+
+
+
+
+
+
+
+
+
+
+
+
 .header .brand,.header .brand small,.header .nav a,.header .navOpen a,.header .menuToggle{transition:color .2s ease}
 @media(prefers-reduced-motion:reduce){.frame::before,.header .brand,.header .brand small,.header .nav a,.header .navOpen a,.header .menuToggle{transition:none}}
 
@@ -51,8 +51,20 @@
 .header .demo[aria-current=page]{outline:2px solid #956005;outline-offset:3px;color:#142338}
 .header .login{border-radius:7px;padding:10px 12px;min-height:42px;font-size:13px}
 .header .mobileLogin{display:none}
-.header[data-theme=olivia] .demo{background:#ffcf71;border-color:#ffcf71;color:#142338}
-.header[data-theme=olivia] .login{box-shadow:none}
+
+
 @media(max-width:1200px){.header{height:70px}.navShell,.header[data-floating=true] .navShell{height:auto;min-height:68px;width:calc(100% - 32px);gap:10px;flex-wrap:wrap;padding:10px 0}.menuToggle{display:block;background:none;border:0;color:#182638;font:650 13px Inter,"Segoe UI",Arial,sans-serif;padding:8px;cursor:pointer;order:4}.nav{display:none}.navOpen{order:5;display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 100%;padding:10px 0 6px;border-top:1px solid #e9e7e2}.navOpen a{padding:9px 4px;white-space:normal}.headerActions{margin-left:auto;gap:8px}.header[data-menu-open=true] .frame{max-height:calc(100dvh - 15px);overflow:auto}}
 @media(max-width:620px){.header .login{display:none}.header .mobileLogin{display:block;font-weight:750}.header .demo{font-size:12px;padding:8px 10px;min-height:38px}.headerActions{gap:0}.navShell,.header[data-floating=true] .navShell{width:calc(100% - 24px);gap:7px}.brand{font-size:16px;gap:5px}.brand img{width:32px;height:32px}.brand small{font-size:7px}.menuToggle{font-size:12px;padding:5px 2px}}
 @media(max-width:350px){.brand{font-size:14px}.brand img{width:28px;height:28px}.header .demo{padding:7px;font-size:11px}.navShell,.header[data-floating=true] .navShell{width:calc(100% - 14px);gap:5px}}
+
+.header[data-floating] .frame{width:100%;max-width:none;transform:none;box-shadow:none;border:0;border-bottom:1px solid #142b4024;border-radius:0;background:#fbfaf5;backdrop-filter:none}
+.header[data-theme] .navShell :is(a,button){color:#142b40}
+.header[data-theme] .navShell .demo{background:#142b40;color:white;border:1px solid #142b40;border-radius:5px;box-shadow:none}
+.header[data-theme] .navShell .demo:hover{background:#ffcf71;color:#142338;border-color:#ffcf71}
+.header[data-theme] .navShell .login{background:transparent;border:0;box-shadow:none;order:-1}
+.header[data-theme] .navShell .brand,.header[data-theme] .brand strong,.header[data-theme] .brand small{color:#142b40}
+.header[data-theme] .navShell a:focus-visible,.header[data-theme] button:focus-visible{outline:3px solid #247095;outline-offset:3px}
+
+.header[data-floating] .frame:before{display:none}
+.header[data-theme] .navShell nav a:hover,.header[data-theme] .navShell a[aria-current=page]:not(.demo),.header[data-theme] .navShell .login:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-color:#98691a}
+@media(min-width:1201px){.header[data-floating] .navShell{max-width:1460px;min-height:76px}}

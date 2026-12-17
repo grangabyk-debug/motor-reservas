@@ -9,3 +9,7 @@
 .navItemGlassActive:after{background:var(--gold);box-shadow:none}
 .searchGlass,.toolGlass{box-shadow:inset 0 1px var(--hl-brand-edge)!important;border-color:var(--lineStrong)!important}
 .navItemGlass:hover .navIcon,.toolGlass:hover{transform:none}
+
+.mobileSearch{display:block;background:var(--panelSolid);width:100%;border:1px solid var(--line);color:var(--text);font:inherit;min-height:44px;text-align:left;padding:10px 14px;border-radius:8px;margin-bottom:12px}
+@media(max-width:420px){.mobileSheetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mobileSheetItem{min-height:60px;overflow-wrap:anywhere}}
+@media(max-height:520px){.mobileSheet{max-height:calc(100dvh - 110px);overflow-y:auto}}
