@@ -6,6 +6,7 @@ import{discardWorkspace}from"./core/editState.mjs"
 import{useCallback,useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../lib/supabase"
 import PmsSidebar from"./components/shell/PmsSidebar"
+import AccessGate from"./components/shell/AccessGate"
 import PrivateAdminTools from"../pms-admin/PrivateAdminTools"
 import PmsTopbar from"./components/shell/PmsTopbar"
 import StarterAssistantHost from"./components/system/StarterAssistantHost"
@@ -61,7 +62,7 @@ import s from"./pms-next.module.css"
 import visual from"./pms-visual-system.module.css"
 import glass from"./components/shell/pmsGlassShell.module.css"
 
-function AccessGate({status,error}){const unauth=status==="unauthenticated";return <div className={`${s.app} ${visual.system}`} data-theme="light"><div className={s.accessGate}><div className={s.accessCard}><span className={s.brandMark}>HL</span><small>HABITACIÓN LLENA</small><h1>{unauth?"Iniciá sesión":"No pudimos abrir el PMS"}</h1><p>{unauth?"Ingresá con tu cuenta para acceder únicamente a las propiedades que tenés autorizadas.":status==="no-property"?"Tu usuario no tiene ninguna propiedad habilitada todavía.":error||"Revisá la conexión y volvé a intentar."}</p>{unauth&&<a href="/login">Ir a iniciar sesión</a>}{status==="error"&&<button type="button" onClick={()=>window.location.reload()}>Reintentar</button>}</div></div></div>}
+
 function LinkedWorkspace({view,allowedViews,onNavigate,children}){
  const {base,addons}=relatedViewSections(view,allowedViews)
  const links=items=>items.map(([id,label])=><button key={id} type="button" aria-current={view===id?"page":undefined} onClick={()=>onNavigate(id)}>{label}</button>)
