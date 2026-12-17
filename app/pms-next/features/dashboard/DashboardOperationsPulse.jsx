@@ -103,7 +103,7 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,onO
   const live=stale?"Sin actualizar":busy?"Actualizando":"En vivo"
   const summary=()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"summary"}}))
   const collected=!data.hasData?"—":m.collectedByCurrency?.length?m.collectedByCurrency.map(({currency,amount})=>currency+" "+Number(amount).toLocaleString("es-AR",{maximumFractionDigits:2})).join(" · "):"Sin cobros"
-  const clean=data.hasData?m.ready+" listas · "+m.dirty+" por limpiar":"—"
+  const clean=data.hasData?m.ready+(m.ready===1?" lista · ":" listas · ")+m.dirty+(m.dirty===1?" sucia":" sucias"):"—"
   return <section className={u.today} aria-label="Prioridades de hoy">
     <div className={u.operationHead}>
       <strong title={live}><i data-tone={stale?"red":busy?"yellow":"green"} aria-label={live} role="img"/>Hoy</strong>

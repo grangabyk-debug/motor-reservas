@@ -15,19 +15,19 @@
 .today{
  --berry:#812340;--ochre:#854d0d;--olivia:var(--hl-olivia,#6840ac);
  display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1;
- min-width:0;border-top:1px solid var(--line);padding-top:8px;gap:3px;
+ min-width:0;border-top:1px solid var(--line);padding-top:6px;gap:2px;
  color:var(--text);font-size:12px;font-variant-numeric:tabular-nums
 }
 :global([data-theme="dark"]) .today{--berry:#ffd1df;--ochre:#ffdb98;--olivia:#ceb8ff}
 .fallback+.today{border:1px solid var(--line);border-radius:10px;background:var(--panelSolid);padding:12px;max-width:420px}
 .today button{
- display:flex;align-items:center;gap:6px;min-height:30px;min-width:0;
+ display:flex;align-items:center;gap:6px;min-height:29px;min-width:0;
  cursor:pointer;background:none;border:0;border-radius:7px;padding:3px;
  font:inherit;line-height:1.38;color:inherit;text-align:left
 }
 .today button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .today .operationHead,.operationHead strong{display:flex;align-items:center;gap:6px}
-.today .operationHead{justify-content:space-between;padding:0 0 3px 2px}
+.today .operationHead{justify-content:space-between;padding:0 0 2px 2px}
 .operationHead strong{font-size:13px}
 .operationHead i{width:7px;height:7px;border-radius:50%;background:var(--green)}
 .operationHead i[data-tone=red]{background:var(--red)}
@@ -37,18 +37,19 @@
  background:color-mix(in srgb,var(--olivia) 7%,var(--panelSolid));border-radius:20px
 }
 .today .operationHead button:hover{background:color-mix(in srgb,var(--olivia) 14%,var(--panelSolid))}
-.signals{display:grid;gap:5px;min-width:0;padding-bottom:2px}
+.signals{display:grid;gap:5px;min-width:0;padding-bottom:1px}
 .notice{min-width:0;--ink:var(--berry);--wash:#db6084;--badge:#93314e}
 .notice[data-tone=yellow]{--ink:var(--ochre);--wash:#eba736;--badge:#88500e}
 .today .trigger,.clear{
- width:100%;min-height:38px;border-radius:8px;box-sizing:border-box;
+ width:100%;min-height:36px;gap:5px;border-radius:8px;box-sizing:border-box;
  background:color-mix(in srgb,var(--wash) 10%,var(--panelSolid));
  border:1px solid color-mix(in srgb,var(--wash) 32%,var(--panelSolid));
- color:var(--ink);font-weight:700;padding:6px 7px;overflow-wrap:anywhere
+ color:var(--ink);font-weight:700;padding:5px 6px;overflow-wrap:break-word
 }
 .today .trigger:hover,.notice:has(:popover-open) .trigger{
  background:color-mix(in srgb,var(--wash) 18%,var(--panelSolid));border-color:var(--wash)
 }
+.trigger>span:nth-child(2){font-size:12px!important;letter-spacing:-.015em;line-height:1.3;flex:1;min-width:0}
 .trigger b{display:grid;place-items:center;flex:none;font-size:11px;background:var(--badge);border-radius:20px;min-width:20px;min-height:20px;padding:1px 4px;color:white;box-sizing:border-box}
 .arrow{font-size:18px;font-weight:500;line-height:1;margin-left:auto}
 .today .metric{width:100%;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
@@ -94,6 +95,15 @@
  .today .metric:only-of-type{grid-column:1/-1}
  .signals{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
  .today .trigger{height:100%}
+}
+@media(pointer:fine) and (min-width:741px){
+ :global(#hl-desk) .today .operationHead button{min-height:28px!important;padding:3px 9px!important;border:0!important}
+ :global(#hl-desk) .today .trigger{min-height:36px!important;padding:5px 6px!important}
+ :global(#hl-desk) .today .metric{
+  min-height:29px!important;gap:6px;padding:3px 5px!important;
+  border:0!important;box-shadow:none!important;font-size:12px!important
+ }
+ :global(#hl-desk) .today .metric+.metric{border-top:1px solid var(--line)!important}
 }
 @media(any-pointer:coarse),(max-width:680px){
  .today .trigger,.today .metric,.today .operationHead button,.today .popHead button{min-height:44px}

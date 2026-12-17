@@ -17,7 +17,10 @@
 .desk .dateCard{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;padding:12px 6px}
 .desk .dateCard strong{font-size:25px;line-height:1.2}
 .desk .dateCard span{font-size:12px}
+.desk .inventory{gap:8px;padding:12px}
+.desk .inventory dl{gap:5px;padding-top:10px}
 .desk .inventory>small{line-height:1.4}
+@container(max-width:740px){.desk .inventory dl{padding-top:0}}
 .desk .ring{width:min(116px,100%)}
 @container(max-width:680px){.desk .layout{grid-template-columns:minmax(0,1fr)}.desk .side{grid-template-columns:1fr}.desk .dateCard{display:none}.desk .inventory{grid-template-columns:80px minmax(0,1fr)}.desk .inventory>small{grid-column:1/-1}.dailyColumn .activity{padding:10px}}
 :global([data-theme="light"]) .desk .splitAction button{background:#fff4d9;color:#593c10;border-color:#e3be75}:global([data-theme="light"]) .desk .splitAction button:hover{background:#ffda8e}
