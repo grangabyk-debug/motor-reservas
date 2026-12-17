@@ -17,6 +17,11 @@ Las marcas indican implementación, no QA. Base y adicionales comparten la misma
 - [x] Unificar barra superior, menú, contraste, iconos, radios y estados de interacción en ambos temas. Conservar señales de alerta y acción principal.
 - [x] Evitar consultas obsoletas al escribir. Evitar animaciones innecesarias, cargar los medios secundarios bajo demanda y respetar movimiento reducido.
 
+## Controles técnicos
+- [x] Comprobar estructura JSX y mapa del PMS. Los tests de catálogo, propuestas, menú y acceso suman 40 verificaciones automáticas.
+- [x] Mantener el cotizador y el chat comercial en la misma línea visual. Conservar cálculo, selección, condiciones y enlaces de demo.
+- [x] Sincronizar el reloj al volver a la pestaña y evitar actualizaciones del reloj en segundo plano. Las notificaciones siguen su circuito habitual.
+
 ## Pendiente de QA manual · punto 16
 - [ ] Probar a 320, 390, 768, 1024 y 1440 px, zoom de 200 %, teclado, lector de pantalla, contraste en los dos temas y conexión lenta.
 - [ ] Comprobar fotos, carga alternativa, enlaces y video. Probar demo, asesoría y cotización conservada, altas y acceso con credenciales válidas e inválidas.

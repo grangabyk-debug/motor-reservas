@@ -31,7 +31,19 @@ export default function PmsTopbar({title,info,theme,onToggleTheme,onNewReservati
   },[tip])
 
 
-  useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),30000);return()=>clearInterval(timer)},[])
+  useEffect(()=>{
+    let timer
+    const sync=()=>{
+      clearTimeout(timer)
+      if(document.hidden)return
+      const current=new Date()
+      setNow(current)
+      timer=setTimeout(sync,60000-current.getSeconds()*1000-current.getMilliseconds()+30)
+    }
+    sync()
+    document.addEventListener("visibilitychange",sync)
+    return()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",sync)}
+  },[])
   const clock=useMemo(()=>{const zone=timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone;try{return{date:new Intl.DateTimeFormat("es-AR",{weekday:"short",day:"2-digit",month:"short",timeZone:zone}).format(now),time:new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:zone}).format(now)}}catch{return{date:new Intl.DateTimeFormat("es-AR",{weekday:"short",day:"2-digit",month:"short"}).format(now),time:new Intl.DateTimeFormat("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false}).format(now)}}},[now,timeZone])
   const alertHandler=onOpenNotifications||onOpenActivity,alertLabel=onOpenNotifications?"Notificaciones":"Actividad del hotel"
   const alertTooltip=notificationCount>0?`${notificationCount} notificación${notificationCount===1?"":"es"} sin leer`:alertLabel
