@@ -2,6 +2,7 @@
 
 import{useEffect,useMemo,useRef,useState}from"react"
 import{matchesThread,canRead}from"./inboxFilters.mjs"
+import {StartDesk,GuestPanel} from "./InboxDesk"
 import useInboxData from"./useInboxData"
 import GuestPortalComposer from"./GuestPortalComposer"
 import LateCheckoutDecision from"./LateCheckoutDecision"
@@ -64,6 +65,11 @@ function GuestMessageBubble({message,selected,context}){
 
 export default function MessagesWorkspace({active=true,propertyId,onNavigate,allowedViews=[]}){
   const[filter,setFilter]=useState("open"),[channelFilter,setChannelFilter]=useState("all"),[query,setQuery]=useState(""),[selectedId,setSelectedId]=useState(""),[toast,setToast]=useState(""),[saving,setSaving]=useState(false)
+  const [starting,setStarting]=useState(false),[review,setReview]=useState(null)
+  async function openDeskThread(id,entry=null){
+    await data.load()
+    setFilter("all");setChannelFilter("all");setQuery("");setReview(entry);setSelectedId(id);setStarting(false)
+  }
   const data=useInboxData(propertyId,active,selectedId)
   const log=useRef(null),panel=useRef(null)
   const[wide,setWide]=useState(false)
@@ -98,7 +104,7 @@ export default function MessagesWorkspace({active=true,propertyId,onNavigate,all
     data.markRead(selected.id,selected.last_message_at,selected.unread_count).catch(()=>data.setError("No se pudo marcar como leído."))
   },[active,foreground,data.ready,selected?.id,selected?.last_message_at,selected?.unread_count,last?.id,data.markRead])
   useEffect(()=>{if(active&&log.current)log.current.scrollTop=log.current.scrollHeight},[active,selected?.id,last?.id])
-  useEffect(()=>{if(!active||data.loading||typeof window==="undefined")return;const url=new URL(window.location.href),requested=url.searchParams.get("conversation");if(!requested)return;url.searchParams.delete("conversation");window.history.replaceState(window.history.state||{},"",url);const thread=data.conversations.find(item=>item.id===requested);if(!thread)return;setFilter("all");setChannelFilter("all");setQuery("");setSelectedId(thread.id)},[active,data.loading,data.conversations])
+  useEffect(()=>{if(!active||data.loading||typeof window==="undefined")return;const url=new URL(window.location.href),requested=url.searchParams.get("conversation");if(!requested)return;url.searchParams.delete("conversation");window.history.replaceState(window.history.state||{},"",url);const thread=data.conversations.find(item=>item.id===requested);if(!thread)return;setFilter("all");setChannelFilter("all");setQuery("");setStarting(false);setReview(null);setSelectedId(thread.id)},[active,data.loading,data.conversations])
 
   function notify(text){setToast(text);window.setTimeout(()=>setToast(""),2200)}
   function changeMailbox(id){setFilter(id);setSelectedId("")}
@@ -109,6 +115,7 @@ export default function MessagesWorkspace({active=true,propertyId,onNavigate,all
   return <section className={s.page}>
     <section className={s.threads}>
       <header className={s.threadHead}><h2>Mensajes</h2><button type="button" className={s.iconButton} aria-label="Actualizar mensajes" onClick={()=>data.load()}>↻</button></header>
+      <button className={s.primary} onClick={()=>{setSelectedId("");setReview(null);setStarting(true)}}>{allowedViews.includes("reservations")?"＋ Iniciar conversación":"Próximos mensajes"}</button>
       <label className={s.threadSearch}>⌕<input value={query} onChange={e=>{setQuery(e.target.value);setSelectedId("")}} placeholder="Buscar conversación"/></label>
       <div className={s.filters}>
         <select aria-label="Bandeja" value={filter} onChange={e=>changeMailbox(e.target.value)}>
@@ -117,16 +124,16 @@ export default function MessagesWorkspace({active=true,propertyId,onNavigate,all
         <select aria-label="Canal" value={channelFilter} onChange={e=>changeChannel(e.target.value)}><option value="all">Todos los canales</option>{channels.map(c=><option key={c} value={c}>{channelLabel(c)}</option>)}</select>
       </div>
       {data.error&&!selected&&<p role="alert" className={s.notice}>{data.error}</p>}
-      <div className={s.threadList}>{visible.map(thread=><button type="button" key={thread.id} className={`${s.thread} ${selectedId===thread.id?s.threadActive:""}`} onClick={()=>setSelectedId(thread.id)}><span className={s.avatar}>{initials(thread.contact_name||thread.channel)}</span><span><b>{thread.contact_name||thread.contact_phone||thread.contact_email||"Contacto"}</b><small>{thread.last_message_text||"Sin mensajes"}</small></span><time>{time(thread.last_message_at)}</time>{thread.unread_count>0&&<em>{thread.unread_count}</em>}</button>)}</div>
+      <div className={s.threadList}>{visible.map(thread=><button type="button" key={thread.id} className={`${s.thread} ${selectedId===thread.id?s.threadActive:""}`} onClick={()=>{setStarting(false);setReview(null);setSelectedId(thread.id)}}><span className={s.avatar}>{initials(thread.contact_name||thread.channel)}</span><span><b>{thread.contact_name||thread.contact_phone||thread.contact_email||"Contacto"}</b><small>{thread.last_message_text||"Sin mensajes"}</small></span><time>{time(thread.last_message_at)}</time>{thread.unread_count>0&&<em>{thread.unread_count}</em>}</button>)}</div>
       {data.loading&&<div className={s.emptyConversation}>Cargando mensajes…</div>}{!data.loading&&!visible.length&&<div className={s.emptyConversation}>No hay conversaciones en esta bandeja.</div>}
     </section>
-    <section ref={panel} className={`${s.conversation} ${selectedId&&selected?s.conversationOpen:""}`}>
+    <section ref={panel} className={`${s.conversation} ${starting||selectedId&&selected?s.conversationOpen:""}`}>
       {data.error&&<div className={`${s.setupBanner} ${s.errorBanner}`}><small>{data.error}</small></div>}
-      {selected?<>
+      {starting?<StartDesk canStart={allowedViews.includes("reservations")} propertyId={propertyId} onOpen={openDeskThread} onClose={()=>setStarting(false)}/>:selected?<>
         <header className={s.conversationHead}><div className={s.conversationIdentity}><button type="button" className={`${s.iconButton} ${s.mobileBack}`} aria-label="Volver a conversaciones" onClick={()=>setSelectedId("")}>←</button><span className={s.avatar}>{initials(selected.contact_name||selected.channel)}</span><span><b>{selected.contact_name||selected.contact_phone||selected.contact_email||"Contacto"}</b><small>{channelLabel(selected.channel)} · {selected.contact_phone||selected.contact_email||channelLabel(selected.channel)}</small></span></div><div className={s.conversationActions}>{selected.status!=="open"&&<button type="button" className={s.action} disabled={saving} onClick={()=>changeStatus("open","Conversación reabierta")}>Reabrir</button>}{selected.status==="open"&&<button type="button" className={s.iconButton} title="Archivar" aria-label="Archivar conversación" disabled={saving} onClick={()=>changeStatus("archived","Conversación archivada")}>▱</button>}{selected.status!=="trash"&&<button title="Papelera" type="button" className={s.iconButton} aria-label="Mover conversación a papelera" disabled={saving} onClick={()=>changeStatus("trash","Conversación movida a papelera")}>⌫</button>}</div></header>
-        <details open={wide} className={s.details} key={selected.id}><summary>Huésped y reserva</summary><OperationalContext context={context} loading={resolving} onNavigate={onNavigate} allowedViews={allowedViews} propertyId={propertyId} onRefresh={refreshSelected}/></details>
+        <details open={wide} className={s.details} key={selected.id}><summary>Huésped y reserva</summary><GuestPanel propertyId={propertyId} thread={selected} context={context} canMaintain={allowedViews.includes("maintenance")} onNavigate={onNavigate}><OperationalContext context={context} loading={resolving} onNavigate={onNavigate} allowedViews={allowedViews} propertyId={propertyId} onRefresh={refreshSelected}/></GuestPanel></details>
         <div className={s.messages} ref={log} role="log" aria-label="Historial">{data.more&&<button className={s.action} type="button" onClick={data.older}>Ver mensajes anteriores</button>}{messages.map(message=>message.direction==="outbound"?<div key={message.id} className={`${s.bubble} ${s.mine}`}>{message.text||"Mensaje sin texto"}<time>{time(message.occurred_at)}</time></div>:selected.channel==="guest_portal"?<GuestMessageBubble key={message.id} message={message} selected={selected} context={context}/>:<div key={message.id} className={s.bubble}>{message.text||"Mensaje sin texto"}<time>{time(message.occurred_at)}</time></div>)}{!messages.length&&<div className={s.emptyConversation}>{data.ready?"Todavía no hay mensajes.":"Cargando conversación…"}</div>}</div>
-        {selected.status!=="open"?<div className={s.composerPending}>Reabrí la conversación para continuar.</div>:selected.channel==="guest_portal"?<GuestPortalComposer key={selected.id} propertyId={propertyId} conversationId={selected.id} reservationId={allowedViews.includes("reservations")&&context?.linked?context.reservation?.id:null} onSent={refreshSelected}/>:<div className={s.composerPending}>Solo lectura · Respondé desde el canal de origen.</div>}
+        {selected.status!=="open"?<div className={s.composerPending}>Reabrí la conversación para continuar.</div>:selected.channel==="guest_portal"?<GuestPortalComposer key={selected.id} initialDraft={review?.conversation_id===selected.id?review.body:""} guestName={selected.contact_name}  propertyId={propertyId} conversationId={selected.id} reservationId={allowedViews.includes("reservations")&&context?.linked?context.reservation?.id:null} onSent={()=>{setReview(null);return refreshSelected()}}/>:<div className={s.composerPending}>Solo lectura · Respondé desde el canal de origen.</div>}
       </>:<div className={s.emptyConversation}><div><b>Elegí una conversación</b>Al abrirla vas a ver también su contexto operativo.</div></div>}
     </section>
     {toast&&<div className={s.toast}>{toast}</div>}

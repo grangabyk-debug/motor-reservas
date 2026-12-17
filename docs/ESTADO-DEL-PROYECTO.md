@@ -456,3 +456,10 @@ Nombre, apellido y correo obligatorios. Ajustes de teléfono, identificación fi
 Primer bloque. Huéspedes → Conversaciones conserva los permisos por propiedad. Búsqueda por nombre, teléfono, correo y reserva, canal, abiertas sin leer, archivo, papelera y reapertura. El historial se consulta al elegir el chat. La lectura exige la vista activa y el último mensaje cargado, con control de cambios concurrentes. Contexto operativo junto al chat en escritorio y desplegable en pantallas chicas.
 
 Solo el portal admite respuesta. Plantillas locales y borradores de OlivIA Base por reserva autorizada en español, inglés o portugués, con revisión y envío manual. Sin envío externo ni activación de canales. Pendientes la comparación visual, el resto de comunicación, soporte y notificaciones y el QA manual. Prueba de lógica con node --test scripts/check-inbox-filters.mjs.
+
+
+## 2026-12-17 · Punto 13 · Portal y seguimiento interno en staging
+
+Conversaciones permite iniciar el primer mensaje para estadías alojadas con portal vigente. La función hl_inbox_desk valida propiedad, rol, vigencia y reserva antes de enviar al portal. Notas y agenda de revisión en tabla privada con RLS, sin acceso directo de clientes ni envío automático. El panel muestra las últimas 100 notas y la agenda hasta 200 revisiones pendientes por propiedad. El cierre de una revisión es manual. Borradores editables y aprobación explícita. Tickets muestra mantenimiento vinculado según permisos. Migración supabase/migrations/20261217045031_hl_inbox_staff_desk.sql aplicada solo en staging. Pruebas de contrato en scripts/check-inbox-desk.mjs.
+
+Pendiente QA manual, soporte, notificaciones, correos y evaluación separada de la configuración de agentes, flujos y canales adicionales. Sin activación de proveedores ni alta automática de tickets. Para revertir, restaurar primero la versión previa del frontend y revocar EXECUTE de la nueva función y su implementación sin borrar entradas privadas.
