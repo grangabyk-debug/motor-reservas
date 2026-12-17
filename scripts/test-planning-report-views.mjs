@@ -97,8 +97,44 @@ test("single dashboard retains daily operations, permission gates and optional t
  assert.doesNotMatch(panel,/hl-dash-greeting|DEFAULT_WIDGETS|Restablecer orden|hl-frontoffice-kpi|quickGrid/)
  assert.match(panel,/can\("reservations"\)&&data.hasData&&<details/)
  assert.match(panel,/can\("planning"\)&&<DashboardForecast/)
- assert.match(desk,/<\/footer><\/div>\{todayPanel\}/)
+ assert.match(panel,/sidePanel=\{priorities\} counters=\{counters\}/)
+ assert.match(desk,/<aside [^>]*className=\{s.inventory\}[^>]*>[\s\S]*\{sidePanel\}\s*<\/aside>/)
+ assert.match(desk,/<\/footer><\/div>\{counters\}/)
+ assert.doesNotMatch(desk,/todayPanel/)
+ assert.match(pulse,/popoverTarget=\{id\}/)
+ assert.match(pulse,/hl:starter-ai/)
+ assert.match(panel,/can\("channelmanager"\)&&<HealthCenterPanel/)
  assert.match(pulse,/can\("finance"\)&&<button/)
  assert.match(pulse,/can\("housekeeping"\)&&<button/)
  assert.match(pulse,/collectedByCurrency\.map/)
+})
+
+import {receptionPriorities} from "../app/pms-next/features/dashboard/receptionView.mjs"
+test("today's balance notice keeps every unpaid departure, excludes paid stays and stays on today",()=>{
+ const departures=[0,120,40,55,10.70,0.5].map((balance,id)=>({id,balance,moneda:id===2?"USD":"ARS"}))
+ const data={hasData:true,operationsByOffset:{0:{arrivals:[],departures},1:{departures:[{id:9,balance:155}]}}}
+ const list=()=>receptionPriorities(data,[],["reservations"])
+ const [group]=list()
+ assert.equal(group.title,"Salidas con saldo")
+ assert.equal(group.count,5)
+ assert.deepEqual(group.rows.map(row=>row.id),[1,2,3,4,5])
+ assert.equal(group.rows[1].moneda,"USD")
+ assert.deepEqual(receptionPriorities(data,[],["finance"]),[])
+ departures.splice(1,4)
+ assert.equal(list()[0].title,"Salida con saldo")
+ departures[1].balance=0
+ assert.deepEqual(list(),[])
+})
+test("today's sidebar groups permitted alerts by urgency, keeps maintenance distinct and excludes cancelled channel rows",()=>{
+ const arrivals=[{id:1,roomNames:["1"],roomDirty:true,roomMaintenance:true},{id:2,roomDirty:true,roomNames:["2"]},{id:3,roomNames:[]}]
+ const data={hasData:true,operationsByOffset:{0:{arrivals,departures:[]}},metrics:{urgent:4},maintenanceUnavailable:true}
+ const channels=[{id:1,assignment_status:"overbooked"},{id:2,assignment_status:"partial",conflict_state:"mapping_required"},{id:3,assignment_status:"overbooked",last_revision_status:"cancelled"}]
+ const base=["reservations","maintenance","housekeeping","planning"],full=[...base,"channelmanager"]
+ const groups=roles=>receptionPriorities(data,channels,roles)
+ assert.deepEqual(groups(base).map(g=>g.key),["maintenance","urgent","dirty","unassigned","unavailable"])
+ assert.deepEqual(groups(full).map(g=>[g.key,g.count]),[["over",1],["maintenance",1],["urgent",4],["dirty",1],["unassigned",1],["mapping",1],["unavailable",1]])
+ assert.deepEqual(groups(["channelmanager"]).map(g=>g.key),["mapping"])
+ assert.deepEqual(groups(["housekeeping"])[0].rows.map(r=>r.id),[2])
+ assert.deepEqual(groups([]),[])
+ assert.deepEqual(receptionPriorities({...data,hasData:false},channels,full),[])
 })

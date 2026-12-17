@@ -8,3 +8,31 @@ export function occupiedCount(rows=[]){return new Set(rows.flatMap(r=>(r.rooms||
 
 export function deskTabSummary(ops,key,offset){const rows=deskRows(ops,key,offset);return{total:rows.length,pending:offset===0&&["arrivals","departures"].includes(key)?deskRows(ops,key,offset,"",true).length:null}}
 export function deskRoomAlerts(item){const ids=item.receptionMovement?.ids||[],rooms=(item.rooms||[]).filter(r=>!ids.length||ids.includes(String(r.id)));return{dirty:rooms.some(r=>r.estado==="sucia"),maintenance:rooms.some(r=>["mantenimiento","fuera_servicio"].includes(r.estado))}}
+
+// El inventario sigue la fecha elegida. Los avisos siempre son los de hoy.
+export function receptionPriorities(data,channelStates,allowedViews){
+  const today=data?.operationsByOffset?.[0]
+  if(!data?.hasData||!today)return []
+  const allowed=new Set(allowedViews),groups=[]
+  const add=(key,target,tone,icon,singular,plural,rows,count=rows.length)=>{
+    if(!allowed.has(target)||!rows.length||!count)return
+    groups.push({key,target,tone,icon,title:count===1?singular:plural,count,rows})
+  }
+  const channel=allowed.has("channelmanager")?channelStates.filter(r=>
+    ["overbooked","partial","unassigned"].includes(norm(r.assignment_status))&&
+    !["cancelled","canceled","cancelada","anulada"].includes(norm(r.last_revision_status))
+  ):[]
+  const mapping=channel.filter(r=>norm(r.conflict_state)==="mapping_required")
+  const over=channel.filter(r=>norm(r.conflict_state)!=="mapping_required"&&(r.overbooked===true||norm(r.assignment_status)==="overbooked"))
+  const arrivals=today.arrivals||[],departures=today.departures||[]
+  add("balance","reservations","red","cash","Salida con saldo","Salidas con saldo",departures.filter(r=>Number(r.balance)>0))
+  add("over","planning","red","calendar","Sobreventa OTA","Sobreventas OTA",over)
+  add("maintenance","reservations","red","wrench","Llegada con mantenimiento","Llegadas con mantenimiento",arrivals.filter(r=>r.roomMaintenance))
+  const urgent=Number(data.metrics?.urgent)||0
+  if(urgent>0)add("urgent","maintenance","red","wrench","Orden urgente","Órdenes urgentes",[{id:"urgent",label:"Ver mantenimiento"}],urgent)
+  add("dirty","housekeeping","yellow","clean","Limpieza pendiente","Limpiezas pendientes",arrivals.filter(r=>r.roomDirty&&!r.roomMaintenance))
+  add("unassigned","planning","yellow","booking","Sin habitación","Sin habitación",arrivals.filter(r=>!r.roomNames?.length))
+  add("mapping","channelmanager","yellow","link","Mapeo pendiente","Mapeos pendientes",mapping)
+  if(data.maintenanceUnavailable)add("unavailable","maintenance","yellow","wrench","Sin datos de mantenimiento",null,[{id:"unavailable",label:"Revisar órdenes de mantenimiento"}])
+  return groups
+}

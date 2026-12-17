@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from "react"
 import useDashboardData from "./useDashboardData"
 import DashboardOperationsPulse from "./DashboardOperationsPulse"
+import HealthCenterPanel from "../operations/HealthCenterPanel"
 import s from "./dashboard.module.css"
 import ReceptionDesk from "./ReceptionDesk"
 import useReservationTags from "../reservations/useReservationTags"
@@ -27,18 +28,18 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const bookingInsights = data.bookingInsights || { days: [], channels: [], total: 0, today: 0, previousSix: 0 }
   const paceMax = Math.max(1, ...bookingInsights.days.map((day) => Number(day.value) || 0))
   const previousAverage = bookingInsights.previousSix ? bookingInsights.previousSix / 6 : 0
-  const today = <>
-    <DashboardOperationsPulse propertyId={propertyId} data={data} onNavigate={onNavigate} allowedViews={allowedViews}/>
-    {can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>}
-  </>
+  const priorities = <DashboardOperationsPulse key={propertyId} propertyId={propertyId} data={data} onNavigate={onNavigate} onOpenReservation={openReservation} allowedViews={allowedViews}/>
+  const counters = can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>
   return (
     <section className={`${s.page} ${styles.page}`} data-dashboard-layout="reception-v2">
       {data.error&&<div role="alert" className={s.notice}>{data.error}</div>}
-      {can("reservations")&&<ReceptionDesk identity={identity} todayPanel={today} data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
+      {can("reservations")&&<ReceptionDesk identity={identity} sidePanel={priorities} counters={counters} data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
       {!can("reservations")&&<>
         <div className={styles.fallback}>{identity}<button type="button" onClick={data.load} disabled={data.refreshing}>{data.refreshing?"Actualizando…":"Actualizar"}</button></div>
-        {today}
+        {priorities}
+        {counters}
       </>}
+      {can("channelmanager")&&<HealthCenterPanel propertyId={propertyId} onNavigate={onNavigate} allowedViews={allowedViews}/>}
       {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} initialAction={deskReservation.action} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
       {can("planning")&&<DashboardForecast data={data} offset={forecastOffset} onOffset={setForecastOffset} canFinance={can("reports")} onPlanning={()=>onNavigate?.("planning")}/>}
       {can("reservations")&&data.hasData&&<details className={styles.trends}>
