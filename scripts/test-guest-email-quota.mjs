@@ -86,7 +86,7 @@ test("subscription sections share commercial heroes and distinct summary icon",(
 
 const starterVisual=readFileSync(new URL("../app/pms-next/pms-visual-system.module.css",import.meta.url),"utf8")
 test("starter opt-in tabs share accessible selection and preserve navigation semantics",()=>{
- for(const file of ["PmsNextApp.jsx","features/settings/SubscriptionPanel.jsx","features/integrations/DirectBookingPanel.jsx","features/finance/FinanceWorkspace.jsx","features/finance/FinanceDashboard.jsx","features/rates/RatesWorkspace.jsx","features/support/SupportWorkspace.jsx","features/reports/ReportsWorkspace.jsx","features/housekeeping/HousekeepingWorkspace.jsx","features/staff/StaffWorkspace.jsx","features/audit/AuditWorkspace.jsx"]){
+ for(const file of ["LinkedWorkspace.jsx","features/settings/SettingsDirectory.jsx","features/settings/SubscriptionPanel.jsx","features/integrations/DirectBookingPanel.jsx","features/finance/FinanceWorkspace.jsx","features/finance/FinanceDashboard.jsx","features/rates/RatesWorkspace.jsx","features/support/SupportWorkspace.jsx","features/reports/ReportsWorkspace.jsx","features/housekeeping/HousekeepingWorkspace.jsx","features/staff/StaffWorkspace.jsx","features/audit/AuditWorkspace.jsx"]){
   const content=readFileSync(new URL("../app/pms-next/"+file,import.meta.url),"utf8")
   assert.ok(content.includes("data-hl-tabs"),file)
   assert.ok(/aria-(pressed|selected|current)/.test(content),file)
@@ -110,7 +110,8 @@ test("nested Starter controls use the shared tab style without changing actions"
 
 test("workspace hierarchy groups navigation, actions and filters without changing subscription",()=>{
  const read=file=>readFileSync(new URL("../app/pms-next/"+file,import.meta.url),"utf8")
- const shell=read("PmsNextApp.jsx"),finance=read("features/finance/FinanceWorkspace.jsx"),dashboard=read("features/finance/FinanceDashboard.jsx"),reports=read("features/reports/ReportsWorkspace.jsx"),staff=read("features/staff/StaffWorkspace.jsx")
+ assert.match(read("PmsNextApp.jsx"),/<LinkedWorkspace view=\{id\}/)
+ const shell=read("LinkedWorkspace.jsx"),finance=read("features/finance/FinanceWorkspace.jsx"),dashboard=read("features/finance/FinanceDashboard.jsx"),reports=read("features/reports/ReportsWorkspace.jsx"),staff=read("features/staff/StaffWorkspace.jsx")
  assert.ok(shell.includes('className={s.relatedNav} data-hl-tabs="section"'))
  assert.ok(finance.includes('navigation={navigation}'))
  assert.ok(dashboard.includes('data-hl-bar>{navigation}'))
