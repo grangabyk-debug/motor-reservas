@@ -5,3 +5,11 @@ export function normalizePlanningPreferences(value){const next={...DEFAULT_PLANN
 
 export function planningDisplayPreferences(value){return value.rangeDays===52?value:{...value,zoom:value.periodZoom}}
 export function planningWindowLead(rangeDays){return rangeDays>=14?2:rangeDays===7?1:0}
+
+export function applyPlanningSetting(current,name,update){
+ if(name!=="zoom")return {...current,[name]:update}
+ const key=current.rangeDays===52?"zoom":"periodZoom"
+ const before=normalizeZoom(current[key])
+ const value=normalizeZoom(typeof update==="function"?update(before):update)
+ return value===before?current:{...current,[key]:value}
+}

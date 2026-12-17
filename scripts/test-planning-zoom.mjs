@@ -10,3 +10,64 @@ test("group boundaries preserve the precise sorted room order even for spelling 
 
 import{rateDayWidth}from"../app/pms-next/features/rates/rateViewport.mjs";
 test("monthly rate viewport defaults to about fifteen days without changing thirty-day data range",()=>{for(const width of [900,1160,1440,1920]){const room=150,day=rateDayWidth(width,room,30,38);assert.ok(Math.abs((width-room-8)/day-15)<0.4);assert.ok(room+30*day>width);assert.ok(rateDayWidth(width,room,30,28)<day);assert.ok(rateDayWidth(width,room,30,80)>day)}assert.equal(rateDayWidth(1160,150,30,38),rateDayWidth(1160,150,30,0));assert.ok(rateDayWidth(360,125,30,38)>=30);assert.ok(rateDayWidth(1160,150,7,38)>rateDayWidth(1160,150,30,38))});
+
+import {nextPlanningZoom,planningWheelStep,planningDayCount,ZOOM_MIN,ZOOM_DEFAULT,ZOOM_MAX} from "../app/pms-next/features/planning/planningZoom.mjs"
+import {applyPlanningSetting,normalizePlanningPreferences,planningDisplayPreferences} from "../app/pms-next/features/planning/planningPreferencesModel.mjs"
+import {planningPeriodDayWidth} from "../app/pms-next/features/planning/planningCalendarPresentation.mjs"
+
+test("a single wheel notch works in both directions and tiny trackpad deltas accumulate",()=>{
+ for(const mode of [0,1,2]){
+  const up=planningWheelStep(null,-1,mode,10)
+  assert.equal(up.step,1)
+  assert.equal(planningWheelStep(up,1,mode,20).step,-1)
+  if(mode)assert.equal(planningWheelStep(up,-1,mode,20).step,1)
+ }
+ let state=planningWheelStep(null,1,0,0)
+ for(let i=1;i<64;i++){
+  state=planningWheelStep(state,1,0,i)
+  assert.equal(state.step,0)
+ }
+ assert.equal(planningWheelStep(state,1,0,64).step,-1)
+ assert.equal(planningWheelStep(state,1,0,500).step,-1)
+})
+
+test("button and wheel updates compose, reset, and preserve the other period across reloads",()=>{
+ let prefs=normalizePlanningPreferences({rangeDays:14,zoom:56})
+ const step=direction=>value=>nextPlanningZoom(value,direction)
+ const apply=update=>{prefs=applyPlanningSetting(prefs,"zoom",update)}
+ const percent=()=>zoomPercent(planningDisplayPreferences(prefs).zoom)
+ apply(step(1));apply(step(1))
+ assert.equal(percent(),120)
+ apply(step(-1));assert.equal(percent(),110)
+ apply(ZOOM_DEFAULT);assert.equal(percent(),100)
+ apply(step(-1));assert.equal(percent(),90)
+ prefs=normalizePlanningPreferences(JSON.parse(JSON.stringify(prefs)))
+ assert.equal(percent(),90)
+ prefs=applyPlanningSetting(prefs,"rangeDays",52)
+ assert.equal(percent(),147)
+ apply(step(1));assert.equal(percent(),150)
+ prefs=applyPlanningSetting(prefs,"rangeDays",7)
+ assert.equal(percent(),90)
+ assert.equal(nextPlanningZoom(ZOOM_MIN,-1),ZOOM_MIN)
+ assert.equal(nextPlanningZoom(ZOOM_MAX,1),ZOOM_MAX)
+})
+
+test("zooming out fills the calendar with extra dates, without moving the selected period or refetching per notch",()=>{
+ for(const range of [4,7,14,21,28,52]){
+  const loaded=planningDayCount(range,ZOOM_MIN)
+  assert.equal(planningDayCount(range,ZOOM_DEFAULT),range)
+  for(let level=ZOOM_MIN;level<=ZOOM_MAX;level=nextPlanningZoom(level,1)){
+   const rendered=planningDayCount(range,level)
+   assert.ok(rendered<=loaded&&rendered>=range)
+   if(range===52)assert.equal(rendered,52)
+   for(const width of [390,1188,1440,1920]){
+    const column=planningPeriodDayWidth(width,178,range,level)
+    assert.ok(column*rendered>=width-178-0.01)
+    if(level<ZOOM_MAX)assert.ok(planningPeriodDayWidth(width,178,range,nextPlanningZoom(level,1))>column)
+   }
+   if(level===ZOOM_MAX)break
+  }
+ }
+ assert.equal(planningDayCount(14,nextPlanningZoom(38,-1)),16)
+ assert.equal(planningDayCount(14,nextPlanningZoom(nextPlanningZoom(38,-1),-1)),18)
+})

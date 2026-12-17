@@ -3,7 +3,7 @@ import{useEffect,useRef,useState}from"react"
 import{PlanningSettingsMenu}from"./PlanningPieces"
 import PlanningQuickActions from"./PlanningQuickActions"
 import{planningShortcut}from"./planningShortcutModel.mjs"
-import{ZOOM_MIN,ZOOM_MAX,ZOOM_DEFAULT,normalizeZoom,zoomStep,zoomPercent}from"./planningZoom.mjs"
+import{ZOOM_MIN,ZOOM_MAX,ZOOM_DEFAULT,normalizeZoom,nextPlanningZoom,zoomPercent}from"./planningZoom.mjs"
 import GridIcon from"./PlanningGridIcons"
 import{dateRangeHeading}from"./planningCalendarPresentation.mjs"
 import bar from"./planningNavigation.module.css"
@@ -69,9 +69,9 @@ export default function PlanningToolbar({days,grouped,groupsCollapsed,onToggleGr
    <div className={bar.actions}>
     <button type="button" className={bar.compact} aria-label="Vista compacta" title={settings.compactRows?"Cambiar a vista estándar":"Cambiar a vista compacta"} aria-pressed={settings.compactRows} onClick={()=>{setPreview(null);changeSetting("compactRows",!settings.compactRows)}} disabled={zoomLocked||hasRange||settingsOpen||settings.showFilters}><GridIcon name="compact" size={15}/><span>Compacta</span></button>
     <div className={bar.zoom} role="group" aria-label="Zoom del Planning" title="Rueda para ampliar o reducir · Mayús + rueda para desplazarse">
-     <button type="button" aria-label="Alejar Planning" disabled={zoomLocked||zoom<=ZOOM_MIN} onClick={()=>changeSetting("zoom",zoomStep(zoom,-1))}><GridIcon name="minus" size={14}/></button>
+     <button type="button" aria-label="Alejar Planning" title="Alejar · Ver más fechas" disabled={zoomLocked||zoom<=ZOOM_MIN} onClick={()=>changeSetting("zoom",value=>nextPlanningZoom(value,-1))}><GridIcon name="minus" size={16}/></button>
      <button type="button" aria-label="Restablecer zoom al 100%" title="Restablecer zoom al 100%" disabled={zoomLocked||zoom===ZOOM_DEFAULT} onClick={()=>changeSetting("zoom",ZOOM_DEFAULT)}>{zoomPercent(zoom)}%</button>
-     <button type="button" aria-label="Acercar Planning" disabled={zoomLocked||zoom>=ZOOM_MAX} onClick={()=>changeSetting("zoom",zoomStep(zoom,1))}><GridIcon name="plus" size={14}/></button>
+     <button type="button" aria-label="Acercar Planning" title="Acercar · Ampliar las fechas" disabled={zoomLocked||zoom>=ZOOM_MAX} onClick={()=>changeSetting("zoom",value=>nextPlanningZoom(value,1))}><GridIcon name="plus" size={16}/></button>
     </div>
     <PlanningQuickActions disabled={quickActionsDisabled||settingsOpen||settings.showFilters} hasRange={hasRange} onNew={onNewReservation} onTentative={onTentativeReservation} onBlock={onQuickBlock}/>
     <div className={bar.search} ref={searchBox}>
@@ -118,7 +118,7 @@ export function PlanningZoomCheck(){
    ["Acercar",()=>plus.click()],["Alejar",()=>minus.click()],["Alejar",()=>minus.click()],
    ["Restablecer",()=>reset.click()],["Rueda ↑",()=>wheel(-100)],["Rueda ↓",()=>wheel(100)],
    ["Rueda ↑ línea",()=>wheel(-1,1)],["Rueda ↓ línea",()=>wheel(1,1)],
-   ["Restablecer",()=>reset.click()],["Doble +",()=>{plus.click();plus.click()}]
+   ["Restablecer",()=>reset.click()],["Doble +",()=>{plus.click();plus.click()}],["Reinicio",()=>reset.click()],["Rueda ↓",()=>wheel(100)],["Rueda ↓",()=>wheel(100)]
   ]
   let timer,cancelled=false
   const run=()=>{
@@ -126,7 +126,7 @@ export function PlanningZoomCheck(){
    const [label,execute]=cases.shift(),info=execute()
    timer=setTimeout(()=>{
     if(cancelled)return
-    rows.push([label,reset.textContent,width(date),width(cell),info].join("  "))
+    rows.push([label,reset.textContent,width(date),width(cell),grid.querySelectorAll('[data-planning-date-cell]').length,info].join("  "))
     setSummary(rows.join("\n"))
     run()
    },240)
@@ -134,5 +134,5 @@ export function PlanningZoomCheck(){
   timer=setTimeout(run,900)
   return()=>{cancelled=true;clearTimeout(timer)}
  },[])
- return <output ref={report} style={{position:"fixed",bottom:12,left:15,zIndex:1000,whiteSpace:"pre",pointerEvents:"none",font:"13px/1.45 monospace",padding:12,background:"#152940",color:"white",borderRadius:8}}>{"Prueba · % · fecha (px) · celda (px)\n"+summary}</output>
+ return <output ref={report} style={{position:"fixed",bottom:12,left:15,zIndex:1000,whiteSpace:"pre",pointerEvents:"none",font:"13px/1.45 monospace",padding:12,background:"#152940",color:"white",borderRadius:8}}>{"Prueba · % · fecha (px) · celda (px) · días\n"+summary}</output>
 }

@@ -9,8 +9,13 @@
 .navigation .views>button:first-child{background:#172b42;color:#ffcf71;border-color:#172b42}
 .navigation :is(.views,.zoom)>button:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
 .navigation :is(.views,.zoom)>button:not(:first-child){border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px}
-.navigation .zoom>button{min-width:26px!important;padding:0 4px!important;background:transparent!important;border-color:transparent!important;color:var(--muted)!important;font-size:11px!important}
-.navigation .zoom>button:nth-child(2){min-width:42px!important;font-variant-numeric:tabular-nums}
+.navigation .zoom>button{min-width:31px;padding:0 6px;color:var(--text);font-size:12px!important;touch-action:manipulation}
+.navigation .zoom>button svg{stroke-width:2.2}
+.navigation .zoom>button:nth-child(2){min-width:51px;font-variant-numeric:tabular-nums;font-weight:700}
+.navigation .zoom>button:nth-child(2):disabled{opacity:1;color:var(--muted)}
+.navigation .zoom>button:not(:disabled):hover{z-index:1;background:color-mix(in srgb,#ffcf71 22%,var(--panelSolid))}
+.navigation .zoom>button:not(:disabled):active{background:color-mix(in srgb,#ffcf71 38%,var(--panelSolid))}
+.navigation .zoom>button:focus-visible{z-index:2}
 .navigation .actions>div:nth-child(3)>button{border-color:#b98a3a;background:color-mix(in srgb,#ffcf71 16%,var(--panelSolid));padding:0 10px;color:var(--text)}
 .navigation .step{border-radius:50%!important;padding:0!important}
 .navigation .today{padding:0 13px!important}
