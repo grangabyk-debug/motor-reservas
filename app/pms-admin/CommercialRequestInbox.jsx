@@ -1,4 +1,5 @@
 "use client"
+import { watchRefresh } from "../../lib/watchRefresh"
 import{createContext,useCallback,useContext,useEffect,useRef,useState}from"react"
 import{supabase}from"../../lib/supabase"
 
@@ -71,11 +72,12 @@ export function useCommercialRequestMonitor(enabled){
  useEffect(()=>{
   if(!enabled){active.current=false;epoch.current++;inflight.current=null;return}
   active.current=true;refresh()
-  const timer=window.setInterval(refresh,10000)
-  const visible=()=>{if(document.visibilityState==="visible")refresh()}
-  window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",visible)
+  const stop=watchRefresh("inbox",async()=>{
+   if(inflight.current)await inflight.current
+   if(active.current)await refresh()
+  },10000)
   window.addEventListener("hl:admin-support-changed",refresh)
-  return()=>{active.current=false;epoch.current++;inflight.current=null;window.clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",visible);window.removeEventListener("hl:admin-support-changed",refresh)}
+  return()=>{active.current=false;epoch.current++;inflight.current=null;stop();window.removeEventListener("hl:admin-support-changed",refresh)}
  },[enabled,refresh])
  async function enableDesktop(){if(typeof Notification==="undefined")return;try{setDesktop(await Notification.requestPermission())}catch{}}
  return{...state,support,notice,supportNotice,dismiss:()=>setNotice(null),dismissSupport:()=>setSupportNotice(null),desktop,enableDesktop,refresh}
