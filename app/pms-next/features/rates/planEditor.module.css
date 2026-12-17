@@ -1,0 +1,11 @@
+.editor.editor{padding:clamp(12px,2vw,28px);gap:16px;max-width:1080px;background:var(--panelSolid)}
+.editor h4,.editor h5{margin:0;font-weight:600;color:var(--text)}
+.editor h4{font-size:21px}
+.editor h5{font-size:16px;border-top:1px solid var(--line);padding-top:18px}
+.editor.editor :global([class*="planFields"]){grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;align-items:start}
+.editor label{font-size:13px;line-height:1.5;min-width:0}
+.editor :is(input:not([type="checkbox"]),select){min-height:42px;width:100%;min-width:0}
+.editor small,.editor p{color:var(--muted);font-size:13px;line-height:1.5;margin:0}
+.editor section{padding:16px!important;background:var(--bg);border-radius:10px;display:grid;gap:12px;box-sizing:border-box}
+.editor section p{color:var(--text);font-weight:600}
+.editor [role=alert]{flex-basis:100%}

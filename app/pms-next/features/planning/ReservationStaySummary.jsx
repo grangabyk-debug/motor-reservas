@@ -1,4 +1,25 @@
 "use client"
+import{useState}from"react"
 import w from "./reservationWizard.module.css"
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(Number(value)||0)
-export default function ReservationStaySummary({draft,priceReady,totalWithTax,stayLabel,validDates,nights,guests,selectedRoomIds,roomNames,grossTotal,planDelta=0,extrasNet=0,discountAmount,taxEnabled,vatRate,vatAmount}){return <aside className={w.staySidebar} aria-label="Resumen persistente de la estadía"><header><small>RESUMEN DE ESTADÍA</small><b>{priceReady?money(totalWithTax,draft.currency):"Importe por confirmar"}</b><span>{draft.currency||"ARS"} · {priceReady?"Precio final estimado":"Sin precio confirmado"}</span></header><div className={w.stayFacts}><div><small>Fechas</small><b>{stayLabel}</b><span>{validDates?nights+" noches":"Revisá las fechas"}</span></div><div><small>Origen</small><b>{draft.channel||"Por confirmar"}</b></div><div><small>Huéspedes / habitaciones</small><b>{guests} pax · {selectedRoomIds.length} de 5 habitaciones</b><span>{roomNames.join(", ")||"Sin habitaciones elegidas"}</span></div><div><small>Titular</small><b>{[draft.firstName,draft.lastName].filter(Boolean).join(" ").trim()||"Por completar"}</b></div>{priceReady&&<div className={w.stayBreakdown}><span>Alojamiento base <b>{money(grossTotal-planDelta,draft.currency)}</b></span>{planDelta!==0&&<span>Planes tarifarios <b>{money(planDelta,draft.currency)}</b></span>}{discountAmount>0&&<span>Descuento <b>−{money(discountAmount,draft.currency)}</b></span>}{extrasNet>0&&<span>Servicios adicionales <b>{money(extrasNet,draft.currency)}</b></span>}{taxEnabled&&<span>IVA {vatRate}% <b>{money(vatAmount,draft.currency)}</b></span>}</div>}<p>Crear la reserva no registra un cobro. El precio se verifica al confirmar.</p></div></aside>}
+export default function ReservationStaySummary({drawerStep,edit,saving,draft,priceReady,totalWithTax,stayLabel,validDates,nights,guests,selectedRoomIds,roomNames,grossTotal,planDelta=0,extrasNet=0,discountAmount,taxEnabled,vatRate,vatAmount}){
+ const [open,toggle]=useState(false)
+ const amount=v=>money(v,draft.currency)
+ const action=i=>drawerStep>i?<button type="button" disabled={saving} onClick={()=>edit(i)}>Editar {["estadía","habitaciones","titular"][i]}</button>:null
+ return <aside className={w.staySidebar} data-open={open} aria-label="Resumen de reserva">
+ <header><small>Resumen de reserva</small><b>{priceReady?amount(totalWithTax):validDates?nights+(nights===1?" noche":" noches"):"Elegí fechas"}</b>
+ <span>{priceReady?"Total estimado · "+(draft.currency||"ARS"):guests+(guests===1?" huésped":" huéspedes")}</span>
+ <button type="button" onClick={()=>toggle(!open)} aria-expanded={open}>{open?"Cerrar":"Detalle"}</button></header>
+ <div className={w.stayFacts}>
+ <div><small>Estadía</small><b>{stayLabel}</b><span>{guests} {guests===1?"huésped":"huéspedes"} · {draft.channel||"Sin origen"}</span>{draft.directPlanCode&&<span>Código {draft.directPlanCode}</span>}{action(0)}</div>
+ <div><small>Habitaciones</small>{!selectedRoomIds.length&&<span>Pendiente de selección</span>}
+ {selectedRoomIds.map((id,i)=><div key={id}><b>{roomNames[i]||id}</b>{priceReady&&<span> · {draft.roomPlans?.[id]?.name||(draft.roomAssignments?.[id]?.manualRate?"Tarifa manual":"Tarifa base")}</span>}</div>)}{action(1)}</div>
+ {drawerStep>=2&&<div><small>Titular</small><b>{[draft.firstName,draft.lastName].filter(Boolean).join(" ")||"Por completar"}</b>{action(2)}</div>}
+ {priceReady&&<div className={w.stayBreakdown}><span>Alojamiento <b>{amount(grossTotal-planDelta)}</b></span>
+ {!!planDelta&&<span>Ajuste por planes <b>{amount(planDelta)}</b></span>}
+ {discountAmount>0&&<span>Descuento <b>−{amount(discountAmount)}</b></span>}
+ {extrasNet>0&&<span>Servicios <b>{amount(extrasNet)}</b></span>}
+ {taxEnabled&&<span>IVA {vatRate}% <b>{amount(vatAmount)}</b></span>}
+ <span>Total <b>{amount(totalWithTax)}</b></span></div>}
+ <p>La reserva se crea al confirmar. Los pagos se registran desde el folio.</p></div></aside>
+}

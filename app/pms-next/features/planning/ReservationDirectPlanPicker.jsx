@@ -10,7 +10,7 @@ export function StayParty({draft,setDraft}){
  function change(a,m){setDraft(d=>({...d,guests:a+m,minorCount:m,roomMinors:{},minorLayout:null}))}
  return <><label>Adultos<input type="number" min="1" value={adults} onChange={e=>change(Math.max(1,Math.floor(+e.target.value)),minors)}/></label>
  <label>Menores<input type="number" min="0" value={minors} onChange={e=>change(adults,Math.max(0,Math.floor(+e.target.value)))}/></label>
- <label>Código promocional (opcional)<input maxLength={40} value={draft.directPlanCode||""} onChange={e=>setDraft(d=>({...d,directPlanCode:e.target.value.toUpperCase(),explicitPlans:{},planReview:[]}))}/></label></>
+</>
 }
 const modes={automatic:"Automática",suggested:"Sugerida",code:"Con código",manual:"Manual"}
 export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,rooms,request,policies,format,nights,blocked}){
@@ -65,7 +65,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
  }
  return <section className={s.box} aria-label="Tarifas por habitación">
  <b>Tarifas por estadía · {nights} {nights===1?"noche":"noches"}</b>
- {code&&!lines.some(r=>offers[r.id]?.some(p=>p.application==="code"))&&<p role="status">El código {code} no tiene ofertas para esta selección. Revisalo en Origen y fechas.</p>}
+ {code&&!lines.some(r=>offers[r.id]?.some(p=>p.application==="code"))&&<p role="status">El código {code} no tiene ofertas para esta selección. Revisalo en Estadía.</p>}
  {review.length>0&&<p role="alert">Un plan ya no está disponible. Volvé a elegir una tarifa para las habitaciones indicadas.</p>}
  {lines.map(r=>{
   const options=offers[r.id]||[],selected=chosen[r.id],name=rooms.find(x=>String(x.id)===r.id)?.nombre

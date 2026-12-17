@@ -1,0 +1,15 @@
+import s from"./planning.module.css"
+import w from"./reservationWizard.module.css"
+import{StayParty}from"./ReservationDirectPlanPicker"
+import{validStayDate}from"./reservationAvailability.mjs"
+export default function StaySearch({draft,setDraft,originState,originValid,originMessage,nights,addDays}){
+ return <>
+  <section className={w.chapter}><div className={w.chapterHead}><h3>Fechas de la estadía</h3>{nights>0&&<strong>{nights} {nights===1?"noche":"noches"}</strong>}</div>
+  <div className={s.formGrid}><label>Entrada<input type="date" readOnly={Boolean(draft.quoteId)} value={draft.start} onChange={event=>setDraft(current=>({...current,start:event.target.value,end:current.end<=event.target.value?addDays(event.target.value,1):current.end}))}/></label><label>Salida<input type="date" readOnly={Boolean(draft.quoteId)} min={validStayDate(draft.start)?addDays(draft.start,1):undefined} value={draft.end} onChange={event=>setDraft(current=>({...current,end:event.target.value}))}/></label></div></section>
+  <section className={w.chapter}><h3>Huéspedes</h3><div className={s.formGrid}><StayParty draft={draft} setDraft={setDraft} /></div></section>
+  <section className={w.chapter}><h3>Origen y tarifa</h3><div className={s.formGrid}><label>Origen de la reserva<select disabled={Boolean(draft.quoteId)||originState.status!=="ready"} value={draft.quoteId?draft.channel||"":originValid?draft.channel:""} onChange={event=>setDraft(current=>({...current,channel:event.target.value}))}>{draft.quoteId?<option value={draft.channel||""}>{draft.channel||"Presupuesto"}</option>:<><option value="">{originState.status==="loading"?"Cargando…":"Elegir origen"}</option>{["direct","third_party"].map(kind=><optgroup key={kind} label={kind==="direct"?"Directos":"Intermediarios y OTA"}>{originState.origins.filter(source=>source.kind===kind&&source.active).map(source=><option key={source.name} value={source.name}>{source.name}</option>)}</optgroup>)}</>}</select>{!draft.quoteId&&!originValid&&<small role="status">{originMessage}{originState.status==="error"&&<button type="button" onClick={originState.retry}>Reintentar</button>}</small>}</label><label>{draft.quoteId?"Moneda del presupuesto":"Moneda de tarifas"}<input value={draft.currency||"ARS"} readOnly aria-readonly="true"/></label>
+  {!draft.quoteId&&<label>Código promocional (opcional)<input maxLength={40} value={draft.directPlanCode||""} onChange={e=>setDraft(d=>({...d,directPlanCode:e.target.value.toUpperCase(),explicitPlans:{},planReview:[]}))}/></label>}
+  <label>Voucher / referencia<input value={draft.voucher||""} onChange={event=>setDraft(current=>({...current,voucher:event.target.value}))} placeholder="Opcional"/></label></div>
+  <p className={w.tip}>Al elegir las habitaciones vas a ver los planes disponibles para estas fechas y esta ocupación.</p></section>
+ </>
+}
