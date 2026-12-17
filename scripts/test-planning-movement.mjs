@@ -26,7 +26,7 @@ test("in-house single-room drop preserves elapsed nights",()=>{
 })
 test("range and pinned action preferences retain only known options",()=>{
  assert.equal(normalizePlanningPreferences({rangeDays:7}).rangeDays,7)
- assert.equal(normalizePlanningPreferences({rangeDays:6}).rangeDays,52)
+ assert.equal(normalizePlanningPreferences({rangeDays:6}).rangeDays,14)
  assert.deepEqual(normalizePlanningPreferences({pinnedActions:["folio","bogus","folio","guest","stay","notes"]}).pinnedActions,["folio","guest","stay"])
 })
 
@@ -44,9 +44,33 @@ test("category daily prices read the canonical rate matrix and never fabricate a
  assert.deepEqual(planningDailyPrice(rooms,day,null),{kind:"loading"})
  assert.deepEqual(planningDailyPrice([{id:4,tipo:"Doble",precio:42}],day,idx),{kind:"missing"})
 })
-test("short planning periods fit the available width while the 52 day view and relative zoom remain unchanged",()=>{
- assert.equal(planningPeriodDayWidth(1200,190,52,56),56)
+test("short periods fit, extended view preserves 52 loaded days and zoom remains proportional",()=>{
+ assert.equal(normalizePlanningPreferences({rangeDays:52,zoom:56}).rangeDays,52)
+ assert.equal(planningPeriodDayWidth(1240,190,52,38),50)
+ assert.equal(planningPeriodDayWidth(1240,190,52,76),100)
  assert.equal(planningPeriodDayWidth(1170,190,14,38),70)
  assert.equal(planningPeriodDayWidth(1170,190,14,76),140)
- assert.equal(planningPeriodDayWidth(400,190,14,38),38)
+ assert.equal(planningPeriodDayWidth(400,190,14,38),48)
+})
+
+import{planningDayMoves,planningMoveSummary,dateRangeHeading,planningOccupancyText}from"../app/pms-next/features/planning/planningCalendarPresentation.mjs"
+test("calendar header and clickable day detail reflect physical rooms across months",()=>{
+ const day="2026-12-17",items=[{...stay,id:1,habitacion_id:1,fecha_salida:day},{...stay,id:2,habitacion_id:1,fecha_entrada:day}],rooms=[{id:1,nombre:"101"}]
+ const moves=planningDayMoves(items,rooms,day)
+ assert.equal(moves.arrivals[0].item.id,2)
+ assert.equal(moves.departures[0].item.id,1)
+ assert.equal(moves.departures[0].room.nombre,"101")
+ assert.equal(planningOccupancyText({sold:6,total:13}),"46,15%")
+ assert.equal(planningOccupancyText({sold:0,total:0}),"—")
+ assert.match(dateRangeHeading(day,"2027-01-10"),/dic.*2026.*ene.*2027/i)
+ assert.match(dateRangeHeading(day,day),/diciembre 2026/i)
+ assert.equal(normalizePlanningPreferences(null).rangeDays,14)
+})
+test("moving across categories reviews the destination before the financial decision and uses the booked VAT",()=>{
+ const change={kind:"room",netRates:true,vatRate:21,sourceRoom:{tipo:"Doble"},targetRoom:{tipo:"Suite"}}
+ assert.deepEqual(planningMoveSummary(change,{before:100,net:125}),{before:121,after:151.25,delta:30.25,reviewCategory:true})
+ assert.equal(planningMoveSummary({...change,targetRoom:{tipo:" doble "}},{}).reviewCategory,false)
+ assert.equal(planningMoveSummary(change,{before:0,net:null}).delta,null)
+ assert.equal(planningMoveSummary({...change,kind:"date",netRates:false},{before:10,net:0}).delta,-10)
+ assert.equal(planningMoveSummary({...change,kind:"duration"},{}).reviewCategory,false)
 })

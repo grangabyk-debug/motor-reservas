@@ -23,3 +23,11 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - Tarifas por categoría consultadas en el calendario canónico de la propiedad, según su moneda y modalidad de impuestos. Se indica el mínimo si hay diferencias; el detalle muestra el rango. No se inventan valores cuando faltan tarifas.
 - Preferencias individuales de densidad, resumen diario y tarifas. Ficha lateral con resumen, notas y entrada al folio; pendientes de asignación en panel contextual.
 - La segunda fase no cambia las operaciones transaccionales ni los pendientes de la sección anterior. QA integral diferido.
+
+## Revisión de composición y movimiento · staging
+- Barra de navegación con mes visible, período, Hoy, plegado conjunto de categorías, grupos, zoom y búsqueda desplegable. La columna fija permite buscar y ordenar habitaciones.
+- Encabezado único por día con ocupación física reservada, libres y entradas/salidas. Seleccionar la fecha abre los movimientos de habitación y permite entrar en la ficha. Las reservas con varias habitaciones se contabilizan por unidad asignada.
+- Cintas con extremos diagonales y límites horarios de interacción independientes. Estado de pago en la marca superior, estado operativo en el cuerpo y bloqueos con rayado lateral. Indicador de limpieza compacto, con etiqueta completa al consultar la habitación.
+- Nuevos perfiles abren dos semanas. Se respetan los períodos y el zoom que ya estén guardados. El modo extendido mantiene los 52 días cargados y ajusta el ancho de las columnas a la pantalla.
+- Al cambiar de categoría, revisar el destino antes de decidir sobre la tarifa. Comparación de importes de alojamiento a partir de la consulta al servidor, usando los impuestos históricos. Mantener la tarifa sigue condicionado a las fechas y los permisos vigentes.
+- Sin migraciones ni cambios de permisos. Las pruebas automatizadas cubren las proyecciones. QA de operación, combinaciones de módulos y dispositivos diferido.

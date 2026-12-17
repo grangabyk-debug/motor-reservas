@@ -12,5 +12,5 @@ export default function usePlanningViewport(ref,range,zoom,expanded){
   observer.observe(node)
   return()=>observer.disconnect()
  },[ref,range,expanded])
- return range===52?zoom:base*zoom/38
+ return base*zoom/38
 }

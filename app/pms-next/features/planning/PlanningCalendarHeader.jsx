@@ -1,41 +1,91 @@
 "use client"
-import{useMemo}from"react"
+import{useMemo,useState}from"react"
 import{planningDayInventory}from"./planningInventoryModel.mjs"
-import{planningMovementCounts,planningDailyPrice}from"./planningCalendarPresentation.mjs"
+import{planningDayMoves,planningDailyPrice,planningOccupancyText}from"./planningCalendarPresentation.mjs"
 import{formatCurrency}from"../../core/currency"
+import RoomOrderSelect from"../../components/shell/RoomOrderSelect"
+import PmsViewportDialog from"../../components/system/PmsViewportDialog"
+import GridIcon from"./PlanningGridIcons"
+import s from"./planningCalendarPresentation.module.css"
 import c from"./planningCanvas.module.css"
 import g from"./planningInventory.module.css"
-import modern from"./planningCalendarPresentation.module.css"
-import t from"./planningToday.module.css"
 
-const fromKey=value=>{const[y,m,d]=String(value).split("-").map(Number);return new Date(y,m-1,d,12)}
-const dayName=value=>new Intl.DateTimeFormat("es-AR",{weekday:"short"}).format(fromKey(value)).replace(".","")
-const divider={borderRight:"1px solid var(--line)"}
-function monthSegments(days){
- const result=[]
- days.forEach((day,index)=>{const date=fromKey(day),key=date.getFullYear()+"-"+date.getMonth(),previous=result.at(-1);if(previous?.key===key)previous.span++;else result.push({key,start:index,span:1,date})})
- return result.map(segment=>({...segment,label:new Intl.DateTimeFormat("es-AR",segment.span<4?{month:"short"}:{month:"long",year:"numeric"}).format(segment.date).replace(".","")}))
+const weekday=new Intl.DateTimeFormat("es-AR",{weekday:"short",timeZone:"UTC"})
+const fullDate=new Intl.DateTimeFormat("es-AR",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})
+const fromKey=day=>new Date(day+"T12:00:00Z")
+const dayKind=(day,today,settings)=>day===today?"today":settings.shadeWeekends&&[0,6].includes(fromKey(day).getUTCDay())?"weekend":"weekday"
+const labelStock=x=>x.free+" libres · "+x.sold+" reservadas · "+x.blocked+" bloqueadas · "+planningOccupancyText(x)+" de ocupación"
+
+function DayDetail({fact,onClose,onSelect}){
+ const{day,stock,arrivals,departures}=fact
+ return <PmsViewportDialog label="Movimientos del día" width={460} onClose={onClose}>
+  <section className={s.agenda}>
+   <header><h3>{fullDate.format(fromKey(day))}</h3><button type="button" aria-label="Cerrar movimientos" onClick={onClose}><GridIcon name="close"/></button></header>
+   <p>{labelStock(stock)}</p>
+   {[[arrivals,"Entradas","arrival"],[departures,"Salidas","departure"]].map(([moves,label,icon])=><div key={icon}>
+    <h4><GridIcon name={icon}/>{label} · {moves.length}</h4>
+    {moves.map(({item,room,key})=><button key={key} type="button" onClick={()=>{onClose();onSelect(item)}}><span>{item.nombre_huesped||"Huésped"}</span><small>Hab. {room.nombre}</small><GridIcon name="next" size={14}/></button>)}
+   </div>)}
+  </section>
+ </PmsViewportDialog>
 }
 
-export function PlanningDateHeader({property,days,today,settings,rooms,reservations,covers,grid,onReference}){
- const months=useMemo(()=>monthSegments(days),[days])
- const facts=useMemo(()=>days.map(day=>({day,stock:planningDayInventory(rooms,reservations,day,covers),...planningMovementCounts(reservations,rooms,day)})),[days,rooms,reservations,covers])
+export function PlanningDateHeader({property,days,today,settings,rooms,reservations,covers,grid,onReference,roomOrder,setRoomOrder,roomQuery,setRoomQuery,onSelect,disabled}){
+ const[selectedDay,setSelectedDay]=useState(null)
+ const facts=useMemo(()=>days.map(day=>({day,stock:planningDayInventory(rooms,reservations,day,covers),...planningDayMoves(reservations,rooms,day)})),[days,rooms,reservations,covers])
+ const detail=facts.find(fact=>fact.day===selectedDay)
  return <>
-  <div className={c.monthRow} data-planning-month-row><div className={c.corner}><span>{property?.name||"Propiedad activa"}</span><button type="button" className={c.referenceButton} onClick={onReference} aria-label="Ver referencia del Planning" title="Referencia de colores, pagos y horarios">i</button></div><div className={c.months} style={grid}>{months.map(segment=><div key={segment.key} style={{gridColumn:segment.start+1+" / span "+segment.span}}>{segment.label}</div>)}</div></div>
-  <div className={c.dayRow} data-planning-day-row><div className={c.roomHead}><div><b>Habitaciones</b>{settings.showDayStats&&<small>Ocupación · entradas / salidas</small>}</div></div><div className={c.days} style={grid}>{facts.map(({day,stock,arrivals,departures})=>{const weekend=settings.shadeWeekends&&[0,6].includes(fromKey(day).getDay()),current=day===today,label=day+" · "+stock.occupancy+"% ocupación reservada · "+arrivals+" ingresos / "+departures+" salidas de habitación";return <div key={day} data-planning-date-cell data-planning-day={current?"today":weekend?"weekend":"weekday"} style={divider} className={(current?c.todayHead+" "+t.todayHeader:"")+" "+(weekend?c.weekendHead:"")} title={label} aria-label={label}><small>{dayName(day)}</small><b>{fromKey(day).getDate()}</b>{settings.showDayStats?<><span className={modern.dayOccupancy}>{stock.total?stock.occupancy+"%":"—"}</span><span className={modern.dayMovements}><span aria-label={arrivals+" ingresos"}>↓{arrivals}</span><span aria-label={departures+" salidas"}>↑{departures}</span></span></>:null}</div>})}</div></div>
+  <div className={c.dayRow} data-planning-day-row>
+   <div className={s.corner}>
+    <div className={s.property}><b>{property?.name||"Habitaciones"}</b><button type="button" onClick={onReference} title="Referencias del Planning" aria-label="Ver referencias del Planning"><GridIcon name="info" size={15}/></button></div>
+    <label className={s.roomSearch}><GridIcon name="search" size={14}/><input type="search" aria-label="Buscar habitación" value={roomQuery} onChange={e=>setRoomQuery(e.target.value)} placeholder="Habitación"/></label>
+    <RoomOrderSelect value={roomOrder} onChange={setRoomOrder} disabled={disabled} className={s.order}/>
+   </div>
+   <div className={c.days} style={grid}>{facts.map(({day,stock,arrivals,departures})=>{
+    const date=fromKey(day),label=fullDate.format(date)+" · "+labelStock(stock)+" · "+arrivals.length+" entradas y "+departures.length+" salidas"
+    return <div key={day} data-planning-date-cell data-planning-day={dayKind(day,today,settings)} data-day-key={day} title={label}>
+     <button className={s.date} type="button" aria-label={label+" · Ver movimientos"} onClick={()=>setSelectedDay(day)} disabled={disabled}>
+      <small>{weekday.format(date).replace(".","")}</small>
+      <b>{date.getUTCDate()}</b>
+      {(settings.showDayStats||settings.showOccupancy)?<span className={s.occupancy}>{planningOccupancyText(stock)}</span>:null}
+      <span className={s.stats}>
+       {settings.showAvailability?<span className={s.free} data-empty={stock.free===0}><GridIcon name="bed" size={12}/>{stock.free}</span>:null}
+       {settings.showDayStats?<span className={s.moves}><GridIcon name="arrival" size={12}/>{arrivals.length}<i>/</i>{departures.length}</span>:null}
+      </span>
+     </button>
+    </div>
+   })}</div>
+  </div>
+  {detail&&!disabled?<DayDetail fact={detail} onClose={()=>setSelectedDay(null)} onSelect={onSelect}/>:null}
  </>
 }
 
+const abbreviate=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:0})
 function DailyRate({rooms,day,rates}){
- if(!rates||rates.loading)return <span className={modern.dailyRate} title="Cargando tarifas del calendario">…</span>
- if(rates.error)return <span className={modern.dailyRate} title="No se pudieron consultar las tarifas">—</span>
+ if(!rates||rates.loading)return <span className={s.dailyRate} title="Cargando tarifas">…</span>
+ if(rates.error)return <span className={s.dailyRate} title="No se pudieron consultar las tarifas">—</span>
  const quote=planningDailyPrice(rooms,day,rates.index,rates.toCommercial)
- if(quote.kind!=="ready")return <span className={modern.dailyRate} title="Sin tarifa de calendario completa">—</span>
- const full=formatCurrency(quote.min,rates.currency,{maximumFractionDigits:2}),mixed=quote.min!==quote.max,format=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:0}),short=(rates.currency==="USD"?"US$":"$")+format.format(quote.min).replace(".",","),title=(mixed?"Desde ":"")+full+(mixed?" hasta "+formatCurrency(quote.max,rates.currency,{maximumFractionDigits:2}):"")+" · "+rates.taxLabel+" · tarifa del calendario por noche, no cotización"
- return <span className={modern.dailyRate} title={title} aria-label={title}><span className={modern.compactRate}>{mixed?"≥":""}{short}</span><span className={modern.fullRate}>{mixed?"≥":""}{full}</span></span>
+ if(quote.kind!=="ready")return <span className={s.dailyRate} title="Sin tarifa de calendario completa">—</span>
+ const full=formatCurrency(quote.min,rates.currency,{maximumFractionDigits:2}),mixed=quote.min!==quote.max,short=(rates.currency==="USD"?"US$":"$")+abbreviate.format(quote.min),title=(mixed?"Desde ":"")+full+(mixed?" hasta "+formatCurrency(quote.max,rates.currency,{maximumFractionDigits:2}):"")+" · "+rates.taxLabel+" · tarifa por noche del calendario"
+ const amount=(mixed?"≥":"")+full.replace(/\s/g,"")
+ return <span className={s.dailyRate} title={title} aria-label={title} data-long={amount.length>9}><span className={s.compactRate}>{mixed?"≥":""}{short}</span><span className={s.fullRate}>{amount}</span></span>
 }
 export function InventoryStrip({days,rooms,reservations,today,settings,grid,covers,rates,groupName,collapsed=false,onToggle,disabled=false}){
- if(!groupName&&!settings.showAvailability&&!settings.showOccupancy)return null
- const showRate=Boolean(groupName&&settings.showDailyRates)
- return <div className={groupName?g.groupRow:c.inventoryRow} data-planning-inventory={groupName?"group":"total"} data-planning-rates={showRate?"true":"false"}><div className={groupName?g.groupLabel:c.inventoryLabel}>{groupName?<button type="button" className={g.groupToggle} onClick={onToggle} disabled={disabled} aria-expanded={!collapsed} title={disabled?"Finalizá la selección o limpiá la búsqueda para plegar":(collapsed?"Expandir ":"Plegar ")+groupName}><span aria-hidden="true">{collapsed?"›":"⌄"}</span><b>{groupName}</b></button>:<b>Habitaciones libres</b>}<small>{rooms.length}</small></div><div className={groupName?g.groupDays:c.inventoryDays} style={grid}>{days.map(day=>{const x=planningDayInventory(rooms,reservations,day,covers),weekend=settings.shadeWeekends&&[0,6].includes(fromKey(day).getDay()),label=x.free+" libres · "+x.sold+" reservadas · "+x.blocked+" bloqueadas · "+x.occupancy+"% ocupación reservada";return <div key={day} title={label} aria-label={label} style={divider} data-planning-stock-cell data-planning-day={day===today?"today":weekend?"weekend":"weekday"} className={[groupName?g.groupDay:"",x.free===0&&settings.showAvailability?c.soldOut:"",weekend?c.inventoryWeekend:"",day===today?t.todayInventory:""].join(" ")}><span className={modern.inventoryNumbers}>{settings.showAvailability&&<b>{x.free}</b>}{settings.showOccupancy&&<small>{x.occupancy}%</small>}</span>{showRate&&<DailyRate rooms={rooms} day={day} rates={rates}/>}</div>})}</div></div>
+ const stock=useMemo(()=>days.map(day=>planningDayInventory(rooms,reservations,day,covers)),[days,rooms,reservations,covers])
+ return <div className={g.groupRow} data-planning-inventory="group" data-planning-rates={settings.showDailyRates}>
+  <div className={g.groupLabel}>
+   <button type="button" className={g.groupToggle} onClick={onToggle} disabled={disabled} aria-expanded={!collapsed} title={disabled?"Terminá la selección o búsqueda para plegar":(collapsed?"Desplegar ":"Plegar ")+groupName+" · "+rooms.length+" habitaciones"}>
+    <GridIcon name="bed" size={16}/><b>{groupName}</b><GridIcon name={collapsed?"next":"down"} size={13}/>
+   </button>
+  </div>
+  <div className={g.groupDays} style={grid}>{days.map((day,index)=>{
+   const x=stock[index],label=groupName+" · "+labelStock(x)
+   return <div key={day} title={label} aria-label={label} data-planning-stock-cell data-planning-day={dayKind(day,today,settings)} className={g.groupDay}>
+    {settings.showAvailability||settings.showOccupancy?<span className={s.inventoryNumbers} data-empty={x.free===0}>
+     {settings.showAvailability?<><GridIcon name="bed" size={13}/><b>{x.free}</b></>:null}{settings.showOccupancy?<small>{x.occupancy}%</small>:null}
+    </span>:null}
+    {settings.showDailyRates&&<DailyRate rooms={rooms} day={day} rates={rates}/>}
+   </div>
+  })}</div>
+ </div>
 }
