@@ -62,3 +62,9 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - La escala de las vistas cortas y la de 52 días se guardan por separado por usuario y propiedad. Los cambios externos de preferencias generales respetan el zoom activo. Se leen las preferencias anteriores al abrir el Planning.
 - Validación en Opera con preferencias de prueba aisladas y guardado activo. En la grilla de dos semanas se simularon giros, pausas y escrituras con el formato anterior. La escala se mantuvo al 80 % y al 110 % durante más de cinco segundos. La recarga recuperó el 80 % y una pulsación de + mantuvo el 120 %. Se comprobó el porcentaje guardado y el ancho de encabezados y celdas. Los eventos fueron programáticos. La prueba temporal se retiró.
 - Las pruebas de regresión cubren los seis períodos, ambas direcciones, el restablecimiento, la separación entre cuentas y hoteles y la recuperación al reabrir. Sin modificaciones en reservas, tarifas o permisos.
+
+## Acceso a Reservas y control previo de ingreso · staging
+
+- El listado abre sin una reserva seleccionada. El control de check-in se monta al solicitar el ingreso y se descarta al cerrar. Sin selección no hay habitaciones habilitadas para el ingreso.
+- La lista y la ficha consultan las habitaciones pendientes de asignación de la propia reserva. Si queda alguna, el control pide completar la asignación en Planning. Se conservan las validaciones de ingreso y los permisos actuales.
+- La prueba de regresión de Reservas cubre la apertura sin selección, el ingreso con habitación asignada, el caso pendiente y el cierre.

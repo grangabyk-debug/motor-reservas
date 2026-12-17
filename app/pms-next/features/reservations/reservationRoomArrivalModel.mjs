@@ -1,6 +1,7 @@
 // Mirrors the existing room check-in RPC's active/explicit check-in distinction.
 const historical=d=>["previous_room","transient_room"].includes(String(d?.segment_role||"").toLowerCase())
 export function roomArrivalState(item,day){
+ if(!item)return {active:[],checked:[],pending:[],eligible:[],partial:false}
  const details=Array.isArray(item?.habitaciones_detalle)?item.habitaciones_detalle:[],ids=[...new Set((item?.habitaciones_ids?.length?item.habitaciones_ids:[item?.habitacion_id]).filter(Boolean).map(String))],active=ids.filter(id=>!Object.hasOwn(item?.room_checkout_dates||{},id)&&!details.some(d=>String(d.habitacion_id)===id&&(historical(d)||d.planning_chain&&d.segment_role==="scheduled_room"&&d.fecha_entrada>day)))
  const checked=active.filter(id=>details.some(d=>String(d.habitacion_id)===id&&!historical(d)&&Boolean(d.checked_in_at)))
  const legacy=item?.estado==="alojado"&&!checked.length

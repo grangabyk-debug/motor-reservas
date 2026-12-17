@@ -62,3 +62,20 @@ test("export balances and held deposits are separated by currency and exclude vo
 });
 
 test("favorite tag preferences are bounded, unique and exclude invalid values",()=>{const ids=Array.from({length:6},(_,i)=>"00000000-0000-0000-0000-"+String(i+1).padStart(12,"0"));assert.deepEqual(normalizeTablePreferences({favorites:["invalid",ids[0],...ids]}).favorites,ids.slice(0,5));});
+
+import {roomArrivalState,roomSelection} from "../app/pms-next/features/reservations/reservationRoomArrivalModel.mjs"
+
+test("opening Reservations or closing check-in with no selection leaves the arrival state empty",()=>{
+ const day="2026-12-17"
+ const reservation={estado:"confirmada",habitacion_id:7,fecha_entrada:day,fecha_salida:"2026-12-18"}
+ for(const item of [null,undefined]){
+  const closed=roomArrivalState(item,day)
+  assert.deepEqual(closed,{active:[],checked:[],pending:[],eligible:[],partial:false})
+  assert.deepEqual(roomSelection(closed,["7"]),[])
+ }
+ const opened=roomArrivalState(reservation,day)
+ assert.deepEqual(roomSelection(opened,["7"]),[7])
+ const unassigned=roomArrivalState({...reservation,planning_pending_rooms:[{source:8}]},day)
+ assert.deepEqual(roomSelection(unassigned,["7"]),[])
+ assert.deepEqual(roomArrivalState(null,day).eligible,[])
+})
