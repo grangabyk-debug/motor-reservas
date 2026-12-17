@@ -3,7 +3,7 @@
 ## Flujo de staging
 
 1. Origen, fechas, adultos, menores y código opcional. La referencia externa se conserva por separado.
-2. Elegir hasta cinco habitaciones y distribuir los huéspedes. Consultar el precio por estadía y asignar la tarifa de cada habitación. La consulta por noche conserva las sugerencias de estadía dividida como orientación.
+2. Elegir hasta cinco habitaciones y distribuir los huéspedes. Consultar el precio por estadía y asignar la tarifa de cada habitación. Cuando no hay disponibilidad continua suficiente, se pueden elegir dos tramos en Estadía. La búsqueda contempla un cambio, hasta 30 noches y 250 habitaciones, con todos los huéspedes en una unidad por tramo. Se crean dos reservas a tarifa base en una transacción. Comparten una referencia en notas y conservan folios independientes. Los cobros, check-in, cancelaciones y cambios posteriores se administran por separado. Sin códigos, presupuestos, descuentos ni extras iniciales para esta modalidad.
 3. Identificar al titular, elegir estado y registrar servicios compatibles. El folio de la primera habitación recibe los cargos iniciales.
 4. Revisar habitación, plan, impuestos, política y total. Crear no cobra. Al confirmar, se vuelven a verificar los planes y cupos.
 
@@ -12,6 +12,13 @@
 Desde Tarifas, en Planes, una plantilla crea un borrador inactivo. Las tarifas previas sin código quedan sugeridas. Para un descuento desde tres noches, configurar mínimo 3, porcentaje −20, vigencia, categorías y aplicación automática. En cuatro noches se descuentan las cuatro. No se aplica por debajo del mínimo. Los menores cuentan para la ocupación sin distinción de edad en las tarifas.
 
 La automática solo reduce el precio sin asociar una política especial. Una elección expresa de base se respeta. Los planes manuales se despliegan aparte. Un código con una sola coincidencia sin política especial se preselecciona. Un plan con política específica exige selección y la política se comparte en toda la reserva. No se acumulan planes con descuentos manuales. Presupuestos conservan sus precios. El modo de recepción no cambia la publicación de planes activos en el motor habilitado.
+
+## Controles de staging
+
+- Crear y actualizar planes requiere permisos de columna para application_mode y las políticas existentes de propietario, gerente o responsable de tarifas en el hotel.
+- El editor permite elegir vigencia, anticipación, estadía, ocupación y política. La simulación es orientativa.
+- La nueva reserva resume fechas, habitaciones, planes, servicios e impuestos. El resumen móvil se puede expandir.
+- Verificar los modelos con node --test scripts/test-reservation-category-model.mjs scripts/test-reception-offers.mjs.
 
 ## Pendiente antes de publicar en producción
 
