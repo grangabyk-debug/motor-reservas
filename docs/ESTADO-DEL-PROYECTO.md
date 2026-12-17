@@ -423,3 +423,8 @@ Se extendió el workspace de informes con catálogo y favoritos locales, reporte
 
 ### 16/12/2026 — Reorganización de Configuración (candidato staging)
 Directorio único por grupos, con secciones propias para pisos, tipos, habitaciones, conjuntos manuales y comisiones. Se conserva la guía de puesta en marcha y los enlaces anteriores; el alta de conjuntos se despliega bajo demanda. Se eliminan niveles de navegación redundantes y se compactan métricas y accesos relacionados, con selector de sección en móvil. Servicios y extras mantiene su vista autorizada existente. No modifica permisos, valores, reglas de negocio ni datos; sin migraciones. Pruebas locales del directorio: 13/13; pendiente CI, QA visual/interactivo y publicación en producción.
+
+
+### 16/12/2026 — Configuración contextual y modo claro del PMS (staging)
+Por indicación de Gabriel, en modo claro el lateral principal conserva el azul marino. Esta pauta reemplaza las franjas oscuras y los bordes dorados permanentes de navegación interior. Usar superficies blancas, fondo gris claro, separadores neutros, selección dorada suave y foco visible. Mantener la semántica operativa y modo noche. Configuración agrupa Propiedad (perfil, políticas y orígenes), Alojamientos (tipos, habitaciones, pisos y conjuntos), Usuarios, Sistema, Correos, Finanzas, Productos e Integraciones según acceso. Cada categoría presenta sólo sus opciones. Búsqueda transversal, enlaces previos y puesta en marcha se conservan. No cambia el alcance del plan, los permisos ni los datos.
+Pruebas locales de directorio y menú 23/23. Pendientes CI, revisión visual por módulo y QA integral. Sin migraciones ni publicación productiva.

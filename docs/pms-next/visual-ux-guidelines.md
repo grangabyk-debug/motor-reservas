@@ -144,3 +144,6 @@ Referencia: [Editar y administrar reservas](https://myfrontdesk.cloudbeds.com/hc
 
 ### Folio: densidad y legibilidad
 Importes completos sin partir dígitos en el contexto de reserva, navegación de solapas clara con subrayado dorado en la activa, selector de moneda junto al título del resumen y equivalencias identificadas como estimación separada. Reducir espacios verticales redundantes sin quitar controles ni alterar datos.
+
+### 16/12/2026 — Configuración contextual y modo claro del PMS (staging)
+Por indicación de Gabriel, en modo claro el lateral principal conserva el azul marino. Esta pauta reemplaza las franjas oscuras y los bordes dorados permanentes de navegación interior. Usar superficies blancas, fondo gris claro, separadores neutros, selección dorada suave y foco visible. Mantener la semántica operativa y modo noche. Configuración agrupa Propiedad (perfil, políticas y orígenes), Alojamientos (tipos, habitaciones, pisos y conjuntos), Usuarios, Sistema, Correos, Finanzas, Productos e Integraciones según acceso. Cada categoría presenta sólo sus opciones. Búsqueda transversal, enlaces previos y puesta en marcha se conservan. No cambia el alcance del plan, los permisos ni los datos.

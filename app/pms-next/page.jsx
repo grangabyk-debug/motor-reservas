@@ -229,10 +229,10 @@ export default function PmsNextPage(){
     }
     /* HL visual checkpoint 2026-12-05. Presentation only; all routes and actions retained. */
     [data-theme="light"][data-sidebar]{
-      --bg:#f7f5f0;--bg2:#f0eee9;--panel:rgba(255,255,255,.96);--panelSolid:#fff;
+      --bg:#f5f7f9;--bg2:#edf1f5;--panel:#fff;--panelSolid:#fff;
       --text:#19283d;--muted:#58687a;--line:#dce1e7;--lineStrong:#c7d0da;
       --accent:#92570c;--accent2:#a06417;
-      background:#f5f3ef!important;
+      background:#f5f7f9!important;
     }
     [data-theme][data-sidebar]>aside{
       --panel:#22364d;--panelSolid:#22364d;--text:#f2f6fc;--muted:#afc0d4;
@@ -261,7 +261,7 @@ export default function PmsNextPage(){
     [data-workspace="dashboard"] [class*="metricGrid"]{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important;align-items:stretch}
     [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone]{grid-column:auto!important;min-width:0!important;min-height:106px!important;height:auto;padding:13px!important;gap:10px!important;border-radius:15px!important;box-shadow:0 3px 12px #19283d09!important}
     [data-theme="light"] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone]{background:#fff!important}
-    [data-theme] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone="violet"]{background:linear-gradient(135deg,#253b55,#19283e)!important;border-color:#344f6c!important;--tone:#ffcf71;--muted:#d0dbea;--text:#fff;--toneBg:#3b4756}
+    [data-theme="dark"] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone="violet"]{background:linear-gradient(135deg,#253b55,#19283e)!important;border-color:#344f6c!important;--tone:#ffcf71;--muted:#d0dbea;--text:#fff;--toneBg:#3b4756}
     [data-theme] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone="emerald"]{background:linear-gradient(140deg,#e5f4ec,#f5fbf8)!important;border-color:#a8d6bf!important;--muted:#456b59;--text:#174c38}
     [data-theme="dark"] [data-workspace="dashboard"] [class*="metricGrid"]>button[data-tone="emerald"]{background:#173a32!important;border-color:#316052!important;--muted:#b4d9c7;--text:#eefaf4}
     [data-workspace="dashboard"] [class*="metricGrid"] [class*="metricBody"]{flex:1;min-width:0}
