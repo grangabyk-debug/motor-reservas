@@ -1,6 +1,10 @@
 import PmsIcon from"../../components/shell/PmsIcons"
 export default function GridIcon({name,size=16}){
  const glyphs={
+  compact:<path d="M4 7h16M4 12h16M4 17h16"/>,
+  split:<path d="M3 12h6c5 0 3-6 8-6h4m-3-3 3 3-3 3M9 12c5 0 3 6 8 6h4m-3-3 3 3-3 3"/>,
+  note:<path d="M4 4h16v11l-5 5H4zM15 20v-5h5M8 8h8M8 12h5"/>,
+
   bed:<><path d="M3 19v-9m0 5h18v4M3 11h18v4M5 11V6h14v5M7 11V9h4v2m2 0V9h4v2"/></>,
   search:<><circle cx="10.5" cy="10.5" r="6.7"/><path d="m15.5 15.5 5 5"/></>,
   lock:<><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></>,

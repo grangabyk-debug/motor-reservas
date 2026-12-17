@@ -6,6 +6,8 @@
  --day-amber:color-mix(in srgb,#ffcf71 18%,var(--panelSolid));
 }
 .shell[data-planning-day-stats="false"]{--planning-date:91px}
+.shell[data-planning-density="comfortable"][data-planning-day-stats="true"]{--planning-date:122px}
+.shell[data-planning-density="comfortable"][data-planning-day-stats="false"]{--planning-date:102px}
 .shell[data-planning-density="comfortable"]{--planning-room:46px;--planning-bar:32px;--planning-bar-top:7px}
 .shell[data-planning-modern] [data-planning-zoom-grid]{margin-top:0;border-radius:9px;box-shadow:none;border-color:var(--line);font-variant-numeric:tabular-nums;scroll-padding-top:var(--planning-date);scroll-padding-left:var(--room-width)}
 .shell[data-planning-modern] [data-planning-day-row]{height:var(--planning-date);top:0;background:var(--surface-header);border-bottom:1px solid var(--line)}
@@ -35,8 +37,8 @@
 .moves,.free{gap:2px;white-space:nowrap;flex:none}
 .moves{border:1px solid var(--lineStrong);padding:1px 4px;background:var(--panelSolid);border-radius:10px}
 .free[data-empty=true],.shell .inventoryNumbers[data-empty=true] b{color:var(--red)}
-@container(max-width:75px){.shell .date .stats{gap:2px}.shell .moves{padding-inline:3px;gap:1px}.shell .moves svg{display:none}}
-@container(max-width:57px){.shell .date .stats{flex-direction:column;gap:1px}.shell .date{gap:1px!important;padding:4px 0!important}.shell .date .occupancy{font-size:10px!important;letter-spacing:-.04em}.shell .date .moves{padding:0 2px}}
+@container(max-width:75px){.shell .date .stats{gap:2px}.shell .moves{padding-inline:3px;gap:1px}.shell .date .moves{gap:2px}}
+@container(max-width:63px){.shell .date .stats{flex-direction:column;gap:1px}.shell .date{gap:1px!important;padding:4px 0!important}.shell .date .occupancy{font-size:10px!important;letter-spacing:-.04em}.shell .date .moves{padding:0 2px}}
 .shell[data-planning-modern] [data-planning-inventory="group"]{min-height:32px;border-bottom:1px solid var(--line);background:var(--surface-category);z-index:3}
 .shell [data-planning-inventory="group"][data-planning-rates="true"]{min-height:50px}
 .shell [data-planning-inventory="group"]>div:first-child{padding:0 10px;background:var(--surface-category)}
@@ -113,7 +115,7 @@
 .channel>span{width:15px!important;height:15px!important;min-width:0!important;border-radius:3px!important;box-shadow:none!important}
 .channel svg{width:12px;height:12px}
 .noShowLabel{font-size:10px;font-weight:700}
-.shell [data-planning-payment]{position:absolute;top:-3px;left:calc(var(--cut-in) + 2px);right:auto;bottom:auto;height:6px;width:12px;border:1px solid var(--panelSolid);border-radius:5px;box-shadow:none}
+.shell [data-planning-payment]{position:absolute;top:-4px;left:calc(var(--cut-in) + 2px);right:auto;bottom:auto;height:8px;width:9px;border:1px solid var(--panelSolid);border-radius:5px;box-shadow:none}
 .shell [data-planning-resize-handle]{width:13px;right:0;top:0;height:100%;opacity:0;border-radius:4px;background:rgba(16,34,54,.7);color:white}
 .shell [data-planning-segment]:is(:hover,:focus-visible) [data-planning-resize-handle],.shell [data-planning-segment][data-planning-resizing="true"] [data-planning-resize-handle]{opacity:1}
 @container(min-width:185px){.barMeta,.shell [data-planning-guest-name]>small{display:inline}}
@@ -123,3 +125,11 @@
 .shell [data-planning-range-highlight]{top:3px;height:calc(var(--planning-room) - 6px)}
 .shell [data-planning-range-actions]{top:var(--planning-bar-top)}
 .shell [data-planning-range-actions]>button{width:var(--planning-bar);height:var(--planning-bar)}
+
+.shell .date .stats .moves{gap:3px;font-variant-numeric:tabular-nums}
+.shell .splitMark{flex:none;display:inline-flex}
+.shell .noteMark{position:absolute;top:-4px;left:calc(var(--cut-in) + 12px);display:grid;place-items:center;width:12px;height:12px;color:#172b42;background:#ffcf71;border:1px solid var(--panelSolid);border-radius:3px;pointer-events:none}
+.shell .noteMark svg{width:9px;height:9px}
+@container(max-width:33px){.shell .noteMark,.shell .splitMark{display:none}}
+@container(max-width:75px){.shell .date .stats .moves{padding-inline:2px;gap:1px}.shell .date .stats .free{gap:1px}}
+@container(max-width:46px){.shell .date .stats .moves{border:0;background:transparent;padding:0}.shell .date .stats .moves i{letter-spacing:-.05em}}

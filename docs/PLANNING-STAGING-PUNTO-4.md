@@ -32,3 +32,9 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - Al cambiar de categoría, revisar el destino antes de decidir sobre la tarifa. Comparación de importes de alojamiento a partir de la consulta al servidor, usando los impuestos históricos. Mantener la tarifa sigue condicionado a las fechas y los permisos vigentes.
 - Sin migraciones ni cambios de permisos. Las pruebas automatizadas cubren las proyecciones. QA de operación, combinaciones de módulos y dispositivos diferido.
 - Ajuste tras la primera inspección en Opera. Los períodos cortos usan un zoom propio que comienza ajustado al ancho de la pantalla. El zoom anterior se conserva en la ventana extendida. Las vistas de 14 días o más empiezan dos días antes de la fecha elegida. Se consultan también las salidas en el primer día visible, sin contar la noche de salida como ocupada.
+
+## Segunda comparación en Opera
+- Se cotejó la vista de dos semanas contra la documentación pública de calendario y movimiento. Las categorías plegadas cambian la cantidad de filas visibles.
+- Acceso directo a vista compacta y altura adaptable de la cabecera. Los indicadores con flechas representan entradas y salidas de habitaciones, independientes de los cupos de grupo. Los días sin movimientos ya no muestran el contador vacío.
+- Marca de nota sin revelar su contenido, símbolos diferenciados para traslado por tramos y varias unidades, preferencia de íconos del canal y leyenda actualizada. Sin cambios en permisos, cálculos de cobros o inventario.
+- El cotejo es visual. La cuenta privada del otro proveedor, las operaciones con escrituras y las combinaciones de módulos quedan fuera de esta verificación.

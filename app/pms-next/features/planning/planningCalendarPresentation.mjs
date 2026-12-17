@@ -64,3 +64,13 @@ export function planningMoveSummary(change,quote){
  const different=hasIds?String(source.room_type_id)!==String(target.room_type_id):category(source)!==category(target)
  return{before,after,delta:before===null||after===null?null:Math.round((after-before)*100)/100,reviewCategory:change.kind==="room"&&different}
 }
+
+// These are independent of movement permissions: a room transfer is not itself a multi-unit booking.
+export function planningBarSignals(item,detail={}){
+ const ids=new Set([...(item._reservation_room_ids||[]),...(item.habitaciones_ids||[]),item.habitacion_id].filter(Boolean).map(String))
+ const details=Array.isArray(item.habitaciones_detalle)?item.habitaciones_detalle:[]
+ const previous=new Set(details.filter(d=>d?.segment_role==="previous_room"&&d.habitacion_id).map(d=>String(d.habitacion_id)))
+ const split=detail.segment_role==="previous_room"||detail.segment_role==="active_room"&&Boolean(detail.moved_from_room_id)
+ const units=[...ids].filter(id=>!previous.has(id)).length
+ return{split,units,hasNote:typeof item.notas==="string"&&item.notas.trim().length>0}
+}

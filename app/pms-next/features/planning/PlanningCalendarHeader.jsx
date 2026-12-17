@@ -50,7 +50,7 @@ export function PlanningDateHeader({property,days,today,settings,rooms,reservati
       {(settings.showDayStats||settings.showOccupancy)?<span className={s.occupancy}>{planningOccupancyText(stock)}</span>:null}
       <span className={s.stats}>
        {settings.showAvailability?<span className={s.free} data-empty={stock.free===0}><GridIcon name="bed" size={12}/>{stock.free}</span>:null}
-       {settings.showDayStats?<span className={s.moves}><GridIcon name="arrival" size={12}/>{arrivals.length}<i>/</i>{departures.length}</span>:null}
+       {settings.showDayStats&&(arrivals.length>0||departures.length>0)?<span className={s.moves} title={arrivals.length+" entradas · "+departures.length+" salidas"}><i>↓{arrivals.length}</i><i>↑{departures.length}</i></span>:null}
       </span>
      </button>
     </div>

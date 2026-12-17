@@ -67,6 +67,7 @@ export default function PlanningToolbar({days,grouped,groupsCollapsed,onToggleGr
     <button className={bar.today} type="button" disabled={zoomLocked} onClick={()=>go(today)}>Hoy</button>
    </div>
    <div className={bar.actions}>
+    <button type="button" className={bar.compact} aria-label="Vista compacta" title={settings.compactRows?"Cambiar a vista estándar":"Cambiar a vista compacta"} aria-pressed={settings.compactRows} onClick={()=>{setPreview(null);changeSetting("compactRows",!settings.compactRows)}} disabled={zoomLocked||hasRange||settingsOpen||settings.showFilters}><GridIcon name="compact" size={15}/><span>Compacta</span></button>
     <div className={bar.zoom} role="group" aria-label="Zoom del Planning" title="Rueda para ampliar o reducir · Mayús + rueda para desplazarse">
      <button type="button" aria-label="Alejar Planning" disabled={zoomLocked||zoom<=ZOOM_MIN} onClick={()=>changeSetting("zoom",zoomStep(zoom,-1))}><GridIcon name="minus" size={14}/></button>
      <button type="button" aria-label="Restablecer zoom al 100%" title="Restablecer zoom al 100%" disabled={zoomLocked||zoom===ZOOM_DEFAULT} onClick={()=>changeSetting("zoom",ZOOM_DEFAULT)}>{zoomPercent(zoom)}%</button>

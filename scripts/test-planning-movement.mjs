@@ -86,3 +86,16 @@ test("a fortnight fits even when the extended calendar uses 147 percent zoom",()
  assert.equal(planningDisplayPreferences({...prefs,rangeDays:52}).zoom,56)
  assert.equal(planningDisplayPreferences(normalizePlanningPreferences({...prefs,periodZoom:50})).zoom,50)
 })
+
+import{planningBarSignals}from"../app/pms-next/features/planning/planningCalendarPresentation.mjs"
+test("bar signals separate room transfers, multiple units and actual reservation notes",()=>{
+ const old={habitacion_id:1,segment_role:"previous_room",moved_to_room_id:2}
+ const now={habitacion_id:2,segment_role:"active_room",moved_from_room_id:1}
+ const item={habitacion_id:2,habitaciones_ids:[2],_reservation_room_ids:[1,2],habitaciones_detalle:[old,now],notas:"  "}
+ assert.deepEqual(planningBarSignals(item,now),{split:true,units:1,hasNote:false})
+ assert.equal(planningBarSignals(item,old).split,true)
+ assert.deepEqual(planningBarSignals({...item,_reservation_room_ids:[1,2,3],notas:"Ver recepción"},now),{split:true,units:2,hasNote:true})
+ assert.deepEqual(planningBarSignals({habitacion_id:1,habitaciones_ids:[1,2]},{}),{split:false,units:2,hasNote:false})
+ assert.equal(normalizePlanningPreferences({showSources:false}).showSources,false)
+ assert.equal(normalizePlanningPreferences({}).showSources,true)
+})
