@@ -55,7 +55,7 @@ export const MODULE_GROUPS=Object.freeze([
  {id:"ia",name:"Inteligencia artificial",icon:"spark",ids:["ai","whatsapp"],copy:"Asistencia comercial y agentes para la operación hotelera."},
  {id:"distribution",name:"Distribución y web",icon:"globe",ids:["booking_engine","channel_manager","website_booking"],copy:"Herramientas para ampliar los canales de venta directa e indirecta."},
  {id:"revenue",name:"Ingresos",icon:"chart",ids:["revenue"],copy:"Herramientas previstas para optimizar ingresos y servicios adicionales."},
- {id:"operations",name:"Operación",icon:"tool",ids:["automations","keys_access"],copy:"Coordinación de tareas, incidencias y accesos."},
- {id:"commercial",name:"Gestión comercial",icon:"people",ids:["guest_crm"],copy:"Relaciones con huéspedes y organización de grupos."},
+ {id:"operations",name:"Operación",icon:"tool",ids:["automations","keys_access"],copy:"Flujos avanzados, integraciones y accesos."},
+ {id:"commercial",name:"Gestión comercial",icon:"people",ids:["guest_crm"],copy:"Segmentación, campañas y seguimiento comercial."},
  {id:"administration",name:"Administración",icon:"wallet",ids:["arca","intelligence"],copy:"Facturación fiscal y análisis de propiedades autorizadas."}
 ].map(g=>Object.freeze({...g,ids:Object.freeze(g.ids)})))
