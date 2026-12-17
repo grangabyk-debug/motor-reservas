@@ -12,14 +12,14 @@ export default function ReservationExtrasPicker({propertyId,draft,setDraft,roomC
  let quote=null;try{quote=extraQuote(lines,nights,vatRate)}catch{}
  const stale=lines.some(line=>!extraMatches(line,catalog.find(row=>String(row.id)===String(line.id))))
  const valid=!lines.length||(allowed&&status==="ready"&&!stale&&!!quote)
- useEffect(()=>{onValidity(valid);return()=>onValidity(false)},[valid,onValidity])
+ useEffect(()=>{onValidity(valid);},[valid,onValidity])
  const change=(id,quantity)=>setDraft(d=>({...d,extraLines:(d.extraLines||[]).map(l=>l.id===id?{...l,quantity}:l)}))
  const remove=id=>setDraft(d=>({...d,extraLines:(d.extraLines||[]).filter(l=>l.id!==id)}))
  function add(){const item=catalog.find(l=>String(l.id)===selected);if(!item||!allowed||lines.length>=30||lines.some(l=>l.id===item.id))return
  const quantity=item.charge_mode.includes("person")?Math.max(1,Math.min(999,Number(draft.guests)||1)):1
  setDraft(d=>({...d,extraLines:[...(d.extraLines||[]),{...item,quantity}]}));setSelected("")}
- if(!allowed&&!lines.length)return <section className={s.extraSection}><b>Servicios adicionales</b><small>En reservas múltiples, tentativas o provenientes de presupuestos, agregalos desde el folio después de crear la reserva.</small></section>
- return <section className={s.extraSection} aria-label="Servicios adicionales"><div className={s.dailyToolbar}><b>Servicios adicionales (opcional)</b><strong>{quote?money(quote.total):"—"}</strong></div><small>Cargos para toda la estadía, en el folio de la habitación. No se realiza ningún cobro.</small>
+ if(!allowed&&!lines.length)return <section className={s.extraSection}><b>Servicios adicionales</b><small>En reservas tentativas o provenientes de presupuestos, agregalos desde el folio después de crear la reserva.</small></section>
+ return <section className={s.extraSection} aria-label="Servicios adicionales"><div className={s.dailyToolbar}><b>Servicios adicionales (opcional)</b><strong>{quote?money(quote.total):"—"}</strong></div><small>Cargos para toda la estadía, en el folio de la primera habitación. No se realiza ningún cobro.</small>
  {status==="loading"&&<small role="status">Consultando catálogo…</small>}{status==="error"&&<div role="alert">No se pudo consultar el catálogo. <button type="button" onClick={()=>setRetry(x=>x+1)}>Reintentar</button></div>}
  {status==="ready"&&allowed&&<div className={s.extraSelect}><select aria-label="Producto o servicio" value={selected} onChange={e=>setSelected(e.target.value)} disabled={saving}><option value="">Elegí un producto o servicio</option>{catalog.filter(row=>!lines.some(l=>l.id===row.id)).map(row=><option key={row.id} value={row.id}>{row.name} · {EXTRA_MODES[row.charge_mode]} · {money(Math.round(Number(row.amount)*(1+vatRate/100)*100)/100)}</option>)}</select><button type="button" className={s.addPrimary} disabled={!selected||saving||lines.length>=30} onClick={add}>Agregar</button></div>}
  {status==="ready"&&!catalog.length&&<small>No hay servicios activos con precio positivo.</small>}

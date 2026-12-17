@@ -13,5 +13,5 @@ export function extraQuote(lines=[],nights,vatRate=0){
  })
  return {rows,lines:rows.map(l=>({catalog_id:l.id,quantity:l.quantity})),net:round(rows.reduce((s,l)=>s+l.net,0)),tax:round(rows.reduce((s,l)=>s+l.tax,0)),total:round(rows.reduce((s,l)=>s+l.total,0))}
 }
-export const extrasAllowed=(draft,roomCount)=>!draft.quoteId&&roomCount===1&&["confirmada","pendiente"].includes(draft.status||"confirmada")
+export const extrasAllowed=(draft,roomCount)=>!draft.quoteId&&roomCount>=1&&roomCount<=5&&["confirmada","pendiente"].includes(draft.status||"confirmada")
 export const extraMatches=(line,row)=>eligibleExtra(row)&&String(row.id)===String(line.id)&&Number(row.amount)===Number(line.amount)&&row.charge_mode===line.charge_mode&&row.category===line.category

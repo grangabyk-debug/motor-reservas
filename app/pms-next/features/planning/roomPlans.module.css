@@ -1,0 +1,10 @@
+.box{display:grid;gap:12px;margin-top:16px;font-size:13px;color:var(--text)}
+.box fieldset{min-width:0;border:1px solid var(--line);padding:8px;border-radius:12px;margin:0}
+.box legend{font-weight:600;padding:0 6px}
+.box fieldset label{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;padding:10px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+.box fieldset input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.box label[data-active=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panelSolid))}
+.box small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:3px}
+.box strong{text-align:right}
+.box button{background:transparent;color:inherit;border:0;text-decoration:underline;cursor:pointer;padding:8px}
+@media(max-width:520px){.box fieldset label{grid-template-columns:18px 1fr}.box strong{grid-column:2;text-align:left}}
