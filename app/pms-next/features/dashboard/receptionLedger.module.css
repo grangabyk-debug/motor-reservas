@@ -21,3 +21,44 @@
 .desk .ring{width:min(116px,100%)}
 @container(max-width:680px){.desk .layout{grid-template-columns:minmax(0,1fr)}.desk .side{grid-template-columns:1fr}.desk .dateCard{display:none}.desk .inventory{grid-template-columns:80px minmax(0,1fr)}.desk .inventory>small{grid-column:1/-1}.dailyColumn .activity{padding:10px}}
 :global([data-theme="light"]) .desk .splitAction button{background:#fff4d9;color:#593c10;border-color:#e3be75}:global([data-theme="light"]) .desk .splitAction button:hover{background:#ffda8e}
+
+/* Reception movement tabs share the compact navigation and keyboard behavior. */
+.tabs>button[data-movement="arrival"]{
+ --flow-ink:#075c45;--flow-edge:#15845f;--flow-badge:#087456;--flow-wash:#29bb86
+}
+.tabs>button[data-movement="departure"]{
+ --flow-ink:#812340;--flow-edge:#a43b5b;--flow-badge:#93314e;--flow-wash:#db6084
+}
+:global([data-theme="dark"]) .tabs>button[data-movement="arrival"]{
+ --flow-ink:#a2f4d6;--flow-edge:#50d3a5;--flow-badge:#126346
+}
+:global([data-theme="dark"]) .tabs>button[data-movement="departure"]{
+ --flow-ink:#ffd1df;--flow-edge:#f18ba9;--flow-badge:#89314e
+}
+:global(#hl-desk) .tabs>button[data-movement]{
+ --flow-strength:10%;--flow-border:26%;
+ --flow-fill:color-mix(in srgb,var(--flow-wash) var(--flow-strength),var(--panelSolid));
+ background:
+  radial-gradient(circle at 100% 0,color-mix(in srgb,var(--flow-wash) 12%,transparent) 0 40px,transparent 41px),
+  linear-gradient(115deg,color-mix(in srgb,var(--flow-fill) 60%,var(--panelSolid)),var(--flow-fill))!important;
+ color:var(--flow-ink)!important;
+ border-color:color-mix(in srgb,var(--flow-edge) var(--flow-border),var(--panelSolid))!important;
+ border-radius:9px;font-weight:650;font-variant-numeric:tabular-nums
+}
+:global(#hl-desk) .tabs>button[data-movement]:hover{--flow-strength:15%;--flow-border:55%}
+:global(#hl-desk) .tabs>button[data-movement][aria-pressed="true"]{
+ --flow-strength:22%;--flow-border:100%;font-weight:750;
+ box-shadow:inset 0 -3px var(--flow-edge)!important
+}
+.tabs>button[data-movement] .tabNumbers{width:100%;min-width:0}
+.desk .tabs>button[data-movement] .tabNumbers b{color:var(--flow-ink)}
+.tabs>button[data-movement] .pendingBadge{background:var(--flow-badge);color:#fff}
+.tabs>button[data-movement] .completeBadge{border-color:var(--flow-edge);color:var(--flow-ink)}
+.movementIcon{margin-left:auto;flex:0 1 19px;min-width:0;pointer-events:none}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .movementIcon path:last-child{transition:transform .16s ease-out}
+ .tabs>button:hover .movementIcon path:last-child{transform:translateX(1.5px)}
+}
+@media(forced-colors:active){
+ .tabs>button[data-movement][aria-pressed="true"]{text-decoration:underline;text-underline-offset:3px}
+}
