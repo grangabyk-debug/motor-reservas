@@ -1,53 +1,123 @@
 "use client"
 
-import{useEffect,useState}from"react"
-import{supabase}from"../../../../lib/supabase"
-import{roomArrivalState,roomSelection,needsArrivalConfirmation,arrivalStatusAllowsCheckin}from"./reservationRoomArrivalModel.mjs"
+import {useEffect,useLayoutEffect,useRef,useState} from "react"
+import {supabase} from "../../../../lib/supabase"
+import {paidTotal} from "../../../pms-shared/core/paymentStatus.mjs"
+import {roomArrivalState,roomSelection,needsArrivalConfirmation,arrivalStatusAllowsCheckin,checkinGate} from "./reservationRoomArrivalModel.mjs"
+import {exportFinanceModel} from "./reservationExportFinance.mjs"
+import styles from "./reservationCheckin.module.css"
 
-const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(`${value}T12:00:00`)):"—"
-const statusLabel=value=>value==="alojado"?"En hotel":value==="finalizada"?"Finalizada":value==="cancelada"?"Cancelada":value==="tentativa"?"Tentativa":value==="pendiente"?"Pendiente":"Confirmada"
-const todayKey=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
-const validPayment=row=>!["anulado","cancelado","void","rechazado","cancelled"].includes(String(row?.estado||"").toLowerCase())
-function StateIcon({tone}){const stroke=tone==="ok"?"#268357":tone==="block"?"#c84658":"#a87916";return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke={stroke} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tone==="ok"?<><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 8.5"/></>:tone==="block"?<><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></>:<><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></>}</svg>}
+const fmtDate=value=>{if(!value)return "—";const d=new Date(`${String(value).slice(0,10)}T12:00:00`);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"}).format(d)}
+const statusLabel=value=>({alojado:"En hotel",finalizada:"Finalizada",cancelada:"Cancelada",tentativa:"Tentativa",pendiente:"Pendiente",confirmada:"Confirmada"}[value]||"Sin confirmar")
+const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+const money=(amount,currency)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:2}).format(amount)
+const roomLabel=room=>({libre:"Libre",limpia:"Limpia",inspeccionada:"Inspeccionada",sucia:"Sucia"}[String(room.estado||"").toLowerCase()]||"No disponible")
+const isBlocked=room=>room.activa===false||!["libre","limpia","inspeccionada","sucia"].includes(String(room.estado||"").toLowerCase())
 
-export default function ReservationCheckinDialog({item,onClose,onConfirm,onHousekeeping,onConfirmReservation,saving,error}){
-  const[guests,setGuests]=useState([]),[payments,setPayments]=useState([]),[policy,setPolicy]=useState("allow"),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(""),[freshRooms,setFreshRooms]=useState(null),[confirmedDirty,setConfirmedDirty]=useState(false),[operationalDay,setOperationalDay]=useState(""),[selectedRooms,setSelectedRooms]=useState([])
-  const day=operationalDay||todayKey(),arrivalState=roomArrivalState(item,day),candidates=freshRooms??(item?.rooms?.length?item.rooms:[item?.room].filter(Boolean)),pendingRooms=candidates.filter(room=>arrivalState.pending.includes(String(room.id))),chosen=roomSelection(arrivalState,selectedRooms),assigned=pendingRooms.filter(room=>chosen.includes(Number(room.id))),dirty=assigned.filter(room=>String(room.estado||"").toLowerCase()==="sucia"),blocked=assigned.filter(room=>room.activa===false||!["libre","limpia","inspeccionada","sucia"].includes(String(room.estado||"").toLowerCase()))
-  useEffect(()=>{
-    if(!item?.id||!item?.property_id){setGuests([]);setPayments([]);setPolicy("allow");setLoading(false);setLoadError("");return}
-    let cancelled=false;setLoading(true);setLoadError("");setFreshRooms(null);setConfirmedDirty(false);setOperationalDay("");setSelectedRooms([])
-    ;(async()=>{try{const[g,p,s,r,d]=await Promise.all([
-      supabase.from("hotel_reservation_guests").select("id,role,full_name,document_number,document_front_path,document_back_path,checked_out_at").eq("property_id",item.property_id).eq("reservation_id",item.id),
-      supabase.from("pagos").select("id,monto,refunded_amount,estado,moneda").eq("property_id",item.property_id).eq("reserva_id",item.id),
-      supabase.from("property_settings").select("settings").eq("property_id",item.property_id).maybeSingle(),
-      supabase.from("habitaciones").select("id,nombre,estado,activa").eq("property_id",item.property_id).in("id",item.habitaciones_ids?.length?item.habitaciones_ids:[item.habitacion_id].filter(Boolean)),
-      supabase.rpc("hl_operational_date",{p_property_id:item.property_id}),
-    ]);if(d.error)throw d.error;if(g.error)throw g.error;if(p.error)throw p.error;if(s.error)throw s.error;if(r.error)throw r.error;if(cancelled)return;setFreshRooms(r.data||[]);const actualDay=item.tipo_estadia==="day_use"?todayKey():String(d.data||"");if(!/^\d{4}-\d{2}-\d{2}$/.test(actualDay))throw Error("No se pudo determinar el día operativo.");setOperationalDay(actualDay);setSelectedRooms(roomArrivalState(item,actualDay).eligible);setGuests(g.data||[]);setPayments(p.data||[]);setPolicy(s.data?.settings?.preferences?.checkin_dirty_room_policy||"allow")}catch(err){if(!cancelled)setLoadError(err?.message||"No se pudo completar el control previo.")}finally{if(!cancelled)setLoading(false)}})();return()=>{cancelled=true}
-  },[item?.id,item?.property_id])
-  if(!item)return null
-  const today=day,future=String(item.fecha_entrada||"")>today,past=String(item.fecha_salida||"")<today,activeGuests=guests.filter(g=>!g.checked_out_at),hasContact=Boolean(String(item.email_huesped||"").trim()||String(item.telefono_huesped||"").trim()),hasDocument=Boolean(item.dni_huesped||activeGuests.some(g=>g.document_number||g.document_front_path||g.document_back_path)),guestTarget=Math.max(1,Number(item.cantidad_huespedes)||1),guestReady=activeGuests.length>=guestTarget,paid=payments.filter(p=>validPayment(p)&&String(p.moneda||item.moneda||"ARS")===String(item.moneda||"ARS")).reduce((sum,p)=>sum+Math.max(0,Number(p.monto||0)-Number(p.refunded_amount||0)),0),hasGuarantee=paid>0||Boolean(item.garantia_tipo||item.garantia_ultimos4),dirtyBlocked=dirty.length>0&&policy==="block"
-  const needsConfirmation=needsArrivalConfirmation(item),allowedStatus=arrivalStatusAllowsCheckin(item)
-  const checks=[
-    {label:"Confirmación de reserva",detail:needsConfirmation?"Confirmá la reserva antes de registrar el ingreso.":allowedStatus?"La reserva admite check-in.":"El estado actual no admite ingreso.",tone:allowedStatus?"ok":"block"},
-    {label:"Fecha de llegada",detail:future?`La llegada es ${fmtDate(item.fecha_entrada)}.`:past?"La estadía quedó fuera de fecha.":"Fecha válida para realizar el check-in.",tone:future||past?"block":"ok"},
-    {label:"Huésped y contacto",detail:hasContact?"Hay email o teléfono disponible.":"Falta email o teléfono. Se puede completar desde la ficha del huésped.",tone:hasContact?"ok":"warn"},
-    {label:"Documento",detail:hasDocument?"Hay identificación registrada.":"Documento pendiente. No bloquea salvo política interna del hotel.",tone:hasDocument?"ok":"warn"},
-    {label:"Pasajeros",detail:guestReady?`${activeGuests.length} pasajero${activeGuests.length===1?"":"s"} cargado${activeGuests.length===1?"":"s"}.`:`Hay ${activeGuests.length} de ${guestTarget} pasajeros cargados.`,tone:guestReady?"ok":"warn"},
-    {label:"Habitación",detail:item.planning_pending_rooms?.length?"Completá la asignación de habitaciones en Planning antes del ingreso.":!assigned.length?"No hay habitación asignada.":blocked.length?`Revisar ${blocked.map(r=>r.nombre).join(", ")}.`:`${assigned.length} habitación${assigned.length===1?"":"es"} asignada${assigned.length===1?"":"s"}.`,tone:item.planning_pending_rooms?.length||!assigned.length||blocked.length?"block":"ok"},
-    {label:"Housekeeping",detail:dirty.length?`${dirty.map(r=>r.nombre).join(", ")} figura${dirty.length===1?"":"n"} como sucia${dirty.length===1?"":"s"}. Política: ${policy==="block"?"bloquear":policy==="manager_only"?"requiere supervisor":"advertir"}.`:"Habitaciones sin alerta de limpieza.",tone:dirtyBlocked?"block":dirty.length?"warn":"ok"},
-    {label:"Pago o garantía",detail:hasGuarantee?paid>0?`Hay pagos registrados por ${new Intl.NumberFormat("es-AR",{style:"currency",currency:item.moneda||"ARS",maximumFractionDigits:0}).format(paid)}.`:"Hay garantía registrada.":"No hay prepago ni garantía registrada.",tone:hasGuarantee?"ok":"warn"},
-  ]
-  const canConfirm=allowedStatus&&Boolean(operationalDay)&&chosen.length>0&&assigned.length===chosen.length&&!blocked.length&&!future&&!past&&!dirtyBlocked&&!loadError&&(!dirty.length||confirmedDirty)
-  const overlay={position:"fixed",inset:0,zIndex:270,display:"grid",placeItems:"center",padding:18,background:"rgba(19,28,46,.38)",backdropFilter:"blur(12px) saturate(1.08)"},panel={width:"min(680px,calc(100vw - 28px))",maxHeight:"92vh",overflow:"auto",border:"1px solid color-mix(in srgb,var(--line) 82%,#fff)",borderRadius:22,background:"color-mix(in srgb,var(--panelSolid) 97%,transparent)",boxShadow:"0 28px 80px rgba(17,28,52,.3)"},button={height:40,padding:"0 14px",border:"1px solid var(--line)",borderRadius:11,background:"var(--panelSolid)",color:"var(--text)",font:"inherit",fontSize:11,fontWeight:850,cursor:saving?"wait":"pointer"},stateCard={flex:"1 1 150px",padding:"12px 13px",border:"1px solid var(--line)",borderRadius:12,background:"var(--panelSolid)"}
-  return <div style={overlay} role="dialog" aria-modal="true" aria-label="Confirmar check-in"><section style={panel}>
-    <header style={{display:"flex",justifyContent:"space-between",gap:16,padding:"18px 20px 14px",borderBottom:"1px solid var(--line)"}}><div><small style={{display:"block",fontSize:10,fontWeight:900,letterSpacing:".12em",color:"var(--accent)",marginBottom:5}}>CHECK-IN · CONTROL PREVIO</small><h2 style={{margin:0,fontSize:20}}>¿Listo para recibir al huésped?</h2><p style={{margin:"6px 0 0",fontSize:11,color:"var(--muted)"}}>{item.nombre_huesped} · Reserva {item.numero_reserva||item.id}</p></div><button type="button" onClick={onClose} disabled={saving} style={{...button,width:38,padding:0}}>×</button></header>
-    <div style={{padding:"18px 20px"}}><div style={{display:"flex",alignItems:"stretch",gap:9,flexWrap:"wrap"}}><article style={stateCard}><small style={{fontSize:10,color:"var(--muted)"}}>ESTADO ACTUAL</small><b style={{display:"block",marginTop:5,fontSize:15}}>{statusLabel(item.estado)}</b></article><div aria-hidden="true" style={{display:"grid",placeItems:"center",fontSize:18,color:"var(--muted)",padding:"0 2px"}}>→</div><article style={{...stateCard,borderColor:"color-mix(in srgb,#28a66a 34%,var(--line))",background:"color-mix(in srgb,#28a66a 6%,var(--panelSolid))"}}><small style={{fontSize:10,color:"var(--muted)"}}>NUEVO ESTADO</small><b style={{display:"block",marginTop:5,fontSize:15,color:"#218b59"}}>En hotel</b></article></div>
-      <div style={{marginTop:12,padding:"11px 12px",border:"1px solid var(--line)",borderRadius:12,background:"color-mix(in srgb,var(--bg) 40%,var(--panelSolid))"}}><small style={{display:"block",fontSize:9,fontWeight:900,letterSpacing:".08em",color:"var(--muted)"}}>LISTO PARA CHECK-IN</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(255px,1fr))",gap:7,marginTop:8}}>{checks.map(check=><article key={check.label} style={{display:"grid",gridTemplateColumns:"22px 1fr",gap:7,padding:"8px 9px",border:"1px solid var(--line)",borderRadius:10,background:"var(--panelSolid)"}}><span style={{paddingTop:1}}><StateIcon tone={check.tone}/></span><span><b style={{display:"block",fontSize:10.3}}>{check.label}</b><small style={{display:"block",marginTop:2,fontSize:9.2,lineHeight:1.4,color:"var(--muted)"}}>{check.detail}</small></span></article>)}</div></div>
-      <div style={{marginTop:10,padding:"10px 11px",border:"1px solid var(--line)",borderRadius:11,background:"var(--panelSolid)",fontSize:10.3,lineHeight:1.5}}><b>{assigned.length?`Habitación${assigned.length>1?"es":""}: ${assigned.map(room=>room.nombre).join(", ")}`:"Sin habitación asignada"}</b><span style={{display:"block",marginTop:2,color:"var(--muted)"}}>Estadía: {fmtDate(item.fecha_entrada)} → {fmtDate(item.fecha_salida)}</span></div>
-      {pendingRooms.length>1&&<fieldset style={{marginTop:12,border:"1px solid var(--line)",borderRadius:12,padding:12}}><legend>Habitaciones que ingresan</legend><div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:8}}><button type="button" disabled={saving||loading} onClick={()=>{setSelectedRooms(arrivalState.eligible);setConfirmedDirty(false)}}>Seleccionar todas las habilitadas</button><button type="button" disabled={saving||loading} onClick={()=>{setSelectedRooms([]);setConfirmedDirty(false)}}>Limpiar selección</button></div>{pendingRooms.map(room=>{const id=String(room.id),eligible=arrivalState.eligible.includes(id);return <label key={id} style={{display:"flex",gap:8,alignItems:"center",padding:"6px 0"}}><input type="checkbox" checked={selectedRooms.includes(id)} disabled={saving||loading||!eligible} onChange={e=>{setSelectedRooms(prev=>e.target.checked?[...prev,id]:prev.filter(x=>x!==id));setConfirmedDirty(false)}}/>{room.nombre} · {eligible?room.estado:"Fuera de fecha"}</label>})}<small>Ingresan únicamente las habitaciones seleccionadas. Las demás permanecen pendientes.</small></fieldset>}
-      {dirty.length>0&&!dirtyBlocked&&<div role="alert" style={{marginTop:12,padding:13,border:"1px solid #d9902f",borderRadius:12,background:"color-mix(in srgb,#d9902f 9%,var(--panelSolid))",fontSize:12,lineHeight:1.55}}><b>¿Deseás hacer el check-in con habitación sucia?</b><p style={{margin:"5px 0 9px"}}>{dirty.map(r=>r.nombre).join(", ")} · Se registrará el ingreso excepcional. La habitación continuará sucia hasta que Housekeeping la limpie.</p><label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={confirmedDirty} onChange={e=>setConfirmedDirty(e.target.checked)} disabled={saving}/> Confirmo que deseo ingresar al huésped igualmente.</label></div>}
-      {(error||loadError)?<div style={{marginTop:11,padding:"11px 12px",border:"1px solid color-mix(in srgb,#e45c70 40%,var(--line))",borderRadius:12,background:"color-mix(in srgb,#ef6579 7%,var(--panelSolid))",fontSize:11,lineHeight:1.5,color:"#d84960"}}>{error||loadError}</div>:null}
-      <div style={{display:"flex",justifyContent:"flex-end",gap:8,flexWrap:"wrap",marginTop:18,paddingTop:14,borderTop:"1px solid var(--line)"}}><button type="button" onClick={onClose} disabled={saving} style={button}>Cancelar</button>{needsConfirmation&&onConfirmReservation&&<button type="button" disabled={saving||loading||Boolean(loadError)} onClick={onConfirmReservation} style={button}>Confirmar reserva</button>}{(dirty.length||blocked.length)&&onHousekeeping?<button type="button" onClick={onHousekeeping} disabled={saving} style={button}>Ir a Housekeeping</button>:null}<button type="button" onClick={()=>onConfirm(confirmedDirty,chosen)} disabled={saving||loading||!canConfirm} style={{...button,borderColor:"var(--accent)",background:"var(--accent)",color:"#fff",opacity:canConfirm&&!loading?1:.5}}>{saving?"Haciendo check-in…":loading?"Comprobando…":dirty.length?"Confirmar ingreso excepcional":"Confirmar check-in"}</button></div>
-    </div>
-  </section></div>
+function StateIcon({tone}){
+ return <svg className={styles.stateIcon} viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/>{tone==="ok"?<path d="m8 12 2.5 2.5L16.5 8.5"/>:tone==="block"?<path d="m9 9 6 6m0-6-6 6"/>:<path d="M12 7v6m0 4h.01"/>}</svg>
+}
+
+function Control({label,detail,tone,action,onAction,busy}){
+ return <li className={styles.control} data-tone={tone}>
+   <StateIcon tone={tone}/>
+   <div className={styles.controlText}><strong>{label}</strong><span>{detail}</span></div>
+   {action?<button type="button" className={styles.link} onClick={onAction} disabled={busy}>{action}<span aria-hidden="true"> ›</span></button>:<span className={styles.result}>{tone==="ok"?"Listo":tone==="block"?"Requerido":"Pendiente"}</span>}
+ </li>
+}
+
+async function readFolio(item){
+ // Advisory only, no folio creation/reconciliation and no mutations on opening.
+ try{
+  const [f,i,a]=await Promise.all([
+   supabase.from("hotel_folios").select("id,reservation_id,currency,status").eq("property_id",item.property_id).eq("reservation_id",item.id).neq("status","void"),
+   supabase.from("hotel_folio_items").select("reservation_id,folio_id,total,currency,status").eq("property_id",item.property_id).eq("reservation_id",item.id),
+   supabase.from("hotel_folio_payment_allocations").select("reservation_id,folio_id,amount,currency").eq("property_id",item.property_id).eq("reservation_id",item.id),
+  ])
+  if(f.error||i.error||a.error||!f.data?.length)return null
+  const ids=new Set(f.data.map(row=>String(row.id))),items=(i.data||[]).filter(row=>ids.has(String(row.folio_id))),allocations=(a.data||[]).filter(row=>ids.has(String(row.folio_id)))
+  // An empty ledger is not proof that the stay is paid.
+  if(!items.some(row=>row.status==="active")|| (i.data||[]).length>=1000 || (a.data||[]).length>=1000)return null
+  const model=exportFinanceModel([item],{folios:f.data,items,allocations,deposits:[]})
+  return [...(model.byId.get(String(item.id))?.folios||[])].map(([currency,cents])=>({currency,amount:cents/100}))
+ }catch{return null}
+}
+
+export default function ReservationCheckinDialog({item,onClose,onConfirm,onHousekeeping,onConfirmReservation,onResolve,saving,error}){
+ const[guests,setGuests]=useState([]),[payments,setPayments]=useState([]),[policy,setPolicy]=useState("allow"),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(""),[freshRooms,setFreshRooms]=useState(null),[confirmedDirty,setConfirmedDirty]=useState(false),[operationalDay,setOperationalDay]=useState(""),[selectedRooms,setSelectedRooms]=useState([]),[folio,setFolio]=useState(null),[folioLoading,setFolioLoading]=useState(true),[retry,setRetry]=useState(0)
+ const dialog=useRef(null),heading=useRef(null)
+ useLayoutEffect(()=>{
+  const node=dialog.current
+  if(!node)return
+  node.showModal()
+  heading.current?.focus({preventScroll:true})
+  return()=>{if(node.open)node.close()}
+ },[])
+ const day=operationalDay||todayKey(),arrivalState=roomArrivalState(item,day),candidates=freshRooms??(item?.rooms?.length?item.rooms:[item?.room].filter(Boolean)),pendingRooms=candidates.filter(room=>arrivalState.pending.includes(String(room.id))),chosen=roomSelection(arrivalState,selectedRooms),assigned=pendingRooms.filter(room=>chosen.includes(Number(room.id))),dirty=assigned.filter(room=>String(room.estado||"").toLowerCase()==="sucia"),blocked=assigned.filter(isBlocked)
+
+ useEffect(()=>{
+  if(!item?.id||!item?.property_id){setLoading(false);setLoadError("No se pudo identificar la reserva.");return}
+  let cancelled=false
+  setLoading(true);setLoadError("");setFreshRooms(null);setConfirmedDirty(false);setOperationalDay("");setSelectedRooms([]);setFolio(null);setFolioLoading(true)
+  const roomIds=item.habitaciones_ids?.length?item.habitaciones_ids:[item.habitacion_id].filter(Boolean)
+  ;(async()=>{try{
+   const[g,p,s,r,d]=await Promise.all([
+    supabase.from("hotel_reservation_guests").select("id,role,full_name,document_number,document_front_path,document_back_path,checked_out_at").eq("property_id",item.property_id).eq("reservation_id",item.id),
+    supabase.from("pagos").select("id,monto,refunded_amount,estado,moneda").eq("property_id",item.property_id).eq("reserva_id",item.id),
+    supabase.from("property_settings").select("settings").eq("property_id",item.property_id).maybeSingle(),
+    roomIds.length?supabase.from("habitaciones").select("id,nombre,estado,activa").eq("property_id",item.property_id).in("id",roomIds):Promise.resolve({data:[]}),
+    supabase.rpc("hl_operational_date",{p_property_id:item.property_id}),
+   ])
+   if(d.error)throw d.error;if(g.error)throw g.error;if(p.error)throw p.error;if(s.error)throw s.error;if(r.error)throw r.error;if(cancelled)return
+   const actualDay=item.tipo_estadia==="day_use"?todayKey():String(d.data||"")
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(actualDay))throw Error("No se pudo determinar el día operativo.")
+   setFreshRooms(r.data||[]);setOperationalDay(actualDay);setSelectedRooms(roomArrivalState(item,actualDay).eligible);setGuests(g.data||[]);setPayments(p.data||[]);setPolicy(s.data?.settings?.preferences?.checkin_dirty_room_policy||"allow")
+  }catch(err){if(!cancelled)setLoadError(err?.message||"No se pudo completar el control previo.")}
+  finally{if(!cancelled)setLoading(false)}})()
+  readFolio(item).then(value=>{if(!cancelled){setFolio(value);setFolioLoading(false)}})
+  return()=>{cancelled=true}
+ },[item?.id,item?.property_id,retry])
+
+ if(!item)return null
+ const {future,past,dirtyBlocked,canConfirm}=checkinGate({item,operationalDay:operationalDay||day,chosen,assigned,blocked,dirty,policy,confirmedDirty,loadError:loadError||(!operationalDay?"Día operativo no comprobado":""),loading})
+ const needsConfirmation=needsArrivalConfirmation(item),allowedStatus=arrivalStatusAllowsCheckin(item),activeGuests=guests.filter(g=>!g.checked_out_at),hasContact=Boolean(String(item.email_huesped||"").trim()||String(item.telefono_huesped||"").trim()),hasDocument=Boolean(item.dni_huesped||activeGuests.some(g=>g.document_number||g.document_front_path||g.document_back_path)),guestTarget=Math.max(1,Number(item.cantidad_huespedes)||1),guestReady=activeGuests.length>=guestTarget
+ const paid=paidTotal(payments.filter(p=>String(p.moneda||item.moneda||"ARS")===String(item.moneda||"ARS"))),hasGuarantee=paid>0||Boolean(item.garantia_tipo||item.garantia_ultimos4)
+ const outstanding=folio?.some(row=>row.amount>.01),financeDetail=folioLoading?"Consultando cuenta…":folio?.length?folio.map(row=>row.amount>.01?`Pendiente ${money(row.amount,row.currency)}`:row.amount<-.01?`A favor ${money(-row.amount,row.currency)}`:`Sin saldo (${row.currency})`).join(" · ")+(!hasGuarantee?" · Sin prepago o garantía":""):"Saldo no verificado"+(!hasGuarantee?" · Sin prepago o garantía":"")
+ const missingRoom=item.planning_pending_rooms?.length||!assigned.length||assigned.length!==chosen.length||blocked.length
+ const resolve=(target)=>onResolve?.(target)
+ const checks=[
+  {label:"Estado de la reserva",detail:needsConfirmation?"Confirmá la reserva para poder ingresar.":allowedStatus?"Admite check-in.":"El estado actual no permite el ingreso.",tone:allowedStatus?"ok":"block",action:needsConfirmation&&onConfirmReservation?"Confirmar reserva":null,onAction:onConfirmReservation},
+  {label:"Fecha de llegada",detail:future?`Llegada prevista para el ${fmtDate(item.fecha_entrada)}.`:past?"La estadía quedó fuera de fecha.":"Fecha habilitada para el ingreso.",tone:future||past?"block":"ok",action:(future||past)&&onResolve?"Editar estadía":null,onAction:()=>resolve("stay")},
+  {label:"Datos de contacto",detail:hasContact?"Correo o teléfono registrado.":"Falta correo o teléfono.",tone:hasContact?"ok":"warn",action:!hasContact&&onResolve?"Completar":null,onAction:()=>resolve("details")},
+  {label:"Identificación",detail:hasDocument?"Documento o identificación registrada.":"Falta registrar el documento.",tone:hasDocument?"ok":"warn",action:!hasDocument&&onResolve?"Completar":null,onAction:()=>resolve("details")},
+  {label:"Pasajeros",detail:`${activeGuests.length} de ${guestTarget} pasajeros registrados.`,tone:guestReady?"ok":"warn"},
+  {label:"Asignación de habitación",detail:item.planning_pending_rooms?.length?"Hay habitaciones pendientes de asignar en Planning.":!chosen.length?"Seleccioná una habitación habilitada para ingresar.":missingRoom?blocked.length?`Revisar ${blocked.map(r=>r.nombre).join(", ")}.`:"Falta validar la asignación.":`${assigned.length} habitación${assigned.length===1?"":"es"} asignada${assigned.length===1?"":"s"}.`,tone:missingRoom?"block":"ok",action:missingRoom&&onResolve?"Revisar":null,onAction:()=>resolve("stay")},
+  {label:"Limpieza",detail:dirty.length?`${dirty.map(r=>r.nombre).join(", ")} · ${dirtyBlocked?"Ingreso bloqueado por política del hotel":policy==="manager_only"?"Requiere autorización de un supervisor":"Requiere confirmación excepcional"}.`:"Sin alertas de limpieza en la selección.",tone:dirtyBlocked?"block":dirty.length?"warn":"ok",action:(dirty.length||blocked.length)&&onHousekeeping?"Housekeeping":null,onAction:onHousekeeping},
+  {label:"Saldo y garantía",detail:financeDetail,tone:!folioLoading&&folio?.length&&!outstanding&&hasGuarantee?"ok":"warn",action:onResolve?"Ver folio":null,onAction:()=>resolve("folio")},
+ ]
+ const blockers=checks.filter(c=>c.tone==="block").length,warnings=checks.filter(c=>c.tone==="warn").length
+ const busy=saving||loading||Boolean(loadError)
+ return <dialog ref={dialog} className={styles.dialog} aria-labelledby="reservation-checkin-title" onCancel={e=>{e.preventDefault();if(!saving)onClose()}}>
+  <header className={styles.header}>
+   <div className={styles.heading}><div className={styles.headerIcon} aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M4 12h11m-4-4 4 4-4 4"/></svg></div><div><h2 ref={heading} tabIndex={-1} id="reservation-checkin-title">Registrar check-in</h2><p>{item.nombre_huesped||"Huésped"} <span aria-hidden="true">·</span> {item.numero_reserva||item.id}</p></div></div>
+   <button type="button" className={styles.close} aria-label="Cerrar check-in" title="Cerrar" onClick={onClose} disabled={saving}>×</button>
+  </header>
+  <div className={styles.body} aria-busy={loading}>
+   <div className={styles.summary}>
+    <div><span className={styles.meta}>Estadía</span><strong>{fmtDate(item.fecha_entrada)} <span className={styles.dateArrow}>→</span> {fmtDate(item.fecha_salida)}</strong><span className={styles.meta}>{guestTarget} huésped{guestTarget===1?"":"es"} · {assigned.length?assigned.map(r=>r.nombre).join(", "):"Sin selección de habitación"}</span></div>
+    <div className={styles.transition}><span className={styles.meta}>Estado de la reserva</span><div><span className={styles.status}>{statusLabel(item.estado)}</span><span aria-hidden="true" className={styles.dateArrow}>→</span><span className={styles.nextStatus}>En hotel</span></div></div>
+   </div>
+   {loading?<div role="status" className={styles.loading}><span className={styles.spinner}/> Verificando la reserva y las habitaciones…</div>:loadError?<div className={styles.error} role="alert"><strong>No pudimos verificar la reserva.</strong><span>{loadError}</span><button type="button" className={styles.link} disabled={saving} onClick={()=>setRetry(v=>v+1)}>Reintentar</button></div>:<>
+   {pendingRooms.length>1&&<fieldset className={styles.rooms}><legend>Habitaciones que ingresan <span>{chosen.length} seleccionada{chosen.length===1?"":"s"}</span></legend><div className={styles.roomActions}><button className={styles.link} type="button" disabled={busy} onClick={()=>{setSelectedRooms(arrivalState.eligible);setConfirmedDirty(false)}}>Seleccionar habilitadas</button><button className={styles.link} type="button" disabled={busy} onClick={()=>{setSelectedRooms([]);setConfirmedDirty(false)}}>Limpiar selección</button></div>{pendingRooms.map(room=>{const id=String(room.id),eligible=arrivalState.eligible.includes(id);return <label key={id} className={styles.roomRow}><input type="checkbox" checked={selectedRooms.includes(id)} disabled={busy||!eligible} onChange={e=>{setSelectedRooms(prev=>e.target.checked?[...prev,id]:prev.filter(x=>x!==id));setConfirmedDirty(false)}}/><strong>{room.nombre}</strong><span>{eligible?roomLabel(room):"No habilitada para esta fecha"}</span></label>})}<span className={styles.meta}>Solo ingresan las habitaciones seleccionadas.</span></fieldset>}
+   <div className={styles.sectionHead}><h3>Control de ingreso</h3><span className={styles.count} data-tone={blockers?"block":warnings?"warn":"ok"}>{blockers?`${blockers} por resolver`:warnings?`${warnings} aviso${warnings===1?"":"s"}`:"Todo listo"}</span></div>
+   <ul className={styles.controls}>{checks.map(check=><Control key={check.label} {...check} busy={busy}/>)}</ul>
+   {dirty.length>0&&!dirtyBlocked&&<div className={styles.dirtyWarning} role="alert"><strong>Ingreso con habitación sucia</strong><p>La habitación continuará sucia hasta que Housekeeping la limpie. El ingreso excepcional quedará registrado.</p><label><input type="checkbox" checked={confirmedDirty} onChange={e=>setConfirmedDirty(e.target.checked)} disabled={saving}/> Confirmo que deseo registrar el ingreso igualmente.</label></div>}
+   </>}
+   {error&&<div className={styles.error} role="alert">{error}</div>}
+  </div>
+  <footer className={styles.footer}>
+   <div className={styles.footerMessage} aria-live="polite">{loading?"Verificando controles…":loadError?"Reintentá la verificación.":blockers?"Resolvé los controles requeridos.":dirty.length&&!confirmedDirty?"Confirmá el ingreso excepcional.":warnings?"Los avisos no impiden el check-in.":"Todo listo para registrar el ingreso."}</div>
+   <div className={styles.buttons}><button type="button" className={styles.secondary} onClick={onClose} disabled={saving}>Cancelar</button><button type="button" className={styles.primary} onClick={()=>onConfirm(confirmedDirty,chosen)} disabled={saving||loading||!canConfirm}>{saving?"Registrando…":dirty.length?"Confirmar ingreso excepcional":"Confirmar check-in"}</button></div>
+  </footer>
+ </dialog>
 }

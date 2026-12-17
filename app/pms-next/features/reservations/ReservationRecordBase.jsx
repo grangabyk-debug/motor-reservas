@@ -68,7 +68,7 @@ function serviceLines(item,room,rooms=[]){
   return lines
 }
 
-export default function ReservationRecord({item,room,rooms=[],payments=[],propertyId,onBack,onNavigate,onPrimaryAction,onNoShow,onCancel,onEdit,saving,allowedViews=[],attachments,operationalActions,canShowCancel=false,embedded=false,initialSection,onPendingCheckin}){
+export default function ReservationRecord({item,room,rooms=[],payments=[],propertyId,onBack,onNavigate,onPrimaryAction,onNoShow,onCancel,onEdit,saving,allowedViews=[],attachments,operationalActions,canShowCancel=false,embedded=false,initialSection,onPendingCheckin,checkinSection}){
   const[events,setEvents]=useState([]),[conversation,setConversation]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[section,setSection]=useState("overview"),[noteDraft,setNoteDraft]=useState(item.notas||""),[noteSaving,setNoteSaving]=useState(false),[chargeOpen,setChargeOpen]=useState(false),[,setChargeRevision]=useState(0),[historyDate,setHistoryDate]=useState(""),[historyOpen,setHistoryOpen]=useState(true)
   const canOpenMessages=allowedViews.includes("messages")
   const[savedNote,setSavedNote]=useState(item.notas||"");const noteDirty=noteDraft.trim()!==savedNote.trim();usePendingChanges("reservations",noteDirty);
@@ -97,6 +97,7 @@ export default function ReservationRecord({item,room,rooms=[],payments=[],proper
   const arrivalState=roomArrivalState(item,new Date().toLocaleDateString("en-CA"))
   const primaryAllowed=!saving&&!item.no_show&&!["finalizada","cancelada"].includes(item.estado)
   async function go(next){if(next===section||noteSaving)return;if(noteDirty&&!await confirmLeaveAsync("reservations",()=>setNoteDraft(savedNote)))return;setSection(next)}
+  useEffect(()=>{if(checkinSection?.reservationId===item.id&&checkinSection.section==="folio")void go("folio")},[checkinSection,item.id])
   return <div className={v.desk} data-reservation-desk>
     {!embedded&&<button type="button" className={v.back} data-pms-back onClick={async()=>{if(!noteSaving&&await confirmLeaveAsync("reservations",()=>{}))onBack?.()}}>← Reservas</button>}
     <div className={v.layout}><aside className={v.context} aria-label="Datos de la estadía"><header className={v.header}><div><small>Reserva {item.numero_reserva||item.id}</small><h2>{item.nombre_huesped}</h2><p>{roomSummary} · {channel.label}</p></div><div className={v.headerActions}><span className={v.state}>{statusLabel(item)}</span><button type="button" className={v.primary} disabled={!primaryAllowed} onClick={onPrimaryAction}>{item.estado==="alojado"?"Check-out":"Check-in"}</button>{arrivalState.partial&&onPendingCheckin&&<button type="button" disabled={saving} onClick={onPendingCheckin}>Ingresar pendientes ({arrivalState.pending.length})</button>}</div></header>

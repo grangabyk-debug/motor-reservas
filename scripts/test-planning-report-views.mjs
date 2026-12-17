@@ -181,3 +181,23 @@ test("dashboard shortcuts show only vehicles in and luggage stored and keep thei
  assert.match(source,/filter:"property_id=eq\."\+propertyId/)
  assert.match(source,/snapshot\?\.propertyId===propertyId/)
 })
+
+import {checkinGate} from "../app/pms-next/features/reservations/reservationRoomArrivalModel.mjs"
+test("check-in gate preserves status, operational day, room selection and exception policy",()=>{
+ const day="2026-12-17",item={estado:"confirmada",fecha_entrada:day,fecha_salida:"2026-12-19"},room={id:1},base={item,operationalDay:day,chosen:[1],assigned:[room],policy:"allow",confirmedDirty:false}
+ assert.equal(checkinGate(base).canConfirm,true)
+ for(const patch of [{loading:true},{loadError:"Error"},{operationalDay:""},{chosen:[]},{assigned:[]},{blocked:[room]},{item:{...item,estado:"pendiente"}},{item:{...item,no_show:true}},{item:{...item,fecha_entrada:"2026-12-18"}},{item:{...item,fecha_salida:"2026-12-16"}}])assert.equal(checkinGate({...base,...patch}).canConfirm,false,JSON.stringify(patch))
+ assert.equal(checkinGate({...base,dirty:[room]}).canConfirm,false)
+ assert.equal(checkinGate({...base,dirty:[room],confirmedDirty:true}).canConfirm,true)
+ assert.equal(checkinGate({...base,dirty:[room],confirmedDirty:true,policy:"block"}).canConfirm,false)
+})
+test("check-in dialog keeps actions outside the scroll area and provides scoped folio reads",()=>{
+ const source=readFileSync(new URL("../app/pms-next/features/reservations/ReservationCheckinDialog.jsx",import.meta.url),"utf8"),css=readFileSync(new URL("../app/pms-next/features/reservations/reservationCheckin.module.css",import.meta.url),"utf8")
+ assert.match(source,/node\.showModal\(\)/)
+ assert.match(source,/<\/div>\s*<footer className=\{styles\.footer\}>/)
+ assert.match(source,/disabled=\{saving\|\|loading\|\|!canConfirm\}/)
+ assert.match(css,/grid-template-rows: auto minmax\(0, 1fr\) auto/)
+ assert.match(css,/\.body\s*\{[^}]*overflow-y: auto/)
+ for(const table of ["hotel_folios","hotel_folio_items","hotel_folio_payment_allocations"])assert.match(source,new RegExp('from\\("'+table+'"\\)\\.select\\("[^"]+"\\)\\.eq\\("property_id",item.property_id\\)\\.eq\\("reservation_id",item.id\\)'))
+ assert.doesNotMatch(source,/hl_ensure_reservation_folios|\.insert\(|\.update\(/)
+})

@@ -13,3 +13,10 @@ export function roomSelection(state,requested){const ids=[...new Set((requested|
 
 export const needsArrivalConfirmation=item=>["pendiente","tentativa"].includes(item?.estado)&&!item?.no_show
 export const arrivalStatusAllowsCheckin=item=>["confirmada","alojado"].includes(item?.estado)&&!item?.no_show
+
+// UI readiness mirrors the existing arrival gates; the RPC remains authoritative.
+export function checkinGate({item,operationalDay,chosen=[],assigned=[],blocked=[],dirty=[],policy,confirmedDirty,loadError,loading}){
+ const state=arrivalStatusAllowsCheckin(item),future=String(item?.fecha_entrada||"")>operationalDay,past=String(item?.fecha_salida||"")<operationalDay
+ const dirtyBlocked=dirty.length>0&&policy==="block"
+ return {future,past,dirtyBlocked,canConfirm:!loading&&!loadError&&Boolean(operationalDay)&&state&&chosen.length>0&&assigned.length===chosen.length&&!blocked.length&&!future&&!past&&!dirtyBlocked&&(!dirty.length||confirmedDirty)}
+}
