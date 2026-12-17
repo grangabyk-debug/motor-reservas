@@ -4,75 +4,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { supabase } from "../../../../lib/supabase"
 import { convertCurrency, pricingFromSettings } from "../../core/currency"
 import ReservationPaymentChargeSelector from "./ReservationPaymentChargeSelector"
+import SearchReservations from "./PaymentReservationSearch"
 import useCashReceiptDrawer from "./useCashReceiptDrawer"
 import { accountChargeBalance, verifyFreshChargeBalance, allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment, scopedPaymentLines, readFolioPaymentScope } from "./paymentChargeUtils"
 import s from "./cashActions.module.css"
+import {paymentChoices,resolvePaymentChoice,distinctPaymentBases,aliasPaymentNote} from "../../core/paymentMethodAliases.mjs"
 
 const RESERVATION_SELECT = "id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado"
-const METHODS = ["Efectivo", "Transferencia bancaria", "Tarjeta de débito", "Tarjeta de crédito", "Billetera virtual / QR", "Cuenta corriente", "Voucher / Agencia", "Cheque", "Otro"]
 const CURRENCIES = ["ARS", "USD"]
 const INVALID_PAYMENT_STATES = new Set(["anulado", "cancelado", "void", "rechazado", "cancelled"])
 
 const normalize = value => String(value || "").trim().toLowerCase()
 const normalizeCurrency = value => String(value || "ARS").toUpperCase() === "USD" ? "USD" : "ARS"
-const isCash = method => normalize(method).includes("efect") || normalize(method) === "cash"
+const isCashBase = method => normalize(method).includes("efect") || normalize(method) === "cash"
 const numberValue = value => Math.max(0, Number(String(value ?? "").replace(",", ".")) || 0)
 const money = (value, currency = "ARS") => new Intl.NumberFormat("es-AR", { style: "currency", currency: normalizeCurrency(currency), maximumFractionDigits: 2 }).format(Number(value) || 0)
 const fmtDate = value => value ? new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${String(value).slice(0, 10)}T12:00:00`)) : "—"
-
-function SearchReservations({ propertyId, onSelect }) {
-  const [query, setQuery] = useState("")
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (!propertyId) return
-    let cancelled = false
-    const timer = setTimeout(async () => {
-      setLoading(true)
-      try {
-        const term = query.trim().replace(/[,%()]/g, " ")
-        let request = supabase.from("reservas").select(RESERVATION_SELECT).eq("property_id", propertyId).neq("estado", "cancelada").order("created_at", { ascending: false }).limit(12)
-        if (term.length >= 2) request = request.or(`nombre_huesped.ilike.%${term}%,numero_reserva.ilike.%${term}%`)
-        const reservationRes = await request
-        if (reservationRes.error) throw reservationRes.error
-        const reservations = reservationRes.data || []
-        const ids = reservations.map(row => row.id)
-        let payments = []
-        if (ids.length) {
-          const paymentRes = await supabase.from("pagos").select("reserva_id,monto,estado,refunded_amount").eq("property_id", propertyId).in("reserva_id", ids)
-          if (paymentRes.error) throw paymentRes.error
-          payments = paymentRes.data || []
-        }
-        const paidByReservation = new Map()
-        for (const payment of payments) {
-          if (INVALID_PAYMENT_STATES.has(normalize(payment.estado))) continue
-          const id = Number(payment.reserva_id)
-          const net = Math.max(0, Number(payment.monto || 0) - Number(payment.refunded_amount || 0))
-          paidByReservation.set(id, (paidByReservation.get(id) || 0) + net)
-        }
-        if (!cancelled) {
-          setRows(reservations.map(row => ({ ...row, pending: Math.max(0, Number(row.precio_total || 0) - (paidByReservation.get(Number(row.id)) || 0)) })))
-        }
-      } catch {
-        if (!cancelled) setRows([])
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }, 220)
-    return () => { cancelled = true; clearTimeout(timer) }
-  }, [query, propertyId])
-
-  return <div className={s.searchBox}>
-    <input className={s.searchInput} value={query} onChange={event => setQuery(event.target.value)} autoFocus placeholder="Buscar huésped o número de reserva…" />
-    <div className={s.results}>
-      {loading ? <div className={s.empty}>Buscando reservas…</div> : rows.length ? rows.map(row => <button key={row.id} type="button" className={s.result} disabled={row.pending <= 0} onClick={() => onSelect(row.id)}>
-        <span><b>{row.nombre_huesped}</b><small>{row.numero_reserva || `Reserva ${row.id}`} · {fmtDate(row.fecha_entrada)} → {fmtDate(row.fecha_salida)}</small></span>
-        <strong>{row.pending > 0 ? `Pendiente ${money(row.pending, row.moneda)}` : "Pagada"}</strong>
-      </button>) : <div className={s.empty}>No hay reservas para mostrar.</div>}
-    </div>
-  </div>
-}
 
 export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session: initialSession, onClose, onSaved, actualReceiptsOnly = false }) {
   const drawer=useCashReceiptDrawer(propertyId,initialSession)
@@ -87,7 +34,6 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const [saving, setSaving] = useState(false)
   const saveLock = useRef(false)
   const [error, setError] = useState("")
-  const availableMethods=actualReceiptsOnly?METHODS.filter(m=>["Efectivo","Transferencia bancaria","Tarjeta de débito","Tarjeta de crédito","Billetera virtual / QR"].includes(m)):METHODS
   const [method, setMethod] = useState("Efectivo")
   const [paymentCurrency, setPaymentCurrency] = useState("ARS")
   const [amount, setAmount] = useState("")
@@ -98,6 +44,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const [cashReceived, setCashReceived] = useState("")
   const [propertySettings, setPropertySettings] = useState({})
   const [automaticFx, setAutomaticFx] = useState(null)
+  const choices=useMemo(()=>{try{return paymentChoices(propertySettings.manual_payment_aliases,actualReceiptsOnly)}catch{return []}},[propertySettings,actualReceiptsOnly]),availableMethods=choices.map(c=>c.label),baseFor=label=>resolvePaymentChoice(choices,label),isCash=label=>isCashBase(baseFor(label))
 
   const pricing = pricingFromSettings(propertySettings)
   const fxRate = pricing.fxMode === "manual" ? Number(pricing.manualUsdArs || 0) : Number(automaticFx?.rate || 0)
@@ -209,7 +156,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const roundingTolerance = reservationCurrency === "ARS" && paymentCurrency === "USD" ? Math.max(.011, fxRate / 200) : .011
   const singleApplied = rawSingleApplied != null && rawSingleApplied > 0 && paymentCurrency !== reservationCurrency && Math.abs(rawSingleApplied - selectedDue) <= roundingTolerance ? roundMoney(selectedDue) : rawSingleApplied
   const singleFxReady = paymentCurrency === reservationCurrency || fxRate > 0
-  const singleValid = singleFxReady && Number(singleApplied) > 0 && Number(singleApplied) <= selectedDue && Number(singleApplied) <= pending && account.consistent
+  const singleValid = Boolean(baseFor(method)) && singleFxReady && Number(singleApplied) > 0 && Number(singleApplied) <= selectedDue && Number(singleApplied) <= pending && account.consistent
 
   const resolvedParts = useMemo(() => {
     if (!split || !reservation || !parts.length) return []
@@ -230,7 +177,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   }, [split, reservation, parts, selectedDue, toReservation, fromReservation])
 
   const splitTotal = roundMoney(resolvedParts.reduce((sum, part) => sum + Number(part.applied || 0), 0))
-  const splitValid = split && resolvedParts.length >= 2 && resolvedParts.every(part => part.method && part.amount > 0 && part.applied > 0 && (part.currency === reservationCurrency || fxRate > 0)) && new Set(resolvedParts.map(part => part.method)).size === resolvedParts.length && splitTotal === selectedDue && selectedDue <= pending && account.consistent
+  const splitValid = split && resolvedParts.length >= 2 && resolvedParts.every(part => part.method && part.amount > 0 && part.applied > 0 && (part.currency === reservationCurrency || fxRate > 0)) && distinctPaymentBases(choices,resolvedParts) && splitTotal === selectedDue && selectedDue <= pending && account.consistent
   const cashPart = split ? resolvedParts.find(part => isCash(part.method)) : isCash(method) ? { currency: paymentCurrency, amount: paymentAmount, applied: singleApplied } : null
   const cashTarget = Number(cashPart?.amount || 0)
   const received = numberValue(cashReceived)
@@ -272,8 +219,8 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
 
   function enableSplit() {
     if (selectedDue <= 0) return
-    const firstMethod = method || "Efectivo"
-    const secondMethod = availableMethods.find(item => item !== firstMethod) || "Transferencia bancaria"
+    const firstMethod = baseFor(method)?method:availableMethods[0]
+    const secondMethod = availableMethods.find(item => baseFor(item)!==baseFor(firstMethod));if(!firstMethod||!secondMethod)return
     const halfApplied = roundMoney(selectedDue / 2)
     const halfPhysical = fromReservation(halfApplied, paymentCurrency)
     setParts([
@@ -300,8 +247,8 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   function addPart() {
     setParts(current => {
       if (current.length >= 4) return current
-      const used = new Set(current.map(part => part.method))
-      const nextMethod = availableMethods.find(item => !used.has(item))
+      const used = new Set(current.map(part => baseFor(part.method)))
+      const nextMethod = availableMethods.find(item => !used.has(baseFor(item)))
       if (!nextMethod) return current
       return [...current.slice(0, -1), { method: nextMethod, currency: reservationCurrency, amount: 0 }, current[current.length - 1]]
     })
@@ -324,7 +271,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       const finalParts = split ? resolvedParts : [{ method, currency: paymentCurrency, amount: paymentAmount, applied: roundMoney(singleApplied || 0) }]
       if (split && !splitValid) throw new Error("El pago dividido debe completar exactamente los cargos seleccionados y usar medios diferentes.")
       if (!split && !singleValid) throw new Error(`El pago no puede superar ${money(selectedDue, reservationCurrency)}.`)
-      if(actualReceiptsOnly&&finalParts.some(part=>!availableMethods.includes(part.method)))throw new Error("Seleccioná un medio de cobro real.")
+      if(finalParts.some(part=>!baseFor(part.method)))throw new Error("Seleccioná un medio de cobro disponible.");const fresh=await supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle();if(fresh.error)throw fresh.error;const latest=paymentChoices(fresh.data?.settings?.manual_payment_aliases,actualReceiptsOnly);if(finalParts.some(part=>resolvePaymentChoice(latest,part.method)!==baseFor(part.method)))throw Error("Cambió el catálogo de medios. Cerrá y abrí el cobro para volver a elegir.")
       if (finalParts.some(part => isCash(part.method)) && !session) throw new Error("Para cobrar en efectivo primero tenés que abrir la caja del turno.")
       if (!cashValid) throw new Error(`El efectivo recibido es menor al importe a cobrar. Faltan ${money(cashTarget - received, cashPart.currency)}.`)
 
@@ -345,7 +292,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           property_id: propertyId,
           reserva_id: Number(reservation.id),
           monto: roundMoney(part.applied),
-          metodo: part.method,
+          metodo: baseFor(part.method),
           moneda: reservationCurrency,
           payment_currency: actualCurrency,
           payment_amount: roundMoney(part.amount),
@@ -358,7 +305,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           provider: null,
           referencia: reference.trim() || null,
           charge_allocations: allocationRows[index],
-          nota: [note.trim() || `Cobro desde Caja diaria · ${reservation.numero_reserva || reservation.id}`, `Cargos: ${chargeLabel}`, cross ? `Recibido ${money(part.amount, actualCurrency)} · aplica ${money(part.applied, reservationCurrency)} · TC ${fxRate}` : null, cashLabel].filter(Boolean).join(" · "),
+          nota: [note.trim() || `Cobro desde Caja diaria · ${reservation.numero_reserva || reservation.id}`, `Cargos: ${chargeLabel}`, aliasPaymentNote(part.method,baseFor(part.method)), cross ? `Recibido ${money(part.amount, actualCurrency)} · aplica ${money(part.applied, reservationCurrency)} · TC ${fxRate}` : null, cashLabel].filter(Boolean).join(" · "),
         }
       })
 
