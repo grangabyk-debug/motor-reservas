@@ -22,7 +22,7 @@ async function sendConfirmation(client,slug,payload,booking,baseUrl){
   try{
     const{data:config,error}=await client.rpc("hl_public_booking_config",{p_slug:slug});if(error)throw error
     const hotel=config?.name||"Hotel",subject=booking.bookings?.length>1?hotel+' · Confirmación de '+booking.bookings.length+' habitaciones · '+booking.reference:`${hotel} · Reserva ${booking.numero_reserva||booking.id}`,currency=booking.currency||config?.currency||"ARS",nights=Math.max(1,Number(booking.nights)||1),nightly=Number(booking.total||0)/nights
-    const lines=[`Hola ${payload.name},`,``,`Tu reserva en ${hotel} quedó confirmada.`,``,`Número de reserva: ${booking.numero_reserva||booking.id}`,`Entrada: ${booking.check_in||payload.check_in}`,`Salida: ${booking.check_out||payload.check_out}`,`Noches: ${nights}`,`Pasajeros: ${payload.guests||1}`,`Tipo de habitación: ${booking.room_type||payload.room_type}`,`Camas / rooming: ${roomingLabel(booking.rooming||payload.rooming)}`]
+    const lines=[`Hola ${payload.name},`,``,`Tu reserva en ${hotel} quedó confirmada.`,``,`Número de reserva: ${booking.numero_reserva||booking.id}`,`Entrada: ${booking.check_in||payload.check_in}`,`Salida: ${booking.check_out||payload.check_out}`,`Noches: ${nights}`,`Pasajeros: ${payload.guests||1}`,`Tipo de habitación: ${(booking.room_type||payload.room_type)+(booking.unit_name?" · "+booking.unit_name:"")}`,`Camas / rooming: ${roomingLabel(booking.rooming||payload.rooming)}`]
     if(booking?.voucher){lines.push(`Voucher: ${booking.voucher.name||booking.voucher.slug}`,`Subtotal: ${money(booking.subtotal,currency)}`,`Impuestos: ${money(booking.tax_amount,currency)}`,`Total voucher: ${money(booking.total,currency)}`);if(booking.voucher.commercial_conditions)lines.push(`Condiciones del voucher: ${booking.voucher.commercial_conditions}`)}else{lines.push(`Tarifa promedio por noche: ${money(nightly,currency)}`,`Total: ${money(booking.total,currency)}`)}
     if(booking.rate_plan_name)lines.push("Plan tarifario: "+booking.rate_plan_name);lines.push("",...policyLines(booking.cancellation_policy||config?.default_cancellation_policy,currency))
     if(baseUrl&&booking?.manage_token)lines.push("",`Ver o gestionar la reserva: ${baseUrl}/book/${encodeURIComponent(slug)}/manage/${booking.manage_token}`)
@@ -30,7 +30,7 @@ async function sendConfirmation(client,slug,payload,booking,baseUrl){
       lines.splice(3)
       lines.push("Referencia: "+booking.reference,"Entrada: "+booking.check_in,"Salida: "+booking.check_out)
       for(const unit of booking.bookings){
-        lines.push("",unit.room_type+" · Reserva "+unit.numero_reserva,
+        lines.push("",unit.room_type+(unit.unit_name?" · "+unit.unit_name:"")+" · Reserva "+unit.numero_reserva,
           "Huéspedes: "+unit.guests,"Camas: "+roomingLabel(unit.rooming),unit.rate_plan_name||"Tarifa estándar",
           "Importe: "+money(unit.total,currency),...policyLines(unit.cancellation_policy,currency))
         if(baseUrl&&unit.manage_token)lines.push(baseUrl+"/book/"+encodeURIComponent(slug)+"/manage/"+unit.manage_token)
@@ -48,8 +48,10 @@ async function sendConfirmation(client,slug,payload,booking,baseUrl){
 export async function POST(request,{params}){
   try{
     const{slug}=await params,raw=await request.json().catch(()=>null);if(!raw)return Response.json({error:"Solicitud inválida."},{status:400})
-    const issues=bookingContactIssues(raw);if(Object.keys(issues).length)return Response.json({error:"Completá los datos obligatorios del titular.",fields:issues},{status:400});if(raw.accepted_terms!==true)return Response.json({error:"Debés aceptar las condiciones de la reserva."},{status:400});const guests=Number(raw.guests);if(!Number.isInteger(guests)||guests<1||guests>20)return Response.json({error:"La cantidad de huéspedes no es válida."},{status:400});
-    const payload={accepted_terms:true,check_in:text(raw.check_in,10),check_out:text(raw.check_out,10),guests,name:text(raw.name,160),email:text(raw.email,180),phone:text(raw.phone,80),rooming:cleanRooming(raw.rooming),bed_layout_unspecified:raw.bed_layout_unspecified===true,room_type:text(raw.room_type,120),request_id:text(raw.request_id,120),voucher_slug:text(raw.voucher_slug,120).toLowerCase(),rate_plan_id:text(raw.rate_plan_id,36),promo_code:text(raw.promo_code,40).toUpperCase(),expected_plan_policy:raw.expected_plan_policy&&typeof raw.expected_plan_policy==="object"&&!Array.isArray(raw.expected_plan_policy)?raw.expected_plan_policy:null}
+    const issues=bookingContactIssues(raw)
+    if(Array.isArray(raw.items)&&!String(raw.phone||"").trim())delete issues.phone
+    if(Object.keys(issues).length)return Response.json({error:"Completá los datos obligatorios del titular.",fields:issues},{status:400});if(!Array.isArray(raw.items)&&raw.accepted_terms!==true)return Response.json({error:"Debés aceptar las condiciones de la reserva."},{status:400});const guests=Number(raw.guests);if(!Number.isInteger(guests)||guests<1||guests>20)return Response.json({error:"La cantidad de huéspedes no es válida."},{status:400});
+    const payload={accepted_terms:raw.accepted_terms===true,check_in:text(raw.check_in,10),check_out:text(raw.check_out,10),guests,name:text(raw.name,160),email:text(raw.email,180),phone:text(raw.phone,80),rooming:cleanRooming(raw.rooming),bed_layout_unspecified:raw.bed_layout_unspecified===true,room_type:text(raw.room_type,120),request_id:text(raw.request_id,120),voucher_slug:text(raw.voucher_slug,120).toLowerCase(),rate_plan_id:text(raw.rate_plan_id,36),promo_code:text(raw.promo_code,40).toUpperCase(),expected_plan_policy:raw.expected_plan_policy&&typeof raw.expected_plan_policy==="object"&&!Array.isArray(raw.expected_plan_policy)?raw.expected_plan_policy:null}
     if(!payload.name||!payload.room_type||!payload.email)return Response.json({error:"Faltan datos para confirmar la reserva."},{status:400})
     const hasQuote=Object.hasOwn(raw,"expected_total")||Object.hasOwn(raw,"expected_currency"),quote=hasQuote?bookingQuotePayload({total:raw.expected_total},raw.expected_currency):null;if(hasQuote&&!quote)return Response.json({error:"Volvé a consultar el precio final de la estadía."},{status:400});if(quote)Object.assign(payload,quote);if(payload.rate_plan_id&&!quote)return Response.json({error:"Volvé a consultar el precio final del plan."},{status:400});
     const batch=Array.isArray(raw.items)
@@ -60,11 +62,12 @@ export async function POST(request,{params}){
         const q=bookingQuotePayload({total:room?.expected_total},room?.expected_currency)
         if(!q||q.expected_currency!==payload.expected_currency||!Number.isInteger(room.guests)||room.guests<1||room.guests>20||
            !Number.isInteger(room.children)||room.children<0||room.children>=room.guests||!text(room.room_type,120))return Response.json({error:"Revisá la ocupación y las tarifas de cada habitación."},{status:400})
-        lines.push({...q,room_type:text(room.room_type,120),guests:room.guests,children:room.children,
+        if(room.unit_id!=null&&room.unit_id!==""&&!/^[0-9]{1,19}$/.test(String(room.unit_id)))return Response.json({error:"Unidad inválida."},{status:400})
+        lines.push({...q,unit_id:String(room.unit_id||""),room_type:text(room.room_type,120),guests:room.guests,children:room.children,
           rooming:cleanRooming(room.rooming),bed_layout_unspecified:room.bed_layout_unspecified===true,
           rate_plan_id:text(room.rate_plan_id,36),expected_plan_policy:room.expected_plan_policy||null})
       }
-      Object.assign(payload,{items:lines,arrival:text(raw.arrival,5),company:text(raw.company,100).replace(/[\r\n]/g," "),requests:text(raw.requests,400)})
+      Object.assign(payload,{items:lines,firstName:text(raw.firstName,80),lastName:text(raw.lastName,80),nationality:text(raw.nationality,70),gender:text(raw.gender,50),taxId:text(raw.taxId,40),companyTax:text(raw.companyTax,40),arrival:text(raw.arrival,5),company:text(raw.company,100).replace(/[\r\n]/g," "),requests:text(raw.requests,400)})
     }
     const client=publicClient(),session=clientKey(request),limit=await client.rpc("hl_public_booking_rate_limit",{p_slug:slug,p_client_key:`book:${session}`,p_limit:12,p_window_minutes:15});if(limit.error)throw limit.error
     if(limit.data!==true)return Response.json({error:"Se realizaron demasiados intentos de reserva. Esperá unos minutos y volvé a intentar."},{status:429,headers:{"Retry-After":"300","Cache-Control":"no-store"}})
@@ -75,8 +78,10 @@ export async function POST(request,{params}){
     const email_sent=await sendConfirmation(client,slug,payload,confirmed,new URL(request.url).origin)
     return Response.json({...confirmed,email_sent},{status:data?.idempotent_replay?200:201,headers:{"Cache-Control":"no-store"}})
   }catch(error){
-    console.error("public booking create",error)
+    console.error("public booking create",error?.code||"failed")
     const message=String(error?.message||"")
+    if(message.includes("HL_ARRIVAL_BLOCKED"))return Response.json({error:"Seleccioná otro horario de llegada."},{status:409})
+    if(message.includes("HL_UNIT_REQUIRED")||message.includes("acaba de dejar"))return Response.json({code:"UNIT_CHANGED",error:"Cambió la disponibilidad. Volvé a elegir habitación. No se confirmó ninguna unidad."},{status:409})
     if(message.includes("HL_CART_REUSED"))return Response.json({error:"Esta solicitud ya se procesó. Revisá tu correo antes de volver a reservar."},{status:409})
     if(message.includes("HL_CART_OCCUPANCY"))return Response.json({error:"Revisá la cantidad de adultos y menores por habitación."},{status:409})
     if(message.includes("HL_CART_"))return Response.json({error:"Revisá las cantidades y la ocupación. No se confirmó ninguna habitación."},{status:409})

@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react"
 import {preferences,category,folded,groupsFor,unique} from "./bookingOptions.mjs"
 import {bedLabel} from "../../../lib/bookingBeds.mjs"
+import {byRate,displayRate} from "./engineChoices.mjs"
 import {canAdd,people,sumMoney} from "./basket.mjs"
 import c from "./bookingFinder.module.css"
 
@@ -24,9 +25,50 @@ function Photos({name,photos}){
   {images.length>1&&<><button aria-label="Foto anterior" onClick={()=>move((pos+images.length-1)%images.length)}>‹</button><span>{pos+1} / {images.length}</span><button aria-label="Foto siguiente" onClick={()=>move(pos+1)}>›</button></>}
  </div>
 }
-function Room({group,engine,cart,pick,money,nights}){
+function UnitPicker({offer,cart,pick,engine,form,filter,slug,money,dates,nights,currency}){
+ const dialog=useRef(null),request=useRef(0)
+ const [peopleCount,setCount]=useState(form.guests),[kids,setKids]=useState(filter.kids)
+ const [rows,setRows]=useState(offer.units),[loading,setLoading]=useState(false),[error,setError]=useState("")
+ const meta=category(engine,offer.type),split=preferences(engine).mode==="split"
+ function open(){setRows(offer.units);setCount(form.guests);setKids(filter.kids);setError("");setLoading(false);dialog.current.showModal()}
+ async function update(count,children){
+  const id=++request.current
+  setCount(count);setKids(children);setError("");setLoading(false)
+  if(count===form.guests){setRows(offer.units);return}
+  setRows([]);setLoading(true)
+  try{
+   const params=new URLSearchParams({check_in:form.checkIn,check_out:form.checkOut,guests:String(count),promo_code:form.promoCode||""})
+   const response=await fetch("/api/public/booking/"+encodeURIComponent(slug)+"/availability?"+params,{cache:"no-store"})
+   const data=await response.json()
+   if(id!==request.current)return
+   if(!response.ok||data.currency!==currency)throw Error(data.error||"Volvé a consultar la disponibilidad.")
+   setRows((data.rooms||[]).filter(r=>r.unit_id&&r.type===offer.type&&r.rate_plan_id===offer.rate_plan_id&&bedLabel(r.rooming)===bedLabel(offer.rooming)))
+  }catch(e){if(id===request.current)setError(e.message||"No se pudo actualizar el precio.")}
+  finally{if(id===request.current)setLoading(false)}
+ }
+ const options=(first,last)=>Array.from({length:Math.max(0,last-first+1)},(_,i)=><option key={i} value={first+i}>{first+i}</option>)
+ return <><button className={c.action} onClick={open}>Elegir unidad</button>
+ <dialog className={c.dialog+" "+c.units} ref={dialog} onClose={()=>request.current++} aria-label="Elegir unidad">
+  <div className={c.pad}>
+   <div className={c.line}><h3>Elegí tu habitación</h3><button aria-label="Cerrar" onClick={()=>dialog.current.close()}>×</button></div>
+   <p>{offer.type} · {offer.rate_plan_name||"Tarifa estándar"} · {bedLabel(offer.rooming)}</p>
+   <p>{dates} · {plural(nights,"noche","noches")}</p>
+   <div className={c.occupants}>
+    <label>{split?"Adultos":"Huéspedes"}<select value={peopleCount-kids} onChange={e=>update(+e.target.value+kids,kids)}>{options(1,Math.min(20-kids,split?meta.adults??20:20))}</select></label>
+    {split&&<label>Menores<select value={kids} onChange={e=>update(peopleCount-kids+Number(e.target.value),Number(e.target.value))}>{options(0,Math.min(20-peopleCount+kids,meta.children??19))}</select></label>}
+   </div>
+   <div aria-live="polite">{loading?"Actualizando tarifas…":error||(!rows.length?"No hay unidades para esa ocupación.":"")}</div>
+   {rows.map(r=><div className={c.unit} key={r.key}>
+    <b>{r.unit_name||"Unidad "+r.unit_id}</b><div><strong>{money(r.total)}</strong><small>Precio final</small></div>
+    <button className={c.action} disabled={!canAdd(cart,r,engine)} onClick={()=>{pick(r,{guests:peopleCount,kids});dialog.current.close()}}>{cart.some(o=>o.unit_id===r.unit_id)?"Agregada":canAdd(cart,r,engine)?"Agregar":"Límite alcanzado"}</button>
+   </div>)}
+   <footer><button onClick={()=>dialog.current.close()}>Cerrar</button></footer>
+  </div>
+ </dialog></>
+}
+function Room({group,engine,cart,pick,money,nights,form,filter,slug,dates,currency}){
  const [expanded,expand]=useState(false),[details,show]=useState(false)
- const {meta,offers,name}=group,room=offers[0],description=meta.description||room.description
+ const {meta,name}=group,offers=byRate(group.offers),room=offers[0],description=meta.description||room.description
  return <article className={c.card}>
   <div className={c.intro}>
    <Photos name={name} photos={meta.photos}/>
@@ -42,20 +84,21 @@ function Room({group,engine,cart,pick,money,nights}){
   </div>
   {offers.slice(0,expanded?undefined:1).map(o=>{
    const policy=o.cancellation_policy||engine.default_cancellation_policy
+   const [price,label]=displayRate(o,nights,engine.room_type_rules?.__hl_search_v1?.priceMode)
    return <div key={o.key||o.type} className={c.rate}>
     <div><b>{o.rate_plan_name||"Tarifa estándar"}</b>
      {policy?.description?<details><summary>{policy.name||"Cancelación"}</summary><p>{policy.description}</p></details>:<small>{policy?.name||engine.cancellation_policy}</small>}
      {Number(o.extra_guest_net)>0&&<small>Incluye cargo por huéspedes adicionales</small>}
      {Number(o.available_count)>0&&<small>{plural(o.available_count,"unidad disponible","unidades disponibles")}</small>}
     </div>
-    <div><small>{plural(nights,"noche","noches")} · precio final</small><strong>{money(o.total)}</strong>{nights>1&&<small>{money(o.price)} por noche en promedio</small>}</div>
-    <button className={c.action} title={canAdd(cart,o,engine)?"Agregar a la reserva":"Se alcanzó el máximo de esta tarifa, categoría u operación"} disabled={!canAdd(cart,o,engine)} onClick={()=>{pick(o)}}>{canAdd(cart,o,engine)?"Agregar":"Límite alcanzado"}</button>
+    <div><small>{label}</small><strong>{o.units?"Desde ":""}{money(price)}</strong><small>{plural(nights,"noche","noches")} · {money(o.total)} en total</small></div>
+    {o.units?<UnitPicker offer={o} {...{engine,cart,pick,money,nights,form,filter,slug,dates,currency}}/>:<button className={c.action} title={canAdd(cart,o,engine)?"Agregar a la reserva":"Se alcanzó el máximo de esta tarifa, categoría u operación"} disabled={!canAdd(cart,o,engine)} onClick={()=>{pick(o)}}>{canAdd(cart,o,engine)?"Agregar":"Límite alcanzado"}</button>}
    </div>
   })}
   {offers.length>1&&<button className={c.more} aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"Ocultar ofertas −":"Ver más tarifas ("+(offers.length-1)+") +"}</button>}
  </article>
 }
-export default function BookingFinder({engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,rangePending,clearRange,selected,cart,remove,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
+export default function BookingFinder({engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,rangePending,clearRange,slug,selected,cart,remove,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
  const [panel,setPanel]=useState(""),[draft,setDraft]=useState(null),[query,setQuery]=useState(""),[full,setFull]=useState(false)
  const dialog=useRef(null),opts=preferences(engine)
  const types=unique([...(engine.website_room_types||[]).map(t=>t.name),...rooms.map(t=>t.type)]).filter(t=>engine.room_type_rules?.[t]?.enabled!==false)
@@ -125,7 +168,7 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
   {results&&<><h2 aria-live="polite">{busy?"Actualizando disponibilidad…":groups.length?"Opciones para "+guests:"Sin resultados"}</h2>
    {form.promoCode&&<p>Código consultado: <b>{form.promoCode}</b>. Revisá la tarifa y el precio final antes de continuar.</p>}
    <fieldset disabled={busy} className={c.columns}>
-    <div>{cart.length>0&&<p>Para agregar otra habitación, elegí la tarifa. Podés ajustar sus huéspedes arriba.</p>}{groups.map(group=><Room key={group.key} {...{group,engine,cart,pick,money,nights}}/>)}
+    <div>{cart.length>0&&<p>Para agregar otra habitación, elegí la tarifa. Podés ajustar sus huéspedes arriba.</p>}{groups.map(group=><Room key={group.key} {...{group,engine,cart,pick,money,nights,form,filter,slug,dates,currency}}/>)}
      {!groups.length&&<div className={c.card}><div className={c.pad}><p>{rooms.length?"No hay opciones para esta combinación de filtros y huéspedes.":"No hay disponibilidad para esas fechas."}</p>
       {count>0&&<button onClick={()=>setFilter({...clean,kids:filter.kids})}>Quitar filtros</button>} <button onClick={editDates}>Cambiar búsqueda</button>
       {engine.contact_email&&<p><a href={"mailto:"+engine.contact_email}>Escribir al alojamiento</a></p>}</div></div>}
@@ -133,7 +176,7 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
     <aside className={c.summary} data-selected={!!selected} data-open={full} aria-label="Resumen de reserva">
      <div className={c.lines}><h3>Resumen de reserva</h3>{cart.length>1&&<small>{cart.length} habitaciones · una gestión por habitación</small>}<p>{dates}</p><b>{plural(nights,"noche","noches")} · {selected?plural(people(cart),"huésped","huéspedes"):guests}</b>
      {selected?<>{cart.map((line,index)=><div key={index}><hr/>
-      <div className={c.line}><b>{index+1}. {line.type}</b><button className={c.link} aria-label={"Quitar habitación "+(index+1)} onClick={()=>remove(index)}>Quitar</button></div>
+      <div className={c.line}><b>{index+1}. {line.type} {line.unit_name}</b><button className={c.link} aria-label={"Quitar habitación "+(index+1)} onClick={()=>remove(index)}>Quitar</button></div>
       <small>{line.rate_plan_name||"Tarifa estándar"} · {bedLabel(line.rooming)}</small>
       <small>{line.cancellation_policy?.name||engine.default_cancellation_policy?.name}</small>
       <div className={c.line}><small>{plural(line.guests,"huésped","huéspedes")}</small><b>{money(line.total)}</b></div></div>)}
