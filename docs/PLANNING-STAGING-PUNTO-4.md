@@ -55,3 +55,10 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - Por debajo del 100 % se muestran fechas consecutivas adicionales. Se anticipa el intervalo máximo necesario para reservas, bloqueos, cupos y tarifas de la misma propiedad. Cada giro reutiliza esa consulta. La vista extendida conserva 52 días.
 - Pruebas automáticas de rueda, pulsaciones seguidas, límites, ajuste y persistencia. Verificación de los seis períodos con las funciones de interfaz y la grilla simulada.
 - En Opera, una prueba temporal sobre la grilla real de dos semanas usó clics y eventos de rueda programáticos sin guardar preferencias. Las fechas y celdas midieron lo mismo en cada paso. Al 100 % midieron 72,1 px, al 110 % 79,3 px, al 120 % 86,6 px, al 90 % 64,9 px y al 80 % 57,7 px. Se renderizaron 14, 16 y 18 fechas al 100 %, 90 % y 80 % respectivamente, con la última parcialmente visible al reducir. No se probó un mouse físico. La instrumentación temporal se retiró. Sin cambios de permisos, base de datos ni producción.
+
+## Persistencia del zoom al soltar la rueda · staging
+
+- Reproducción con el formato previo de preferencias. Una pestaña anterior podía guardar la vista sin la escala de los períodos cortos y revertir el cambio al 100 %.
+- La escala de las vistas cortas y la de 52 días se guardan por separado por usuario y propiedad. Los cambios externos de preferencias generales respetan el zoom activo. Se leen las preferencias anteriores al abrir el Planning.
+- Validación en Opera con preferencias de prueba aisladas y guardado activo. En la grilla de dos semanas se simularon giros, pausas y escrituras con el formato anterior. La escala se mantuvo al 80 % y al 110 % durante más de cinco segundos. La recarga recuperó el 80 % y una pulsación de + mantuvo el 120 %. Se comprobó el porcentaje guardado y el ancho de encabezados y celdas. Los eventos fueron programáticos. La prueba temporal se retiró.
+- Las pruebas de regresión cubren los seis períodos, ambas direcciones, el restablecimiento, la separación entre cuentas y hoteles y la recuperación al reabrir. Sin modificaciones en reservas, tarifas o permisos.

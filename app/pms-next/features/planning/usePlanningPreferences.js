@@ -2,19 +2,13 @@
 import{useCallback,useEffect,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{DEFAULT_PLANNING_SETTINGS,planningPreferencesKey,readPlanningPreferences,savePlanningChanges,syncPlanningPreferences}from"./planningPreferencesModel.mjs"
-export default function usePlanningPreferences(propertyId,trial){
+export default function usePlanningPreferences(propertyId){
  const[account,setAccount]=useState(null),[stored,setStored]=useState({key:"",value:DEFAULT_PLANNING_SETTINGS})
- const base=planningPreferencesKey(account,propertyId)
- const trialKey=base&&["first","reopen"].includes(trial)?base+":idle-check-7":""
- const key=trialKey||base
+ const key=planningPreferencesKey(account,propertyId)
  useEffect(()=>{let alive=true,revision=0;const apply=user=>{if(alive)setAccount(user?.id||null)};const{data:sub}=supabase.auth.onAuthStateChange((_event,session)=>{revision++;apply(session?.user)});const initial=revision;supabase.auth.getUser().then(({data,error})=>{if(alive&&initial===revision)apply(error?null:data?.user)}).catch(()=>{if(alive&&initial===revision)apply(null)});return()=>{alive=false;sub?.subscription?.unsubscribe()}},[])
  const previous=useRef(null)
  useEffect(()=>{
   if(!key){setStored({key:"",value:DEFAULT_PLANNING_SETTINGS});return}
-  if(trialKey&&trial==="first"){
-   window.localStorage.removeItem(trialKey+":periodZoom")
-   window.localStorage.setItem(trialKey,JSON.stringify({rangeDays:14,zoom:38,periodZoom:38}))
-  }
   function read(){
    try{return readPlanningPreferences(window.localStorage,key,propertyId)}
    catch{return DEFAULT_PLANNING_SETTINGS}
@@ -42,5 +36,5 @@ export default function usePlanningPreferences(propertyId,trial){
    return next===current.value?current:{key,value:next,local:true}
   })
  },[key])
- return [stored.key===key?stored.value:DEFAULT_PLANNING_SETTINGS,setSettings,ready,ready?trialKey:""]
+ return [stored.key===key?stored.value:DEFAULT_PLANNING_SETTINGS,setSettings,ready]
 }
