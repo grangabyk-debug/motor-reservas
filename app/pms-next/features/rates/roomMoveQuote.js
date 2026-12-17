@@ -1,3 +1,4 @@
+import{supabase}from"../../../../lib/supabase"
 import{calendarIndex,dateWindow,stayRate}from"./rateMatrixModel.mjs"
 import{readRateSnapshot}from"./rateWorkspaceData"
 import{pricingFromSettings}from"../../core/currency"
@@ -14,6 +15,7 @@ export async function roomRatesForStay(propertyId,start,end,currency,rooms){
  }catch{return{rates:new Map(),rateIssue:"No se pudo consultar la tarifa de calendario."}}
 }
 export async function readRoomMoveDecision({reservation,sourceRoom,targetRoom,start,end,propertyId=reservation.property_id}){
- const {rates,rateIssue}=await roomRatesForStay(propertyId,start,end,reservation.moneda,[targetRoom])
- return roomMoveDecision({reservation,sourceRoom,targetRoom,start,end,targetRate:rates.get(String(targetRoom.id)),rateIssue})
+ const {data,error}=await supabase.rpc("hl_preview_rate_move",{res_id:reservation.id,rid:targetRoom.id,a:start,b:end})
+ if(error)throw Error(error.message)
+ return roomMoveDecision({reservation,sourceRoom,targetRoom,start,end,targetRate:data?.average})
 }

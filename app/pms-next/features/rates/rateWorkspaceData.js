@@ -1,7 +1,7 @@
 import {dateWindow} from "./rateMatrixModel.mjs"
 import {supabase} from "../../../../lib/supabase"
 export async function allRateRows(makeQuery){const rows=[];for(let offset=0;;offset+=500){const {data,error}=await makeQuery().order("id").range(offset,offset+499);if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)return rows}}
-export function readCalendar(propertyId,start,end){return allRateRows(()=>supabase.from("hotel_rate_calendar").select("id,habitacion_id,stay_date,price,min_stay,max_stay,stop_sell,closed_to_arrival,closed_to_departure,notes").eq("property_id",propertyId).gte("stay_date",start).lte("stay_date",end))}
+export function readCalendar(propertyId,start,end){return allRateRows(()=>supabase.from("hotel_rate_calendar").select("id,habitacion_id,stay_date,season_name,price,min_stay,max_stay,stop_sell,closed_to_arrival,closed_to_departure,notes").eq("property_id",propertyId).gte("stay_date",start).lte("stay_date",end))}
 export async function loadRateWorkspace(propertyId,start,end){if(!propertyId)throw Error("Propiedad no seleccionada.");const [rooms,types,rates,reservations,blocks,groupBlocks,settings,floors]=await Promise.all([
  allRateRows(()=>supabase.from("habitaciones").select("id,nombre,tipo,precio,estado,activa,online_bookable,sort_order,room_type_id,capacidad,floor_id").eq("property_id",propertyId)),
  allRateRows(()=>supabase.from("hotel_room_types").select("id,name,base_price,active,sort_order,capacity").eq("property_id",propertyId)),

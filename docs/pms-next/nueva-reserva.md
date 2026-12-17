@@ -41,7 +41,16 @@ Pendientes de revisión posterior en el orden solicitado
 ## Tarifas y disponibilidad en recepción
 
 - Disponibilidad física muestra unidades libres. Vendibles estima una noche desde la fecha indicada, con precio, restricciones de entrada, estadía y salida y cupos grupales por categoría.
-- La política del hotel define quién comparte cama. Por categoría se guarda un intervalo opcional de noches inclusivas, plazas incluidas por grupo y precios finales por adulto y menor excedentes. Por defecto quedan inactivos.
+- La política del hotel define quién comparte cama. Por categoría se guarda una regla habitual y temporadas prioritarias sin superposición, plazas incluidas por grupo y precios finales por adulto y menor excedentes. Por defecto quedan inactivos.
 - Los adicionales de categoría se suman después de calcular el precio del plan. Un adicional propio del plan reemplaza el de categoría. El régimen de comidas describe qué incluye el precio acordado, sin crear un cargo de servicio.
 - El cálculo corresponde a nuevas estadías continuas de recepción a tarifa de calendario o plan. Los presupuestos, tarifas negociadas, tramos y canales externos conservan su circuito.
 - Pendiente de QA visual en staging. Probar límites de edad, fechas parciales, propuestas con y sin código, dos habitaciones, coincidencia de confirmación, correo y folio.
+
+## Centro tarifario · segunda revisión en staging
+
+- Matriz por unidad, disponibilidad física, categoría y plan. Las vistas comerciales simulan el precio por noche. La venta se verifica por estadía al cotizar. La información comercial se carga al entrar en la vista, sin consultas por celda.
+- Tarifas base concentra precios, períodos nombrados y ocupación. Los diferenciales se calculan al aplicar el intervalo sobre los precios vigentes. No hay vinculación automática a futuro. Las temporadas de ocupación tienen prioridad sobre el intervalo habitual.
+- Planes admite cierres por noche y productos de catálogo por noche o plaza y noche. El precio incluye los servicios. La protección mantiene su importe ante descuentos porcentuales. El folio muestra el desglose sin cargos duplicados ni asientos independientes.
+- Planning y ficha consultan el precio previsto del movimiento. Se valida el plan vigente para cambios simples. La extensión conserva el importe anterior y agrega sólo nuevas noches. Las modificaciones grupales con planes y las reservas con historial de tramos requieren revisión específica.
+- El motor comparte cierres y cálculos del plan. La disponibilidad pública por cantidad total de huéspedes no discrimina edades para las temporadas de ocupación de recepción.
+- QA operativo, usuarios de roles distintos, escenarios con facturación y comprobación pública de punta a punta pendientes. Sin cambios de producción.

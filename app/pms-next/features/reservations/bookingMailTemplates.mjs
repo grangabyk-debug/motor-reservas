@@ -24,7 +24,8 @@ export function stayTerms(item){
   if(!plan)return []
   const base=Number(r.tarifa_base_noche),net=Number(r.tarifa_noche)
   const discount=!r.occupancy_fee&&base>0&&net>=0&&net<base?Math.round((1-net/base)*10000)/100:0
-  return ["Tarifa"+(details.length>1?" de habitación "+(i+1):"")+": "+plan+boardLabel(r.direct_rate_plan_snapshot?.board_basis)+(discount?" · "+discount.toLocaleString("es-AR")+" % de descuento":"")]
+  const services=(r.direct_rate_plan_snapshot?.package_items||[]).map(x=>String(x.name).replace(/[<>*\r\n]/g," ")).join(", ")
+  return ["Tarifa"+(details.length>1?" de habitación "+(i+1):"")+": "+plan+boardLabel(r.direct_rate_plan_snapshot?.board_basis)+(services?" · Incluye "+services:"")+(discount?" · "+discount.toLocaleString("es-AR")+" % de descuento":"")]
  })
  const infants=details.reduce((sum,r)=>sum+Number(r.shared_children||0),0)
  if(infants)rows.push("Menores sin cargo que comparten cama: "+infants)

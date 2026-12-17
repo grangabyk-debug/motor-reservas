@@ -71,9 +71,8 @@ export default function ReservationEditPanel({item,assignedRooms=[],allRooms=[],
     setPending(roomMoveDecision({reservation:item,sourceRoom:currentRoom,targetRoom:nextRoom,start:draft.start,end:draft.end,targetRate:option?.rate,rateIssue:option?.rateIssue}))
     return true
   }
-  async function acceptRoomChoice(reprice){
-    if(busy||saveLock.current||!pending||!canChooseRoomRate(pending,reprice))return
-    const choice=pending
+  async function acceptRoomChoice(reprice,choice=pending){
+    if(busy||saveLock.current||!pending||!canChooseRoomRate(choice,reprice))return
     const ok=await validateCandidate({start:choice.start,end:choice.end,roomId:choice.roomId,apply:()=>setDraft(current=>applyRoomChoice(current,choice,reprice))})
     if(ok)setPending(null)
     else {setPending(null);setError("No se pudo seleccionar esa habitación. Revisá la disponibilidad.")}
@@ -143,5 +142,5 @@ export default function ReservationEditPanel({item,assignedRooms=[],allRooms=[],
           {!guard.dirty&&!busy?<ReservationMidStayRoomSplitControl item={item} rooms={allRooms} propertyId={item.property_id}/>:null}
           {!serviceLocked&&onMerge?<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:10,padding:"11px 12px",border:"1px solid color-mix(in srgb,var(--accent) 18%,var(--line))",borderRadius:12,background:"color-mix(in srgb,var(--accent) 4%,var(--panelSolid))"}}><div><b style={{display:"block",fontSize:11.5}}>Fusionar reservas</b><small style={{display:"block",marginTop:3,fontSize:10,color:"var(--muted)"}}>Uní otra reserva existente a esta ficha y consolidá habitaciones, pasajeros, pagos y folio.</small></div><button type="button" disabled={busy||guard.dirty} onClick={()=>setMergeOpen(true)} style={{height:38,padding:"0 13px",border:"1px solid color-mix(in srgb,var(--accent) 28%,var(--line))",borderRadius:10,background:"color-mix(in srgb,var(--accent) 8%,var(--panelSolid))",color:"var(--accent)",font:"inherit",fontSize:10.5,fontWeight:900,cursor:"pointer"}}>⇄ Fusionar reservas</button></div>:null}
         </div>
-        </ReservationEditWorkspace>{mergeOpen?<ReservationMergeDialog item={item} propertyId={item.property_id} rooms={allRooms} onMerge={onMerge} onClose={()=>setMergeOpen(false)} onMerged={updated=>{setMergeOpen(false);onSaved?.(updated)}}/>:null}<PlanningRateChangeDialog change={pending} saving={busy} onKeep={()=>pending?.kind==="duration"?commitDuration():acceptRoomChoice(false)} onReprice={()=>acceptRoomChoice(true)} onCancel={()=>!busy&&setPending(null)}/></>
+        </ReservationEditWorkspace>{mergeOpen?<ReservationMergeDialog item={item} propertyId={item.property_id} rooms={allRooms} onMerge={onMerge} onClose={()=>setMergeOpen(false)} onMerged={updated=>{setMergeOpen(false);onSaved?.(updated)}}/>:null}<PlanningRateChangeDialog change={pending} saving={busy} onKeep={()=>pending?.kind==="duration"?commitDuration():acceptRoomChoice(false)} onReprice={choice=>acceptRoomChoice(true,choice)} onCancel={()=>!busy&&setPending(null)}/></>
 }

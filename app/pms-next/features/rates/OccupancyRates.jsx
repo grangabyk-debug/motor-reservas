@@ -4,14 +4,16 @@ import {supabase} from "../../../../lib/supabase"
 import {commercialPriceFromNet,netPriceFromCommercial} from "../../core/priceTax"
 import {notifyPms} from "../../core/pmsFeedback.mjs"
 import {usePendingChanges} from "../../core/SaveChanges"
+import CategoryPeriods from"./CategoryPeriods"
 import s from "./rates.module.css"
 
 export default function OccupancyRates({propertyId,categories,rooms,pricing,taxes,canTemplate,onDirty}){
  const [data,setData]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[version,reload]=useState(0)
  const [selected,select]=useState(""),[age,setAge]=useState(null),[draft,setDraft]=useState(null)
  const category=categories.includes(selected)?selected:categories[0],currency=pricing.rateCurrency
- const dirty=age!==null||!!draft
- function reset(){setAge(null);setDraft(null);setError("")}
+ const [period,setPeriod]=useState(null)
+ const dirty=!!period||age!==null||!!draft
+ function reset(){setPeriod(null);setAge(null);setDraft(null);setError("")}
  usePendingChanges("occupancy-rates",dirty,reset)
  useEffect(()=>{onDirty(dirty);return()=>onDirty(false)},[dirty,onDirty])
  useEffect(()=>{
@@ -58,7 +60,7 @@ export default function OccupancyRates({propertyId,categories,rooms,pricing,taxe
  return <section className={s.panel}>
  <h3>Ocupación y adicionales</h3>
  <p>Para nuevas reservas de recepción. Las reservas confirmadas conservan su precio.</p>
- <form onSubmit={save}><fieldset disabled={busy||!!draft||!canTemplate} style={{border:0,padding:0}}>
+ <form onSubmit={save}><fieldset disabled={busy||!!period||!!draft||!canTemplate} style={{border:0,padding:0}}>
  <legend><b>Menores que comparten cama</b></legend>
  <div className={s.planFields}><label className={s.field}>Sin cargo y sin plaza propia
  <select value={years} onChange={e=>setAge(+e.target.value)}><option value="-1">Todos ocupan plaza</option>
@@ -67,7 +69,7 @@ export default function OccupancyRates({propertyId,categories,rooms,pricing,taxe
  {age!==null&&actions("Guardar política")}
  </fieldset></form>
  <hr/>
- {category&&<form onSubmit={save}><fieldset disabled={busy||age!==null} style={{border:0,padding:0}}>
+ {category&&<form onSubmit={save}><fieldset disabled={busy||!!period||age!==null} style={{border:0,padding:0}}>
  <legend><b>Tarifa por categoría</b></legend>
  <div className={s.planFields}>
  <label className={s.field}>Categoría<select value={category} disabled={!!draft} onChange={e=>select(e.target.value)}>{categories.map(c=><option key={c} value={c}>{c}{data.rows.some(r=>r.category===c&&r.enabled)?" · Activa":""}</option>)}</select>
@@ -79,9 +81,10 @@ export default function OccupancyRates({propertyId,categories,rooms,pricing,taxe
  <label className={s.field}>{i?"Menores incluidos con plaza":"Adultos incluidos"}<input required type="number" min="0" max={max} {...field(i?"children_included":"adults_included")}/></label>
  <label className={s.field}>Precio final por {i?"menor":"adulto"} extra y noche · {currency}<input required type="number" min="0" step="0.01" {...field(k+"_net")}/></label></div>)}
  <div className={s.planFields}><label className={s.field}>Primera noche · opcional<input type="date" {...field("valid_from")}/></label><label className={s.field}>Última noche · opcional<input type="date" min={edit.valid_from||undefined} {...field("valid_to")}/></label></div>
- <p>Sin fechas, rige todo el año. Cada categoría guarda un intervalo. Si el plan tiene un adicional propio, se usa ese importe una sola vez.</p>
+ <p>Sin fechas, rige todo el año. Podés agregar temporadas con precios diferentes. Si el plan tiene un adicional propio, se usa ese importe una sola vez.</p>
  {draft&&actions("Guardar categoría")}</>}
  </fieldset></form>}
+ {category&&<CategoryPeriods key={category} {...{propertyId,category,taxes,currency,edit,max,setPeriod,period}} locked={busy||!!draft||age!==null}/>}
  {error&&<p role="alert">{error}</p>}
  </section>
 }
