@@ -135,6 +135,6 @@
 @container(max-width:46px){.shell .date .stats .moves{border:0;background:transparent;padding:0}.shell .date .stats .moves i{letter-spacing:-.05em}}
 .shell[data-group-counts=true][data-planning-modern]{--planning-date:130px}
 .shell[data-group-counts=true][data-planning-density=comfortable]{--planning-date:144px}
-.shell[data-group-counts=true] [data-planning-date-cell] .date{height:calc(100% - 23px)}
+.shell[data-group-counts=true] [data-planning-date-cell] .date{position:absolute;inset:0 0 auto;height:calc(100% - 23px)}
 .shell [data-planning-date-cell] .quota{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:1px 5px;height:19px;min-height:19px!important;max-width:98%;color:var(--text);font:inherit;font-size:10px!important;line-height:14px;border-radius:12px;border:1px solid var(--lineStrong);background:var(--panelSolid);cursor:pointer}
 .shell [data-planning-date-cell] .quota:hover{background:var(--day-amber);border-color:#c79a46}
