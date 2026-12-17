@@ -112,3 +112,7 @@ El PR 180 fue integrado y publicado en producción (commit de lanzamiento 6da948
 
 ## Gestión de identidad de huéspedes (16/12/2026, staging)
 Base: estados personalizados internos por propiedad, separados de Activo/Atención/Restringido. Gestión de catálogo y unificación reservadas a owner/manager. Fusión supervisada con evidencia de identidad, versiones y conservación del perfil origen, notas y vínculos históricos; no reescribir reservas ni ejecutar comunicaciones. Se conserva la restricción más fuerte y se reinicia consentimiento comercial por canal sin levantar exclusiones. CRM adicional amplía interacciones/segmentos autorizados; no activa campañas. Pending QA interactivo y aprobación de publicación.
+
+
+### Informes consolidados (punto 10; candidato staging)
+El centro de informes es común a las propiedades y usa consultas con property_id y RLS. Finanzas requiere acceso a la vista de finanzas, rol admitido y verificación en el RPC protegido existente. No escribir en folios ni cierres desde informes, no sumar monedas distintas, no tratar cargos estimados como efectivo cobrado; diario cerrado debe proceder de la fuente protegida. Favoritos y recientes son preferencias locales por usuario y propiedad. Aplicar QA Base/Full antes de promover el candidato.

@@ -3,7 +3,8 @@ const key=t=>new Date(t).toISOString().slice(0,10)
 const stamp=d=>Date.parse(d+"T00:00:00Z")
 export const shiftDay=(d,n)=>key(stamp(d)+n*DAY)
 export const dayCount=(a,b)=>Math.round((stamp(b)-stamp(a))/DAY)+1
-export const validRange=(a,b)=>/^\d{4}-\d{2}-\d{2}$/.test(a||"")&&/^\d{4}-\d{2}-\d{2}$/.test(b||"")&&dayCount(a,b)>0&&dayCount(a,b)<=366
+const validDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")&&Number.isFinite(stamp(d))&&key(stamp(d))===d
+export const validRange=(a,b)=>validDay(a)&&validDay(b)&&dayCount(a,b)>0&&dayCount(a,b)<=366
 const number=v=>Number.isFinite(Number(v))?Number(v):0
 const positive=v=>Math.max(0,number(v))
 const normalized=v=>String(v||"").trim().toLowerCase()
@@ -11,7 +12,8 @@ const excluded=new Set(["cancelada","cancelled","canceled","anulada","anulado","
 const rateKnown=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))
 const pct=(n,d)=>d?n/d*100:0
 export function previousPeriod(from,to){const days=dayCount(from,to);return{from:shiftDay(from,-days),to:shiftDay(from,-1)}}
-export function buildPerformance({rooms=[],reservations=[],from,to,currency="ARS",baseCurrency="ARS"}){
+export function buildPerformance({rooms=[],reservations=[],from,to,currency="ARS",baseCurrency="ARS",roomType=""}){
+ const allRooms=rooms;rooms=roomType?rooms.filter(r=>(r.tipo||"Sin categoría")===roomType):rooms;const allIds=new Set(allRooms.map(r=>String(r.id)))
  const count=dayCount(from,to),days=Array.from({length:count},(_,i)=>({date:shiftDay(from,i),sold:0,available:rooms.length,revenue:0,currencyNights:0})),byDay=new Map(days.map(d=>[d.date,d])),byRoom=new Map(rooms.map(r=>[String(r.id),r])),categories=new Map(),channels=new Map(),seen=new Set(),conflicts=new Set(),bookings=new Set(),currencies=new Set()
  const newGroup=name=>({name,sold:0,available:0,revenue:0,currencyNights:0,bookings:new Set()})
  for(const room of rooms){const name=room.tipo||"Sin categoría";if(!categories.has(name))categories.set(name,newGroup(name));categories.get(name).available+=count}
@@ -23,9 +25,9 @@ export function buildPerformance({rooms=[],reservations=[],from,to,currency="ARS
   const segments=ids.map(id=>{const detail=details.find(d=>String(d.habitacion_id)===id)||{},start=detail.fecha_entrada||r.fecha_entrada,planned=detail.fecha_salida||r.fecha_salida,release=r.room_checkout_dates?.[id],end=release&&release<planned?release:planned,rate=rateKnown(detail.tarifa_noche)?positive(detail.tarifa_noche):positive(r.tarifa_noche)/Math.max(1,ids.length);return{id,start,end,rate,planned}})
   if(!segments.length){if(r.fecha_entrada<=to&&r.fecha_salida>from)unassigned++;continue}
   const gross=segments.reduce((sum,x)=>sum+x.rate*Math.max(0,dayCount(x.start,x.planned)-1),0),discount=positive(r.descuento_importe),factor=gross?Math.max(0,1-Math.min(1,discount/gross)):1
-  const curr=r.moneda||baseCurrency,channel=r.canal_reserva||"Directa"
+  const curr=r.moneda||baseCurrency,channel=r.canal_reserva||"Sin origen"
   for(const seg of segments){
-   if(!byRoom.has(seg.id)){if(seg.start<=to&&seg.end>from)unassigned++;continue}
+   if(!byRoom.has(seg.id)){if(!allIds.has(seg.id)&&seg.start<=to&&seg.end>from)unassigned++;continue}
    const room=byRoom.get(seg.id),category=categories.get(room.tipo||"Sin categoría")
    if(!seg.start||!seg.end||seg.end<=seg.start)continue
    for(let d=seg.start>from?seg.start:from;d<=to&&d<seg.end;d=shiftDay(d,1)){

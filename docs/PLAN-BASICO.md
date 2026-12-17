@@ -63,3 +63,7 @@ La selección de X se integra directamente en Folios de la estadía, con selecci
 
 ## Huéspedes — ampliación de operación Base (candidato staging 16/12/2026)
 Directorio, edición y preferencias, historial consolidado, reconocimiento de recurrentes, vinculación de perfil al reservar, estados internos personalizados y revisión supervisada de duplicados. La unificación no borra perfiles ni altera reservas históricas; consentimiento explícito y exclusiones se protegen. Segmentos comerciales avanzados e interacciones requieren guest_crm. No afirmar disponibilidad comercial del nuevo flujo hasta QA y publicación.
+
+
+### Informes — candidato punto 10 (staging)
+Centro de informes por producción, recepción y finanzas (según permisos), búsqueda y favoritos por usuario/propiedad en el dispositivo. Comparativa anual, datos reales de reservas, reporte del gerente, ocupación, canales, llegadas/salidas y estados, hojas operativas, transacciones, ingresos por servicio, turnos y saldos de folio; exportaciones CSV/XLSX e impresión. El rendimiento de reservas es una estimación y utiliza inventario activo actual; los cierres financieros se consultan desde sus fuentes protegidas. No incluye nuevas automatizaciones de envíos ni inventario histórico. Pendiente QA de Base y Full, sin publicación en producción.
