@@ -406,3 +406,9 @@ Base: catálogo propio por propiedad (nombre, descripción, activo/inactivo), as
 
 ### 2026-12-16 — Punto 10: centro de informes (candidato staging)
 Se extendió el workspace de informes con catálogo y favoritos locales, reportes de gerente y ocupación comparada, listas de recepción, cargos por servicio y diario protegido, transacciones por fecha de registro/servicio, turnos con detalle y saldos por folio en su moneda. Reutiliza hojas operativas y configuración de envío existentes. No altera datos, RLS, cierres contables, módulos ni producción. Ocho pruebas unitarias locales aprobadas; pendiente CI, despliegue y QA de navegación/exportación y roles en staging. Límites explícitos: estimaciones basadas en inventario actual, no reconstrucción histórica de estados; pagos originales y reembolsos acumulados no son un diario de eventos; no se crean nuevas suscripciones.
+
+
+### 16/12/2026 — Punto 11 (Configuración, staging)
+- Catálogo de orígenes manuales por propiedad: altas, activación/desactivación, agrupación directa/intermediario, búsqueda; historial intacto. Nueva reserva manual consume sólo orígenes activos y revalida antes de crear. Presupuestos y conexiones externas conservan su circuito. Preferencias: país sugerido y validación IANA de zona horaria.
+- Accesos contextuales a módulos existentes según permisos, búsqueda de roles, filtros por estado en habitaciones/tipos y búsqueda de servicios de habitación. Sin nuevas tablas ni cambios de RLS.
+- Pendiente QA integral diferido por decisión del usuario; no publicar en main/producción. No implementado: stock compartido por cama/virtual y split inventory, comisiones automáticas, catálogo de medios de cobro personalizados ni impuestos/cargos adicionales transaccionales; requieren circuito integral de disponibilidad/contabilidad. Las pantallas existentes de IVA, servicios, políticas, motor, roles y auditoría mantienen sus reglas.
