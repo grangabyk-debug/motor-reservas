@@ -1,4 +1,5 @@
 "use client"
+import { watchRefresh } from "../../lib/watchRefresh"
 import{useCallback,useEffect,useRef,useState}from"react"
 import{supabase}from"../../lib/supabase"
 import{useCommercialRequestInbox}from"./CommercialRequestInbox"
@@ -33,7 +34,7 @@ export default function CustomerChatDock(){
   }catch(e){if(n===request.current){current.current=null;setError(e.message||"No se pudo actualizar soporte.")}}
   finally{if(n===request.current)setLoading(false)}
  },[selected])
- useEffect(()=>{if(!open)return;setLoading(true);refresh();const tick=()=>{if(!sending.current)refresh()};const timer=setInterval(tick,4000);window.addEventListener("focus",tick);window.addEventListener("hl:admin-support-changed",tick);return()=>{request.current++;clearInterval(timer);window.removeEventListener("focus",tick);window.removeEventListener("hl:admin-support-changed",tick)}},[open,refresh])
+ useEffect(()=>{if(!open)return;setLoading(true);refresh();const tick=()=>{if(!sending.current)return refresh()};const stop=watchRefresh("inbox",tick,4000,15000);window.addEventListener("hl:admin-support-changed",tick);return()=>{request.current++;stop();window.removeEventListener("hl:admin-support-changed",tick)}},[open,refresh])
  useEffect(()=>{const a=inbox?.supportNotice;if(!a||handled.current===a)return;handled.current=a;setNewAlert(true);setOpen(true);if(!draft.trim()&&!attachment.file&&!attachment.checking&&!sending.current&&a.threadId&&selected!==a.threadId){setMessages([]);current.current=null;setSelected(a.threadId);setDraft("")}},[inbox?.supportNotice,open,draft,selected,attachment.file,attachment.checking])
  useEffect(()=>{if(!open||loading||selected||!threads.length)return;setSelected(threads[0].id)},[open,loading,selected,threads])
  useEffect(()=>{last.current?.scrollIntoView({block:"nearest"})},[messages.at(-1)?.id])

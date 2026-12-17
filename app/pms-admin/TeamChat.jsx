@@ -1,4 +1,5 @@
 "use client"
+import { watchRefresh } from "../../lib/watchRefresh"
 import{useCallback,useEffect,useRef,useState}from"react"
 import{supabase}from"../../lib/supabase"
 import{AdminSignature,useAdminTeam}from"./AdminTeam"
@@ -17,11 +18,12 @@ async function withReplies(rows){
 export function useTeamChat(open,onIncoming){
  const{current_user_id:uid,members}=useAdminTeam()
  const[rows,setRows]=useState([]),[unread,setUnread]=useState(0),[error,setError]=useState(""),[loading,setLoading]=useState(true)
- const running=useRef(false),alive=useRef(false),seen=useRef({uid:null,ids:new Set()}),incomingHandler=useRef(onIncoming),openRef=useRef(open)
+ const again=useRef(false),running=useRef(false),alive=useRef(false),seen=useRef({uid:null,ids:new Set()}),incomingHandler=useRef(onIncoming),openRef=useRef(open)
  useEffect(()=>{incomingHandler.current=onIncoming;openRef.current=open},[onIncoming,open])
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
  const refresh=useCallback(async()=>{
-  if(!uid||running.current)return
+  if(!uid)return
+  if(running.current){again.current=true;return}
   running.current=true
   try{
    const [r,n,a]=await Promise.all([supabase.from("hl_admin_internal_messages").select("id,sender_id,body,created_at,read_at,attachment_path,reply_to").order("created_at",{ascending:false}).order("id",{ascending:false}).limit(100),supabase.from("hl_admin_internal_messages").select("id",{head:true,count:"exact"}).neq("sender_id",uid).is("read_at",null),loadAssistantChat()])
@@ -33,9 +35,13 @@ export function useTeamChat(open,onIncoming){
     const [mark,botMark]=await Promise.all([ids.length?supabase.rpc("hl_admin_internal_read",{p_ids:ids}):{data:0},markAssistantRead(botIds)]);if(alive.current)setUnread(Math.max(0,totalUnread-(mark.error?0:mark.data||0)-(botMark.error?0:botIds.length)))
    }
   }catch(e){if(alive.current)setError(e.message||"No se pudo actualizar.")}
-  finally{running.current=false;if(alive.current)setLoading(false)}
+  finally{running.current=false;if(alive.current){setLoading(false);if(again.current){again.current=false;void refresh()}}}
  },[uid])
- useEffect(()=>{if(!uid)return;refresh();const timer=setInterval(refresh,open?3000:4000);window.addEventListener("focus",refresh);document.addEventListener("visibilitychange",refresh);return()=>{clearInterval(timer);window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh)}},[uid,open,refresh])
+ useEffect(()=>{
+  if(!uid)return
+  refresh()
+  return watchRefresh("team",refresh,open?3000:4000,open?15000:60000)
+ },[uid,open,refresh])
  return{uid,members,rows,unread,error,loading,refresh}
 }
 export default function TeamChat({chat,active=true,onConvert,sound="none",onSound}){

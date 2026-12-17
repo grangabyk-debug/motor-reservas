@@ -1,5 +1,5 @@
 "use client"
-
+import { notificationIndexes } from "../../../../lib/notificationIndexes.mjs"
 import{useCallback,useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./pms-notification-center.module.css"
@@ -51,9 +51,62 @@ export default function PmsNotificationCenter({open,onOpen,onClose,propertyId,on
   const withdrawalCache=useRef({propertyId:null,rows:[]}),refreshRef=useRef(null),refreshRevision=useRef(0),markingRef=useRef(false)
   useEffect(()=>{setLoadedProperty(null);setItems([]);setWithdrawalId(null);setWithdrawalError(false);onCountChange?.(0);refreshRevision.current++},[propertyId,onCountChange])
   useEffect(()=>{let active=true;setSoundReady(false);setSound(normalizeSound());setSoundPreference(propertyId,{enabled:false});if(userId&&propertyId)(async()=>{const pref=await supabase.from("hotel_user_preferences").select("value").eq("property_id",propertyId).eq("user_id",userId).eq("preference_key","ota_sound_enabled").maybeSingle();if(active){const value=normalizeSound(pref.error?{enabled:false}:pref.data?.value);setSound(value);setSoundPreference(propertyId,value);setSoundReady(true)}})().catch(()=>{});return()=>{active=false}},[propertyId,userId])
-  const refresh=useCallback(async()=>{const revision=++refreshRevision.current;if(!propertyId){setItems([]);onCountChange?.(0);return}const{data:auth,error:authError}=await supabase.auth.getUser(),uid=auth?.user?.id||"";if(authError||!uid||revision!==refreshRevision.current)return;setUserId(uid);const queries=[loadReadRows(()=>supabase.from("hotel_operational_notifications").select("id,reservation_id,event_type,title,detail,provider_name,metadata,created_at").eq("property_id",propertyId).order("id")),uid?loadReadRows(()=>supabase.from("hotel_notification_reads").select("notification_id").eq("user_id",uid).order("notification_id")):Promise.resolve({data:[],error:null}),supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,nombre_huesped,numero_reserva,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,created_at").eq("property_id",propertyId).order("fecha_entrada",{ascending:true}).limit(800),supabase.from("pagos").select("id,reserva_id,monto,estado,moneda").eq("property_id",propertyId).limit(1200),supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id",propertyId).limit(300),allowedViews.includes("maintenance")?supabase.from("hotel_maintenance_tickets").select("id,room_id,reservation_id,title,description,priority,status,created_at").eq("property_id",propertyId).in("priority",["urgent","high"]).order("created_at",{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),allowedViews.includes("directbooking")?loadReadRows(()=>supabase.from("hotel_withdrawal_requests").select("id,property_id,reservation_id,request_code,consumer_name,consumer_email,reservation_code,detail,status,created_at").eq("property_id",propertyId).order("id")):Promise.resolve({data:[],error:null}),uid?loadReadRows(()=>supabase.from("hotel_derived_notification_reads").select("item_id").eq("property_id",propertyId).eq("user_id",uid).order("item_id")):Promise.resolve({data:[],error:null}),loadReadRows(()=>supabase.from("reservas").select("id,nombre_huesped,numero_reserva,canal_reserva,fecha_entrada,fecha_salida,estado,created_at").eq("property_id",propertyId).gte("created_at",RESERVATION_ALERT_START).order("id"))];queries.push(allowedViews.includes("finance")?supabase.rpc("hl_night_audit_digest",{p_property_id:propertyId}):Promise.resolve({data:null,error:null}));const results=await Promise.all(queries);if(results.some((result,index)=>index!==5&&index!==6&&index!==9&&result.error)||revision!==refreshRevision.current)return;const legacy=getLegacyReadIds(propertyId,uid),derived=normalizeReadIds([...(results[7].data||[]).map(row=>String(row.item_id)),...legacy]),withdrawalRows=results[6].error?(withdrawalCache.current.propertyId===propertyId?withdrawalCache.current.rows:[]):results[6].data||[],next=sortItems([...buildItems({ota:results[0].data||[],reads:results[1].data||[],derivedReads:derived,newReservations:results[8].data||[],reservations:results[2].data||[],payments:results[3].data||[],rooms:results[4].data||[],maintenance:results[5].error?[]:results[5].data||[],operationalEvents:[],timeZone}),...buildWithdrawalAlerts(withdrawalRows,derived,propertyId),...auditNotifications(results[9].error||results[9].data?.property_id!==propertyId?null:results[9].data,derived)]).filter(item=>publicNotificationAllowed(item,allowedViews));withdrawalCache.current={propertyId,rows:withdrawalRows};setWithdrawalError(Boolean(results[6].error));setItems(next);setLoadedProperty(propertyId);onCountChange?.(next.filter(item=>!item.read).length);if(uid&&legacy.size){const rows=[...legacy].map(item_id=>({property_id:propertyId,user_id:uid,item_id,read_at:new Date().toISOString()})),saved=await supabase.from("hotel_derived_notification_reads").upsert(rows,{onConflict:"property_id,user_id,item_id",ignoreDuplicates:true});if(!saved.error)try{window.localStorage.removeItem(legacyReadKey(propertyId,uid))}catch{}}},[propertyId,onCountChange,timeZone,allowedViews])
-  useEffect(()=>{refreshRef.current=refresh},[refresh]);useEffect(()=>{refresh().catch(()=>{})},[refresh]);useEffect(()=>{if(open)refresh().catch(()=>{})},[open,refresh]);useEffect(()=>{if(!propertyId)return;const handler=()=>refreshRef.current?.().catch?.(()=>{}),timer=window.setInterval(handler,30000),visible=()=>{if(document.visibilityState==="visible")handler()};window.addEventListener("hl:pms-data-updated",handler);window.addEventListener("focus",handler);document.addEventListener("visibilitychange",visible);return()=>{window.clearInterval(timer);window.removeEventListener("hl:pms-data-updated",handler);window.removeEventListener("focus",handler);document.removeEventListener("visibilitychange",visible)}},[propertyId])
-  useEffect(()=>{if(!propertyId){setRealtimeStatus("idle");return}setRealtimeStatus("connecting");const channel=supabase.channel(`pms-next-notifications-${propertyId}`),sources=["hotel_operational_notifications","reservas","pagos","habitaciones","hotel_maintenance_tickets","hotel_operational_events","hotel_withdrawal_requests"];sources.forEach(table=>channel.on("postgres_changes",{event:"*",schema:"public",table,filter:`property_id=eq.${propertyId}`},()=>refreshRef.current?.().catch?.(()=>{})));channel.subscribe(status=>{if(status==="SUBSCRIBED"){setRealtimeStatus("connected");refreshRef.current?.().catch?.(()=>{})}else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setRealtimeStatus("error");else if(status==="CLOSED")setRealtimeStatus("closed")});return()=>{supabase.removeChannel(channel)}},[propertyId])
+  const snapshot=useRef(null)
+  const refresh=useCallback(async(changed)=>{const revision=++refreshRevision.current;if(!propertyId){setItems([]);onCountChange?.(0);return}const{data:auth,error:authError}=await supabase.auth.getUser(),uid=auth?.user?.id||"";if(authError||!uid||revision!==refreshRevision.current)return;setUserId(uid);
+    const scope=JSON.stringify([propertyId,uid,allowedViews])
+    const previous=snapshot.current?.scope===scope?snapshot.current.results:null
+    const queries=[
+      ()=>loadReadRows(()=>supabase.from("hotel_operational_notifications").select("id,reservation_id,event_type,title,detail,provider_name,metadata,created_at").eq("property_id",propertyId).order("id")),
+      ()=>uid?loadReadRows(()=>supabase.from("hotel_notification_reads").select("notification_id").eq("user_id",uid).order("notification_id")):Promise.resolve({data:[],error:null}),
+      ()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,nombre_huesped,numero_reserva,fecha_entrada,fecha_salida,estado,no_show,precio_total,moneda,created_at").eq("property_id",propertyId).order("fecha_entrada",{ascending:true}).limit(800),
+      ()=>supabase.from("pagos").select("id,reserva_id,monto,estado,moneda").eq("property_id",propertyId).limit(1200),
+      ()=>supabase.from("habitaciones").select("id,nombre,tipo,estado,activa").eq("property_id",propertyId).limit(300),
+      ()=>allowedViews.includes("maintenance")?supabase.from("hotel_maintenance_tickets").select("id,room_id,reservation_id,title,description,priority,status,created_at").eq("property_id",propertyId).in("priority",["urgent","high"]).order("created_at",{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
+      ()=>allowedViews.includes("directbooking")?loadReadRows(()=>supabase.from("hotel_withdrawal_requests").select("id,property_id,reservation_id,request_code,consumer_name,consumer_email,reservation_code,detail,status,created_at").eq("property_id",propertyId).order("id")):Promise.resolve({data:[],error:null}),
+      ()=>uid?loadReadRows(()=>supabase.from("hotel_derived_notification_reads").select("item_id").eq("property_id",propertyId).eq("user_id",uid).order("item_id")):Promise.resolve({data:[],error:null}),
+      ()=>loadReadRows(()=>supabase.from("reservas").select("id,nombre_huesped,numero_reserva,canal_reserva,fecha_entrada,fecha_salida,estado,created_at").eq("property_id",propertyId).gte("created_at",RESERVATION_ALERT_START).order("id")),
+      ()=>allowedViews.includes("finance")?supabase.rpc("hl_night_audit_digest",{p_property_id:propertyId}):Promise.resolve({data:null,error:null})
+    ]
+    const dirty=changed && notificationIndexes(changed)
+    const results=await Promise.all(queries.map((read,index)=>
+      previous && dirty && !dirty.has(index) && !previous[index]?.error ? previous[index] : read()
+    ))
+    if(results.some((result,index)=>index!==5&&index!==6&&index!==9&&result.error)||revision!==refreshRevision.current)return;snapshot.current={scope,results};const legacy=getLegacyReadIds(propertyId,uid),derived=normalizeReadIds([...(results[7].data||[]).map(row=>String(row.item_id)),...legacy]),withdrawalRows=results[6].error?(withdrawalCache.current.propertyId===propertyId?withdrawalCache.current.rows:[]):results[6].data||[],next=sortItems([...buildItems({ota:results[0].data||[],reads:results[1].data||[],derivedReads:derived,newReservations:results[8].data||[],reservations:results[2].data||[],payments:results[3].data||[],rooms:results[4].data||[],maintenance:results[5].error?[]:results[5].data||[],operationalEvents:[],timeZone}),...buildWithdrawalAlerts(withdrawalRows,derived,propertyId),...auditNotifications(results[9].error||results[9].data?.property_id!==propertyId?null:results[9].data,derived)]).filter(item=>publicNotificationAllowed(item,allowedViews));withdrawalCache.current={propertyId,rows:withdrawalRows};setWithdrawalError(Boolean(results[6].error));setItems(next);setLoadedProperty(propertyId);onCountChange?.(next.filter(item=>!item.read).length);if(uid&&legacy.size){const rows=[...legacy].map(item_id=>({property_id:propertyId,user_id:uid,item_id,read_at:new Date().toISOString()})),saved=await supabase.from("hotel_derived_notification_reads").upsert(rows,{onConflict:"property_id,user_id,item_id",ignoreDuplicates:true});if(!saved.error)try{window.localStorage.removeItem(legacyReadKey(propertyId,uid))}catch{}}},[propertyId,onCountChange,timeZone,allowedViews])
+  useEffect(()=>{
+    let active=true,timer=null,busy=false,all=false
+    const tables=new Set()
+    async function flush(){
+      timer=null
+      if(!active||busy)return
+      const changed=all?null:[...tables]
+      tables.clear();all=false;busy=true
+      try{await refresh(changed)}catch{snapshot.current=null}
+      finally{busy=false;if(active&&(all||tables.size))schedule()}
+    }
+    function schedule(){if(timer===null&&!busy)timer=setTimeout(flush,80)}
+    async function enqueue(table){
+      if(typeof table==="string")tables.add(table)
+      else all=true
+      schedule()
+    }
+    snapshot.current=null
+    refreshRef.current=enqueue
+    enqueue()
+    const visible=()=>{if(document.visibilityState==="visible")enqueue()}
+    const interval=setInterval(enqueue,30000)
+    window.addEventListener("hl:pms-data-updated",enqueue)
+    window.addEventListener("focus",enqueue)
+    document.addEventListener("visibilitychange",visible)
+    return()=>{
+      active=false;refreshRevision.current++;refreshRef.current=null
+      clearTimeout(timer);clearInterval(interval)
+      window.removeEventListener("hl:pms-data-updated",enqueue)
+      window.removeEventListener("focus",enqueue)
+      document.removeEventListener("visibilitychange",visible)
+    }
+  },[refresh])
+  useEffect(()=>{if(open)refreshRef.current?.()},[open])
+  useEffect(()=>{if(!propertyId){setRealtimeStatus("idle");return}setRealtimeStatus("connecting");const channel=supabase.channel(`pms-next-notifications-${propertyId}`),sources=["hotel_operational_notifications","reservas","pagos","habitaciones","hotel_maintenance_tickets","hotel_operational_events","hotel_withdrawal_requests"];sources.forEach(table=>channel.on("postgres_changes",{event:"*",schema:"public",table,filter:`property_id=eq.${propertyId}`},()=>refreshRef.current?.(table)));channel.subscribe(status=>{if(status==="SUBSCRIBED"){setRealtimeStatus("connected");refreshRef.current?.().catch?.(()=>{})}else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setRealtimeStatus("error");else if(status==="CLOSED")setRealtimeStatus("closed")});return()=>{supabase.removeChannel(channel)}},[propertyId])
   async function ensureUser(){if(userId)return userId;const{data:auth}=await supabase.auth.getUser(),uid=auth?.user?.id||"";if(uid)setUserId(uid);return uid}
   function applyReadState(ids){refreshRevision.current++;setItems(current=>{const next=current.map(item=>ids.has(item.id)?{...item,read:true}:item);onCountChange?.(next.filter(item=>!item.read).length);return next})}
   async function markItemRead(item){if(item.read)return;const uid=await ensureUser();if(!uid)return;if(item.notificationId){const{error}=await supabase.from("hotel_notification_reads").upsert({notification_id:item.notificationId,user_id:uid},{onConflict:"notification_id,user_id",ignoreDuplicates:true});if(error)throw error}else{const{error}=await supabase.from("hotel_derived_notification_reads").upsert({property_id:propertyId,user_id:uid,item_id:item.id,read_at:new Date().toISOString()},{onConflict:"property_id,user_id,item_id",ignoreDuplicates:true});if(error)throw error}applyReadState(new Set([item.id]))}
