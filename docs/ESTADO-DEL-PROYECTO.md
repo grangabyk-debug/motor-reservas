@@ -428,3 +428,7 @@ Directorio único por grupos, con secciones propias para pisos, tipos, habitacio
 ### 16/12/2026 — Configuración contextual y modo claro del PMS (staging)
 Por indicación de Gabriel, en modo claro el lateral principal conserva el azul marino. Esta pauta reemplaza las franjas oscuras y los bordes dorados permanentes de navegación interior. Usar superficies blancas, fondo gris claro, separadores neutros, selección dorada suave y foco visible. Mantener la semántica operativa y modo noche. Configuración agrupa Propiedad (perfil, políticas y orígenes), Alojamientos (tipos, habitaciones, pisos y conjuntos), Usuarios, Sistema, Correos, Finanzas, Productos e Integraciones según acceso. Cada categoría presenta sólo sus opciones. Búsqueda transversal, enlaces previos y puesta en marcha se conservan. No cambia el alcance del plan, los permisos ni los datos.
 Pruebas locales de directorio y menú 23/23. Pendientes CI, revisión visual por módulo y QA integral. Sin migraciones ni publicación productiva.
+
+
+### 17/12/2026 — Dashboard de recepción unificado (staging)
+Un solo panel de actividad y previsión. Las prioridades de hoy, limpieza, cobros por moneda y OlivIA acompañan la actividad. Se conserva el acceso por permisos a control diario y salud del canal. Ritmo y canales en un detalle plegable. Se retiran la segunda bienvenida, las métricas duplicadas, su ordenamiento y los atajos repetidos. Sin cambios de datos, permisos ni cálculos. Pendiente QA de escenarios por rol y dispositivos antes de producción.

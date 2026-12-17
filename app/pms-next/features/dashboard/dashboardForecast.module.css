@@ -2,3 +2,10 @@
 .freeCount{display:block;font-size:10px;color:var(--muted);margin-top:4px}.actions select{min-height:32px;background:var(--panelSolid);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:4px 7px}.metrics b{overflow-wrap:anywhere;font-size:clamp(14px,2vw,23px)}
 
 .lineChart{overflow:auto;color:var(--muted);padding:12px 0}.lineChart svg{display:block;width:100%;min-width:540px;height:auto;max-height:340px}.panel{border-radius:8px;margin-top:14px;padding:18px}
+
+.panel{border-radius:10px;padding:16px;gap:12px}
+.panel .actions[data-hl-tabs]{width:fit-content;max-width:100%;justify-content:flex-start}
+.panel .lineChart{padding:0}
+.panel .lineChart svg{max-height:255px}
+.panel .metrics b{font-size:clamp(15px,1.55vw,21px)}
+@media(max-width:680px){.panel{padding:10px}.panel .actions button{min-height:44px}.panel .metrics{grid-template-columns:1fr}.panel .metrics>div{display:flex;align-items:center;justify-content:space-between;gap:6px;border-right:none;border-bottom:1px solid var(--line)}.panel .metrics>div:last-child{border:0}.panel .metrics b{margin:0;text-align:right}}
