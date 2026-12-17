@@ -22,7 +22,7 @@ export function usePlanningBlocks({propertyId,days,availabilityReservations,rang
   const windowStart=days[0],windowEnd=days.length?addDays(days.at(-1),1):null
   const loadBlocks=useCallback(async()=>{
     if(!propertyId||!windowStart||!windowEnd){setBlocks([]);return}
-    const{data,error}=await supabase.from("bloqueos").select("id,block_group,user_id,habitacion_id,fecha_desde,fecha_hasta,motivo,detalle,created_at,courtesy_expires_at,courtesy_guest_name,courtesy_contact").eq("property_id",propertyId).lt("fecha_desde",windowEnd).gt("fecha_hasta",windowStart).order("fecha_desde")
+    const{data,error}=await supabase.from("bloqueos").select("id,block_group,user_id,habitacion_id,fecha_desde,fecha_hasta,motivo,detalle,created_at,courtesy_expires_at,courtesy_guest_name,courtesy_contact").eq("property_id",propertyId).lt("fecha_desde",windowEnd).gte("fecha_hasta",windowStart).order("fecha_desde")
     if(error){toast({tone:"error",title:"No pudimos cargar los bloqueos",message:error.message});return}
     const rows=data||[],ids=[...new Set(rows.map(item=>item.user_id).filter(Boolean))]
     let profiles=[]

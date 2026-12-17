@@ -9,6 +9,7 @@ import{supabase}from"../../../../lib/supabase"
 import{reservationOrigins,validManualOrigin}from"../../core/reservationOrigins.mjs"
 import usePlanningData from"./usePlanningData"
 import usePlanningPreferences from"./usePlanningPreferences"
+import{planningDisplayPreferences,planningWindowLead}from"./planningPreferencesModel.mjs"
 import PlanningToolbar from"./PlanningToolbar"
 import PlanningGroupsPanel from"./PlanningGroupsPanel"
 import PlanningCalendar from"./PlanningCalendar"
@@ -43,11 +44,11 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const[selected,setSelected]=useState(null),[preview,setPreview]=useState(null),[dragging,setDragging]=useState(null),[dropCell,setDropCell]=useState(""),[saving,setSaving]=useState(false),[rateMove,setRateMove]=useState(null)
   const[formOpen,setFormOpen]=useState(false),[drawerStep,setDrawerStep]=useState(0),[draft,setDraft]=useState(null),[draftState,setDraftState]=useState(""),[,setHasSavedDraft]=useState(false),[formError,setFormError]=useState("")
   const[quickBlockRequest,setQuickBlockRequest]=useState(null),[groupsOpen,setGroupsOpen]=useState(false),[splitSuggestion,setSplitSuggestion]=useState(null)
-  const[settings,setSettings]=usePlanningPreferences(propertyId)
+  const[preferences,setSettings]=usePlanningPreferences(propertyId),settings=useMemo(()=>planningDisplayPreferences(preferences),[preferences])
   const[settingsOpen,setSettingsOpen]=useState(false),[selecting,setSelecting]=useState(false),[rangeSelection,setRangeSelection]=useState(null)
   const lastNewReservationRequest=useRef(0),formErrorTimer=useRef(null),draftTimer=useRef(null),saveLock=useRef(false)
 
-  const days=useMemo(()=>Array.from({length:settings.rangeDays},(_,index)=>addDays(anchor,index-(settings.rangeDays===52?2:0))),[anchor,settings.rangeDays]),windowStart=days[0],windowEndExclusive=addDays(days.at(-1),1)
+  const days=useMemo(()=>Array.from({length:settings.rangeDays},(_,index)=>addDays(anchor,index-planningWindowLead(settings.rangeDays))),[anchor,settings.rangeDays]),windowStart=days[0],windowEndExclusive=addDays(days.at(-1),1)
   const data=usePlanningData(propertyId,windowStart,windowEndExclusive),dayWidth=normalizeZoom(settings.zoom)
   const roomById=useMemo(()=>new Map(data.rooms.map(room=>[Number(room.id),room])),[data.rooms])
   const defaultRoomId=useMemo(()=>[...data.rooms].filter(room=>room.activa!==false&&room.estado!=="mantenimiento").sort((a,b)=>(Number(a.precio)||0)-(Number(b.precio)||0)||String(a.nombre||"").localeCompare(String(b.nombre||""),"es",{numeric:true}))[0]?.id||data.rooms[0]?.id||null,[data.rooms])
@@ -67,7 +68,7 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   useEffect(()=>{setSelecting(false);setRangeSelection(null)},[selectableKey,anchor,settings.rangeDays])
   function toggleRoomGroup(key){if(searchActive||dragging||selecting||rangeSelection||saving||selected||formOpen||rateMove)return;setPreview(null);setCollapsedGroups(current=>({...current,[key]:!current[key]}))}
   const visibleReservations=useMemo(()=>planningSearchProjection(data.reservations.filter(item=>!item.no_show),roomById,query).map(item=>statusFilter==="all"&&channelFilter==="all"?item:{...item,_planningSearchMatch:item._planningSearchMatch!==false&&(statusFilter==="all"||planningStage(item,today)===statusFilter)&&(channelFilter==="all"||(item.canal_reserva||"Walk-in")===channelFilter)}),[data.reservations,statusFilter,channelFilter,query,roomById,today])
-  const searchMatches=useMemo(()=>new Set(visibleReservations.filter(item=>item._planningSearchMatch===true&&visibleRooms.some(room=>roomHas(item,room.id))&&overlaps(item,windowStart,windowEndExclusive)).map(item=>String(item.id))).size,[visibleReservations,visibleRooms,windowStart,windowEndExclusive])
+  const searchMatches=useMemo(()=>new Set(visibleReservations.filter(item=>item._planningSearchMatch===true&&visibleRooms.some(room=>roomHas(item,room.id))&&item.fecha_entrada<windowEndExclusive&&item.fecha_salida>=windowStart).map(item=>String(item.id))).size,[visibleReservations,visibleRooms,windowStart,windowEndExclusive])
 
   useEffect(()=>{if(draftKey)try{setHasSavedDraft(Boolean(localStorage.getItem(draftKey)))}catch{}},[draftKey])
   useEffect(()=>{if(!draftKey||!draft)return;draftTimer.current=setTimeout(()=>{try{localStorage.setItem(draftKey,JSON.stringify({...draft,savedAt:new Date().toISOString()}));setHasSavedDraft(true);setDraftState("Borrador guardado automáticamente")}catch{setDraftState("No se pudo guardar el borrador")}},220);return()=>{clearTimeout(draftTimer.current);draftTimer.current=null}},[draft,draftKey])
@@ -76,7 +77,7 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   useEffect(()=>{if(draft&&!draft.cancellationPolicyId&&defaultPolicyId)setDraft(current=>({...current,cancellationPolicyId:defaultPolicyId}))},[defaultPolicyId,draft?.cancellationPolicyId])
 
   function showFormError(message){setFormError(message);if(formErrorTimer.current)clearTimeout(formErrorTimer.current);formErrorTimer.current=setTimeout(()=>setFormError(""),4200)}
-  function changeSetting(name,value){if(name==="zoom"){value=normalizeZoom(value);setPreview(null)}if(name==="showFilters"&&value){setSettingsOpen(false);setPreview(null)}setSettings(current=>({...current,[name]:value}))}
+  function changeSetting(name,value){if(name==="zoom"){value=normalizeZoom(value);setPreview(null)}if(name==="showFilters"&&value){setSettingsOpen(false);setPreview(null)}setSettings(current=>({...current,[name==="zoom"&&current.rangeDays!==52?"periodZoom":name]:value}))}
   useEffect(()=>{if(!active||selected||formOpen){setSettings(current=>current.showFilters?{...current,showFilters:false}:current);setSettingsOpen(false)}},[active,selected,formOpen]);
   function roomRate(roomIds){return uniqueIds(roomIds).reduce((sum,id)=>sum+(Number(data.rooms.find(room=>String(room.id)===id)?.precio)||0),0)}
   function makeDraft(roomId=defaultRoomId,start=today,end=addDays(start,1),roomIds=[roomId]){const ids=uniqueIds(roomIds.length?roomIds:[roomId]);return{firstName:"",lastName:"",email:"",phone:"",country:"",roomId:ids[0]||"",roomIds:ids,start,end,status:"confirmada",guests:1,rate:roomRate(ids),currency:"ARS",channel:"Walk-in",voucher:"",discountType:"none",discountValue:0,discountReason:"",discountReasonDetail:"",notes:"",cancellationPolicyId:defaultPolicyId}}

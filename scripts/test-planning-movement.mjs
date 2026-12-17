@@ -74,3 +74,15 @@ test("moving across categories reviews the destination before the financial deci
  assert.equal(planningMoveSummary({...change,kind:"date",netRates:false},{before:10,net:0}).delta,-10)
  assert.equal(planningMoveSummary({...change,kind:"duration"},{}).reviewCategory,false)
 })
+
+import{planningDisplayPreferences,planningWindowLead}from"../app/pms-next/features/planning/planningPreferencesModel.mjs"
+test("a fortnight fits even when the extended calendar uses 147 percent zoom",()=>{
+ const prefs=normalizePlanningPreferences({zoom:56,rangeDays:14})
+ const width=planningPeriodDayWidth(1186,178,14,planningDisplayPreferences(prefs).zoom)
+ assert.equal(width*14,1186-178)
+ assert.equal(planningWindowLead(14),2)
+ assert.equal(planningWindowLead(7),1)
+ assert.equal(planningWindowLead(4),0)
+ assert.equal(planningDisplayPreferences({...prefs,rangeDays:52}).zoom,56)
+ assert.equal(planningDisplayPreferences(normalizePlanningPreferences({...prefs,periodZoom:50})).zoom,50)
+})
