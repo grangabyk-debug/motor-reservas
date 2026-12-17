@@ -35,9 +35,8 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
       {data.error&&<div role="alert" className={s.notice}>{data.error}</div>}
       {can("reservations")&&<ReceptionDesk identity={identity} sidePanel={priorities} counters={counters} data={data} ops={ops} opsDay={opsDay} setOpsDay={setOpsDay} opsQuery={opsQuery} setOpsQuery={setOpsQuery} pendingOnly={pendingOnly} setPendingOnly={setPendingOnly} deskView={deskView} setDeskView={setDeskView} onOpenReservation={openReservation} propertyName={property?.name} canPrint={can("reports")||can("receptionreports")} canPayment={can("dailycash")}/>}
       {!can("reservations")&&<>
-        <div className={styles.fallback}>{identity}<button type="button" onClick={data.load} disabled={data.refreshing}>{data.refreshing?"Actualizando…":"Actualizar"}</button></div>
+        <div className={styles.fallback}>{identity}{counters}<button type="button" onClick={data.load} disabled={data.refreshing}>{data.refreshing?"Actualizando…":"Actualizar"}</button></div>
         {priorities}
-        {counters}
       </>}
       {can("channelmanager")&&<HealthCenterPanel propertyId={propertyId} onNavigate={onNavigate} allowedViews={allowedViews}/>}
       {deskReservation?.propertyId===propertyId&&can("reservations")&&<PlanningReservationSheet key={deskReservation.item.id} context="reception" initialSection={deskReservation.section} initialAction={deskReservation.action} item={deskReservation.item} propertyId={propertyId} allowedViews={allowedViews} onClose={()=>{setDeskReservation(null);data.load()}} onNavigate={(target,options)=>{setDeskReservation(null);onNavigate?.(target,options)}} onOpenFull={()=>{setDeskReservation(null);onNavigate?.("reservations",{reservationId:deskReservation.item.id})}}/>}
