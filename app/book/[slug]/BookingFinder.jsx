@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react"
 import {preferences,category,folded,groupsFor,unique} from "./bookingOptions.mjs"
 import {bedLabel} from "../../../lib/bookingBeds.mjs"
+import {canAdd,people,sumMoney} from "./basket.mjs"
 import c from "./bookingFinder.module.css"
 
 const clean={types:[],features:[],order:"",kids:0}
@@ -23,7 +24,7 @@ function Photos({name,photos}){
   {images.length>1&&<><button aria-label="Foto anterior" onClick={()=>move((pos+images.length-1)%images.length)}>‹</button><span>{pos+1} / {images.length}</span><button aria-label="Foto siguiente" onClick={()=>move(pos+1)}>›</button></>}
  </div>
 }
-function Room({group,engine,selected,pick,money,nights}){
+function Room({group,engine,cart,pick,money,nights}){
  const [expanded,expand]=useState(false),[details,show]=useState(false)
  const {meta,offers,name}=group,room=offers[0],description=meta.description||room.description
  return <article className={c.card}>
@@ -48,13 +49,13 @@ function Room({group,engine,selected,pick,money,nights}){
      {Number(o.available_count)>0&&<small>{plural(o.available_count,"unidad disponible","unidades disponibles")}</small>}
     </div>
     <div><small>{plural(nights,"noche","noches")} · precio final</small><strong>{money(o.total)}</strong>{nights>1&&<small>{money(o.price)} por noche en promedio</small>}</div>
-    <button className={c.action} aria-pressed={selected===o} onClick={()=>pick(selected===o?null:o)}>{selected===o?"Quitar":selected?"Cambiar":"Agregar"}</button>
+    <button className={c.action} title={canAdd(cart,o,engine)?"Agregar a la reserva":"Se alcanzó el máximo de esta tarifa, categoría u operación"} disabled={!canAdd(cart,o,engine)} onClick={()=>{pick(o)}}>{canAdd(cart,o,engine)?"Agregar":"Límite alcanzado"}</button>
    </div>
   })}
   {offers.length>1&&<button className={c.more} aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"Ocultar ofertas −":"Ver más tarifas ("+(offers.length-1)+") +"}</button>}
  </article>
 }
-export default function BookingFinder({engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,rangePending,clearRange,selected,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
+export default function BookingFinder({engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,rangePending,clearRange,selected,cart,remove,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
  const [panel,setPanel]=useState(""),[draft,setDraft]=useState(null),[query,setQuery]=useState(""),[full,setFull]=useState(false)
  const dialog=useRef(null),opts=preferences(engine)
  const types=unique([...(engine.website_room_types||[]).map(t=>t.name),...rooms.map(t=>t.type)]).filter(t=>engine.room_type_rules?.[t]?.enabled!==false)
@@ -69,6 +70,7 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
  useEffect(()=>{if(panel)dialog.current?.showModal();else dialog.current?.close()},[panel])
  function apply(e){
   e.preventDefault()
+  if(results&&cart.length&&(draft.code.trim()!==form.promoCode||draft.start!==form.checkIn||draft.end!==form.checkOut)&&!window.confirm("Cambiar fechas o código elimina las habitaciones elegidas. ¿Continuar?"))return
   if(results)setFull(false)
   const next={...form,guests:draft.guests,promoCode:draft.code.trim().toUpperCase(),checkIn:draft.start,checkOut:draft.end}
   const filters={kids:draft.kids,features:draft.features,types:draft.types,order:draft.order}
@@ -78,7 +80,7 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
     search(next,filters)
   }else{
    setFilter(filters);setForm(next)
-   if(selected&&!groupsFor(engine,rooms,filters,next.guests).some(g=>g.offers.includes(selected)))pick(null)
+   
   }
  }
  const occupancy=draft&&<>{opts.mode==="split"?<>
@@ -93,18 +95,19 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
     <div className={c.list}>{values.filter(v=>key!=="features"||folded(v).includes(folded(query))).map(v=><label key={v}><input type="checkbox" checked={draft[key].includes(v)} onChange={()=>patch({[key]:toggle(draft[key],v)})}/>{v}</label>)}</div>
   </details>
  }
- const split=selected&&selected.net_total!=null&&selected.tax_amount!=null&&Math.abs(Number(selected.total)-Number(selected.net_total)-Number(selected.tax_amount))<.005
+ const split=cart.every(o=>o.net_total!=null&&o.tax_amount!=null&&Math.abs(Number(o.total)-Number(o.net_total)-Number(o.tax_amount))<.005)
  return <div className={c.finder} data-results={results}>
   <fieldset className={c.bar} disabled={busy}>
    <button onClick={()=>open("dates")}>{dates}</button>
    {(opts.mode!=="hidden"||results)&&<button onClick={()=>open("guests")}>{guests}</button>}
    <button onClick={()=>open("code")}>{form.promoCode||"Agregar código"}</button>
    {(opts.types&&types.length>0||opts.features&&features.length>0||opts.sort)&&<button onClick={()=>open("filter")}>Filtros{count?" · "+count:""}</button>}
-   {!results?<button className={c.action} disabled={preview||rangePending||nights<minStay} onClick={()=>search()}>{busy?"Buscando…":"Buscar"}</button>:<button className={c.link} onClick={editDates}>Ver calendario</button>}
+   {!results?<button className={c.action} disabled={preview||rangePending||nights<minStay} onClick={()=>search()}>{busy?"Buscando…":"Buscar"}</button>:<button className={c.link} onClick={editDates}>{cart.length?"Reiniciar búsqueda":"Ver calendario"}</button>}
   </fieldset>
   <dialog className={c.dialog} ref={dialog} onCancel={()=>setPanel("")} aria-label={headings[panel]}>
    {panel&&draft&&<form onSubmit={apply}>
     <h3>{headings[panel]}</h3>
+    {results&&cart.length>0&&["guests","filter"].includes(panel)&&<small>La ocupación se aplicará a la próxima habitación. Las anteriores conservan sus huéspedes.</small>}
     {panel==="dates"&&<><label>Entrada<input required type="date" min={minDate} max={maxDate} value={draft.start} onChange={e=>{const start=e.target.value;patch({start,...(start&&draft.end<addDays(start,minStay)?{end:addDays(start,minStay)}:{})})}}/></label>
     <label>Salida<input required type="date" value={draft.end} min={draft.start?addDays(draft.start,minStay):minDate} onChange={e=>patch({end:e.target.value})}/></label></>}
     {panel==="guests"&&occupancy}
@@ -122,19 +125,21 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
   {results&&<><h2 aria-live="polite">{busy?"Actualizando disponibilidad…":groups.length?"Opciones para "+guests:"Sin resultados"}</h2>
    {form.promoCode&&<p>Código consultado: <b>{form.promoCode}</b>. Revisá la tarifa y el precio final antes de continuar.</p>}
    <fieldset disabled={busy} className={c.columns}>
-    <div>{groups.map(group=><Room key={group.key} {...{group,engine,selected,pick,money,nights}}/>)}
+    <div>{cart.length>0&&<p>Para agregar otra habitación, elegí la tarifa. Podés ajustar sus huéspedes arriba.</p>}{groups.map(group=><Room key={group.key} {...{group,engine,cart,pick,money,nights}}/>)}
      {!groups.length&&<div className={c.card}><div className={c.pad}><p>{rooms.length?"No hay opciones para esta combinación de filtros y huéspedes.":"No hay disponibilidad para esas fechas."}</p>
       {count>0&&<button onClick={()=>setFilter({...clean,kids:filter.kids})}>Quitar filtros</button>} <button onClick={editDates}>Cambiar búsqueda</button>
       {engine.contact_email&&<p><a href={"mailto:"+engine.contact_email}>Escribir al alojamiento</a></p>}</div></div>}
     </div>
     <aside className={c.summary} data-selected={!!selected} data-open={full} aria-label="Resumen de reserva">
-     <div className={c.lines}><h3>Resumen de reserva</h3><p>{dates}</p><b>{plural(nights,"noche","noches")} · {guests}</b>
-     {selected?<><hr/><div className={c.line}><b>{selected.type}</b><button className={c.link} onClick={()=>pick(null)}>Quitar</button></div>
-     <p>{selected.rate_plan_name||"Tarifa estándar"} · {bedLabel(selected.rooming)}</p>
-     <small>{selected.cancellation_policy?.name||engine.default_cancellation_policy?.name}</small>
-     <hr/>{split&&<><div className={c.line}>Alojamiento <b>{money(selected.net_total)}</b></div><div className={c.line}>Impuestos <b>{money(selected.tax_amount)}</b></div></>}
+     <div className={c.lines}><h3>Resumen de reserva</h3>{cart.length>1&&<small>{cart.length} habitaciones · una gestión por habitación</small>}<p>{dates}</p><b>{plural(nights,"noche","noches")} · {selected?plural(people(cart),"huésped","huéspedes"):guests}</b>
+     {selected?<>{cart.map((line,index)=><div key={index}><hr/>
+      <div className={c.line}><b>{index+1}. {line.type}</b><button className={c.link} aria-label={"Quitar habitación "+(index+1)} onClick={()=>remove(index)}>Quitar</button></div>
+      <small>{line.rate_plan_name||"Tarifa estándar"} · {bedLabel(line.rooming)}</small>
+      <small>{line.cancellation_policy?.name||engine.default_cancellation_policy?.name}</small>
+      <div className={c.line}><small>{plural(line.guests,"huésped","huéspedes")}</small><b>{money(line.total)}</b></div></div>)}
+     <hr/>{split&&<><div className={c.line}>Alojamiento <b>{money(sumMoney(cart,"net_total"))}</b></div><div className={c.line}>Impuestos <b>{money(sumMoney(cart,"tax_amount"))}</b></div></>}
      <p>{paymentText}</p></>:<p>Elegí una tarifa para ver el total de tu estadía.</p>}</div>
-     {selected&&<div className={c.bottom}><div><button className={c.mobile} aria-expanded={full} onClick={()=>setFull(!full)}>{full?"Ocultar detalle":"Ver detalle"}</button><small>Total · {currency}</small><strong>{money(selected.total)}</strong></div>
+     {selected&&<div className={c.bottom} aria-live="polite"><div><button className={c.mobile} aria-expanded={full} onClick={()=>setFull(!full)}>{full?"Ocultar detalle":"Ver detalle ("+cart.length+")"}</button><small>Total · {currency}</small><strong>{money(sumMoney(cart))}</strong></div>
       <button className={c.action} onClick={proceed}>Continuar →</button></div>}
     </aside>
    </fieldset></>}
