@@ -1,7 +1,13 @@
 .subnav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.subnav{border-bottom:1px solid #8291a532;padding:0 0 8px}
-.subnav button,.row button,.hourgrid button{border:1px solid #8092a63b;border-radius:10px;color:inherit;background:transparent;padding:10px 14px;cursor:pointer;font:inherit;font-weight:650}
-.subnav button[aria-pressed=true],.hourgrid button[aria-pressed=true]{background:#152f4d;color:#fff;box-shadow:inset 0 -3px #dbb570}
+.subnav{gap:4px;padding:4px;background:var(--panelSolid);border:1px solid var(--line);border-radius:12px;justify-self:start}
+.subnav.subnav button,.row button,.hourgrid button{border:1px solid #8092a63b;border-radius:10px;color:inherit;background:transparent;padding:10px 14px;cursor:pointer;font:inherit;font-weight:650}
+.subnav.subnav button,.hourgrid button{min-height:40px;font-size:13px;border-color:transparent;color:var(--muted)}
+.subnav.subnav button[aria-pressed=true],.hourgrid.hourgrid button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,var(--panelSolid));color:var(--text);border-color:var(--lineStrong)}
+.category{padding:0 14px;border-bottom:1px solid var(--line);font-size:13px}
+.category summary,.hours summary{padding:12px 0;cursor:pointer;font-weight:600}
+.category[open]{padding-bottom:14px}
+.category label{margin-bottom:12px}
+@media(max-width:650px){.subnav{justify-self:stretch}.subnav.subnav button{flex:1 1 110px;min-height:44px;padding:8px}}
 .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:4px 20px}
 .options label{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #8699b028;cursor:pointer;font-size:13px}
 .options label small{margin-left:auto}
