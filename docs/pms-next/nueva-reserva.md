@@ -9,7 +9,7 @@
 
 ## Tarifas
 
-Desde Tarifas, en Planes, una plantilla crea un borrador inactivo. Las tarifas previas sin código quedan sugeridas. Para un descuento desde tres noches, configurar mínimo 3, porcentaje −20, vigencia, categorías y aplicación automática. En cuatro noches se descuentan las cuatro. No se aplica por debajo del mínimo. En recepción se carga la edad de cada menor en años y meses al ingresar. Propietarios y gerencia pueden configurar el límite en Planes tarifarios y promociones, en Menores en recepción. El valor inicial es 36 meses inclusive. Un menor por adulto puede compartir cama sin cargo. Se conservan la cantidad real de pasajeros y las edades en la reserva. Los demás menores ocupan plaza y se cotizan como adultos. Esta regla no altera el motor público ni los presupuestos anteriores.
+Desde Tarifas, en Planes y paquetes, una plantilla crea un borrador inactivo. Las tarifas previas sin código quedan sugeridas. Para un descuento desde tres noches, configurar mínimo 3, porcentaje −20, vigencia, categorías y aplicación automática. En cuatro noches se descuentan las cuatro. No se aplica por debajo del mínimo. En recepción se carga la edad de cada menor en años cumplidos al ingresar. Propietarios y gerencia pueden configurar el límite en Tarifas y disponibilidad → Ocupación y adicionales. El valor inicial incluye los 3 años. Un menor por adulto puede compartir cama sin cargo. Se conservan la cantidad real de pasajeros y las edades en la reserva. Los demás menores ocupan plaza y se cotizan como adultos. Esta regla no altera el motor público ni los presupuestos anteriores.
 
 La automática solo reduce el precio sin asociar una política especial. Una elección expresa de base se respeta. Los planes manuales se despliegan aparte. Un código con una sola coincidencia sin política especial se preselecciona. Un plan con política específica exige selección y la política se comparte en toda la reserva. No se acumulan planes con descuentos manuales. Presupuestos conservan sus precios. El modo de recepción no cambia la publicación de planes activos en el motor habilitado.
 
@@ -37,3 +37,11 @@ Pendientes de revisión posterior en el orden solicitado
 - [ ] Paridad entre Planning y ficha para cambiar habitación, dividir y fusionar.
 - [ ] Ficha, pre-registro y detalle de pagos con acciones accesibles en pantallas pequeñas.
 - [ ] Folios, permisos de anulación, trazabilidad, transferencias de cargos abonados y distribución de importes y facturas por persona o empresa.
+
+## Tarifas y disponibilidad en recepción
+
+- Disponibilidad física muestra unidades libres. Vendibles estima una noche desde la fecha indicada, con precio, restricciones de entrada, estadía y salida y cupos grupales por categoría.
+- La política del hotel define quién comparte cama. Por categoría se guarda un intervalo opcional de noches inclusivas, plazas incluidas por grupo y precios finales por adulto y menor excedentes. Por defecto quedan inactivos.
+- Los adicionales de categoría se suman después de calcular el precio del plan. Un adicional propio del plan reemplaza el de categoría. El régimen de comidas describe qué incluye el precio acordado, sin crear un cargo de servicio.
+- El cálculo corresponde a nuevas estadías continuas de recepción a tarifa de calendario o plan. Los presupuestos, tarifas negociadas, tramos y canales externos conservan su circuito.
+- Pendiente de QA visual en staging. Probar límites de edad, fechas parciales, propuestas con y sin código, dos habitaciones, coincidencia de confirmación, correo y folio.

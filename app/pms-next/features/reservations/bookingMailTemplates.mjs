@@ -1,3 +1,4 @@
+import{boardLabel}from"../rates/boardBasis.mjs"
 export const BUILT_INS=[["preconfirmation","Pre-confirmación de reserva"],["confirmation","Confirmación de reserva"],["cancellation","Cancelación de reserva"],["availability","Disponibilidad"],["budget","Presupuesto"],["payment","Confirmación de pago"],["invoice","Envío de factura"]]
 export function buildTemplate(key,context){
   const{hotel,guest,reservation,arrival,departure,rooms,pax,total}=context
@@ -22,8 +23,8 @@ export function stayTerms(item){
   const plan=String(r.rate_plan_name||r.direct_rate_plan_snapshot?.public_name||"").replace(/[\r\n<>*]/g," ").trim()
   if(!plan)return []
   const base=Number(r.tarifa_base_noche),net=Number(r.tarifa_noche)
-  const discount=base>0&&net>=0&&net<base?Math.round((1-net/base)*10000)/100:0
-  return ["Tarifa"+(details.length>1?" de habitación "+(i+1):"")+": "+plan+(discount?" · "+discount.toLocaleString("es-AR")+" % de descuento":"")]
+  const discount=!r.occupancy_fee&&base>0&&net>=0&&net<base?Math.round((1-net/base)*10000)/100:0
+  return ["Tarifa"+(details.length>1?" de habitación "+(i+1):"")+": "+plan+boardLabel(r.direct_rate_plan_snapshot?.board_basis)+(discount?" · "+discount.toLocaleString("es-AR")+" % de descuento":"")]
  })
  const infants=details.reduce((sum,r)=>sum+Number(r.shared_children||0),0)
  if(infants)rows.push("Menores sin cargo que comparten cama: "+infants)

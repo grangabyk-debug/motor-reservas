@@ -4,7 +4,8 @@ import{supabase}from"../../../../lib/supabase"
 import{codeOf,offerQuery,propose,fits,writeChoices}from"./roomPlanModel.mjs"
 import s from"./roomPlans.module.css"
 
-const modes={automatic:"Automática",suggested:"Sugerida",code:"Con código",manual:"Manual"}
+import{boardLabel}from"../rates/boardBasis.mjs"
+const modes={base:"Base",automatic:"Automática",suggested:"Sugerida",code:"Con código",manual:"Manual"}
 export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,rooms,request,policies,format,nights,blocked}){
  const [manual,showManual]=useState({})
  const [result,setResult]=useState(null),[retry,setRetry]=useState(0)
@@ -27,7 +28,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
   const timer=setTimeout(async()=>{
    try{
     const query=offerQuery(propertyId,draft,lines)
-    const {data,error}=query.rooms.length?await supabase.rpc("hl_reception_room_offers",query):{data:{}}
+    const {data,error}=query.rooms.length?await supabase.rpc("hl_reception_stay_offers",query):{data:{}}
     if(error||!data)throw Error()
     if(!live)return
     setDraft(d=>{
@@ -44,7 +45,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
  if(blocked)return draft.quoteId?<p>Se respeta el importe del presupuesto.</p>:<p>Descuento manual vigente. <button type="button" onClick={()=>setDraft(d=>({...d,discountType:"none",discountValue:0,planKey:null}))}>Quitar descuento y ver planes</button></p>
  if(!ready)return <p role="status">Distribuí los {draft.guests} huéspedes{draft.minorCount!=null?" (incluidos "+draft.minorCount+" menores con plaza)":""} entre las habitaciones para ver las tarifas.</p>
  if(result?.key!==key)return <p role="status">Consultando tarifas y cupos…</p>
- if(result.error)return <div role="alert">No pudimos consultar los planes. <button type="button" onClick={()=>setRetry(n=>n+1)}>Reintentar</button> <button type="button" onClick={()=>{setDraft(d=>writeChoices(d,key,{},Object.fromEntries(lines.map(r=>[r.id,null]))));setResult({key,data:{}})}}>Continuar con tarifa base</button></div>
+ if(result.error)return <div role="alert">No pudimos consultar los planes. <button type="button" onClick={()=>setRetry(n=>n+1)}>Reintentar</button></div>
  const offers=result.data,chosen=draft.roomPlans||{},review=draft.planReview||[]
  function select(id,plan,all=false){
   const next={...chosen,[id]:plan},explicit={...draft.explicitPlans,[id]:plan}
@@ -66,14 +67,14 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
   const base=Number(options[0]?.base_total??r.rate*nights)
   return <fieldset key={r.id}><legend>{name} · {r.guests} {r.guests===1?"plaza":"plazas"} {review.includes(r.id)?"· Revisar":""}</legend>
   {r.manual?<small>Tarifa negociada. Volvé al calendario para consultar promociones.</small>:!options.length?<small>{r.guests?"Sin planes vigentes para esta habitación, ocupación y fechas.":"Asigná huéspedes para ver promociones."}</small>:null}
-  {[null,...options.filter(p=>p.application!=="manual"||manual[r.id]||p.id===selected?.id)].map(p=>{
-   const active=!review.includes(r.id)&&(!p?!selected:selected?.id===p.id),available=fits(p,chosen,r.id)
+  {[...(options.some(p=>p.application==="base")?[]:[null]),...options.filter(p=>p.application!=="manual"||manual[r.id]||p.id===selected?.id)].map(p=>{
+   const compare=Number(p?.compare_total??base),active=!review.includes(r.id)&&(!p?!selected:selected?.id===p.id),available=fits(p,chosen,r.id)
    const policy=policies.find(x=>x.id===p?.policy_id)
    return <label key={p?.id||"base"} data-active={active}>
     <input type="radio" name={"plan-"+r.id} checked={active} disabled={!available||!!p?.policy_id&&!policy} onChange={()=>select(r.id,p)}/>
     <span>{p?.name||(r.manual?"Tarifa manual":"Tarifa base")}
-    {p&&<small>{active?"Aplicada · ":""}{modes[p.application]}{p.net_total<base?" · "+Math.round((1-p.net_total/base)*100)+" % de ahorro":""}{policy?" · "+policy.name:""}{!available?" · Cupo agotado o política incompatible":p.policy_id&&!policy?" · Política no disponible":""}</small>}</span>
-    <strong>{format(p?.net_total??base)}{p&&p.net_total<base&&<small>Ahorrás {format(base-p.net_total)}</small>}</strong>
+    {p&&<small>{active?"Aplicada · ":""}{modes[p.application]}{boardLabel(p.board_basis)}{p.occupancy_fee>0?" · Incluye "+format(p.occupancy_fee)+" por ocupación":""}{p.net_total<compare?" · "+Math.round((1-p.net_total/compare)*100)+" % de ahorro":""}{policy?" · "+policy.name:""}{!available?" · Cupo agotado o política incompatible":p.policy_id&&!policy?" · Política no disponible":""}</small>}</span>
+    <strong>{format(p?.net_total??base)}{p&&p.net_total<compare&&<small>Ahorrás {format(compare-p.net_total)}</small>}</strong>
    </label>
   })}
   {options.some(p=>p.application==="manual"&&p.id!==selected?.id)&&<button type="button" aria-expanded={!!manual[r.id]} onClick={()=>showManual(m=>({...m,[r.id]:!m[r.id]}))}>{manual[r.id]?"Ocultar":"Ver"} tarifas manuales</button>}
