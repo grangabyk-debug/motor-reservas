@@ -5,7 +5,7 @@ import{supabase}from"../../../../lib/supabase"
 import usePmsAutoRefresh from"../../core/usePmsAutoRefresh"
 import PmsIcon from"../../components/shell/PmsIcons"
 import HealthCenterPanel from"../operations/HealthCenterPanel"
-import u from"./dashboardUnified.module.css"
+import u from"./dashboardDay.module.css"
 
 const CLOSED_REVISION=new Set(["cancelled","canceled","cancelada","anulada"])
 const ACTIONABLE_CHANNEL=new Set(["overbooked","partial","unassigned"])
@@ -49,7 +49,7 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
 
   const critical=signals.filter(item=>item.tone==="red").length,warning=signals.filter(item=>item.tone==="yellow").length
   const tone=critical?"red":warning?"yellow":"green"
-  const headline=!data?.hasData&&data?.error?"Datos sin actualizar":!data?.hasData?"Actualizando operación":critical?`${critical} prioridad${critical===1?"":"es"} crítica${critical===1?"":"s"}`:warning?`${warning} pendiente${warning===1?"":"s"}`:"Todo bajo control"
+  const headline=!data?.hasData&&data?.error?"Datos sin actualizar":!data?.hasData?"Actualizando operación":critical?`${critical} prioridad${critical===1?"":"es"} crítica${critical===1?"":"s"}`:warning?`${warning} pendiente${warning===1?"":"s"}`:"Operación al día"
   const hubState=error?{tone:"red",label:"Sin lectura"}:!hub?{tone:"gray",label:"Sin preparar"}:hub.last_error||norm(hub.status)==="error"?{tone:"red",label:"Revisar sync"}:norm(hub.status)==="active"?{tone:"green",label:"Sync activo"}:norm(hub.status)==="paused"?{tone:"yellow",label:"Sync pausado"}:{tone:"yellow",label:"Preparado"}
   const navigate=item=>{if(!item?.target||!can(item.target))return;if(item.reservationId&&item.target==="reservations")onNavigate?.("reservations",{reservationId:item.reservationId});else onNavigate?.(item.target)}
   const openHealthCenter=()=>{if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:open-health-center"))}
@@ -85,10 +85,13 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,all
   useEffect(()=>{if(!contextInsight)return;const timer=window.setTimeout(()=>setContextInsight(null),5200);return()=>window.clearTimeout(timer)},[contextInsight?.signature])
 
   return <>
-    <article className={u.operationCard} data-tone={tone} data-live-state={loading?"loading":"ready"}>
-      <header className={u.operationHead}><div><Status tone={tone} label="OPERACIÓN AHORA"/><strong>{headline}</strong></div>{can("reservations")?<button type="button" style={{color:"var(--hl-olivia,#7750c7)"}} onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"summary"}}))}>✦ Resumen con OlivIA</button>:can("tasks")?<button type="button" onClick={()=>onNavigate?.("tasks")}>Ver detalle</button>:null}</header>
-      <div className={u.operationSignals}>{data?.error&&!data?.hasData?<div className={u.operationLoading}><span>No se pudo actualizar la operación.</span></div>:!data?.hasData?<div className={u.operationLoading}><i/><span>Revisando señales…</span></div>:signals.length?<>{signals.map(item=><button type="button" key={item.id} data-tone={item.tone} data-fresh={freshIds.has(item.id)?"true":undefined} style={{position:"relative",boxShadow:"none"}} onClick={()=>navigate(item)} disabled={!can(item.target)}>{item.tone==="red"?<i aria-hidden="true" style={{position:"absolute",left:-12,top:6,bottom:6,width:3,borderRadius:"0 3px 3px 0",background:"#ef5b64",boxShadow:"0 0 12px rgba(239,91,100,.18)",pointerEvents:"none"}}/>:null}<span><PmsIcon name={item.icon} size={15}/></span><div><b>{item.title}</b><small>{item.detail}</small></div><em>›</em></button>)}{resolvedSignal?<div data-operation-resolved="true"><span>✓</span><div><b>Resuelto</b><small>{resolvedSignal.title}</small></div></div>:null}</>:<div className={u.operationClear}><span>✓</span><div><b>Sin excepciones críticas</b><small>No vemos nada urgente en la operación actual.</small></div></div>}</div>
-      <footer className={u.operationFoot}><span><i data-tone={data?.error?"red":data?.refreshing?"yellow":"green"}/><b>Datos PMS</b><small>{data?.error?"Sin actualizar":data?.refreshing?"Actualizando":updatedNow?"Actualizado ahora":"En vivo"}</small></span></footer>
+    <article className={u.today} data-tone={tone} data-live-state={loading?"loading":"ready"}>
+      <header className={u.operationHead}><div><Status tone={tone} label="Hoy"/><strong>{headline}</strong></div>{can("reservations")?<button type="button"  onClick={()=>window.dispatchEvent(new CustomEvent("hl:starter-ai",{detail:{propertyId,mode:"summary"}}))}>✦ Resumen con OlivIA</button>:can("tasks")?<button type="button" onClick={()=>onNavigate?.("tasks")}>Ver detalle</button>:null}</header>
+      {(!data.hasData||signals.length>0||resolvedSignal)&&<div className={u.operationSignals}>{data?.error&&!data?.hasData?<div className={u.operationLoading}><span>No se pudo actualizar la operación.</span></div>:!data?.hasData?<div className={u.operationLoading}><i/><span>Revisando señales…</span></div>:signals.length?<>{signals.map(item=><button type="button" key={item.id} data-tone={item.tone} data-fresh={freshIds.has(item.id)?"true":undefined} style={{position:"relative",boxShadow:"none"}} onClick={()=>navigate(item)} disabled={!can(item.target)}>{item.tone==="red"?<i aria-hidden="true" style={{position:"absolute",left:0,top:6,bottom:6,width:3,borderRadius:"0 3px 3px 0",background:"#ef5b64",boxShadow:"0 0 12px rgba(239,91,100,.18)",pointerEvents:"none"}}/>:null}<span><PmsIcon name={item.icon} size={15}/></span><div><b>{item.title}</b><small>{item.detail}</small></div><em>›</em></button>)}{resolvedSignal?<div data-operation-resolved="true"><span>✓</span><div><b>Resuelto</b><small>{resolvedSignal.title}</small></div></div>:null}</>:<div className={u.operationClear}><span>✓</span><div><b>Sin alertas pendientes</b></div></div>}</div>}
+      <footer className={u.operationFoot}>
+        {can("housekeeping")&&<button type="button" onClick={()=>onNavigate?.("housekeeping")}>Limpieza <b>{data.hasData?`${m.ready} listas · ${m.dirty} por limpiar`:"—"}</b></button>}
+        {can("finance")&&<button type="button" onClick={()=>onNavigate?.("finance")}>Cobros de hoy <b>{!data.hasData?"—":m.collectedByCurrency?.length?m.collectedByCurrency.map(({currency,amount})=>currency+" "+Number(amount).toLocaleString("es-AR",{maximumFractionDigits:2})).join(" · "):"Sin cobros"}</b></button>}
+        <span><i data-tone={data?.error?"red":data?.refreshing?"yellow":"green"}/><small>{data?.error?"Sin actualizar":data?.refreshing?"Actualizando":updatedNow?"Actualizado ahora":"En vivo"}</small></span></footer>
     </article>
     {allowedViews.includes("channelmanager")&&<HealthCenterPanel propertyId={propertyId} onNavigate={onNavigate} allowedViews={allowedViews}/>}
   </>

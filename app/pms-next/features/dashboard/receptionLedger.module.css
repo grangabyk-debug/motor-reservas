@@ -10,3 +10,14 @@
 
 /* Reference dashboard: number and pending marker on the first line, label below. */
 .desk .tabs button{align-items:flex-start!important;justify-content:center!important;text-align:left!important;padding:9px 10px!important;gap:5px!important}.tabNumbers{display:flex;align-items:center;gap:5px;white-space:nowrap}.desk .tabs .tabNumbers b{font-size:22px;line-height:1.1;color:var(--text)}.pendingBadge,.completeBadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 3px;border-radius:99px;font-size:10px;font-weight:800;box-sizing:border-box}.pendingBadge{background:#193b61;color:#fff}.completeBadge{border:1px solid #2d9f62;color:#2d9f62}.desk .sortHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:transparent;color:inherit;padding:0;min-height:0;font-size:inherit;font-weight:inherit}.desk .sortHeader[aria-pressed=true]{color:var(--text);background:transparent}.sortHeader span{color:#a77b36}
+
+.dailyColumn{min-width:0;display:grid;gap:12px;align-content:start}
+.dailyColumn .activity{min-height:0;border-radius:10px;padding:14px;gap:10px}
+.desk .side{gap:12px}
+.desk .dateCard{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;padding:12px 6px}
+.desk .dateCard strong{font-size:25px;line-height:1.2}
+.desk .dateCard span{font-size:12px}
+.desk .inventory>small{line-height:1.4}
+.desk .ring{width:min(116px,100%)}
+@container(max-width:680px){.desk .layout{grid-template-columns:minmax(0,1fr)}.desk .side{grid-template-columns:1fr}.desk .dateCard{display:none}.desk .inventory{grid-template-columns:80px minmax(0,1fr)}.desk .inventory>small{grid-column:1/-1}.dailyColumn .activity{padding:10px}}
+:global([data-theme="light"]) .desk .splitAction button{background:#fff4d9;color:#593c10;border-color:#e3be75}:global([data-theme="light"]) .desk .splitAction button:hover{background:#ffda8e}

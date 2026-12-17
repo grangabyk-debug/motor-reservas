@@ -89,3 +89,16 @@ test("physical drawer receipt and refund are counted once, other drawers and non
 
 import{dailyRoomMovement,filterCoordinationRooms,defaultFilters,conditionOptions}from"../app/pms-next/features/housekeeping/housekeepingCoordinationModel.mjs"
 test("housekeeping shows turnover without confusing a pending arrival with physical occupancy",()=>{const day="2026-12-16",rows=[{id:1,habitacion_id:4,estado:"alojado",fecha_entrada:"2026-12-15",fecha_salida:day},{id:2,habitacion_id:4,estado:"confirmada",fecha_entrada:day,fecha_salida:"2026-12-17"}];assert.equal(dailyRoomMovement(4,rows,day).reception,"turnover");assert.equal(dailyRoomMovement(4,rows,day).occupied,true);assert.equal(dailyRoomMovement(4,[rows[1]],day).occupied,false);assert.deepEqual(conditionOptions({estado:"mantenimiento"}),[]);assert.equal(conditionOptions({estado:"limpia"},false).includes("inspeccionada"),false);assert.equal(filterCoordinationRooms([{id:4,estado:"sucia",movement:{occupied:false}}],{...defaultFilters,dnd:"yes"},{4:{do_not_disturb:true}}).length,1)})
+
+test("single dashboard retains daily operations, permission gates and optional trends",()=>{
+ const source=file=>readFileSync(new URL("../app/pms-next/features/dashboard/"+file,import.meta.url),"utf8")
+ const panel=source("DashboardWorkspace.jsx"),desk=source("ReceptionDesk.jsx"),pulse=source("DashboardOperationsPulse.jsx")
+ for(const component of ["ReceptionDesk","DashboardForecast","DashboardOperationsPulse","PlanningReservationSheet","ReceptionCounters"])assert.equal(panel.split("<"+component+" ").length,2,component)
+ assert.doesNotMatch(panel,/hl-dash-greeting|DEFAULT_WIDGETS|Restablecer orden|hl-frontoffice-kpi|quickGrid/)
+ assert.match(panel,/can\("reservations"\)&&data.hasData&&<details/)
+ assert.match(panel,/can\("planning"\)&&<DashboardForecast/)
+ assert.match(desk,/<\/footer><\/div>\{todayPanel\}/)
+ assert.match(pulse,/can\("finance"\)&&<button/)
+ assert.match(pulse,/can\("housekeeping"\)&&<button/)
+ assert.match(pulse,/collectedByCurrency\.map/)
+})
