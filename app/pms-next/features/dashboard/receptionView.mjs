@@ -36,3 +36,32 @@ export function receptionPriorities(data,channelStates,allowedViews){
   if(data.maintenanceUnavailable)add("unavailable","maintenance","yellow","wrench","Sin datos de mantenimiento",null,[{id:"unavailable",label:"Revisar órdenes de mantenimiento"}])
   return groups
 }
+
+// El popover nativo está en la capa superior. Tanto el botón como el panel
+// usan coordenadas del viewport, incluso cuando se desplaza un contenedor.
+export function priorityPopoverPosition(button,panelHeight,viewport){
+  const gap=8,edge=12
+  const {offsetLeft=0,offsetTop=0,width,height}=viewport
+  const xMin=offsetLeft+edge,yMin=offsetTop+edge
+  const xMax=offsetLeft+width-edge,yMax=offsetTop+height-edge
+  const panelWidth=Math.min(356,Math.max(0,xMax-xMin))
+  const cap=Math.min(360,height*0.65)
+  const right=button.right+gap,left=button.left-gap-panelWidth
+  const clamp=(value,low,high)=>Math.max(low,Math.min(value,high))
+  if(right+panelWidth<=xMax||left>=xMin){
+    const h=Math.min(panelHeight,cap)
+    return {
+      left:right+panelWidth<=xMax?right:left,
+      top:clamp((button.top+button.bottom-h)/2,yMin,yMax-h),
+      width:panelWidth,maxHeight:cap
+    }
+  }
+  const below=yMax-button.bottom-gap,above=button.top-gap-yMin
+  const down=below>=above
+  const maxHeight=Math.max(0,Math.min(cap,down?below:above))
+  return {
+    left:clamp(button.left,xMin,xMax-panelWidth),
+    top:down?button.bottom+gap:button.top-gap-Math.min(panelHeight,maxHeight),
+    width:panelWidth,maxHeight
+  }
+}

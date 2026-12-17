@@ -109,7 +109,7 @@ test("single dashboard retains daily operations, permission gates and optional t
  assert.match(pulse,/collectedByCurrency\.map/)
 })
 
-import {receptionPriorities} from "../app/pms-next/features/dashboard/receptionView.mjs"
+import {priorityPopoverPosition as placePriority,receptionPriorities} from "../app/pms-next/features/dashboard/receptionView.mjs"
 test("today's balance notice keeps every unpaid departure, excludes paid stays and stays on today",()=>{
  const departures=[0,120,40,55,10.70,0.5].map((balance,id)=>({id,balance,moneda:id===2?"USD":"ARS"}))
  const data={hasData:true,operationsByOffset:{0:{arrivals:[],departures},1:{departures:[{id:9,balance:155}]}}}
@@ -137,4 +137,33 @@ test("today's sidebar groups permitted alerts by urgency, keeps maintenance dist
  assert.deepEqual(groups(["housekeeping"])[0].rows.map(r=>r.id),[2])
  assert.deepEqual(groups([]),[])
  assert.deepEqual(receptionPriorities({...data,hasData:false},channels,full),[])
+})
+
+test("balance popover sits beside the triggering row, follows scrolling and respects the bottom edge",()=>{
+ const view={width:1314,height:660},button={left:113,right:277,top:514,bottom:550}
+ const box=placePriority(button,229,view)
+ assert.equal(box.left,285)
+ assert.equal(box.top,417.5)
+ assert.equal(box.width,356)
+ const shifted=placePriority({...button,top:280,bottom:316},229,view)
+ assert.equal(shifted.top,183.5)
+ const long=placePriority(button,650,view)
+ assert.equal(long.left,button.right+8)
+ assert.equal(long.top+long.maxHeight,view.height-12)
+ assert.equal(placePriority({...button,left:1090,right:1254},229,view).left,1090-356-8)
+})
+test("narrow and zoomed screens place the list next to the available vertical edge of the button",()=>{
+ const view={width:390,height:720,offsetTop:60,offsetLeft:25}
+ const button={left:42,right:386,top:550,bottom:594}
+ const above=placePriority(button,229,view)
+ assert.equal(above.top+229,button.top-8)
+ assert.equal(above.left,button.left)
+ assert.equal(above.width,356)
+ const below=placePriority({...button,top:110,bottom:154},229,view)
+ assert.equal(below.top,162)
+ const small=placePriority({...button,top:200,bottom:244},500,{width:320,height:420})
+ assert.equal(small.left,12)
+ assert.equal(small.width,296)
+ assert.equal(small.maxHeight,180)
+ assert.equal(small.top,12)
 })

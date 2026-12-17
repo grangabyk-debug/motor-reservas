@@ -59,24 +59,14 @@
 .clear{--wash:var(--green);color:var(--text);display:flex;align-items:center;justify-content:center}
 .warning{color:var(--berry);padding:3px 0}
 .pop{
- --pop-width:min(356px,calc(100vw - 24px));--pop-height:min(360px,65dvh);
- position:fixed;margin:auto;inset:0;width:var(--pop-width);max-height:var(--pop-height);
+ position:fixed;margin:0;inset:auto;visibility:hidden;transform:none;
+ width:min(356px,calc(100vw - 24px));max-height:min(360px,65dvh);
  box-sizing:border-box;overflow:hidden;padding:0;border-radius:12px;
  border:1px solid var(--lineStrong,var(--line));background:var(--panelSolid);color:var(--text);
  box-shadow:0 12px 36px #10253f26,0 3px 9px #10253f0d
 }
 .pop:not(:popover-open){display:none!important}
 .pop:popover-open{display:flex;flex-direction:column}
-@supports (left:anchor(right)){
- @container(min-width:741px){
-  .pop{
-   margin:0;inset:auto;
-   left:clamp(12px,calc(anchor(right, 50vw) + 12px),calc(100vw - var(--pop-width) - 12px));
-   top:clamp(calc(78px + var(--pop-height)/2),anchor(center, 50dvh),calc(100dvh - var(--pop-height)/2 - 14px));
-   transform:translateY(-50%)
-  }
- }
-}
 .popHead{display:flex;align-items:center;gap:8px;flex:none;border-bottom:1px solid var(--line);padding:8px 10px 8px 15px;font-size:14px}
 .popHead svg,.detail strong{color:var(--ink)}
 .today .popHead button{margin-left:auto;min-width:32px;min-height:32px;justify-content:center;font-size:20px;color:var(--muted)}

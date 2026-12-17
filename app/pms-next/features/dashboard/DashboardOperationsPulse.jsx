@@ -1,10 +1,10 @@
 "use client"
 
-import {useCallback,useEffect,useId,useMemo,useRef,useState} from "react"
+import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from "react"
 import {supabase} from "../../../../lib/supabase"
 import usePmsAutoRefresh from "../../core/usePmsAutoRefresh"
 import PmsIcon from "../../components/shell/PmsIcons"
-import {receptionPriorities} from "./receptionView.mjs"
+import {priorityPopoverPosition,receptionPriorities} from "./receptionView.mjs"
 import u from "./dashboardDay.module.css"
 
 function money(value,currency="ARS"){
@@ -30,8 +30,58 @@ function PriorityDetail({group,row,onSelect}){
   </button>
 }
 
+function followPriorityButton(button,popup){
+  const visual=window.visualViewport
+  let frame=0
+  const position=()=>{
+    frame=0
+    if(!popup.matches(":popover-open"))return
+    const viewport=visual||{width:document.documentElement.clientWidth,height:document.documentElement.clientHeight}
+    const rect=button.getBoundingClientRect()
+    const x=viewport.offsetLeft||0,y=viewport.offsetTop||0
+    if(!rect.width||rect.bottom<=y||rect.top>=y+viewport.height||rect.right<=x||rect.left>=x+viewport.width){
+      popup.hidePopover()
+      return
+    }
+    const box=priorityPopoverPosition(rect,popup.getBoundingClientRect().height,viewport)
+    Object.assign(popup.style,{
+      left:box.left+"px",top:box.top+"px",width:box.width+"px",
+      maxHeight:box.maxHeight+"px",visibility:"visible"
+    })
+  }
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(position)}
+  const resize=new ResizeObserver(schedule)
+  const stop=()=>{
+    cancelAnimationFrame(frame)
+    frame=0
+    resize.disconnect()
+    window.removeEventListener("scroll",schedule,true)
+    window.removeEventListener("resize",schedule)
+    visual?.removeEventListener("scroll",schedule)
+    visual?.removeEventListener("resize",schedule)
+    popup.style.visibility="hidden"
+  }
+  const toggle=()=>{
+    if(!popup.matches(":popover-open")){stop();return}
+    position()
+    if(!popup.matches(":popover-open"))return
+    popup.querySelector("button")?.focus({preventScroll:true})
+    resize.observe(button)
+    resize.observe(popup)
+    const section=button.closest("section")
+    if(section)resize.observe(section)
+    window.addEventListener("scroll",schedule,true)
+    window.addEventListener("resize",schedule)
+    visual?.addEventListener("scroll",schedule)
+    visual?.addEventListener("resize",schedule)
+  }
+  popup.addEventListener("toggle",toggle)
+  return ()=>{popup.removeEventListener("toggle",toggle);stop()}
+}
+
 function PriorityButton({groups,more=false,onSelect}){
-  const id=useId(),panel=useRef(null)
+  const id=useId(),panel=useRef(null),trigger=useRef(null)
+  useLayoutEffect(()=>followPriorityButton(trigger.current,panel.current),[])
   const first=groups[0],count=groups.reduce((sum,group)=>sum+group.count,0)
   const title=more?(count===1?"Otro aviso":"Otros avisos"):first.title
   const select=(group,row)=>{
@@ -39,11 +89,10 @@ function PriorityButton({groups,more=false,onSelect}){
     onSelect(group,row)
   }
   return <div className={u.notice} data-tone={first.tone}>
-    <button type="button" className={u.trigger} popoverTarget={id} aria-haspopup="dialog">
+    <button type="button" ref={trigger} className={u.trigger} popoverTarget={id} aria-haspopup="dialog">
       <b>{count}</b><span>{title}</span><span aria-hidden="true" className={u.arrow}>›</span>
     </button>
-    <div id={id} ref={panel} popover="auto" role="dialog" aria-label={title+" de hoy"} className={u.pop}
-      onToggle={e=>{if(e.newState==="open")panel.current?.querySelector("button")?.focus({preventScroll:true})}}>
+    <div id={id} ref={panel} popover="auto" role="dialog" aria-label={title+" de hoy"} className={u.pop}>
       <div className={u.popHead}>
         <PmsIcon name={more?"bell":first.icon} size={18}/>
         <strong>{title} · {count}</strong>
