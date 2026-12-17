@@ -31,7 +31,7 @@ export function relatedViewItems(view,allowedViews){
   return items.length>1?items:[];
 }
 export const PUBLIC_FINANCE_TABS=Object.freeze(["dashboard","payments","expenses","nightaudit","trialbalance","houseaccounts","receivables"]);
-export const PUBLIC_SETTINGS_TABS=Object.freeze(["property","rooms","sources","preferences","taxes","cancellation","guest-emails","roles"]);
+export const PUBLIC_SETTINGS_TABS=Object.freeze(["property","rooms","sources","preferences","taxes","payments","fees","cancellation","guest-emails","roles"]);
 export const PUBLIC_RESERVATION_ACTIONS=Object.freeze(["guest","police"]);
 export function isPublicLaunchView(id){return PUBLIC_LAUNCH_VIEWS.includes(id)}
 export function publicMenuGroups(allowedViews){const allowed=new Set(allowedViews);return [...PUBLIC_LAUNCH_GROUPS,...OPTIONAL_GROUPS].map(g=>({...g,items:g.items.filter(item=>allowed.has(item.id)||Object.entries(PUBLIC_LAUNCH_ALIASES).some(([child,parent])=>parent===item.id&&allowed.has(child)))})).filter(g=>g.items.length)}
@@ -40,5 +40,5 @@ export function publicNotificationAllowed(item,allowedViews){const target=item?.
 
 // Optional modules never change the set/order of tabs that belong to the basic product.
 export function relatedViewSections(view,allowedViews){const parent=PUBLIC_LAUNCH_ALIASES[view]||view;if(parent==="support"||view==="dashboard")return {base:[],addons:[]};const items=(RELATED_GROUPS[parent]||[]).filter(([id])=>allowedViews.includes(id));const base=items.filter(([id])=>isPublicLaunchView(id)),addons=items.filter(([id])=>isOptionalView(id));return {base:base.length>1||isOptionalView(view)?base:[],addons}}
-export const SETTINGS_TAB_ITEMS=Object.freeze([["property","Propiedad"],["rooms","Habitaciones"],["sources","Orígenes de reserva"],["preferences","Preferencias"],["taxes","Impuestos"],["cancellation","Políticas"],["guest-emails","Correos automáticos"],["roles","Roles y permisos"]].map(Object.freeze))
+export const SETTINGS_TAB_ITEMS=Object.freeze([["property","Propiedad"],["rooms","Habitaciones"],["sources","Orígenes de reserva"],["preferences","Preferencias"],["taxes","Impuestos"],["payments","Medios de cobro"],["fees","Cargos adicionales"],["cancellation","Políticas"],["guest-emails","Correos automáticos"],["roles","Roles y permisos"]].map(Object.freeze))
 export function basePermissionGroups(){return PUBLIC_LAUNCH_GROUPS.map(g=>({...g,items:g.items.flatMap(item=>[item,...(RELATED_GROUPS[item.id]||[]).filter(([id])=>id!==item.id&&isPublicLaunchView(id)).map(([id,label])=>({id,label}))])}))}
