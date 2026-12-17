@@ -32,6 +32,7 @@
 :global([data-theme]) .desk .splitAction button{background:#ffda8e;color:#593c10;border-color:#e3be75}
 :global([data-theme]) .desk .splitAction button:hover{background:#ffcf71}
 :global([data-theme]) .desk .splitAction[data-action="checkin"]:hover button{background:#ccefe0;color:#075c45;border-color:#8ac9ad}
+:global([data-theme]) .desk .splitAction[data-action="checkout"]:hover button{background:#f8dce4;color:#812340;border-color:#dfa2b4}
 
 /* Reception movement tabs share the compact navigation and keyboard behavior. */
 .tabs>button[data-movement="arrival"]{
