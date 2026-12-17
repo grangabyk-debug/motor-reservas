@@ -7,20 +7,21 @@ import s from"./roomPlans.module.css"
 export function StayParty({draft,setDraft}){
  const minors=Number(draft.minorCount||0),adults=Math.max(1,Number(draft.guests||1)-minors)
  if(draft.quoteId)return <label>Huéspedes<input readOnly value={draft.guests}/></label>
- function change(a,m){setDraft(d=>({...d,guests:a+m,minorCount:m,roomMinors:{}}))}
+ function change(a,m){setDraft(d=>({...d,guests:a+m,minorCount:m,roomMinors:{},minorLayout:null}))}
  return <><label>Adultos<input type="number" min="1" value={adults} onChange={e=>change(Math.max(1,Math.floor(+e.target.value)),minors)}/></label>
  <label>Menores<input type="number" min="0" value={minors} onChange={e=>change(adults,Math.max(0,Math.floor(+e.target.value)))}/></label>
  <label>Código promocional (opcional)<input maxLength={40} value={draft.directPlanCode||""} onChange={e=>setDraft(d=>({...d,directPlanCode:e.target.value.toUpperCase(),explicitPlans:{},planReview:[]}))}/></label></>
 }
 const modes={automatic:"Automática",suggested:"Sugerida",code:"Con código",manual:"Manual"}
 export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,rooms,request,policies,format,nights,blocked}){
+ const [manual,showManual]=useState({})
  const [result,setResult]=useState(null),[retry,setRetry]=useState(0)
  const {key,rooms:lines,ready}=request,code=codeOf(draft)
  const layout=JSON.stringify([draft.minorCount,lines.map(r=>[r.id,r.guests])])
  useEffect(()=>{
   if(blocked||draft.minorCount==null||ready||!lines.length)return
   setDraft(d=>{
-   if(d.minorLayout===layout)return d
+   if(!d||d.minorLayout===layout)return d
    let left=Number(d.minorCount),roomMinors={}
    for(const r of lines){const count=Math.min(left,r.guests);roomMinors[r.id]=String(count);left-=count}
    return {...d,minorLayout:layout,roomMinors}
@@ -30,7 +31,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
   if(blocked||!ready)return
   let live=true
   setResult(null)
-  setDraft(d=>({...d,planKey:null}))
+  setDraft(d=>d?{...d,planKey:null}:d)
   const timer=setTimeout(async()=>{
    try{
     const query=offerQuery(propertyId,draft,lines)
@@ -38,6 +39,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
     if(error||!data)throw Error()
     if(!live)return
     setDraft(d=>{
+     if(!d)return d
      const explicit=d.explicitPlans||{}
      const {chosen,review}=propose(lines,data,explicit,code)
      return writeChoices(d,key,chosen,explicit,review)
@@ -69,7 +71,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
   const options=offers[r.id]||[],selected=chosen[r.id],name=rooms.find(x=>String(x.id)===r.id)?.nombre
   const base=Number(options[0]?.base_total??r.rate*nights)
   return <fieldset key={r.id}><legend>{name} · {r.guests} huéspedes {review.includes(r.id)?"· Revisar":""}</legend>
-  {[null,...options].map(p=>{
+  {[null,...options.filter(p=>p.application!=="manual"||manual[r.id]||p.id===selected?.id)].map(p=>{
    const active=!review.includes(r.id)&&(!p?!selected:selected?.id===p.id),available=fits(p,chosen,r.id)
    const policy=policies.find(x=>x.id===p?.policy_id)
    return <label key={p?.id||"base"} data-active={active}>
@@ -79,6 +81,7 @@ export default function ReservationDirectPlanPicker({propertyId,draft,setDraft,r
     <strong>{format(p?.net_total??base)}{p&&p.net_total<base&&<small>Ahorrás {format(base-p.net_total)}</small>}</strong>
    </label>
   })}
+  {options.some(p=>p.application==="manual"&&p.id!==selected?.id)&&<button type="button" aria-expanded={!!manual[r.id]} onClick={()=>showManual(m=>({...m,[r.id]:!m[r.id]}))}>{manual[r.id]?"Ocultar":"Ver"} tarifas manuales</button>}
   {selected&&lines.some(x=>x.id!==r.id&&chosen[x.id]?.id!==selected.id&&offers[x.id]?.some(q=>q.id===selected.id&&fits(q,chosen,x.id)))&&<button type="button" onClick={()=>select(r.id,selected,true)}>Aplicar a las demás compatibles</button>}
   </fieldset>
  })}

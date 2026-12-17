@@ -19,6 +19,7 @@ export default function DirectRatePlans({propertyId,categories,today,pricing,tax
  const change=(key,value)=>setForm(f=>({...f,[key]:value}))
  async function save(e){e.preventDefault();if(lock.current||!form)return;lock.current=true;setBusy(true);setError("");try{
  const value=Number(form.value);if(form.value===""||!Number.isFinite(value)||form.price_mode==="fixed"&&value<=0)throw Error("Ingresá un precio válido.");
+ if(form.active&&/no reembolsable/i.test(form.public_name+" "+form.name)&&!form.cancellation_policy_id)throw Error("Elegí una política no reembolsable antes de activar el plan.")
  if(form.application_mode==="code"&&!form.promo_code.trim())throw Error("Ingresá el código de la promoción.")
  if(form.price_mode==="delta"&&!value)throw Error("El ajuste por noche debe ser distinto de cero.")
  if(form.application_mode==="automatic"&&form.cancellation_policy_id)throw Error("Para cambiar de política, usá un plan sugerido o manual.")
@@ -49,7 +50,7 @@ function Preview({calendar,form,taxes,pricing}){
  const from=days.includes(start)?start:days[0],n=Math.max(1,Number(form.min_nights)||1)
  const values=sample&&from?days.slice(days.indexOf(from),days.indexOf(from)+n).map(day=>resolveNight(sample,day,index).price):[]
  const v=Number(form.value),charge=Math.max(0,guests-Number(form.included_guests))*Number(form.extra_guest_net)
- const base=values.map(p=>commercialPriceFromNet(p,taxes)),offer=base.map(p=>(form.price_mode==="percent"?p*(1+v/100):form.price_mode==="fixed"?v:p+v)+charge)
+ const base=values.map(p=>commercialPriceFromNet(p??0,taxes)),offer=base.map(p=>(form.price_mode==="percent"?p*(1+v/100):form.price_mode==="fixed"?v:p+v)+charge)
  const total=a=>a.reduce((x,y)=>x+y,0).toLocaleString("es-AR",{style:"currency",currency:pricing.rateCurrency})
  return <section style={{width:"100%",paddingBlock:10}}><b>Simulación con el calendario · {n} noches</b>
  <div className={s.planFields}><label className={s.field}>Habitación<select value={sample?.id||""} onChange={e=>setRoom(e.target.value)}>{eligible.map(r=><option value={r.id} key={r.id}>{r.nombre}</option>)}</select></label>
