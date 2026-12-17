@@ -10,7 +10,7 @@ import{reservationOrigins,validManualOrigin}from"../../core/reservationOrigins.m
 import usePlanningData from"./usePlanningData"
 import usePlanningPreferences from"./usePlanningPreferences"
 import{planningDisplayPreferences,planningWindowLead}from"./planningPreferencesModel.mjs"
-import PlanningToolbar from"./PlanningToolbar"
+import PlanningToolbar,{zoomTest,PlanningZoomCheck} from"./PlanningToolbar"
 import usePlanningGroupInventory from"./usePlanningGroupInventory"
 import PlanningGroupsPanel from"./PlanningGroupsPanel"
 import PlanningCalendar from"./PlanningCalendar"
@@ -41,7 +41,6 @@ const uniqueIds=values=>[...new Set((values||[]).filter(Boolean).map(value=>Stri
 
 export default function PlanningWorkspace({propertyId,property,onNavigate,newReservationRequest=0,newReservationGuest=null,active=true,allowedViews=[]}){
   const today=keyFromDate(new Date())
-  const [zoomTest]=useState(()=>typeof window!=="undefined" && window.location.hostname==="motor-reservas-app-git-staging-gag7.vercel.app" && new URL(performance.getEntriesByType("navigation")[0]?.name||window.location.href).searchParams.get("planningTest")==="zoom")
   const[anchor,setAnchor]=useState(today),[query,setQuery]=useState(""),[roomQuery,setRoomQuery]=useState(""),[typeFilter,setTypeFilter]=useState("all"),[channelFilter,setChannelFilter]=useState("all"),[statusFilter,setStatusFilter]=useState("all")
   const[selected,setSelected]=useState(null),[preview,setPreview]=useState(null),[dragging,setDragging]=useState(null),[dropCell,setDropCell]=useState(""),[saving,setSaving]=useState(false),[rateMove,setRateMove]=useState(null)
   const[formOpen,setFormOpen]=useState(false),[drawerStep,setDrawerStep]=useState(0),[draft,setDraft]=useState(null),[draftState,setDraftState]=useState(""),[,setHasSavedDraft]=useState(false),[formError,setFormError]=useState("")
@@ -116,52 +115,4 @@ export default function PlanningWorkspace({propertyId,property,onNavigate,newRes
   const nights=draft?Math.max(1,diffDays(draft.start,draft.end)):1,total=draft?(Number(draft.rate)||0)*nights:0,visibleLabel=`${shortDate(days[0])} — ${shortDate(days.at(-1))}`
 
   return <section className={s.page} data-planning-workspace style={{"--day-width":`${dayWidth}px`,"--room-width":settings.expanded?"178px":"150px"}}><PlanningToolbar grouped={roomGroups.some(group=>!group.flat)} groupsCollapsed={roomGroups.length>0&&roomGroups.every(group=>collapsedGroups[group.key])} onToggleGroups={searchActive||rangeSelection?null:()=>setCollapsedGroups(roomGroups.every(group=>collapsedGroups[group.key])?{}:Object.fromEntries(roomGroups.map(group=>[group.key,true])))} anchor={anchor} setAnchor={setAnchor} today={today} visibleLabel={visibleLabel} days={days} addDays={addDays} query={query} setQuery={setQuery} roomQuery={roomQuery} setRoomQuery={setRoomQuery} typeFilter={typeFilter} setTypeFilter={setTypeFilter} channelFilter={channelFilter} setChannelFilter={setChannelFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter} roomTypes={roomTypes} channels={channels} settings={settings} zoomLocked={Boolean(dragging||selecting||selected||formOpen||rateMove||saving)} changeSetting={changeSetting} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen} setPreview={setPreview} onRefresh={()=>{groups.refresh();data.load()}} onGroups={allowedViews.includes("groups")?()=>{setPreview(null);setGroupsOpen(true)}:null} onNewReservation={()=>openNewReservation()} onTentativeReservation={()=>openNewReservation("tentativa")} onQuickBlock={reason=>setQuickBlockRequest({reason,range:rangeSelection})} hasRange={Boolean(rangeSelection)} quickActionsDisabled={!active||data.loading||!data.rooms.length||Boolean(dragging||selecting||selected||formOpen||rateMove||saving)}/>{query.trim()||statusFilter!=="all"||channelFilter!=="all"?<div role="status" style={{padding:"4px 12px",fontSize:12,color:"var(--muted)"}}>{searchMatches?`${searchMatches} coincidencia${searchMatches===1?"":"s"} en el período y filtros actuales`:"Sin coincidencias en el período y filtros actuales"} · Las demás reservas siguen visibles.</div>:null}{data.error&&!formOpen?<div className={s.error}>{data.error}</div>:null}{saving&&!formOpen&&!rateMove?<div className={s.savingBar}>Guardando cambios…</div>:null}{data.loading?<div className={s.error}>Cargando Planning…</div>:!data.rooms.length?<div className={s.error}>No hay habitaciones activas.</div>:<PlanningCalendar groupInventory={groups} onGroupDay={allowedViews.includes("groups")?setGroupsOpen:null} onZoom={value=>changeSetting("zoom",value)} zoomLocked={!active||Boolean(selected||formOpen||rateMove||saving||selecting||settingsOpen||settings.showFilters)} quickBlockRequest={quickBlockRequest} onQuickBlockHandled={()=>setQuickBlockRequest(null)} property={property} days={days} today={today} settings={settings} roomOrder={roomOrder} setRoomOrder={setRoomOrder} roomQuery={roomQuery} setRoomQuery={setRoomQuery} rooms={visibleRooms} allRooms={data.rooms} roomGroups={roomGroups} selectableRooms={selectableRooms} collapsedGroups={searchActive?{}:collapsedGroups} groupToggleDisabled={Boolean(searchActive||dragging||selecting||rangeSelection||saving||selected||formOpen||rateMove)} onToggleGroup={toggleRoomGroup} canOpenHousekeeping={allowedViews.includes("housekeeping")&&Boolean(onNavigate)} onHousekeeping={roomId=>onNavigate?.("housekeeping",{housekeepingRoomId:roomId,restoreScroll:false})} availabilityReservations={availabilityReservations} visibleReservations={visibleReservations} selected={selected} dragging={dragging} dropCell={dropCell} rangeSelection={rangeSelection} onRoom={openFreshForm} onBeginRange={beginRange} onExtendRange={extendRange} onFinishRange={finishRange} onDropCell={setDropCell} onDrop={dropReservation} onSelect={selectReservation} onDrag={beginDrag} onResize={beginResize} onPreview={showPreview} onConfirmRange={confirmRange} onCancelRange={cancelRange}/>}{groupsOpen&&active&&allowedViews.includes("groups")?<PlanningGroupsPanel today={today} initialDay={typeof groupsOpen==="string"?groupsOpen:""} refreshCounts={groups.refresh} key={propertyId} propertyId={propertyId} days={days} onClose={()=>setGroupsOpen(false)} onManage={()=>{setGroupsOpen(false);onNavigate?.("groups",{restoreScroll:false})}}/>:null}<ReservationPreview preview={active&&!selected&&!formOpen&&!rateMove&&!dragging&&!settings.showFilters&&!settingsOpen?preview:null}/><PlanningRateChangeDialog change={rateMove} saving={saving} onKeep={()=>commitMove(rateMove,false)} onReprice={()=>commitMove(rateMove,true)} onCancel={()=>{if(!saving)setRateMove(null)}}/>{selected&&!formOpen&&active&&canOpenRecord?<PlanningReservationSheet inventory={data.rooms} today={today} key={propertyId+":"+selected.id+":"+selected.habitacion_id} item={selected} room={roomById.get(Number(selected.habitacion_id))} rooms={selectedRooms} suggestedSplitRoomId={splitSuggestion} pins={settings.pinnedActions} onPinsChange={value=>changeSetting("pinnedActions",value)} propertyId={propertyId} allowedViews={allowedViews} onClose={closePlanningRecord} onLocate={()=>{const segment=String(selected.id)+":"+String(selected.habitacion_id);closePlanningRecord();requestAnimationFrame(()=>{const el=Array.from(document.querySelectorAll("[data-planning-segment]")).find(node=>node.dataset.planningSegment===segment);el?.scrollIntoView({block:"nearest",inline:"nearest"});el?.focus({preventScroll:true})})}} onNavigate={(target,options)=>{closePlanningRecord();if(target!=="planning")onNavigate?.(target,options)}} onOpenFull={()=>{closePlanningRecord();openReservationRecord(selected.id)}}/>:selected&&!formOpen&&active?<ReservationDetailDrawer selected={selected} room={roomById.get(Number(selected.habitacion_id))} rooms={selectedRooms} onClose={()=>setSelected(null)} />:null}{formOpen&&draft?<CreateReservationDrawer propertyId={propertyId} draft={draft} setDraft={setDraft} drawerStep={drawerStep} setDrawerStep={setDrawerStep} draftState={draftState} externalError={formError} availableRooms={availableRooms} roomById={roomById} cancellationPolicies={data.cancellationPolicies||[]} nights={nights} total={total} saving={saving} onClose={requestDiscard} onDiscard={requestDiscard} onNext={nextStep} onSave={saveReservation}/>:null}{zoomTest&&active&&!data.loading&&data.rooms.length>0?<PlanningZoomCheck/>:null}</section>
-}
-
-
-// Staging-only browser regression. No writes to user preferences or hotel data.
-function PlanningZoomCheck(){
- const [summary,setSummary]=useState("Verificando zoom…")
- const report=useRef(null)
- useEffect(()=>{
-  const host=report.current.closest("[data-planning-workspace]")
-  const grid=host.querySelector("[data-planning-zoom-grid]")
-  if(!grid)return
-  const [minus,reset,plus]=host.querySelectorAll('[aria-label="Zoom del Planning"] button')
-  const date=grid.querySelector("[data-planning-date-cell]"),cell=grid.querySelector("[data-planning-cell]")
-  const width=node=>node?.getBoundingClientRect().width.toFixed(1)||"?"
-  const testHit=button=>{
-   const r=button.getBoundingClientRect()
-   return !button.disabled&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
-  }
-  const wheel=(delta,mode=0)=>{
-   const box=grid.getBoundingClientRect()
-   const clientX=box.left+grid.clientWidth*.62,clientY=box.top+grid.clientHeight*.5
-   const target=document.elementFromPoint(clientX,clientY)
-   if(!target||!grid.contains(target))return "fuera"
-   const ev=new WheelEvent("wheel",{clientX,clientY,deltaY:delta,deltaMode:mode,bubbles:true,cancelable:true})
-   return target.dispatchEvent(ev)?"sin capturar":"capturada"
-  }
-  const rows=[],cases=[
-   ["Inicio",()=>"botones "+[minus,plus].map(testHit).join("/")],
-   ["Acercar",()=>plus.click()],["Alejar",()=>minus.click()],["Alejar",()=>minus.click()],
-   ["Restablecer",()=>reset.click()],["Rueda ↑",()=>wheel(-100)],["Rueda ↓",()=>wheel(100)],
-   ["Rueda ↑ línea",()=>wheel(-1,1)],["Rueda ↓ línea",()=>wheel(1,1)],
-   ["Restablecer",()=>reset.click()],["Doble +",()=>{plus.click();plus.click()}]
-  ]
-  let timer,cancelled=false
-  const run=()=>{
-   if(cancelled||!grid.isConnected||!cases.length)return
-   const [label,execute]=cases.shift(),info=execute()
-   timer=setTimeout(()=>{
-    if(cancelled)return
-    rows.push([label,reset.textContent,width(date),width(cell),info].join("  "))
-    setSummary(rows.join("\n"))
-    run()
-   },240)
-  }
-  timer=setTimeout(run,900)
-  return()=>{cancelled=true;clearTimeout(timer)}
- },[])
- return <output ref={report} style={{position:"fixed",bottom:12,left:15,zIndex:1000,whiteSpace:"pre",pointerEvents:"none",font:"13px/1.45 monospace",padding:12,background:"#152940",color:"white",borderRadius:8}}>{"Prueba · % · fecha (px) · celda (px)\n"+summary}</output>
 }
