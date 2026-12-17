@@ -18,7 +18,7 @@ Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseP
 | Informes de recepción | Informes operativos, impresión y exportación según pantalla. |
 | Actividad | Registro de cambios autorizado. |
 | Equipo | Usuarios, roles y permisos. |
-| Configuración | Propiedad, Habitaciones, Preferencias, Impuestos, Políticas, Correos automáticos, Roles y permisos. |
+| Configuración | Propiedad y preferencias; inventario (pisos, tipos, habitaciones y conjuntos manuales); reservas (orígenes, políticas y correos); finanzas (impuestos, medios de cobro, cargos y comisiones); roles y permisos. |
 | Puesta en marcha | Checklist de configuración y cobertura de 180 días consecutivos para todas las habitaciones activas, objetivo 365; aviso específico de ampliación al bajar del mínimo. Aviso de inicio de sesión no bloqueante para roles de gestión autorizados con pasos pendientes. |
 | Centro de ayuda | Guías de uso. |
 | Ayuda y soporte | Consultas, seguimiento y feedback. |
