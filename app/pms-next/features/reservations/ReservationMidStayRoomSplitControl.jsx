@@ -1,6 +1,6 @@
 "use client"
 
-import{useEffect,useMemo,useState}from"react"
+import{useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./reservationMidStayRoomSplit.module.css"
 import{roomRatesForStay}from"../rates/roomMoveQuote"
@@ -24,7 +24,7 @@ const roomOverlaps=(item,roomId,start,end)=>reservationIds(item).includes(Number
 
 function emit(detail){if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail}))}
 
-export default function ReservationMidStayRoomSplitControl({item,rooms=[],propertyId}){
+export default function ReservationMidStayRoomSplitControl({item,rooms=[],propertyId,suggestedRoomId}){
   const[operationalDay,setOperationalDay]=useState("")
   const today=operationalDay||dateKey(new Date())
   const initialActive=useMemo(()=>activeRoomIds(item,today),[item,today])
@@ -32,6 +32,7 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
   const initialSourceId=initialActive[0]||Number(item?.habitacion_id)||null
   const initialSource=rooms.find(room=>Number(room.id)===Number(initialSourceId))
 
+  const suggestedHandled=useRef(null)
   const[open,setOpen]=useState(false)
   const[fresh,setFresh]=useState(null)
   const[allRooms,setAllRooms]=useState([])
@@ -87,11 +88,12 @@ export default function ReservationMidStayRoomSplitControl({item,rooms=[],proper
       if(!minimum||!maximum||maximum<minimum)throw new Error("Todavía no hay un corte de noche válido para dividir esta estadía. Si el cambio ocurre el mismo día del ingreso, usá el cambio de habitación normal.")
       const detail=detailFor(row,source)
       if(String(detail?.movement_locked||"").toLowerCase()==="true"||detail?.movement_locked===true)throw new Error(`El movimiento de esta habitación está bloqueado${detail?.movement_lock_reason?`: ${detail.movement_lock_reason}`:""}.`)
-      setOperationalDay(businessDay);setFresh(row);setAllRooms(roomRes.data||[]);setEffectiveDate(minimum);setTargetId("");setReason("");setReprice(false);setOpen(true)
+      setOperationalDay(businessDay);setFresh(row);setAllRooms(roomRes.data||[]);setEffectiveDate(minimum);setTargetId(suggestedRoomId?String(suggestedRoomId):"");setReason("");setReprice(false);setOpen(true)
     }catch(err){emit({tone:"error",title:"No se puede dividir la reserva",message:err?.message||"No se pudo preparar el cambio de habitación.",duration:4800})}
     finally{setLoading(false)}
   }
 
+  useEffect(()=>{if(!suggestedRoomId||!canRender||suggestedHandled.current===suggestedRoomId)return;suggestedHandled.current=suggestedRoomId;loadBase()},[suggestedRoomId,canRender])
   useEffect(()=>{
     if(!open||!fresh||!effectiveDate||!sourceEnd||!propertyId)return
     let cancelled=false

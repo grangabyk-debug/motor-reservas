@@ -7,7 +7,7 @@ import{explicitPolicy,policyTermsKey}from"./reservationPolicyReview.mjs"
 import{extraQuote,extrasAllowed}from"./reservationExtrasModel.mjs"
 import{guestSelectionPayload}from"./guestSelectionModel.mjs"
 import{guestDetailsPayload,guestComposition}from"./reservationGuestModel.mjs"
-import{useCallback,useEffect,useState}from"react"
+import{useCallback,useEffect,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import{calendarIndex,resolveNight,isNightExtension,reservationRateIssue}from"../rates/rateMatrixModel.mjs"
 import{finalFromBookedNet,operationalMoney}from"../../core/operationalPrices.mjs"
@@ -21,7 +21,7 @@ const DAY=86400000
 const nightsBetween=(start,end)=>Math.max(1,Math.round((new Date(`${end}T12:00:00`)-new Date(`${start}T12:00:00`))/DAY))
 const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS",maximumFractionDigits:0}).format(Number(value)||0)
 function toast(detail){if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-toast",{detail}))}
-const uniqueNumeric=values=>[...new Set((values||[]).map(Number).filter(Number.isFinite))]
+const uniqueNumeric=values=>[...new Set((values||[]).filter(value=>value!==null&&value!==undefined&&value!=="").map(Number).filter(value=>Number.isSafeInteger(value)&&value>0))]
 const reservationRooms=item=>uniqueNumeric([...(item?._reservation_room_ids||[]),item?.habitacion_id,...(item?.habitaciones_ids||[])])
 const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||""))
 const roomDetail=(item,roomId)=>(Array.isArray(item?.habitaciones_detalle)?item.habitaciones_detalle:[]).find(row=>Number(row?.habitacion_id)===Number(roomId))||{}
@@ -39,12 +39,14 @@ const DISCOUNT_REASON_LABELS={group:"Grupo / varias habitaciones",long_stay:"Est
 
 export default function usePlanningData(propertyId,windowStart,windowEndExclusive){
   const[rooms,setRooms]=useState([]),[reservations,setReservations]=useState([]),[blocks,setBlocks]=useState([]),[cancellationPolicies,setCancellationPolicies]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState("")
+  const scope=propertyId+":"+windowStart+":"+windowEndExclusive,scopeRef=useRef(scope),revision=useRef(0)
+  scopeRef.current=scope
   const load=useCallback(async(silent=false)=>{
-    if(!propertyId||!windowStart||!windowEndExclusive)return;if(!silent)setLoading(true);setError("")
+    if(!propertyId||!windowStart||!windowEndExclusive||scopeRef.current!==scope)return;const token=++revision.current,live=()=>scopeRef.current===scope&&revision.current===token;if(!silent)setLoading(true);setError("")
     try{
       const[roomRes,resRes,floorRes,paymentRes,policyRes,blockRes,typeRes]=await Promise.all([
         supabase.from("habitaciones").select("id,nombre,tipo,capacidad,precio,estado,activa,sort_order,housekeeping_zone,floor_id,room_type_id,bed_configuration").eq("property_id",propertyId).eq("activa",true),
-        supabase.from("reservas").select("id,numero_reserva,nombre_huesped,email_huesped,telefono_huesped,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,tarifa_noche,precio_total,precio_sin_impuestos_nacionales,iva_porcentaje,iva_importe,impuestos_desglosados,condicion_iva_huesped,moneda,canal_reserva,cantidad_huespedes,no_show,tipo_estadia,notas,cancellation_policy_id,cancellation_policy_snapshot,early_checkin,early_checkin_importe,late_checkout,late_checkout_importe").eq("property_id",propertyId).neq("estado","cancelada").lt("fecha_entrada",windowEndExclusive).gt("fecha_salida",windowStart).order("fecha_entrada"),
+        supabase.from("reservas").select("id,numero_reserva,nombre_huesped,email_huesped,telefono_huesped,created_at,hora_llegada_estimada,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,tarifa_noche,precio_total,precio_sin_impuestos_nacionales,iva_porcentaje,iva_importe,impuestos_desglosados,condicion_iva_huesped,moneda,canal_reserva,cantidad_huespedes,no_show,tipo_estadia,notas,cancellation_policy_id,cancellation_policy_snapshot,early_checkin,early_checkin_importe,late_checkout,late_checkout_importe").eq("property_id",propertyId).neq("estado","cancelada").lt("fecha_entrada",windowEndExclusive).gt("fecha_salida",windowStart).order("fecha_entrada"),
         supabase.from("hotel_floors").select("id,name,sort_order,active").eq("property_id",propertyId).eq("active",true).order("sort_order"),
         supabase.from("pagos").select("id,reserva_id,monto,moneda,estado,created_at").eq("property_id",propertyId).eq("estado","confirmado"),
         supabase.from("hotel_cancellation_policies").select("id,code,name,description,policy_type,language,currency,cancellation_rules,no_show_rule,early_checkout_rule,prepayment_required,prepayment_percent,active,is_default").eq("property_id",propertyId).eq("active",true).order("is_default",{ascending:false}).order("name"),
@@ -53,9 +55,9 @@ export default function usePlanningData(propertyId,windowStart,windowEndExclusiv
       ])
       if(roomRes.error)throw roomRes.error;if(resRes.error)throw resRes.error;if(floorRes.error)throw floorRes.error;if(policyRes.error)throw policyRes.error;if(blockRes.error)throw blockRes.error;if(typeRes.error)throw typeRes.error
       const floorById=new Map((floorRes.data||[]).map(floor=>[String(floor.id),floor])),roomRows=attachBedConfigs(roomRes.data,typeRes.data).map(room=>{const floor=floorById.get(String(room.floor_id||""));return{...room,floor_name:floor?.name||"Sin piso",floor_sort:Number(floor?.sort_order??999)}}).sort((a,b)=>a.floor_sort-b.floor_sort||Number(a.sort_order||0)-Number(b.sort_order||0)||String(a.nombre).localeCompare(String(b.nombre),"es",{numeric:true})),enriched=attachPayments(planningSegments(resRes.data||[]),paymentRes.error?[]:paymentRes.data||[])
-      setRooms(roomRows);setReservations(enriched);setBlocks(blockRes.data||[]);setCancellationPolicies(policyRes.data||[])
-    }catch(err){setError(err?.message||"No se pudo cargar el Planning.")}finally{if(!silent)setLoading(false)}
-  },[propertyId,windowStart,windowEndExclusive])
+      if(!live())return;setRooms(roomRows);setReservations(enriched);setBlocks(blockRes.data||[]);setCancellationPolicies(policyRes.data||[])
+    }catch(err){if(live())setError(err?.message||"No se pudo cargar el Planning.")}finally{if(live())setLoading(false)}
+  },[propertyId,windowStart,windowEndExclusive,scope])
   useEffect(()=>{load()},[load])
   useEffect(()=>{if(typeof window==="undefined")return;const refresh=()=>load(true);window.addEventListener("hl:pms-room-status-updated",refresh);window.addEventListener("hl:property-settings-updated",refresh);window.addEventListener("focus",refresh);window.addEventListener("hl:pms-payment-updated",refresh);window.addEventListener("hl:pms-reservation-updated",refresh);window.addEventListener("hl:pms-cancellation-policies-updated",refresh);return()=>{window.removeEventListener("hl:pms-room-status-updated",refresh);window.removeEventListener("hl:property-settings-updated",refresh);window.removeEventListener("focus",refresh);window.removeEventListener("hl:pms-payment-updated",refresh);window.removeEventListener("hl:pms-reservation-updated",refresh);window.removeEventListener("hl:pms-cancellation-policies-updated",refresh)}},[load])
   useEffect(()=>{if(!propertyId)return;let timer=null;const refresh=()=>{if(timer)clearTimeout(timer);timer=setTimeout(()=>load(true),70)},channel=supabase.channel(`hl-planning-live-${propertyId}`).on("postgres_changes",{event:"*",schema:"public",table:"habitaciones",filter:`property_id=eq.${propertyId}`},refresh).on("postgres_changes",{event:"*",schema:"public",table:"hotel_room_types",filter:`property_id=eq.${propertyId}`},refresh).on("postgres_changes",{event:"*",schema:"public",table:"reservas",filter:`property_id=eq.${propertyId}`},refresh).on("postgres_changes",{event:"*",schema:"public",table:"pagos",filter:`property_id=eq.${propertyId}`},refresh).on("postgres_changes",{event:"*",schema:"public",table:"hotel_cancellation_policies",filter:`property_id=eq.${propertyId}`},refresh).on("postgres_changes",{event:"*",schema:"public",table:"bloqueos",filter:`property_id=eq.${propertyId}`},refresh).subscribe();return()=>{if(timer)clearTimeout(timer);supabase.removeChannel(channel)}},[propertyId,load])

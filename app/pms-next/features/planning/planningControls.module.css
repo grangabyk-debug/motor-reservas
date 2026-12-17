@@ -18,3 +18,6 @@
 .roomOrderSelect{height:32px;max-width:145px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panelSolid);color:var(--text);font:inherit;font-size:11px;padding:4px 6px;cursor:pointer}
 
 :global([data-theme="dark"]) .tool[data-kind="refresh"]{color:#83d3b0!important}:global([data-theme="dark"]) .tool[data-kind="view"]{color:#b9a5ff!important}
+
+.rangeSelect{min-height:32px;border:1px solid var(--line);border-radius:8px;padding:0 7px;background:var(--panelSolid);color:var(--text);font:inherit;font-size:11px;max-width:140px;cursor:pointer}
+.rangeSelect:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
