@@ -5,6 +5,7 @@ import{hotelLogoUrl}from"../../../../../../lib/transactionalEmail/hotelIdentity.
 import{brandedTextEmail}from"../../../../../../lib/transactionalEmail/brand.mjs"
 import{createHash}from"node:crypto"
 import{createClient}from"@supabase/supabase-js"
+import{validChildAges}from"../../../../../../lib/publicBookingParty.mjs"
 import{bookingContactIssues,bookingQuotePayload}from"../../../../../../lib/publicBookingValidation.mjs"
 
 function publicClient(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)throw new Error("Motor de reservas sin configuración de servidor.");return createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}})}
@@ -62,8 +63,9 @@ export async function POST(request,{params}){
         const q=bookingQuotePayload({total:room?.expected_total},room?.expected_currency)
         if(!q||q.expected_currency!==payload.expected_currency||!Number.isInteger(room.guests)||room.guests<1||room.guests>20||
            !Number.isInteger(room.children)||room.children<0||room.children>=room.guests||!text(room.room_type,120))return Response.json({error:"Revisá la ocupación y las tarifas de cada habitación."},{status:400})
+        if(room.child_ages_months!==undefined&&!validChildAges(room.child_ages_months,room.children))return Response.json({error:"Revisá las edades de los menores."},{status:400})
         if(room.unit_id!=null&&room.unit_id!==""&&!/^[0-9]{1,19}$/.test(String(room.unit_id)))return Response.json({error:"Unidad inválida."},{status:400})
-        lines.push({...q,unit_id:String(room.unit_id||""),room_type:text(room.room_type,120),guests:room.guests,children:room.children,
+        lines.push({...q,unit_id:String(room.unit_id||""),room_type:text(room.room_type,120),guests:room.guests,children:room.children,...(room.child_ages_months!==undefined?{child_ages_months:room.child_ages_months}:{}),
           rooming:cleanRooming(room.rooming),bed_layout_unspecified:room.bed_layout_unspecified===true,
           rate_plan_id:text(room.rate_plan_id,36),expected_plan_policy:room.expected_plan_policy||null})
       }
@@ -83,7 +85,7 @@ export async function POST(request,{params}){
     if(message.includes("HL_ARRIVAL_BLOCKED"))return Response.json({error:"Seleccioná otro horario de llegada."},{status:409})
     if(message.includes("HL_UNIT_REQUIRED")||message.includes("acaba de dejar"))return Response.json({code:"UNIT_CHANGED",error:"Cambió la disponibilidad. Volvé a elegir habitación. No se confirmó ninguna unidad."},{status:409})
     if(message.includes("HL_CART_REUSED"))return Response.json({error:"Esta solicitud ya se procesó. Revisá tu correo antes de volver a reservar."},{status:409})
-    if(message.includes("HL_CART_OCCUPANCY"))return Response.json({error:"Revisá la cantidad de adultos y menores por habitación."},{status:409})
+    if(message.includes("HL_CHILD_")||message.includes("HL_CART_OCCUPANCY"))return Response.json({error:"Revisá la cantidad de adultos y menores por habitación."},{status:409})
     if(message.includes("HL_CART_"))return Response.json({error:"Revisá las cantidades y la ocupación. No se confirmó ninguna habitación."},{status:409})
     if(message.includes("HL_BOOKING_PRICE_CHANGED"))return Response.json({code:"PRICE_CHANGED",error:"El precio cambió antes de confirmar. Consultá nuevamente la disponibilidad y aceptá el nuevo importe. No se creó la reserva."},{status:409,headers:{"Cache-Control":"no-store"}})
     const publicMessage=message.includes("pago anticipado")?"El pago anticipado todavía no está disponible. Contactá al hotel.":message.includes("datos obligatorios")||message.includes("condiciones de la reserva")?message:message.includes("voucher está agotado")?"Ese voucher se agotó.":message.includes("inventario de voucher")?"No queda disponibilidad del voucher para esa fecha.":message.includes("fuera de la vigencia")?"Las fechas elegidas están fuera de la vigencia del voucher.":message.includes("requiere")&&message.includes("noche")?message:message.includes("acaba de dejar")?"Ese tipo de habitación acaba de agotarse. Volvé a buscar disponibilidad.":message.includes("capacidad")?"La habitación no admite esa cantidad de huéspedes.":"No se pudo confirmar la reserva. Volvé a buscar disponibilidad."

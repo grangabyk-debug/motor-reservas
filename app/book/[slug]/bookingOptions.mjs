@@ -1,3 +1,4 @@
+import {bookingParty} from "../../../lib/publicBookingParty.mjs"
 export function preferences(engine){
  const opt=engine?.room_type_rules?.__hl_search_v1||{}
  return {mode:["split","hidden"].includes(opt.mode)?opt.mode:"total",types:opt.types!==false,features:opt.features!==false,sort:opt.sort!==false}
@@ -15,12 +16,13 @@ export function category(engine,name){
 export function groupsFor(engine,rooms,filter,guests){
  const buckets=new Map()
  const opts=preferences(engine)
+ const party=bookingParty(guests,filter.kids,filter.childAges||[],engine.child_free_through_months??36)
  for(const room of rooms){
   const name=room.type,meta=category(engine,name)
   if(engine.room_type_rules?.[name]?.enabled===false)continue
   if(opts.types&&filter.types.length&&!filter.types.includes(name))continue
   if(opts.features&&filter.features.some(f=>!meta.features.includes(f)))continue
-  if(opts.mode==="split"&&((meta.adults!=null&&guests-filter.kids>Number(meta.adults))||(meta.children!=null&&filter.kids>Number(meta.children))))continue
+  if(opts.mode==="split"&&((meta.adults!=null&&guests-filter.kids>Number(meta.adults))||(meta.children!=null&&(party?.paidChildren??filter.kids)>Number(meta.children))))continue
   const key=JSON.stringify([name,room.rooming?.matrimonial,room.rooming?.individual])
   if(!buckets.has(key))buckets.set(key,{key,name,meta,offers:[]})
   buckets.get(key).offers.push(room)

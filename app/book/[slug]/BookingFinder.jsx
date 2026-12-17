@@ -4,9 +4,10 @@ import {preferences,category,folded,groupsFor,unique} from "./bookingOptions.mjs
 import {bedLabel} from "../../../lib/bookingBeds.mjs"
 import {byRate,displayRate} from "./engineChoices.mjs"
 import {canAdd,people,sumMoney} from "./basket.mjs"
+import {bookingParty,resizeAges,publicSearchParams} from "../../../lib/publicBookingParty.mjs"
 import c from "./bookingFinder.module.css"
 
-const clean={types:[],features:[],order:"",kids:0}
+const clean={types:[],features:[],order:"",kids:0,childAges:[]}
 const plural=(n,a,b)=>n+" "+(n===1?a:b)
 const toggle=(xs,x)=>xs.includes(x)?xs.filter(v=>v!==x):[...xs,x]
 function Counter({name,value,min,max,change}){
@@ -15,6 +16,12 @@ function Counter({name,value,min,max,change}){
   <output>{value}</output>
   <button type="button" aria-label={"Sumar "+name} disabled={value>=max} onClick={()=>change(value+1)}>+</button>
  </div></div>
+}
+function ChildAges({ages,change}){
+ return ages.map((age,i)=><label key={i}>Edad del menor {i+1}<select required value={age==null?"":age/12} onChange={e=>change(ages.map((v,j)=>j===i?(e.target.value===""?null:Number(e.target.value)*12):v))}><option value="">Elegir edad</option>{Array.from({length:18},(_,year)=><option key={year} value={year}>{year===0?"Menos de 1 año":year+" año"+(year===1?"":"s")}</option>)}</select></label>)
+}
+function PartyHint({party}){
+ return <small>{party?party.shared?party.places+" plazas · "+party.shared+" menor(es) comparten cama con un adulto.":party.places+" plazas requeridas.":"Completá todas las edades. Cada menor que comparte cama requiere un adulto."}</small>
 }
 function Photos({name,photos}){
  const [index,move]=useState(0),[bad,skip]=useState([])
@@ -27,17 +34,18 @@ function Photos({name,photos}){
 }
 function UnitPicker({offer,cart,pick,engine,form,filter,slug,money,dates,nights,currency}){
  const dialog=useRef(null),request=useRef(0)
- const [peopleCount,setCount]=useState(form.guests),[kids,setKids]=useState(filter.kids)
+ const [peopleCount,setCount]=useState(form.guests),[kids,setKids]=useState(filter.kids),[ages,setAges]=useState(filter.childAges||[])
  const [rows,setRows]=useState(offer.units),[loading,setLoading]=useState(false),[error,setError]=useState("")
  const meta=category(engine,offer.type),split=preferences(engine).mode==="split"
- function open(){setRows(offer.units);setCount(form.guests);setKids(filter.kids);setError("");setLoading(false);dialog.current.showModal()}
- async function update(count,children){
+ function open(){setRows(offer.units);setCount(form.guests);setKids(filter.kids);setAges(filter.childAges||[]);setError("");setLoading(false);dialog.current.showModal()}
+ async function update(count,children,childAges=resizeAges(ages,children)){
   const id=++request.current
-  setCount(count);setKids(children);setError("");setLoading(false)
-  if(count===form.guests){setRows(offer.units);return}
+  setCount(count);setKids(children);setAges(childAges);setError("");setLoading(false)
+  if(split&&!bookingParty(count,children,childAges,engine.child_free_through_months??36)){setRows([]);return}
+  if(count===form.guests&&children===filter.kids&&JSON.stringify(childAges)===JSON.stringify(filter.childAges||[])){setRows(offer.units);return}
   setRows([]);setLoading(true)
   try{
-   const params=new URLSearchParams({check_in:form.checkIn,check_out:form.checkOut,guests:String(count),promo_code:form.promoCode||""})
+   const params=publicSearchParams({...form,guests:count},{childAges},split)
    const response=await fetch("/api/public/booking/"+encodeURIComponent(slug)+"/availability?"+params,{cache:"no-store"})
    const data=await response.json()
    if(id!==request.current)return
@@ -55,12 +63,13 @@ function UnitPicker({offer,cart,pick,engine,form,filter,slug,money,dates,nights,
    <p>{dates} · {plural(nights,"noche","noches")}</p>
    <div className={c.occupants}>
     <label>{split?"Adultos":"Huéspedes"}<select value={peopleCount-kids} onChange={e=>update(+e.target.value+kids,kids)}>{options(1,Math.min(20-kids,split?meta.adults??20:20))}</select></label>
-    {split&&<label>Menores<select value={kids} onChange={e=>update(peopleCount-kids+Number(e.target.value),Number(e.target.value))}>{options(0,Math.min(20-peopleCount+kids,meta.children??19))}</select></label>}
+    {split&&<label>Menores<select value={kids} onChange={e=>update(peopleCount-kids+Number(e.target.value),Number(e.target.value))}>{options(0,Math.min(20-peopleCount+kids,19))}</select></label>}
    </div>
+   {split&&<><ChildAges ages={ages} change={next=>update(peopleCount,kids,next)}/><PartyHint party={bookingParty(peopleCount,kids,ages,engine.child_free_through_months??36)}/></>}
    <div aria-live="polite">{loading?"Actualizando tarifas…":error||(!rows.length?"No hay unidades para esa ocupación.":"")}</div>
    {rows.map(r=><div className={c.unit} key={r.key}>
     <b>{r.unit_name||"Unidad "+r.unit_id}</b><div><strong>{money(r.total)}</strong><small>Precio final</small></div>
-    <button className={c.action} disabled={!canAdd(cart,r,engine)} onClick={()=>{pick(r,{guests:peopleCount,kids});dialog.current.close()}}>{cart.some(o=>o.unit_id===r.unit_id)?"Agregada":canAdd(cart,r,engine)?"Agregar":"Límite alcanzado"}</button>
+    <button className={c.action} disabled={!canAdd(cart,r,engine)} onClick={()=>{pick(r,{guests:peopleCount,kids,childAges:ages});dialog.current.close()}}>{cart.some(o=>o.unit_id===r.unit_id)?"Agregada":canAdd(cart,r,engine)?"Agregar":"Límite alcanzado"}</button>
    </div>)}
    <footer><button onClick={()=>dialog.current.close()}>Cerrar</button></footer>
   </div>
@@ -73,7 +82,7 @@ function Room({group,engine,cart,pick,money,nights,form,filter,slug,dates,curren
   <div className={c.intro}>
    <Photos name={name} photos={meta.photos}/>
    <div><h3>{name}</h3>
-    <div className={c.chips}><span>Hasta {plural(room.capacity||1,"huésped","huéspedes")}</span>
+    <div className={c.chips}><span>Hasta {plural(room.capacity||1,"plaza","plazas")}</span>
     {meta.features.slice(0,details?undefined:4).map(f=><span key={f}>{f}</span>)}
     {!details&&meta.features.length>4&&<button title={meta.features.slice(4).join(", ")} onClick={()=>show(true)}>+{meta.features.length-4} más</button>}</div>
     <p>{room.rooming?bedLabel(room.rooming):"Camas a confirmar con el hotel"}</p>
@@ -116,10 +125,11 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
   if(results&&cart.length&&(draft.code.trim()!==form.promoCode||draft.start!==form.checkIn||draft.end!==form.checkOut)&&!window.confirm("Cambiar fechas o código elimina las habitaciones elegidas. ¿Continuar?"))return
   if(results)setFull(false)
   const next={...form,guests:draft.guests,promoCode:draft.code.trim().toUpperCase(),checkIn:draft.start,checkOut:draft.end}
-  const filters={kids:draft.kids,features:draft.features,types:draft.types,order:draft.order}
+  const filters={kids:draft.kids,childAges:draft.childAges||[],features:draft.features,types:draft.types,order:draft.order}
+  if(opts.mode==="split"&&!bookingParty(next.guests,filters.kids,filters.childAges,engine.child_free_through_months??36))return
   setPanel("")
   if(panel==="dates")clearRange()
-  if(results&&(next.guests!==form.guests||next.promoCode!==form.promoCode||next.checkIn!==form.checkIn||next.checkOut!==form.checkOut)){
+  if(results&&(next.guests!==form.guests||filters.kids!==filter.kids||JSON.stringify(filters.childAges)!==JSON.stringify(filter.childAges||[])||next.promoCode!==form.promoCode||next.checkIn!==form.checkIn||next.checkOut!==form.checkOut)){
     search(next,filters)
   }else{
    setFilter(filters);setForm(next)
@@ -128,8 +138,8 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
  }
  const occupancy=draft&&<>{opts.mode==="split"?<>
   <Counter name="Adultos" value={draft.guests-draft.kids} min={1} max={20-draft.kids} change={n=>patch({guests:n+draft.kids})}/>
-  <Counter name="Menores" value={draft.kids} min={0} max={20-draft.guests+draft.kids} change={n=>patch({kids:n,guests:draft.guests-draft.kids+n})}/>
-  <small>La tarifa y la reserva se calculan por el total de huéspedes.</small>
+  <Counter name="Menores" value={draft.kids} min={0} max={20-draft.guests+draft.kids} change={n=>patch({kids:n,childAges:resizeAges(draft.childAges,n),guests:draft.guests-draft.kids+n})}/>
+  <ChildAges ages={draft.childAges||[]} change={childAges=>patch({childAges})}/><PartyHint party={bookingParty(draft.guests,draft.kids,draft.childAges||[],engine.child_free_through_months??36)}/>
  </>:<Counter name="Huéspedes" value={draft.guests} min={1} max={20} change={guests=>patch({guests})}/>}</>
  function choices(key,label,values){
   if(!values.length)return null
@@ -161,8 +171,8 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
      {opts.features&&choices("features","Comodidades",features)}
      {opts.sort&&<details><summary>Tarifas</summary>{[["","Orden predeterminado"],["low","Menor precio primero"],["high","Mayor precio primero"]].map(([value,label])=><label key={value}><input type="radio" name="order" checked={draft.order===value} onChange={()=>patch({order:value})}/>{label}</label>)}</details>}
     </>}
-    <footer>{["code","filter"].includes(panel)&&<button type="button" onClick={()=>{setQuery("");patch(panel==="code"?{code:""}:{...clean,kids:draft.kids})}}>Limpiar</button>}
-    <button type="button" onClick={()=>setPanel("")}>Cancelar</button><button className={c.action}>Aplicar</button></footer>
+    <footer>{["code","filter"].includes(panel)&&<button type="button" onClick={()=>{setQuery("");patch(panel==="code"?{code:""}:{...clean,kids:draft.kids,childAges:draft.childAges})}}>Limpiar</button>}
+    <button type="button" onClick={()=>setPanel("")}>Cancelar</button><button className={c.action} disabled={opts.mode==="split"&&!bookingParty(draft.guests,draft.kids,draft.childAges||[],engine.child_free_through_months??36)}>Aplicar</button></footer>
    </form>}
   </dialog>
   {results&&<><h2 aria-live="polite">{busy?"Actualizando disponibilidad…":groups.length?"Opciones para "+guests:"Sin resultados"}</h2>
@@ -170,7 +180,7 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
    <fieldset disabled={busy} className={c.columns}>
     <div>{cart.length>0&&<p>Para agregar otra habitación, elegí la tarifa. Podés ajustar sus huéspedes arriba.</p>}{groups.map(group=><Room key={group.key} {...{group,engine,cart,pick,money,nights,form,filter,slug,dates,currency}}/>)}
      {!groups.length&&<div className={c.card}><div className={c.pad}><p>{rooms.length?"No hay opciones para esta combinación de filtros y huéspedes.":"No hay disponibilidad para esas fechas."}</p>
-      {count>0&&<button onClick={()=>setFilter({...clean,kids:filter.kids})}>Quitar filtros</button>} <button onClick={editDates}>Cambiar búsqueda</button>
+      {count>0&&<button onClick={()=>setFilter({...clean,kids:filter.kids,childAges:filter.childAges})}>Quitar filtros</button>} <button onClick={editDates}>Cambiar búsqueda</button>
       {engine.contact_email&&<p><a href={"mailto:"+engine.contact_email}>Escribir al alojamiento</a></p>}</div></div>}
     </div>
     <aside className={c.summary} data-selected={!!selected} data-open={full} aria-label="Resumen de reserva">

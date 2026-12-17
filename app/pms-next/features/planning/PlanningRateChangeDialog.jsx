@@ -8,7 +8,7 @@ const date=value=>{if(!value)return"—";const[y,m,d]=String(value).split("-").m
 export default function PlanningRateChangeDialog({change,onKeep,onReprice,onCancel,saving=false}){
   const [result,setResult]=useState(null)
   useEffect(()=>{
-    if(!change)return
+    if(!change||change.group)return
     let live=true
     supabase.rpc("hl_preview_rate_move",{res_id:change.reservationId,rid:change.roomId,a:change.start,b:change.end}).then(({data,error})=>{
       if(live)setResult({change,data,error})
@@ -16,12 +16,13 @@ export default function PlanningRateChangeDialog({change,onKeep,onReprice,onCanc
     return()=>{live=false}
   },[change])
   if(!change)return null
-  if(result?.change!==change||!result?.data?.average&&result?.data?.average!==0)return <PmsViewportDialog label="Revisar tarifa" width={460} onClose={onCancel}>
+  if(change.groupLoading||!change.group&&(result?.change!==change||!result?.data?.average&&result?.data?.average!==0))return <PmsViewportDialog label="Revisar tarifa" width={460} onClose={onCancel}>
     <p role="status">{result?.change===change?result.error?.message||"No hay tarifa disponible.":"Consultando el precio de la estadía…"}</p>
     <button type="button" onClick={onCancel}>Cerrar</button></PmsViewportDialog>
-  change={...change,targetRate:result.data.average}
+  const quote=change.group?change.groupQuote:result.data
+  change={...change,targetRate:quote?.average??null}
   const duration=change.kind==="duration",dateShift=change.kind==="date"
-  const{sourceRoom,targetRoom,currency="ARS"}=change,vatRate=change.netRates?Math.max(0,Number(change.vatRate)||0):0,factor=1+vatRate/100,currentNet=Number(change.currentRate)||0,targetNet=Number(change.targetRate)||0,currentRate=Math.round(currentNet*factor*100)/100,targetRate=Math.round(targetNet*factor*100)/100,estimatedNet=Number(result.data.net),estimatedVat=Math.round(estimatedNet*vatRate)/100,estimatedTotal=Math.round((estimatedNet+estimatedVat)*100)/100
+  const{sourceRoom,targetRoom,currency="ARS"}=change,vatRate=change.netRates?Math.max(0,Number(change.vatRate)||0):0,factor=1+vatRate/100,currentNet=Number(change.currentRate)||0,targetNet=Number(change.targetRate)||0,currentRate=Math.round(currentNet*factor*100)/100,targetRate=Math.round(targetNet*factor*100)/100,estimatedNet=Number(quote?.net),estimatedVat=Math.round(estimatedNet*vatRate)/100,estimatedTotal=Math.round((estimatedNet+estimatedVat)*100)/100
   const hasTarget=change.targetRate!==null&&change.targetRate!==undefined&&Number.isFinite(Number(change.targetRate)),diff=hasTarget?Number(targetRate)-Number(currentRate):0
   const direction=duration?(change.newNights>change.oldNights?"extend":"shorten"):diff>0?"upgrade":diff<0?"downgrade":"cambio"
   const title=dateShift?"Cambiar fechas de la reserva":duration?(direction==="extend"?"Alargar estadía":"Acortar estadía"):direction==="upgrade"?"Upgrade de categoría":direction==="downgrade"?"Downgrade de categoría":"Cambio de categoría"
@@ -41,7 +42,7 @@ export default function PlanningRateChangeDialog({change,onKeep,onReprice,onCanc
       <div style={eyebrow}>{dateShift?"Cambio de fechas":duration?(direction==="extend"?"↔ Estadía ampliada":"↔ Estadía reducida"):direction==="upgrade"?"↑ Upgrade":direction==="downgrade"?"↓ Downgrade":"Cambio de habitación"}</div>
       <h3 id="planning-rate-title" style={{margin:"4px 0 0",fontSize:18,lineHeight:1.2}}>{title}</h3>
       <p style={{margin:"7px 0 0",fontSize:12,lineHeight:1.5,color:"var(--muted)"}}>{detail}{duration?"":" Elegí qué querés hacer con la tarifa antes de mover la reserva. Los pagos registrados se conservan."}</p>
-      <p><b>{result.data.name||"Alojamiento"}</b> · Alojamiento antes de descuentos manuales · Antes {money(result.data.before*factor,currency)} · Recotizado {money(result.data.net*factor,currency)}</p>
+      {quote&&<p><b>{quote.name||"Alojamiento"}</b> · Alojamiento antes de descuentos manuales · Antes {money(quote.before*factor,currency)} · Recotizado {money(quote.net*factor,currency)}</p>}
       {duration?<>
         <div style={route}><div style={roomBox}><span style={roomName}>{date(change.oldStart)} → {date(change.oldEnd)}</span><span style={roomType}>{change.oldNights} noche{change.oldNights===1?"":"s"}</span></div><b style={{fontSize:18,color:"var(--muted)"}}>→</b><div style={{...roomBox,textAlign:"right"}}><span style={roomName}>{date(change.start)} → {date(change.end)}</span><span style={roomType}>{change.newNights} noche{change.newNights===1?"":"s"}</span></div></div>
         <div style={rates}><div style={rateCard}><small style={{display:"block",fontSize:10,color:"var(--muted)"}}>Promedio actual</small><b style={{display:"block",marginTop:3,fontSize:15}}>{money(currentRate,currency)}</b><small style={{fontSize:10,color:"var(--muted)"}}>Precio final</small></div><div style={rateCard}><small style={{display:"block",fontSize:10,color:"var(--muted)"}}>Total estimado de habitación</small><b style={{display:"block",marginTop:3,fontSize:15,color:"var(--accent)"}}>{money(estimatedTotal,currency)}</b><small style={{fontSize:10,color:"var(--muted)"}}>{change.newNights} noche{change.newNights===1?"":"s"}</small></div></div><small style={{display:"block",marginTop:7,color:"var(--muted)"}}>{direction==="extend"?"Se conserva el importe contratado y sólo se agregan las noches nuevas a su tarifa vigente. El servidor valida restricciones, disponibilidad e impuestos.":"El servidor calcula el importe definitivo de las fechas restantes."}</small>

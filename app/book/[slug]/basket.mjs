@@ -11,6 +11,6 @@ export function canAdd(cart,room,engine){
  return cart.length<10&&type.length<limit&&same.length<Number(room.available_count||1)
 }
 export function bookingLines(cart,currency){
- return cart.map(o=>({...bookingBedPayload(o),...bookingQuotePayload(o,currency),guests:o.guests,children:o.children,
+ return cart.map(o=>({...bookingBedPayload(o),...bookingQuotePayload(o,currency),guests:o.guests,children:o.children,...(Array.isArray(o.childAges)?{child_ages_months:o.childAges}:{}),
  room_type:o.type,unit_id:o.unit_id||"",rate_plan_id:o.rate_plan_id||"",expected_plan_policy:o.cancellation_policy||null}))
 }
