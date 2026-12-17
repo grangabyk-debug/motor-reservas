@@ -16,3 +16,10 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - Exclusivamente staging. Sin migración nueva, sin cambios en main ni operaciones reales sobre reservas.
 - QA visual y de punta a punta diferido por indicación de Gabriel. No se declara paridad completa hasta ese recorrido.
 - La división arbitraria de fechas de una reserva futura y la desasignación manual genérica requieren revisar/crear una operación canónica con invariantes de caja, inventario y folios. La función histórica de split genérico fue revocada; no se reactiva ni se simula. Disponibilidad, saldo y gestión comercial permanecen en las fuentes canónicas existentes. La vista de cupos es de consulta y da acceso a Grupos y eventos; no es un editor de cupos integrado.
+
+## Segunda fase visual
+- Nueva densidad de filas, nombre del huésped como dato principal, banda de estado y línea de pago independientes, chips de limpieza, separación visual de categorías y fecha actual dorada.
+- Encabezado diario de ocupación y movimientos de habitaciones. Los períodos cortos aprovechan el ancho disponible; se conserva el zoom y la ventana extendida de 52 días.
+- Tarifas por categoría consultadas en el calendario canónico de la propiedad, según su moneda y modalidad de impuestos. Se indica el mínimo si hay diferencias; el detalle muestra el rango. No se inventan valores cuando faltan tarifas.
+- Preferencias individuales de densidad, resumen diario y tarifas. Ficha lateral con resumen, notas y entrada al folio; pendientes de asignación en panel contextual.
+- La segunda fase no cambia las operaciones transaccionales ni los pendientes de la sección anterior. QA integral diferido.

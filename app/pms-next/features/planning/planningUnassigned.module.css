@@ -5,3 +5,14 @@
 .backdrop{place-items:stretch start;padding:0;background:rgba(9,15,30,.22);backdrop-filter:blur(2px)}
 .dialog{width:min(470px,100vw);max-height:100dvh;border-radius:0 14px 14px 0;min-height:0}
 .dialog>header{padding:16px 14px}.dialog>header h2{font-size:19px}.dialog>header p{font-size:11px}.scope{gap:6px}.scope label{font-size:11px}.scope input[type=search]{max-width:145px;min-height:30px;border:1px solid var(--line);border-radius:7px;background:var(--panelSolid);color:var(--text);font:inherit;padding:0 6px}.categoryTitle{font-size:12px;color:var(--muted);padding:7px 4px;margin:0;font-weight:800}.dialog .cardTop{flex-wrap:wrap}.dialog .assignRow{flex-wrap:wrap}
+
+/* Contextual allocation console: keep the planning grid visible beside the list. */
+@media(min-width:900px){
+ .backdrop:has(.sidePanel){display:flex;justify-content:flex-start;align-items:stretch;padding:64px 12px 12px 74px;background:rgba(12,25,40,.15);backdrop-filter:none}
+ .dialog.sidePanel{width:min(410px,40vw);max-height:none;height:100%;border-radius:11px;box-shadow:0 10px 32px rgba(16,27,54,.18);grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--panelSolid)}
+ .sidePanel>header{padding:12px;gap:8px}.sidePanel>header h2{margin:0 0 5px;font-size:18px}.sidePanel>header p{font-size:11px;line-height:1.4}
+ .sidePanel .scope{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}.sidePanel .scope label{min-width:0;display:flex;flex-wrap:wrap}.sidePanel .scope label:first-child{grid-column:1/-1}.sidePanel .scope input:not([type="checkbox"]),.sidePanel .scope select{width:100%;min-width:0;max-width:none}
+ .sidePanel .list{gap:8px;padding:10px 12px;align-content:start}.sidePanel .categoryTitle{font-size:12px;margin:6px 0;background:var(--bg);padding:5px 7px;border-radius:4px}
+ .sidePanel .card{padding:10px;border-radius:6px;background:var(--panelSolid);box-shadow:none}.sidePanel .cardTop{flex-wrap:wrap;gap:4px}.sidePanel .cardTop h3{font-size:14px;margin:4px 0}.sidePanel .cardTop p{font-size:11px}.sidePanel .cardTop strong{font-size:11px;text-align:left}.sidePanel .pending,.sidePanel .danger{min-height:21px;font-size:10px}
+ .sidePanel .assignRow{grid-template-columns:1fr;gap:5px;margin-top:8px}.sidePanel .assignRow select,.sidePanel .assignRow button{min-height:32px;font-size:12px;border-radius:5px}.sidePanel .assignRow button{background:#172b42;color:#ffcf71;box-shadow:none}.sidePanel>footer{padding:9px 12px;gap:6px}.sidePanel>footer span{font-size:11px}
+}

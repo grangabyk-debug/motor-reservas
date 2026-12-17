@@ -20,7 +20,7 @@ const fmtMoney=(value,currency)=>{try{return new Intl.NumberFormat("es-AR",{styl
 export default function PlanningReservationSheet({item,room,rooms=[],suggestedSplitRoomId,propertyId,allowedViews,onClose,onLocate,onNavigate,onOpenFull,context="planning",initialSection,initialAction,pins=["notes","folio","stay"],onPinsChange}){
  const reception=context==="reception";
  const[pendingId,setPendingId]=useState(Number(item.id));
- const[expanded,setExpanded]=useState(false),[desk,setDesk]=useState(reception||Boolean(initialSection||initialAction)),[summaryOpen,setSummaryOpen]=useState(false),[menu,setMenu]=useState(false);
+ const[expanded,setExpanded]=useState(false),[desk,setDesk]=useState(reception||Boolean(initialSection||initialAction)),[summaryOpen,setSummaryOpen]=useState(false),[menu,setMenu]=useState(false),[summaryTab,setSummaryTab]=useState("overview");
  const[route,setRoute]=useState({section:initialSection,action:initialAction});
  const summary=planningSummary(item),historical=Boolean(item._room_checkout_date||item._room_detail?.segment_role==="previous_room"),closed=item.no_show||["finalizada","cancelada"].includes(item.estado);
  const root=useRef(null),closeButton=useRef(null);
@@ -44,20 +44,23 @@ export default function PlanningReservationSheet({item,room,rooms=[],suggestedSp
     </div>
    </header>
    {(!desk||summaryOpen)?<section className={desk?s.summary:s.compactBody} aria-label="Resumen de reserva">
-    <div className={s.identity}><span className={s.avatar}>{summary.guest.split(/\s+/).slice(0,2).map(v=>v[0]?.toUpperCase()).join("")}</span><div><small>{summary.reference}</small><h2>{summary.guest}</h2><span className={s.stage}>{planningStageLabel(item)}{historical?" · Tramo anterior":""}</span></div></div>
+    <div className={s.identity}><span className={s.avatar}>{summary.guest.split(/\s+/).slice(0,2).map(v=>v[0]?.toUpperCase()).join("")}</span><div><h2>{summary.guest}</h2><small>{summary.reference}</small> <span className={s.stage}>{planningStageLabel(item)}{historical?" · Tramo anterior":""}</span></div></div>
     {!desk?<div className={s.quickActions}>
      {!closed&&!historical?<button type="button" className={s.primary} onClick={()=>launch("overview",item.estado==="alojado"?"checkout":"checkin")}>{item.estado==="alojado"?"Check-out":"Check-in"}</button>:null}
      {pins.map(key=>{const a=ACTIONS.find(x=>x.id===key);return a?<button type="button" key={key} onClick={()=>launch(a.section,a.action)}>{a.label}</button>:null})}
      <button type="button" aria-expanded={menu} onClick={()=>setMenu(v=>!v)} aria-label="Más acciones">···</button>
     </div>:null}
     {!desk&&menu?<div className={s.actionMenu}><b>Acciones disponibles</b>{ACTIONS.map(a=><div key={a.id}><button type="button" onClick={()=>launch(a.section,a.action)}>{a.label}</button>{onPinsChange?<button type="button" aria-pressed={pins.includes(a.id)} aria-label={pins.includes(a.id)?"Quitar "+a.label+" de accesos rápidos":"Fijar "+a.label+" en accesos rápidos"} onClick={()=>togglePin(a.id)}>{pins.includes(a.id)?"★":"☆"}</button>:null}</div>)}</div>:null}
+    {!desk?<div className={s.summaryTabs} role="group" aria-label="Información rápida"><button type="button" aria-pressed={summaryTab==="overview"} onClick={()=>setSummaryTab("overview")}>Resumen</button><button type="button" aria-pressed={summaryTab==="notes"} onClick={()=>setSummaryTab("notes")}>Notas</button><button type="button" onClick={()=>launch("folio")}>Folio y pagos</button></div>:null}
+    {desk||summaryTab==="overview"?<>
     <div className={s.factCard}><div className={s.dates}><div><small>Ingreso</small><strong>{summary.arrival}</strong></div><span>→</span><div><small>Salida</small><strong>{summary.departure}</strong></div></div>{item.hora_llegada_estimada?<small>Llegada estimada · {item.hora_llegada_estimada.slice(0,5)}</small>:null}</div>
     <div className={s.factCard}><small>Habitación {rooms.length>1?"· tramo seleccionado":""}</small><strong>{room?.nombre||item._room_detail?.nombre||"Sin asignar"}{room?.tipo?" · "+room.tipo:""}</strong><div className={s.factLine}>{item._room_detail?.huespedes||summary.guests} huéspedes{rooms.length>1?" · "+rooms.length+" habitaciones en la reserva":""}{item._room_detail?.movement_locked?" · Movimiento fijo":""}</div>{!desk?<button type="button" onClick={()=>launch("rooms","editStay")}>Gestionar habitación y bloqueo</button>:null}{!desk&&onLocate?<button type="button" onClick={onLocate}>Ubicar en el calendario</button>:null}</div>
     {!desk&&!historical&&item.estado==="alojado"&&<ReservationMidStayRoomSplitControl item={{...item,habitaciones_ids:item._reservation_room_ids||item.habitaciones_ids}} rooms={rooms} propertyId={propertyId} suggestedRoomId={suggestedSplitRoomId}/>}
     <div className={s.factCard}><small>Contacto</small><strong>{summary.email}</strong><span>{summary.phone}</span></div>
     <div className={s.factCard}><div className={s.factLine}><small>Total de reserva</small><strong>{fmtMoney(item.precio_total,item.moneda)}</strong></div><span>{paymentStateLabel(item)}</span>{!desk?<button type="button" onClick={()=>launch("folio")}>Consultar saldo y registrar pagos</button>:null}</div>
     <div className={s.factCard}><small>Origen</small><strong>{summary.source}</strong>{item.created_at?<small>Creada el {new Date(item.created_at).toLocaleDateString("es-AR")}</small>:null}</div>
-    <div className={s.factCard}><small>Notas internas</small><p>{summary.notes}</p>{!desk?<button type="button" onClick={()=>launch("notes")}>Editar notas</button>:null}</div>
+    </>:null}
+    {desk||summaryTab==="notes"?<div className={s.factCard}><small>Notas internas</small><p>{summary.notes}</p>{!desk?<button type="button" onClick={()=>launch("notes")}>Editar notas</button>:null}</div>:null}
    </section>:null}
    {desk?<div className={s.body}><ReservationsWorkspaceBase propertyId={propertyId} allowedViews={allowedViews} focusReservationId={pendingId} initialSection={route.section} initialAction={route.action} onFocusHandled={handled} embedded onCloseEmbedded={close} onNavigate={onNavigate}/></div>:null}
    <footer className={s.footer}>{!desk?<button type="button" className={s.primary} onClick={()=>launch()}>Abrir ficha de reserva</button>:null}<button type="button" onClick={openFull}>Ir a Reservas ↗</button></footer>

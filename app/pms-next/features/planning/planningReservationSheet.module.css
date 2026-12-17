@@ -18,3 +18,18 @@
 .compactBody{flex:1;overflow:auto;min-height:0;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--bg);scrollbar-gutter:stable}
 .identity{display:flex;align-items:center;gap:12px;padding:2px 0 10px}.identity h2{font-size:20px;margin:3px 0;overflow-wrap:anywhere}.identity small,.factCard small{color:var(--muted);font-size:11px}.avatar{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#172b42;color:#ffcf71;font-weight:850;font-size:16px}.stage{font-size:11px;font-weight:750;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--accent) 12%,var(--panelSolid));color:var(--text)}
 .quickActions{display:flex;gap:6px;flex-wrap:wrap}.quickActions button,.factCard button,.actionMenu button,.footer button{border:1px solid var(--line);min-height:32px;border-radius:8px;background:var(--panelSolid);color:var(--text);font:inherit;font-size:12px;font-weight:750;padding:6px 9px;cursor:pointer}.quickActions button:hover,.factCard button:hover,.actionMenu button:hover,.footer button:hover{border-color:#b98a3a}.quickActions .primary,.footer .primary{color:#ffcf71;background:#172b42;border-color:#172b42}.actionMenu{display:grid;gap:6px;padding:10px;background:var(--panelSolid);border:1px solid var(--line);border-radius:10px;font-size:12px}.actionMenu>div{display:grid;grid-template-columns:1fr auto;gap:6px}.actionMenu button:first-child{text-align:left}.actionMenu button[aria-pressed=true]{color:#ad7926}.factCard{display:grid;gap:5px;padding:10px 12px;border:1px solid var(--line);background:var(--panelSolid);border-radius:10px;font-size:13px;overflow-wrap:anywhere}.factCard strong{font-size:14px}.factCard p{white-space:pre-wrap;margin:0}.factCard button{justify-self:start;min-height:28px;font-size:11px}.dates{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.dates>div{display:grid;gap:4px}.factLine{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}.footer{display:flex;flex:none;gap:8px;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line);background:var(--panelSolid);border-radius:0 0 12px 12px}.footer .primary{flex:1}.summary .factCard{margin-top:6px}
+
+/* A compact operational summary, distinct from the complete reservation desk. */
+.sheet.compact{background:var(--panelSolid)}
+.sheet.compact .header{padding:8px 10px;border-radius:12px 12px 0 0}
+.compactBody{gap:8px;padding:12px;background:var(--panelSolid)}
+.compactBody .identity{padding:0 0 3px;align-items:center;gap:10px}
+.compactBody .identity h2{font-size:18px;margin:0 0 4px}
+.compactBody .stage{display:inline-block;padding:3px 6px}
+.compactBody .factCard{border-radius:7px;padding:9px 10px;gap:4px;background:var(--panelSolid)}
+.compactBody .factCard button{min-height:27px;padding:3px 6px;justify-self:start;border:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.compactBody .quickActions{gap:5px;align-items:center}
+.compactBody .quickActions button{min-height:30px;padding:4px 8px;border-radius:5px;font-size:11px}
+.summaryTabs{display:flex;gap:8px;border-bottom:1px solid var(--line);min-height:34px;align-items:stretch;flex-wrap:wrap}
+.summaryTabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:700;padding:6px 3px;cursor:pointer}
+.summaryTabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:#b98a3a}
