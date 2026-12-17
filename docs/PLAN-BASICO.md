@@ -67,3 +67,7 @@ Directorio, edición y preferencias, historial consolidado, reconocimiento de re
 
 ### Informes — candidato punto 10 (staging)
 Centro de informes por producción, recepción y finanzas (según permisos), búsqueda y favoritos por usuario/propiedad en el dispositivo. Comparativa anual, datos reales de reservas, reporte del gerente, ocupación, canales, llegadas/salidas y estados, hojas operativas, transacciones, ingresos por servicio, turnos y saldos de folio; exportaciones CSV/XLSX e impresión. El rendimiento de reservas es una estimación y utiliza inventario activo actual; los cierres financieros se consultan desde sus fuentes protegidas. No incluye nuevas automatizaciones de envíos ni inventario histórico. Pendiente QA de Base y Full, sin publicación en producción.
+
+
+### 16/12/2026 — Configuración contextual y modo claro del PMS (staging)
+Por indicación de Gabriel, en modo claro el lateral principal conserva el azul marino. Esta pauta reemplaza las franjas oscuras y los bordes dorados permanentes de navegación interior. Usar superficies blancas, fondo gris claro, separadores neutros, selección dorada suave y foco visible. Mantener la semántica operativa y modo noche. Configuración agrupa Propiedad (perfil, políticas y orígenes), Alojamientos (tipos, habitaciones, pisos y conjuntos), Usuarios, Sistema, Correos, Finanzas, Productos e Integraciones según acceso. Cada categoría presenta sólo sus opciones. Búsqueda transversal, enlaces previos y puesta en marcha se conservan. No cambia el alcance del plan, los permisos ni los datos.

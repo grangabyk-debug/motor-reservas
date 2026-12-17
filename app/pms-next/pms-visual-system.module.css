@@ -58,3 +58,25 @@
 .system :global([data-workspace]:not([data-workspace="planning"])) button:not(:disabled):hover,.system :global([data-workspace]:not([data-workspace="planning"])) button:not(:disabled):active{transform:none}
 .system :global([data-workspace]) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .system:global([data-theme="dark"]) :global([data-workspace]) button:focus-visible{outline-color:var(--hl-brand-gold)}
+
+/* Daylight workspace surfaces. The primary sidebar and operational colors stay independent. */
+.system:global([data-theme="light"])>main{
+ --bg:#f5f7f9;--bg2:#edf1f5;--panel:#fff;--panelSolid:#fff;--text:#243247;--muted:#586779;
+ --line:#e0e5ea;--lineStrong:#ccd5df;--hl-tab-outline:transparent;--hl-tab-outline-hover:#c7d1db;
+ --hl-surface-shadow:0 1px 3px #27395008;--hl-surface-elevation:0 1px 2px #27395006;
+ --hl-gold-sheen:#ffda8e;background:var(--bg)
+}
+.system:global([data-theme="light"]) :global([data-workspace]) :is([data-hl-tabs],[data-hl-bar="section"],[data-hl-hero]){
+ --text:#243247;--muted:#586779;color:var(--text);background:#fff!important;border:1px solid var(--line)!important;box-shadow:none!important
+}
+.system:global([data-theme="light"]) :global([data-workspace]) :global([data-hl-bar]) :global([data-hl-tabs]){border:0!important;background:transparent!important}
+.system:global([data-theme="light"]) :global([data-workspace]) :global([data-hl-tabs])>button{
+ color:#46566b!important;background:transparent!important;border-color:transparent!important;font-weight:550;box-shadow:none!important
+}
+.system:global([data-theme="light"]) :global([data-workspace]) :global([data-hl-tabs])>button:not(:disabled):hover{color:#243247!important;background:#f1f4f7!important}
+.system:global([data-theme="light"]) :global([data-workspace]) :global([data-hl-tabs])>button:is([aria-pressed=true],[aria-selected=true],[aria-current=page]){
+ color:#583b0f!important;background:#fff4d9!important;border-color:#edd39d!important;font-weight:700
+}
+.system:global([data-theme="light"]) :global([data-workspace]) :global([data-hl-hero]) :is(button,a):not([data-hl-primary]){color:var(--text);border-color:var(--lineStrong);background:#f6f8fa}
+.system:global([data-theme="light"]) :global([data-workspace]) :is([data-hl-tabs],[data-hl-hero]) :focus-visible{outline:2px solid #92570c;outline-offset:2px}
+.system:global([data-theme="light"]) :global([data-workspace="dashboard"]) :global([class*="metricGrid"])>button[data-tone="violet"]{--tone:#77551a;--toneBg:#fff3d6;--text:#243247;--muted:#586779;color:var(--text)!important;background:#fff!important;border-color:var(--line)!important}

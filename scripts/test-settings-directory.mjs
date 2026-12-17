@@ -24,5 +24,17 @@ test("sets consume existing units and never bypass availability or Starter room 
 
 import{resolveSettingsTab}from"../app/pms-next/features/settings/settingsDirectoryModel.mjs"
 import{PUBLIC_SETTINGS_TABS}from"../app/pms-next/core/publicLaunchMenu.mjs"
-test("inventory and channel commissions have dedicated settings sections",()=>{const groups=groupedSettings(SETTINGS_TAB_ITEMS);assert.deepEqual(groups.find(g=>g.label==="Inventario").items.map(([id])=>id),["floors","types","rooms","inventory-sets"]);assert.equal(groupedSettings(SETTINGS_TAB_ITEMS,"conjuntos")[0].items[0][0],"inventory-sets");assert.equal(groupedSettings(SETTINGS_TAB_ITEMS,"comisiones")[0].items[0][0],"commissions")})
+test("inventory and channel commissions have dedicated settings sections",()=>{const groups=groupedSettings(SETTINGS_TAB_ITEMS);assert.deepEqual(groups.find(g=>g.label==="Alojamientos").items.map(([id])=>id),["types","rooms","floors","inventory-sets"]);assert.equal(groupedSettings(SETTINGS_TAB_ITEMS,"conjuntos")[0].items[0][0],"inventory-sets");assert.equal(groupedSettings(SETTINGS_TAB_ITEMS,"comisiones")[0].items[0][0],"commissions")})
 test("old room links remain valid and guided setup retains its room sequence",()=>{assert.equal(resolveSettingsTab(PUBLIC_SETTINGS_TABS,"rooms","types"),"types");assert.equal(resolveSettingsTab(PUBLIC_SETTINGS_TABS,"rooms","floors",true),"rooms");assert.equal(resolveSettingsTab(PUBLIC_SETTINGS_TABS,"rooms",null),"rooms");assert.equal(resolveSettingsTab(PUBLIC_SETTINGS_TABS,"inventory-sets","floors"),"inventory-sets");assert.equal(resolveSettingsTab(PUBLIC_SETTINGS_TABS,"unknown",null),"property")})
+
+import {directoryTabs} from "../app/pms-next/features/settings/settingsDirectoryModel.mjs"
+test("workspace links only appear with the corresponding view permission",()=>{
+ for(const allowed of [[],["services"],["integrations"],["services","integrations"]]){
+  const groups=groupedSettings(directoryTabs(SETTINGS_TAB_ITEMS,allowed))
+  const ids=groups.flatMap(g=>g.items.map(([id])=>id))
+  assert.deepEqual(ids.filter(id=>!PUBLIC_SETTINGS_TABS.includes(id)),allowed)
+  assert.equal(ids.length,new Set(ids).size)
+  assert.equal(groups.find(g=>g.label==="Sistema").items[0][0],"preferences")
+  assert.deepEqual(groups.find(g=>g.label==="Propiedad").items.map(([id])=>id),["property","cancellation","sources"])
+ }
+})

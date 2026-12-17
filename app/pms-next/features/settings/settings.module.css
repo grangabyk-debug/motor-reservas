@@ -16,3 +16,17 @@
 .relatedLinks{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 0;margin-top:8px;border-top:1px solid var(--line)}.relatedLinks>span{color:var(--muted);font-size:12px;font-weight:650;margin-right:4px}
 
 .inventoryHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.inventoryHeader button{flex:none}.inventoryEmpty{padding:24px 0;margin-top:12px;text-align:center;border-top:1px solid var(--line)}.inventoryEditor{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panelSolid)}.inventoryChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:10px;max-height:240px;overflow:auto}.inventoryChoices label{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:13px;min-width:0}.inventoryChoices label:has(input:checked){background:color-mix(in srgb,#ffcf71 17%,var(--panelSolid));border-color:#c5a46a}.inventoryChoices input{flex:none}.inventoryActions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}@media(max-width:600px){.inventoryHeader{flex-direction:column}.inventoryHeader button{width:100%}.inventoryEditor{padding:12px}.inventoryEditor .formGrid{grid-template-columns:1fr}.inventoryChoices label{min-height:44px}.inventoryActions button{flex:1}}
+
+.page[data-hl-workspace="settings"]{max-width:1560px;padding:18px 22px 28px}
+.page .panel,.page .photoPanel{border:1px solid var(--line);border-radius:12px;box-shadow:none;background:var(--panelSolid);backdrop-filter:none;padding:clamp(16px,2vw,30px)}
+.page .panel>h2,.page .photoPanel>h2{border-left:0;padding-left:0;font-size:21px!important}
+.page .formGroup{padding-top:20px;margin-top:20px;border-top:1px solid var(--line)}
+.page .groupHeading h3{font-size:14px!important;letter-spacing:.01em}
+.page .formGrid{gap:18px 24px;margin-top:16px}
+.page .formGrid label{font-size:13px;font-weight:650}
+.page .formGrid :is(input:not([type="checkbox"]),select,textarea){border-radius:7px;background:var(--bg);border:1px solid var(--line);box-sizing:border-box;min-width:0}
+.page .formGrid :is(input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:global([data-theme="light"]) .page :is(.primary,.uploadButton){background:#ffda8e!important;border:1px solid #e5bb6a!important;color:#392a14!important;box-shadow:none}
+@container settings-directory (max-width:760px){.page .propertyLayout{grid-template-columns:minmax(0,1fr)}}
+@container settings-directory (max-width:560px){.page .formGrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){.page[data-hl-workspace="settings"]{padding:10px}.page .formGrid{gap:14px}}
