@@ -100,13 +100,11 @@
  background:var(--stage-bg);border-radius:3px;
  clip-path:polygon(calc(var(--cut-in) * 2) 0,100% 0,calc(100% - var(--cut-out) * 2) 100%,0 100%);
 }
-.shell [data-planning-room-block]:before{background:repeating-linear-gradient(125deg,transparent 0 3px,rgba(255,255,255,.4) 3px 5px) 0 0/22px 100% no-repeat,var(--stage-bg)}
 .shell [data-planning-segment]:is(:hover,:focus-visible),.shell [data-planning-room-block]:is(:hover,:focus-visible){filter:drop-shadow(0 2px 3px rgba(16,34,54,.28));z-index:9}
 .shell [data-planning-segment]:is([data-planning-selected="true"],[data-planning-search="match"],:focus-visible):before,.shell [data-planning-room-block]:focus-visible:before{box-shadow:inset 0 -3px #ffcf71,inset 0 3px #ffcf71}
 .shell [data-planning-segment][data-planning-selected="true"]{outline:0;z-index:9}
 .shell [data-planning-segment][data-planning-noshow="true"]{--cut-in:0px;--cut-out:0px}
 .shell [data-planning-stay-content],.shell [data-planning-room-block]>span{width:100%;min-width:0;display:flex;gap:5px;align-items:center;position:relative;padding:0 calc(var(--cut-out) + 2px) 0 calc(var(--cut-in) + 4px);overflow:hidden;line-height:1.1;color:inherit}
-.shell [data-planning-room-block]>span{padding-left:calc(var(--cut-in) + 10px)}
 .shell [data-planning-room-block] svg{flex:none}
 .shell [data-planning-guest-name]{min-width:0;display:flex;gap:4px;align-items:center;overflow:hidden;color:inherit}
 .shell [data-planning-guest-name]>b,.shell [data-planning-room-block] b{font-size:11px!important;line-height:1.2;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:inherit}
