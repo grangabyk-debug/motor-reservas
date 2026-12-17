@@ -13,3 +13,35 @@ export function applyPlanningSetting(current,name,update){
  const value=normalizeZoom(typeof update==="function"?update(before):update)
  return value===before?current:{...current,[key]:value}
 }
+
+// Older tabs rewrite the common settings without periodZoom. A zoom change
+// must neither trigger that synchronization nor depend on its result.
+const scales=["periodZoom","zoom"]
+export function readPlanningPreferences(storage,key,propertyId){
+ if(!key)return DEFAULT_PLANNING_SETTINGS
+ let raw
+ try{raw=JSON.parse(storage.getItem(key)??storage.getItem("hl:pms-next:planning-settings:"+propertyId)??"null")}catch{}
+ const value=normalizePlanningPreferences(raw)
+ for(const field of scales){
+  try{
+   const saved=Number(storage.getItem(key+":"+field))
+   if(Number.isFinite(saved)&&saved>0)value[field]=normalizeZoom(saved)
+  }catch{}
+ }
+ return value
+}
+
+export function syncPlanningPreferences(current,incoming){
+ return {...incoming,zoom:current.zoom,periodZoom:current.periodZoom,showFilters:current.showFilters}
+}
+
+export function savePlanningChanges(storage,key,before,after,local=true){
+ if(!key)return
+ for(const field of scales){
+  if(before[field]!==after[field])storage.setItem(key+":"+field,String(normalizeZoom(after[field])))
+ }
+ if(!local)return
+ const shared=Object.keys(DEFAULT_PLANNING_SETTINGS).some(field=>
+  !scales.includes(field)&&field!=="showFilters"&&before[field]!==after[field])
+ if(shared)storage.setItem(key,JSON.stringify(normalizePlanningPreferences(after)))
+}

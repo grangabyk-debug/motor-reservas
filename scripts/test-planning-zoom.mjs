@@ -71,3 +71,56 @@ test("zooming out fills the calendar with extra dates, without moving the select
  assert.equal(planningDayCount(14,nextPlanningZoom(38,-1)),16)
  assert.equal(planningDayCount(14,nextPlanningZoom(nextPlanningZoom(38,-1),-1)),18)
 })
+
+import {planningPreferencesKey,readPlanningPreferences,savePlanningChanges,syncPlanningPreferences} from "../app/pms-next/features/planning/planningPreferencesModel.mjs"
+
+function testPreferences(){
+ const data=new Map(),writes=[]
+ return {writes,getItem:key=>data.get(key)??null,setItem(key,value){data.set(key,value);writes.push(key)}}
+}
+
+test("a legacy tab cannot undo a wheel change after the gesture ends or after reload",()=>{
+ for(const rangeDays of [4,7,14,21,28,52])for(const direction of [-1,1]){
+  const storage=testPreferences(),key=planningPreferencesKey("u","p")
+  const legacy={rangeDays,zoom:38,compactRows:true}
+  storage.setItem(key,JSON.stringify(legacy))
+  const initial=readPlanningPreferences(storage,key,"p")
+  const changed=applyPlanningSetting(initial,"zoom",value=>nextPlanningZoom(value,direction))
+  savePlanningChanges(storage,key,initial,changed)
+  assert.deepEqual(storage.writes,[key,key+(rangeDays===52?":zoom":":periodZoom")])
+  // A tab predating periodZoom sends its own settings after the user stops scrolling.
+  storage.setItem(key,JSON.stringify({...legacy,compactRows:false}))
+  const fromDisk=readPlanningPreferences(storage,key,"p")
+  const active=syncPlanningPreferences(changed,fromDisk)
+  for(const prefs of [active,fromDisk]){
+   assert.equal(zoomPercent(planningDisplayPreferences(prefs).zoom),100+10*direction)
+   assert.equal(prefs.compactRows,false)
+  }
+  const reset=applyPlanningSetting(active,"zoom",ZOOM_DEFAULT)
+  savePlanningChanges(storage,key,active,reset)
+  assert.equal(planningDisplayPreferences(readPlanningPreferences(storage,key,"p")).zoom,ZOOM_DEFAULT)
+ }
+})
+
+test("independent zoom keys respect user, property, extended view and previous settings",()=>{
+ const storage=testPreferences(),key=planningPreferencesKey("a","p")
+ storage.setItem(key,JSON.stringify({rangeDays:14,zoom:56,periodZoom:34.2,compactRows:false}))
+ const start=readPlanningPreferences(storage,key,"p")
+ assert.equal(start.zoom,56)
+ assert.equal(start.periodZoom,34.2)
+ const short=applyPlanningSetting(start,"zoom",41.8)
+ savePlanningChanges(storage,key,start,short)
+ const long=applyPlanningSetting({...short,rangeDays:52},"zoom",45.6)
+ savePlanningChanges(storage,key,short,long)
+ // A stale tab changes an unrelated setting.
+ savePlanningChanges(storage,key,start,{...start,compactRows:true})
+ const reopened=readPlanningPreferences(storage,key,"p")
+ assert.deepEqual([reopened.zoom,reopened.periodZoom,reopened.compactRows],[45.6,41.8,true])
+ for(const other of [planningPreferencesKey("b","p"),planningPreferencesKey("a","q"),""]){
+  const separate=readPlanningPreferences(storage,other,"p")
+  assert.deepEqual([separate.zoom,separate.periodZoom],[38,38])
+ }
+ const active=syncPlanningPreferences({...start,showFilters:true},reopened)
+ assert.deepEqual([active.zoom,active.periodZoom,active.showFilters],[56,34.2,true])
+ assert.equal(readPlanningPreferences({getItem(){throw Error("disabled")}},key,"p").periodZoom,38)
+})
