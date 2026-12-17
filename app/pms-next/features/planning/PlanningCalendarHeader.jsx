@@ -30,19 +30,19 @@ function DayDetail({fact,onClose,onSelect}){
  </PmsViewportDialog>
 }
 
-export function PlanningDateHeader({property,days,today,settings,rooms,reservations,covers,grid,onReference,roomOrder,setRoomOrder,roomQuery,setRoomQuery,onSelect,disabled}){
+export function PlanningDateHeader({groupInventory,onGroupDay,property,days,today,settings,rooms,reservations,covers,grid,onReference,roomOrder,setRoomOrder,roomQuery,setRoomQuery,onSelect,disabled}){
  const[selectedDay,setSelectedDay]=useState(null)
  const facts=useMemo(()=>days.map(day=>({day,stock:planningDayInventory(rooms,reservations,day,covers),...planningDayMoves(reservations,rooms,day)})),[days,rooms,reservations,covers])
  const detail=facts.find(fact=>fact.day===selectedDay)
  return <>
   <div className={c.dayRow} data-planning-day-row>
    <div className={s.corner}>
-    <div className={s.property}><b>{property?.name||"Habitaciones"}</b><button type="button" onClick={onReference} title="Referencias del Planning" aria-label="Ver referencias del Planning"><GridIcon name="info" size={15}/></button></div>
+    <div className={s.property}><b>{property?.name||"Habitaciones"}</b>{groupInventory?.failed?<span role="alert" title="Cupos sin actualizar. Volvé a cargar el Planning.">⚠</span>:null}<button type="button" onClick={onReference} title="Referencias del Planning" aria-label="Ver referencias del Planning"><GridIcon name="info" size={15}/></button></div>
     <label className={s.roomSearch}><GridIcon name="search" size={14}/><input type="search" aria-label="Buscar habitación" value={roomQuery} onChange={e=>setRoomQuery(e.target.value)} placeholder="Habitación"/></label>
     <RoomOrderSelect value={roomOrder} onChange={setRoomOrder} disabled={disabled} className={s.order}/>
    </div>
    <div className={c.days} style={grid}>{facts.map(({day,stock,arrivals,departures})=>{
-    const date=fromKey(day),label=fullDate.format(date)+" · "+labelStock(stock)+" · "+arrivals.length+" entradas y "+departures.length+" salidas"
+    const quota=groupInventory?.counts?.[day],date=fromKey(day),label=fullDate.format(date)+" · "+labelStock(stock)+" · "+arrivals.length+" entradas y "+departures.length+" salidas"
     return <div key={day} data-planning-date-cell data-planning-day={dayKind(day,today,settings)} data-day-key={day} title={label}>
      <button className={s.date} type="button" aria-label={label+" · Ver movimientos"} onClick={()=>setSelectedDay(day)} disabled={disabled}>
       <small>{weekday.format(date).replace(".","")}</small>
@@ -53,6 +53,7 @@ export function PlanningDateHeader({property,days,today,settings,rooms,reservati
        {settings.showDayStats&&(arrivals.length>0||departures.length>0)?<span className={s.moves} title={arrivals.length+" entradas · "+departures.length+" salidas"}><i>↓{arrivals.length}</i><i>↑{departures.length}</i></span>:null}
       </span>
      </button>
+     {quota&&onGroupDay?<button type="button" disabled={disabled} className={s.quota} aria-label={fullDate.format(date)+" · "+quota.total+" cupos de grupos, "+quota.firm+" firmes y "+quota.tentative+" tentativos"} title={quota.firm+" firmes · "+quota.tentative+" tentativos · Ver grupos"} onClick={()=>onGroupDay(day)}><GridIcon name="users" size={12}/>{quota.total}</button>:null}
     </div>
    })}</div>
   </div>
@@ -70,8 +71,8 @@ function DailyRate({rooms,day,rates}){
  const amount=(mixed?"≥":"")+full.replace(/\s/g,"")
  return <span className={s.dailyRate} title={title} aria-label={title} data-long={amount.length>9}><span className={s.compactRate}>{mixed?"≥":""}{short}</span><span className={s.fullRate}>{amount}</span></span>
 }
-export function InventoryStrip({days,rooms,reservations,today,settings,grid,covers,rates,groupName,collapsed=false,onToggle,disabled=false}){
- const stock=useMemo(()=>days.map(day=>planningDayInventory(rooms,reservations,day,covers)),[days,rooms,reservations,covers])
+export function InventoryStrip({days,rooms,reservations,today,settings,grid,covers,rates,groupName,includePending=true,collapsed=false,onToggle,disabled=false}){
+ const stock=useMemo(()=>days.map(day=>planningDayInventory(rooms,reservations,day,covers,includePending)),[days,rooms,reservations,covers,includePending])
  return <div className={g.groupRow} data-planning-inventory="group" data-planning-rates={settings.showDailyRates}>
   <div className={g.groupLabel}>
    <button type="button" className={g.groupToggle} onClick={onToggle} disabled={disabled} aria-expanded={!collapsed} title={disabled?"Terminá la selección o búsqueda para plegar":(collapsed?"Desplegar ":"Plegar ")+groupName+" · "+rooms.length+" habitaciones"}>

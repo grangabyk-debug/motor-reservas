@@ -12,7 +12,7 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - Consulta de grupos y cupos comerciales por fecha, categoría y búsqueda a partir de hotel_groups y hotel_group_inventory_blocks; acceso a gestión canónica. No se contabiliza dos veces un cupo comercial como bloqueo físico.
 - Protección de carga asíncrona del Planning ante cambio de período.
 
-## Alcance y pendientes
+## Alcance inicial (histórico)
 - Exclusivamente staging. Sin migración nueva, sin cambios en main ni operaciones reales sobre reservas.
 - QA visual y de punta a punta diferido por indicación de Gabriel. No se declara paridad completa hasta ese recorrido.
 - La división arbitraria de fechas de una reserva futura y la desasignación manual genérica requieren revisar/crear una operación canónica con invariantes de caja, inventario y folios. La función histórica de split genérico fue revocada; no se reactiva ni se simula. Disponibilidad, saldo y gestión comercial permanecen en las fuentes canónicas existentes. La vista de cupos es de consulta y da acceso a Grupos y eventos; no es un editor de cupos integrado.
@@ -22,7 +22,7 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - Encabezado diario de ocupación y movimientos de habitaciones. Los períodos cortos aprovechan el ancho disponible; se conserva el zoom y la ventana extendida de 52 días.
 - Tarifas por categoría consultadas en el calendario canónico de la propiedad, según su moneda y modalidad de impuestos. Se indica el mínimo si hay diferencias; el detalle muestra el rango. No se inventan valores cuando faltan tarifas.
 - Preferencias individuales de densidad, resumen diario y tarifas. Ficha lateral con resumen, notas y entrada al folio; pendientes de asignación en panel contextual.
-- La segunda fase no cambia las operaciones transaccionales ni los pendientes de la sección anterior. QA integral diferido.
+- La segunda fase mantuvo los pendientes iniciales hasta la revisión de asignaciones. QA integral diferido.
 
 ## Revisión de composición y movimiento · staging
 - Barra de navegación con mes visible, período, Hoy, plegado conjunto de categorías, grupos, zoom y búsqueda desplegable. La columna fija permite buscar y ordenar habitaciones.
@@ -38,3 +38,12 @@ Objetivo: aproximar la operativa del calendario hotelero de referencia con la id
 - Acceso directo a vista compacta y altura adaptable de la cabecera. Los indicadores con flechas representan entradas y salidas de habitaciones, independientes de los cupos de grupo. Los días sin movimientos ya no muestran el contador vacío.
 - Marca de nota sin revelar su contenido, símbolos diferenciados para traslado por tramos y varias unidades, preferencia de íconos del canal y leyenda actualizada. Sin cambios en permisos, cálculos de cobros o inventario.
 - El cotejo es visual. La cuenta privada del otro proveedor, las operaciones con escrituras y las combinaciones de módulos quedan fuera de esta verificación.
+
+## Asignaciones y cupos · 17/12/2026 · staging
+
+- El indicador de grupos abre los cupos por fecha y distingue firmes y tentativos. Se excluyen grupos cerrados y cupos liberados o vencidos. La salida no ocupa noche. La edición comercial sigue en Grupos y eventos.
+- Desde la ficha rápida, Dividir estadía conserva la primera habitación y admite varios tramos sucesivos antes del ingreso. Cada tramo nuevo usa una habitación física distinta porque el PMS identifica cada unidad por habitación dentro de la reserva. Se conserva el importe pactado. El día del cambio, la ficha del destino permite confirmar el traslado y dejar la habitación previa pendiente de limpieza.
+- Desasignar habitación mantiene la venta y el folio. Sin asignar muestra la unidad junto con pendientes de canal. Asignar y autoasignar verifican categoría, plazas y conflictos. La proyección por categoría consume capacidad mientras la habitación está pendiente. La confirmación de ingreso exige resolver los pendientes.
+- La operación manual corresponde a reservas PMS por noche antes del ingreso. Se excluyen importaciones vinculadas a canales, llaves activas, alojamiento facturado, habitaciones fijas e históricas. Las estadías con ocupación variable requieren su circuito específico. Las reservas alojadas conservan el control de división existente.
+- Migraciones de staging 20261217213205 y 20261217213822. La función de división histórica queda revocada. Los RPC verifican rol, propiedad, revisión, fechas y estado. La asignación se revierte si cambian los importes conciliados, la caja o los huéspedes.
+- Validación transaccional con reversión en staging. División de tres noches, reasignación manual, dos habitaciones grupales, cambio de fecha operativa, check-in del primer tramo y traslado, anticipo, cupo flotante, permisos y conflictos. Pruebas de modelos y navegación Base y adicionales. No equivale a QA integral de integraciones ni a aprobación de producción.

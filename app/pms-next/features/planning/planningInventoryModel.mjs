@@ -1,5 +1,6 @@
+import{manualPending}from"./planningStayModel.mjs"
 // Read-only projection of visible physical units; blocks are not sold nights.
-export function planningDayInventory(rooms,items,day,covers){
+export function planningDayInventory(rooms,items,day,covers,includePending=true){
  let sold=0,blocked=0,free=0
  for(const room of rooms){
   if(room.activa===false)continue
@@ -9,6 +10,9 @@ export function planningDayInventory(rooms,items,day,covers){
   if(reserved)sold++;else if(unavailable)blocked++;else free++
  }
  const total=sold+blocked+free
+ const pending=includePending?manualPending(items).filter(unit=>unit.arrival<=day&&unit.departure>day&&rooms.some(r=>r.activa!==false&&r.tipo===unit.roomType)).length:0
+ const held=Math.min(pending,free)
+ sold+=held;free-=held
  return{total,sold,blocked,free,occupancy:total?Math.round(sold/total*100):0}
 }
 

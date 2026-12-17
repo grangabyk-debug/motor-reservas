@@ -99,3 +99,56 @@ test("bar signals separate room transfers, multiple units and actual reservation
  assert.equal(normalizePlanningPreferences({showSources:false}).showSources,false)
  assert.equal(normalizePlanningPreferences({}).showSources,true)
 })
+
+import {groupNights,manualPending,firstCut,lastNight,eligibleStay,stayParts,freeSegmentRooms} from "../app/pms-next/features/planning/planningStayModel.mjs"
+import {roomArrivalState as splitArrival} from "../app/pms-next/features/reservations/reservationRoomArrivalModel.mjs"
+import {planningDayInventory as roomStock} from "../app/pms-next/features/planning/planningInventoryModel.mjs"
+import {assignmentRoomCandidates as pendingCandidates} from "../app/pms-next/features/planning/planningUnassignedModel.mjs"
+const jan="2027-01-01",feb="2027-02-01",dec="2026-12-31",jan2=firstCut(jan),jan3=firstCut(jan2)
+const unit={key:"test",start:dec,end:jan2,category:"Doble",places:2,guests:3,source:1}
+const pendingStay={id:2,estado:"confirmada",planning_pending_rooms:[unit]}
+test("group blocks use exclusive checkout, release and active groups only",()=>{
+ const block={arrival_date:dec,departure_date:jan2,quantity:2,status:"firm"}
+ const result=groupNights([block,{...block,status:"released"},{...block,hotel_groups:{status:"cancelled"}},{...block,release_date:dec},{...block,status:"tentative",quantity:1,arrival_date:jan,release_date:jan}],[dec,jan,jan2],jan)
+ assert.deepEqual(result,{[dec]:{total:2,firm:2,tentative:0},[jan]:{total:3,firm:2,tentative:1}})
+})
+test("manual units projected on multiple room rows are counted once, including on checkout boundaries",()=>{
+ const rooms=[{id:1,tipo:"Doble"},{id:2,tipo:"Doble"}],pending=[pendingStay,pendingStay]
+ assert.equal(manualPending(pending).length,1)
+ assert.equal(manualPending([{...pendingStay,no_show:true},{...pendingStay,estado:"cancelada"}]).length,0)
+ assert.deepEqual(roomStock(rooms,pending,jan,()=>false),{total:2,sold:1,free:1,blocked:0,occupancy:50})
+ assert.equal(roomStock(rooms,pending,jan2,()=>false).sold,0)
+ assert.equal(roomStock([{id:3,tipo:"Triple"}],pending,jan,()=>false).free,1)
+})
+test("manual reassignment respects real places, free category and other linked rooms",()=>{
+ const candidate={id:1,tipo:"Doble",capacidad:2}
+ const rows=[candidate,{...candidate,id:2,tipo:"Triple"},{...candidate,id:3,capacidad:1},{...candidate,id:4},{...candidate,id:5}]
+ const [u]=manualPending([{...pendingStay,_reservation_room_ids:[4],planning_pending_rooms:[unit,{...unit,key:"other",source:5}]}])
+ assert.deepEqual(pendingCandidates(u,rows,[]),[candidate])
+ assert.deepEqual(pendingCandidates(u,rows,[{habitacion_id:1,fecha_entrada:jan,fecha_salida:feb,id:3}]),[])
+})
+test("future split assigns every night once and accepts three segments over New Year",()=>{
+ const rows=[{room:1,start:dec},{room:2,start:jan},{room:3,start:jan2}]
+ assert.equal(lastNight(jan),dec)
+ assert.deepEqual(stayParts(dec,jan3,rows).map(x=>x.end),[jan,jan2,jan3])
+ for(const patch of [{room:1},{room:""},{start:jan2},{start:""},{start:dec}])assert.equal(stayParts(dec,jan3,[rows[0],{...rows[1],...patch},rows[2]]),null)
+ assert.equal(stayParts(dec,jan3,[rows[0]]),null)
+})
+test("future stays reject fixed or historical rooms, day use, past dates and checked-in guests",()=>{
+ const item={...stay,estado:"confirmada",fecha_entrada:dec,fecha_salida:jan3}
+ assert.ok(eligibleStay(item,dec))
+ assert.ok(!eligibleStay(item,jan))
+ for(const patch of [{estado:"alojado"},{estado:"cancelada"},{no_show:true},{tipo_estadia:"day_use"},{_room_detail:{movement_locked:true}},{_room_checkout_date:jan}])assert.ok(!eligibleStay({...item,...patch},dec))
+})
+test("split availability checks actual room dates across the entire stay",()=>{
+ const rooms=[1,2,3,4,5].map(id=>({id,capacidad:2}))
+ const taken=[{habitaciones_ids:[2,3],fecha_entrada:dec,fecha_salida:feb,habitaciones_detalle:[{habitacion_id:2,fecha_salida:jan}]}]
+ assert.deepEqual(freeSegmentRooms(rooms,taken,[{habitacion_id:4,fecha_desde:jan2,fecha_hasta:feb}],{...stay,habitaciones_ids:[1]},jan,jan3).map(x=>x.id),[2,5])
+})
+test("the first check-in only admits the due segment and pending units prevent check-in",()=>{
+ const item={habitaciones_ids:[1,2],fecha_entrada:dec,fecha_salida:jan3,habitaciones_detalle:[{habitacion_id:1,fecha_salida:jan},{habitacion_id:2,planning_chain:"chain",segment_role:"scheduled_room",fecha_entrada:jan}]}
+ assert.deepEqual(splitArrival(item,dec).active,["1"])
+ assert.deepEqual(splitArrival({...item,planning_pending_rooms:[unit]},dec).eligible,[])
+ assert.equal(planningCanMove({...stay,_room_detail:item.habitaciones_detalle[1]}),false)
+})
+

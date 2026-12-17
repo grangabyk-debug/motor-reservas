@@ -10,7 +10,7 @@ export function resizeCheckout(original,start,pixels,dayWidth,limit){
  return candidate<minimum?minimum:limit&&original<=limit&&candidate>limit?limit:candidate
 }
 export const planningGroup=item=>new Set([...(item?._reservation_room_ids||[]),item?.habitacion_id,...(item?.habitaciones_ids||[])].filter(Boolean).map(String)).size>1
-export function planningCanMove(item){const detail=item?._room_detail||{};return Boolean(item?.habitacion_id&&!item.no_show&&!["cancelada","fusionada","finalizada"].includes(item.estado)&&!item._room_checkout_date&&!detail.movement_locked&&detail.segment_role!=="previous_room")}
+export function planningCanMove(item){const detail=item?._room_detail||{};return Boolean(item?.habitacion_id&&!item.planning_pending_rooms?.length&&!detail.planning_chain&&!item.no_show&&!["cancelada","fusionada","finalizada"].includes(item.estado)&&!item._room_checkout_date&&!detail.movement_locked&&detail.segment_role!=="previous_room")}
 export function planningMoveRange(item,day,today){
  if(!planningCanMove(item))return null
  if(planningGroup(item)){

@@ -1,0 +1,24 @@
+.editor{display:flex;flex-direction:column;max-height:88dvh;min-width:0;font-size:13px;color:var(--text);background:var(--panelSolid);border-radius:14px;overflow:hidden}
+.editor header,.editor footer,.actions,.amount{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.editor header,.editor footer{padding:14px 18px;border-bottom:1px solid var(--line)}
+.editor footer{border-top:1px solid var(--line);border-bottom:0;justify-content:flex-end;flex-wrap:wrap}
+.editor h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
+.editor small,.editor p{color:var(--muted);line-height:1.5;margin:0}
+.body{display:grid;gap:14px;padding:18px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.editor label{display:grid;gap:6px;font-weight:650;font-size:12px;min-width:0}
+.editor input,.editor select,.editor output,.editor button{font:inherit;color:var(--text);background:var(--panelSolid);min-width:0;border:1px solid var(--lineStrong);border-radius:7px;padding:8px;min-height:35px;box-sizing:border-box}
+.editor :is(input,select,output){width:100%;font-size:13px;font-weight:500}
+.editor output,.editor input:disabled{background:var(--bg);opacity:1;overflow-wrap:anywhere}
+.editor button{font-size:12px;font-weight:650;cursor:pointer}
+.editor button:disabled{opacity:.5;cursor:default}
+.editor button:not(:disabled):hover{border-color:#b98a3a}
+.editor :focus-visible{outline:2px solid #b98a3a;outline-offset:2px}
+.editor button[type=submit]{background:#ffcf71;color:#102236;border-color:#d7aa55;padding-inline:14px}
+.part{display:grid;grid-template-columns:1.1fr .9fr 1.55fr auto;align-items:end;gap:10px;padding:12px;margin:0;min-width:0;border:1px solid var(--line);border-radius:9px}
+.part legend{font-size:12px;font-weight:700;padding:0 6px}
+.part small{grid-column:1/-1}
+.amount{padding:12px;background:color-mix(in srgb,#ffcf71 15%,var(--panelSolid));border-radius:8px;flex-wrap:wrap}
+.actions{flex-wrap:wrap}
+.editor p[role=alert]{color:var(--red);font-weight:600}
+@media(max-width:600px){.body{padding:12px}.part{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);padding:9px}.part label:nth-of-type(3){grid-column:1/-1}.part button{justify-self:start}.editor header,.editor footer{padding:10px 12px}.editor footer{gap:6px}}
+

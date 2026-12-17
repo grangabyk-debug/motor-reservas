@@ -69,8 +69,8 @@ export function planningMoveSummary(change,quote){
 export function planningBarSignals(item,detail={}){
  const ids=new Set([...(item._reservation_room_ids||[]),...(item.habitaciones_ids||[]),item.habitacion_id].filter(Boolean).map(String))
  const details=Array.isArray(item.habitaciones_detalle)?item.habitaciones_detalle:[]
- const previous=new Set(details.filter(d=>d?.segment_role==="previous_room"&&d.habitacion_id).map(d=>String(d.habitacion_id)))
- const split=detail.segment_role==="previous_room"||detail.segment_role==="active_room"&&Boolean(detail.moved_from_room_id)
+ const previous=new Set(details.filter(d=>(d?.segment_role==="previous_room"||d?.segment_role==="scheduled_room")&&d.habitacion_id).map(d=>String(d.habitacion_id)))
+ const split=Boolean(detail.planning_chain)||detail.segment_role==="previous_room"||detail.segment_role==="active_room"&&Boolean(detail.moved_from_room_id)
  const units=[...ids].filter(id=>!previous.has(id)).length
  return{split,units,hasNote:typeof item.notas==="string"&&item.notas.trim().length>0}
 }
