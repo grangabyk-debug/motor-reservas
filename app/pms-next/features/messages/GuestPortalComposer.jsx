@@ -3,6 +3,7 @@
 import{useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 
+import {AgentSuggestion} from "./AgentDesk"
 import {desk} from "./InboxDesk"
 import s from "./messages.module.css"
 
@@ -13,7 +14,7 @@ const replies=[
   ["Cierre","¡Gracias por comunicarte! Si necesitás algo más, estamos a disposición."]
 ]
 
-export default function GuestPortalComposer({initialDraft="",guestName,propertyId,conversationId,reservationId,onSent}){
+export default function GuestPortalComposer({agentMessage,initialDraft="",guestName,propertyId,conversationId,reservationId,onSent}){
   const[text,setText]=useState(""),[sending,setSending]=useState(false),[status,setStatus]=useState("")
   const [due,setDue]=useState("")
   async function commit(action,value){
@@ -48,6 +49,7 @@ export default function GuestPortalComposer({initialDraft="",guestName,propertyI
     }catch(err){setStatus(err.message)}finally{setBusy(false)}
   }
   return <form className={s.reply} onSubmit={submit}>
+    {agentMessage&&<AgentSuggestion propertyId={propertyId} messageId={agentMessage} onUse={setDraft} disabled={busy||sending||!!draft}/>}
     <div className={s.tools}>
       <select aria-label="Respuesta rápida" value="" disabled={sending||busy||!!draft} onChange={e=>{setDraft(e.target.value);setStatus("")}}>
         <option value="" disabled>Respuestas rápidas</option>

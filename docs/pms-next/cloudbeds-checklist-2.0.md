@@ -57,7 +57,7 @@ Cloudbeds está desplegando una interfaz actualizada; evitar mezclar variantes. 
 - [ ] 10 Informes: catálogo, filtros, columnas, datos, subtotales, moneda, exportación/impresión, permisos.
 - [ ] 11 Configuración: identidad, pisos, tipos/camas, habitaciones, políticas, impuestos, moneda, equipo, permisos, preferencias, servicios, caja, notificaciones, folios, onboarding.
 - [ ] 12 Motor directo: fechas, huéspedes, disponibilidad, tarifas, selección, datos, condiciones, pago, confirmación, responsive.
-- [ ] 13 Comunicación, soporte y OlivIA: bandeja, notificaciones, chat, correos, IA; adaptar capacidades propias.
+- [ ] 13 Comunicación, soporte y OlivIA · Implementación en staging. Pendientes QA y validación de envíos externos.
 - [ ] 14 Adicionales: Channel Manager, mantenimiento, presupuestos, automatizaciones, ARCA y demás sólo según catálogo y grants.
 - [ ] 15 Shell global y calidad transversal: navegación, búsqueda, sesión, accesibilidad, diseño, responsive, tema, permisos/aislamiento, consistencia de acciones, rendimiento.
 - [ ] 16 Revisión integral Starter y adicionales: roles, segundo tenant, regresiones, retiro selectivo legacy, QA release.
@@ -385,3 +385,10 @@ Solo el portal admite respuesta. Plantillas locales y borradores de OlivIA Base 
 Conversaciones permite iniciar el primer mensaje para estadías alojadas con portal vigente. La función hl_inbox_desk valida propiedad, rol, vigencia y reserva antes de enviar al portal. Notas y agenda de revisión en tabla privada con RLS, sin acceso directo de clientes ni envío automático. El panel muestra las últimas 100 notas y la agenda hasta 200 revisiones pendientes por propiedad. El cierre de una revisión es manual. Borradores editables y aprobación explícita. Tickets muestra mantenimiento vinculado según permisos. Migración supabase/migrations/20261217045031_hl_inbox_staff_desk.sql aplicada solo en staging. Pruebas de contrato en scripts/check-inbox-desk.mjs.
 
 Pendiente QA manual, soporte, notificaciones, correos y evaluación separada de la configuración de agentes, flujos y canales adicionales. Sin activación de proveedores ni alta automática de tickets. Para revertir, restaurar primero la versión previa del frontend y revocar EXECUTE de la nueva función y su implementación sin borrar entradas privadas.
+
+
+## 2026-12-17 · Punto 13 · Comunicación, soporte y OlivIA en staging
+
+La campana usa los contadores existentes de huéspedes y soporte. Abre la bandeja sin leer o la consulta con respuesta. Marcar avisos leídos conserva los mensajes pendientes. Soporte permite buscar y filtrar consultas. Correos muestra siete plantillas, simulación diaria de llegada y agradecimiento según horario de la propiedad y últimos 60 registros de correo de reservas. La simulación no constituye un envío. El programador externo sigue sin publicar ni activar, según notification-email-rollout.
+
+En Conversaciones, OlivIA Agents requiere guest_crm y ai. Owner, admin y manager configuran frases literales y respuestas del portal, simulador sin efectos, modo apagado por defecto, sugerir o automático. El envío automático usa solo texto configurado, requiere automations, con intervalo mínimo de cinco minutos por hilo. Puede generarse un ticket al coincidir incluso en sugerencias si se configura esa opción y hay maintenance y automations. Se respeta el primer flujo activo coincidente. No se habilitaron proveedores, módulos ni perfiles. Migración supabase/migrations/20261217045911_hl_portal_agent_rules_v1.sql solo en staging. Reversión operativa mediante deshabilitación del trigger hl_agent_portal_only y restauración del commit anterior, sin borrar el historial. Pruebas de contrato y fechas en scripts/test-communication-desk.mjs. QA manual, verificación de entrega y autorización de producción pendientes.

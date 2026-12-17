@@ -2,6 +2,7 @@
 
 import{useEffect,useMemo,useRef,useState}from"react"
 import{matchesThread,canRead}from"./inboxFilters.mjs"
+import AgentDesk from "./AgentDesk"
 import {StartDesk,GuestPanel} from "./InboxDesk"
 import useInboxData from"./useInboxData"
 import GuestPortalComposer from"./GuestPortalComposer"
@@ -63,14 +64,21 @@ function GuestMessageBubble({message,selected,context}){
   </div>
 }
 
-export default function MessagesWorkspace({active=true,propertyId,onNavigate,allowedViews=[]}){
+export default function MessagesWorkspace({focus,modules={},role,active=true,propertyId,onNavigate,allowedViews=[]}){
   const[filter,setFilter]=useState("open"),[channelFilter,setChannelFilter]=useState("all"),[query,setQuery]=useState(""),[selectedId,setSelectedId]=useState(""),[toast,setToast]=useState(""),[saving,setSaving]=useState(false)
+  const manage=modules.ai&&["owner","admin","manager"].includes(role)
   const [starting,setStarting]=useState(false),[review,setReview]=useState(null)
   async function openDeskThread(id,entry=null){
     await data.load()
     setFilter("all");setChannelFilter("all");setQuery("");setReview(entry);setSelectedId(id);setStarting(false)
   }
   const data=useInboxData(propertyId,active,selectedId)
+  const handled=useRef(null)
+  useEffect(()=>{
+    if(!active||!focus||focus.propertyId!==propertyId||handled.current===focus.nonce)return
+    handled.current=focus.nonce
+    setStarting(false);setReview(null);setFilter("unread");setSelectedId("");setChannelFilter("all");setQuery("")
+  },[active,focus,propertyId])
   const log=useRef(null),panel=useRef(null)
   const[wide,setWide]=useState(false)
   useEffect(()=>{
@@ -116,6 +124,7 @@ export default function MessagesWorkspace({active=true,propertyId,onNavigate,all
     <section className={s.threads}>
       <header className={s.threadHead}><h2>Mensajes</h2><button type="button" className={s.iconButton} aria-label="Actualizar mensajes" onClick={()=>data.load()}>↻</button></header>
       <button className={s.primary} onClick={()=>{setSelectedId("");setReview(null);setStarting(true)}}>{allowedViews.includes("reservations")?"＋ Iniciar conversación":"Próximos mensajes"}</button>
+      {manage&&<button className={s.action} style={{marginLeft:12}} onClick={()=>{setSelectedId("");setReview(null);setStarting("agent")}}>✦ OlivIA · Canales y flujos</button>}
       <label className={s.threadSearch}>⌕<input value={query} onChange={e=>{setQuery(e.target.value);setSelectedId("")}} placeholder="Buscar conversación"/></label>
       <div className={s.filters}>
         <select aria-label="Bandeja" value={filter} onChange={e=>changeMailbox(e.target.value)}>
@@ -129,11 +138,11 @@ export default function MessagesWorkspace({active=true,propertyId,onNavigate,all
     </section>
     <section ref={panel} className={`${s.conversation} ${starting||selectedId&&selected?s.conversationOpen:""}`}>
       {data.error&&<div className={`${s.setupBanner} ${s.errorBanner}`}><small>{data.error}</small></div>}
-      {starting?<StartDesk canStart={allowedViews.includes("reservations")} propertyId={propertyId} onOpen={openDeskThread} onClose={()=>setStarting(false)}/>:selected?<>
+      {starting==="agent"&&manage?<AgentDesk modules={modules} propertyId={propertyId} onClose={()=>setStarting(false)}/>:starting?<StartDesk canStart={allowedViews.includes("reservations")} propertyId={propertyId} onOpen={openDeskThread} onClose={()=>setStarting(false)}/>:selected?<>
         <header className={s.conversationHead}><div className={s.conversationIdentity}><button type="button" className={`${s.iconButton} ${s.mobileBack}`} aria-label="Volver a conversaciones" onClick={()=>setSelectedId("")}>←</button><span className={s.avatar}>{initials(selected.contact_name||selected.channel)}</span><span><b>{selected.contact_name||selected.contact_phone||selected.contact_email||"Contacto"}</b><small>{channelLabel(selected.channel)} · {selected.contact_phone||selected.contact_email||channelLabel(selected.channel)}</small></span></div><div className={s.conversationActions}>{selected.status!=="open"&&<button type="button" className={s.action} disabled={saving} onClick={()=>changeStatus("open","Conversación reabierta")}>Reabrir</button>}{selected.status==="open"&&<button type="button" className={s.iconButton} title="Archivar" aria-label="Archivar conversación" disabled={saving} onClick={()=>changeStatus("archived","Conversación archivada")}>▱</button>}{selected.status!=="trash"&&<button title="Papelera" type="button" className={s.iconButton} aria-label="Mover conversación a papelera" disabled={saving} onClick={()=>changeStatus("trash","Conversación movida a papelera")}>⌫</button>}</div></header>
         <details open={wide} className={s.details} key={selected.id}><summary>Huésped y reserva</summary><GuestPanel propertyId={propertyId} thread={selected} context={context} canMaintain={allowedViews.includes("maintenance")} onNavigate={onNavigate}><OperationalContext context={context} loading={resolving} onNavigate={onNavigate} allowedViews={allowedViews} propertyId={propertyId} onRefresh={refreshSelected}/></GuestPanel></details>
         <div className={s.messages} ref={log} role="log" aria-label="Historial">{data.more&&<button className={s.action} type="button" onClick={data.older}>Ver mensajes anteriores</button>}{messages.map(message=>message.direction==="outbound"?<div key={message.id} className={`${s.bubble} ${s.mine}`}>{message.text||"Mensaje sin texto"}<time>{time(message.occurred_at)}</time></div>:selected.channel==="guest_portal"?<GuestMessageBubble key={message.id} message={message} selected={selected} context={context}/>:<div key={message.id} className={s.bubble}>{message.text||"Mensaje sin texto"}<time>{time(message.occurred_at)}</time></div>)}{!messages.length&&<div className={s.emptyConversation}>{data.ready?"Todavía no hay mensajes.":"Cargando conversación…"}</div>}</div>
-        {selected.status!=="open"?<div className={s.composerPending}>Reabrí la conversación para continuar.</div>:selected.channel==="guest_portal"?<GuestPortalComposer key={selected.id} initialDraft={review?.conversation_id===selected.id?review.body:""} guestName={selected.contact_name}  propertyId={propertyId} conversationId={selected.id} reservationId={allowedViews.includes("reservations")&&context?.linked?context.reservation?.id:null} onSent={()=>{setReview(null);return refreshSelected()}}/>:<div className={s.composerPending}>Solo lectura · Respondé desde el canal de origen.</div>}
+        {selected.status!=="open"?<div className={s.composerPending}>Reabrí la conversación para continuar.</div>:selected.channel==="guest_portal"?<GuestPortalComposer agentMessage={modules.ai?(last?.direction==="inbound"?last.id:last?.payload?.in_reply_to):null} key={selected.id} initialDraft={review?.conversation_id===selected.id?review.body:""} guestName={selected.contact_name}  propertyId={propertyId} conversationId={selected.id} reservationId={allowedViews.includes("reservations")&&context?.linked?context.reservation?.id:null} onSent={()=>{setReview(null);return refreshSelected()}}/>:<div className={s.composerPending}>Solo lectura · Respondé desde el canal de origen.</div>}
       </>:<div className={s.emptyConversation}><div><b>Elegí una conversación</b>Al abrirla vas a ver también su contexto operativo.</div></div>}
     </section>
     {toast&&<div className={s.toast}>{toast}</div>}
