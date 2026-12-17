@@ -29,7 +29,7 @@ La automática solo reduce el precio sin asociar una política especial. Una ele
 
 ## Revisión de recepción
 
-La sugerencia busca una habitación de capacidad exacta o la combinación exacta con menos habitaciones, en el orden de categorías, pisos y unidades de Planning. Si faltan plazas, la elección de un alojamiento más amplio queda en manos de recepción. Las tarifas de la lista son bases por noche. El plan se vuelve a cotizar al cambiar la selección y antes de guardar. Las plantillas de preconfirmación, confirmación y presupuesto incluyen el plan contratado y los menores sin cargo. El correo se revisa desde Enviar por email de la ficha.
+La sugerencia busca una habitación de capacidad exacta o la combinación exacta con menos habitaciones, en el orden de categorías, pisos y unidades de Planning. Para grupos de cuatro o más que necesitan combinar unidades se indica si sobran plazas. Para dos o tres personas una unidad superior en capacidad solo puede elegirse manualmente. Las tarifas de la lista son bases por noche. El plan se vuelve a cotizar al cambiar la selección y antes de guardar. Las plantillas de preconfirmación, confirmación y presupuesto incluyen el plan contratado y los menores sin cargo. El correo se revisa desde Enviar por email de la ficha.
 
 Pendientes de revisión posterior en el orden solicitado
 

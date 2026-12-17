@@ -27,9 +27,14 @@ export function suggestRoomsForGuests(rooms=[],selected=[],guests){
   seen.add(id)
   for(const [sum,ids] of [...best]){
    const n=sum+capacity(room)
-   if(n>need||ids.length+used.size>=5||best.has(n)&&best.get(n).length<=ids.length+1)continue
+   if(sum>=need||ids.length+used.size>=5||best.has(n)&&best.get(n).length<=ids.length+1)continue
    best.set(n,[...ids,id])
   }
  }
- return best.get(need)||[]
+ if(best.has(need))return best.get(need)
+ // If a group must span rooms, offer the smallest sufficient combination.
+ // Never offer a single larger unit to a party requesting two or three places.
+ if(requested<=3||(!used.size&&candidates.some(r=>capacity(r)>need)))return []
+ const larger=[...best.keys()].filter(n=>n>need).sort((a,b)=>a-b)[0]
+ return larger?best.get(larger).sort((a,b)=>capacity(candidates.find(r=>String(r.id)===b))-capacity(candidates.find(r=>String(r.id)===a))):[]
 }
