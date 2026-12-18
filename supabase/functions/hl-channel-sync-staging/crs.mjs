@@ -1,10 +1,24 @@
-// Only Channex offline revisions for the authenticated property's sandbox.
-export function normalizeCrs(row, property) {
+// Only in the staging worker, after checking all channels are disabled.
+// The database additionally requires an unexpired, property-specific enrolment.
+export function simulatedSource(row) {
   const a = row?.attributes
-  if (!property || a?.property_id !== property || !/^OFL-[a-zA-Z0-9._-]{1,90}$/.test(a.unique_id || "")) return null
+  const match = /^(ABB|EXP|AGO)-([0-9]{6,16})$/.exec(a?.unique_id || "")
+  if (!match || a.channel_id != null || row.relationships?.channel?.data != null ||
+      String(a.ota_reservation_code) !== match[2] || a.notes !== "HLQA-" + match[2] ||
+      a.customer?.surname !== "Simulacion" || a.customer?.name !== "Prueba") return null
+  const expected = { ABB:"airbnb", EXP:"expedia", AGO:"agoda" }[match[1]]
+  return typeof a.ota_name==="string" && a.ota_name.toLowerCase()===expected ? match[1] : null
+}
+
+export function normalizeCrs(row, property, allowTrial=false) {
+  const a = row?.attributes
+  if (!property || a?.property_id !== property) return null
+  const simulation = allowTrial && simulatedSource(row)
+  if (!simulation && !/^OFL-[a-zA-Z0-9._-]{1,90}$/.test(a.unique_id || "")) return null
   if (!/^[a-f0-9-]{36}$/i.test(row.id) || !a.booking_id || !Number.isFinite(Date.parse(a.inserted_at)) ||
       !["new","modified","cancelled"].includes(a.status)) throw Error("revision")
   const event = {property, revision:row.id, booking:a.booking_id, code:a.unique_id, status:a.status, time:a.inserted_at}
+  if (simulation) event.simulation=simulation
   if (a.status === "cancelled") return event
   const room = a.rooms?.[0]
   if (a.rooms?.length !== 1 || !room?.room_type_id || !room.rate_plan_id ||
@@ -21,10 +35,10 @@ export function normalizeCrs(row, property) {
     guests:Number(room.occupancy?.adults), currency:a.currency, amount,
     guest:[a.customer?.name,a.customer?.surname].filter(Boolean).join(" ").trim().slice(0,100)}
 }
-export async function receiveCrs(rows, property, persist, acknowledge) {
+export async function receiveCrs(rows, property, persist, acknowledge, allowTrial=false) {
   let count=0
   for (const row of rows) {
-    const event=normalizeCrs(row,property)
+    const event=normalizeCrs(row,property,allowTrial)
     if (!event) continue
     const result=await persist(event)
     if (!result?.id) throw Error("storage")

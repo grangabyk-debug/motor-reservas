@@ -18,3 +18,27 @@ test("Never acknowledge failed storage or a foreign property",async()=>{
  assert.equal(await receiveCrs([entry],"hotel",async()=>({id:1}),ack),1)
  assert.deepEqual(sent,[entry.id])
 })
+
+test("Only deliberately labelled CRS samples can enter the closed staging trial",async()=>{
+ for(const [code,ota_name] of [["ABB","AirBNB"],["AGO","Agoda"],["EXP","Expedia"]]){
+  const base={...entry.attributes,ota_name,unique_id:code+"-987654",ota_reservation_code:"987654",
+    notes:"HLQA-987654",customer:{name:"Prueba",surname:"Simulacion"}}
+  const row={...entry,attributes:base}
+  assert.equal(normalizeCrs(row,"hotel"),null)
+  assert.equal(normalizeCrs(row,"other",true),null)
+  for (const status of ["new","modified","cancelled"]){
+    const e=normalizeCrs({...row,attributes:{...base,status}},"hotel",true)
+    assert.equal(e.simulation,code)
+    assert.equal(e.code,base.unique_id)
+    assert.equal(e.status,status)
+    assert.equal("notes" in e,false)
+  }
+  for(const patch of [{channel_id:"linked"},{notes:null},{customer:{}},{ota_name:"other"},
+    {ota_name:{}},{ota_reservation_code:"000000"},{unique_id:"BDC-987654"}])
+    assert.equal(normalizeCrs({...row,attributes:{...base,...patch}},"hotel",true),null)
+  assert.equal(normalizeCrs({...row,relationships:{channel:{data:{id:"linked"}}}},"hotel",true),null)
+  const sent=[]
+  await assert.rejects(receiveCrs([row],"hotel",async()=>{throw Error("not enrolled")},id=>sent.push(id),true))
+  assert.deepEqual(sent,[])
+ }
+})

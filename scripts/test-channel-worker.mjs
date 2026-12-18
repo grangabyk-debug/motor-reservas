@@ -10,6 +10,18 @@ const plan={id:"plan",attributes:{currency:"ARS",rate_mode:"manual",sell_mode:"p
   relationships:{property:{data:{id:property}},room_type:{data:{id:"room"}}}}
 const rates={plan:Object.fromEntries(dates.map(d=>[d,{rate:"72600.00",stop_sell:true}]))}
 const stock={room:Object.fromEntries(room.days.map(([d,,n])=>[d,n]))}
+test("An active channel blocks simulated OTA bookings before storage or acknowledgement",async()=>{
+ const entry={attributes:{property_id:property,ota_name:"Expedia",unique_id:"EXP-987654",ota_reservation_code:"987654",
+    notes:"HLQA-987654",customer:{name:"Prueba",surname:"Simulacion"}}}
+ const calls=[]
+ const req=async(path,body)=>{
+   assert.equal(body,undefined)
+   calls.push(path.split("?")[0])
+   return {data:path.startsWith("channels")?[{id:"c",attributes:{properties:[property],is_active:true}}]:[entry]}
+ }
+ await assert.rejects(runSync(job,async()=>assert.fail("unexpected storage"),req,{}),/channels/)
+ assert.deepEqual(calls,["booking_revisions/feed","channels"])
+})
 test("Only matching per-room plans, with no connected channels",()=>{
   const valid=(p,channels={data:[]})=>validateMapping(property,inventory,{data:[p]},channels)
   valid(plan)

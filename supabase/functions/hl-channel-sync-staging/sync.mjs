@@ -1,14 +1,19 @@
-import {receiveCrs} from "./crs.mjs"
+import {receiveCrs,simulatedSource} from "./crs.mjs"
 
 function check(value, reason) {
   if (!value) throw Error(reason)
 }
 
-export function validateMapping(property, inventory, plans, channels) {
-  const complete=list=>Array.isArray(list.data) && Number(list.meta?.total ?? list.data.length)===list.data.length
+const complete=list=>Array.isArray(list.data) && Number(list.meta?.total ?? list.data.length)===list.data.length
+
+function checkClosed(property,channels) {
   check(complete(channels) && channels.data.every(({id,attributes:a})=>
     id && a?.is_active===false && Array.isArray(a.properties) &&
     a.properties.length===1 && a.properties[0]===property), "channels")
+}
+
+export function validateMapping(property, inventory, plans, channels) {
+  checkClosed(property,channels)
   const {rooms, currency, sandbox=[]}=inventory
   check(rooms?.length && Array.isArray(sandbox) && complete(plans) &&
     plans.data.length>=rooms.length+sandbox.length, "plan_count")
@@ -92,13 +97,15 @@ export async function runSync(job, rpc, request, report) {
   check(Array.isArray(feed.data),"feed")
   report.received=0
   report.pending=0
+  const trials=feed.data.some(row=>row?.attributes?.property_id===property && simulatedSource(row))
+  if (trials) checkClosed(property,await list("channels"))
   const failed=new Set()
   for (const row of feed.data) {
     const booking=row?.attributes?.booking_id
     if (failed.has(booking)) { report.pending++; continue }
     try {
       const n=await receiveCrs([row],property,e=>rpc("hl_import_crs_sandbox",{p_property:pid,e}),
-        rev=>request("booking_revisions/"+encodeURIComponent(rev)+"/ack",{}))
+        rev=>request("booking_revisions/"+encodeURIComponent(rev)+"/ack",{}),trials)
       report.received+=n
       if (!n) report.pending++
     } catch {
