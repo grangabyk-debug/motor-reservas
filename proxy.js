@@ -36,7 +36,7 @@ export function proxy(request){
   if(!isHabitacionLlenaHost(host)&&domain!=="staging.habitacionllena.com")return NextResponse.next()
 
   const pathname=request.nextUrl.pathname
-  if(pathname.startsWith("/api/")||pathname.startsWith("/_next/")||pathname.startsWith("/icons/")||pathname.startsWith("/images/")||pathname.startsWith("/fonts/")||ALLOWED_PATHS.has(pathname)||isPublicBookingPath(pathname))return NextResponse.next()
+  if(pathname.startsWith("/api/")||pathname.startsWith("/_next/")||pathname.startsWith("/icons/")||pathname.startsWith("/images/")||pathname.startsWith("/fonts/")||ALLOWED_PATHS.has(pathname)||isPublicBookingPath(pathname)||/^\/hotel\/[a-zA-Z0-9_-]+\/?$/.test(pathname))return NextResponse.next()
 
   const url=request.nextUrl.clone()
   url.pathname="/"

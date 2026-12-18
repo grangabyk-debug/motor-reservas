@@ -52,4 +52,23 @@ export function normalizeStudioConfig(value){
     migration:{...base.migration,...(raw.migration||{}),source_url:cleanText(raw?.migration?.source_url,500),status:["not_started","reviewing","ready","done"].includes(raw?.migration?.status)?raw.migration.status:"not_started"}
   }
 }
-export function makeWebsiteSnapshot(draft,websiteDraft,description){return{engine:{...draft},website:{...websiteDraft,sections:normalizeSections(websiteDraft?.sections),languages:normalizeLanguages(websiteDraft?.languages),studio_config:normalizeStudioConfig(websiteDraft?.studio_config)},description:String(description||"")}}
+
+// Never store publication history or domain verification inside a draft.
+const editable=["mode","enabled","custom_domain","seo_indexable","seo_canonical_url","analytics_ga4_id","analytics_gtm_id","analytics_meta_pixel_id","analytics_enabled","default_language","floating_booking_enabled","floating_booking_label","floating_booking_position","external_platform"]
+export function makeWebsiteSnapshot(draft,websiteDraft={},description){
+ const website=Object.fromEntries(editable.filter(key=>Object.hasOwn(websiteDraft,key)).map(key=>[key,websiteDraft[key]]))
+ const {id,property_id,slug,created_at,updated_at,...engine}=draft||{}
+ return {engine,website:{...website,sections:normalizeSections(websiteDraft.sections),languages:normalizeLanguages(websiteDraft.languages),studio_config:normalizeStudioConfig(websiteDraft.studio_config)},description:String(description??"")}
+}
+export function cleanSnapshot(raw){
+ if(!raw?.website||!raw?.engine)return null
+ return makeWebsiteSnapshot(raw.engine,raw.website,raw.description)
+}
+export function publicStatus(website){
+ return {live:website?.mode==="managed"&&website?.enabled===true,version:Number(website?.published_version)||0}
+}
+export function publishLabel(website,live){
+ if(website?.mode==="external")return "Guardar conexión"
+ if(!website?.enabled)return live?"Pausar sitio":"Guardar sin publicar"
+ return live?"Volver a publicar":"Publicar"
+}
