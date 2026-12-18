@@ -45,7 +45,7 @@ export default function AgentDesk({propertyId,modules,onClose}){
  <legend>Canales del hotel</legend>
  <label>Portal del huésped <select value={config.mode} onChange={e=>update({mode:e.target.value})}>
  <option value="off">Apagado</option><option value="suggest">Sugerir respuesta</option>
- <option disabled={!modules.automations} value="auto">Automático</option></select></label>
+ <option disabled={!modules.ai} value="auto">Automático</option></select></label>
  <p>Solo el portal admite respuestas. Se aplica el primer flujo activo cuya frase aparezca en el mensaje. En automático se publica la respuesta configurada como máximo una vez cada cinco minutos por conversación. Las siguientes quedan para revisar.</p>
  <div className={s.tools}><b>Flujos de trabajo</b><button className={s.action} disabled={config.rules.length>=20} onClick={()=>{search("");update({rules:[...config.rules,{name:"",terms:[""],enabled:false,ticket:false,reply:"",priority:"normal"}]})}}>＋ Nuevo flujo</button></div>
  <input type="search" placeholder="Buscar flujo" aria-label="Buscar flujo" value={query} onChange={e=>search(e.target.value)}/>
@@ -54,7 +54,7 @@ export default function AgentDesk({propertyId,modules,onClose}){
  <label>Nombre<input value={r.name} maxLength={80} onChange={e=>patch(i,{name:e.target.value})}/></label>
  <label>Frases separadas por comas<input placeholder="aire acondicionado, no enfría" value={r.terms.join(",")} onChange={e=>patch(i,{terms:e.target.value.split(",")})}/></label>
  <label>Respuesta del hotel<textarea rows={3} maxLength={1500} value={r.reply} onChange={e=>patch(i,{reply:e.target.value})}/></label>
- {((modules.maintenance&&modules.automations)||r.ticket)&&<label><input type="checkbox" checked={r.ticket} onChange={e=>patch(i,{ticket:e.target.checked})}/> Crear ticket incluso en modo sugerencia</label>}
+ {((modules.maintenance&&modules.ai)||r.ticket)&&<label><input type="checkbox" checked={r.ticket} onChange={e=>patch(i,{ticket:e.target.checked})}/> Crear ticket incluso en modo sugerencia</label>}
  {r.ticket&&<label>Prioridad <select value={r.priority} onChange={e=>patch(i,{priority:e.target.value})}><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></label>}
  <div className={s.tools}>{i>0&&<button className={s.action} onClick={()=>{const rules=[...config.rules];rules.splice(i-1,0,...rules.splice(i,1));update({rules})}}>Subir prioridad</button>}
  <button className={s.action} onClick={()=>update({rules:config.rules.filter((_,j)=>i!==j)})}>Quitar flujo</button></div>

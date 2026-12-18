@@ -1,13 +1,13 @@
 // Public launch navigation; full modules are preserved in the development branch.
-export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","groups","messages","requests","dailycontrol","tasks","maintenance","inventory","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services"]);
+export const PUBLIC_LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","groups","messages","requests","dailycontrol","tasks","maintenance","inventory","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services","integrations","portfolio"]);
 export const PUBLIC_LAUNCH_GROUPS=Object.freeze([
- {label:"Principal",items:[["dashboard","Dashboard","grid"],["planning","Planning","calendar"],["reservations","Reservas","booking"],["quotes","Presupuestos","quote"],["guests","Huéspedes","guest"]]},
+ {label:"Principal",items:[["dashboard","Dashboard","grid"],["portfolio","Multipropiedad","portfolio"],["planning","Planning","calendar"],["reservations","Reservas","booking"],["quotes","Presupuestos","quote"],["guests","Huéspedes","guest"]]},
  {label:"Operación",items:[["dailycash","Caja y finanzas","cash"],["housekeeping","Housekeeping","clean"],["maintenance","Mantenimiento","wrench"],["rates","Tarifas y disponibilidad","rates"],["reports","Informes","report"]]},
  {label:"Administración",items:[["staff","Equipo","team"],["settings","Configuración","settings"],["onboarding","Puesta en marcha","activity"],["support","Ayuda y soporte","help"],["subscription","Mi suscripción","subscription"]]}
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
 // Keep commercial authorization independent of sidebar placement.
 export const OPTIONAL_GROUPS=Object.freeze([
- {label:"Gestión adicional",items:[["portfolio","Multipropiedad","portfolio"],["directbooking","Motor de reservas","link"],["channelmanager","Channel Manager","link"]]}
+ {label:"Gestión adicional",items:[["directbooking","Motor de reservas","link"],["channelmanager","Channel Manager","link"]]}
 ].map(g=>Object.freeze({...g,items:Object.freeze(g.items.map(([id,label,icon])=>Object.freeze({id,label,icon})))})));
 export const RELATED_GROUPS=Object.freeze({
  reservations:[["reservations","Reservas"],["groups","Grupos y eventos"],["dailycontrol","Registro de recepción"]],
@@ -15,13 +15,13 @@ export const RELATED_GROUPS=Object.freeze({
  housekeeping:[["housekeeping","Housekeeping"],["inventory","Inventario y compras"]],
  reports:[["reports","Ocupación y rendimiento"],["receptionreports","Recepción"],["audit","Actividad"],["growth","Ventas y crecimiento"],["revenue","Revenue"],["intelligence","Inteligencia"],["tasks","Control operativo"]],
  directbooking:[["directbooking","Motor de reservas"],["website","Sitio web"],["integrationpayments","Cobros online"]],
- settings:[["settings","Configuración general"],["services","Servicios y extras"],["integrations","Apps externas"]],
+ settings:[["settings","Configuración general"],["services","Servicios y extras"],["integrations","Integraciones"]],
  dailycash:[["dailycash","Caja diaria"],["finance","Resumen, cobros y gastos"]],
  support:[["support","Ayuda y soporte"],["help","Centro de ayuda"]]
 });
 const relatedAliases=Object.fromEntries(Object.entries(RELATED_GROUPS).flatMap(([parent,items])=>items.filter(([id])=>id!==parent).map(([id])=>[id,parent])));
 export const PUBLIC_LAUNCH_ALIASES=Object.freeze(relatedAliases);
-const optionalViews=new Set(["portfolio","directbooking","growth","revenue","intelligence","website","channelmanager","integrations","integrationmessages","integrationpayments"]);
+const optionalViews=new Set(["directbooking","growth","revenue","intelligence","website","channelmanager","integrationmessages","integrationpayments"]);
 export function isOptionalView(id){return optionalViews.has(id)}
 export function relatedViewItems(view,allowedViews){
   const parent=PUBLIC_LAUNCH_ALIASES[view]||view;

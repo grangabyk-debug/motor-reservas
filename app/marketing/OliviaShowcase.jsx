@@ -17,6 +17,6 @@ export default function OliviaShowcase(){
    <div className={s.selector}>{examples.map((item,i)=><button key={item.key} type="button" aria-pressed={active===i} onClick={()=>setActive(i)}>{item.label}</button>)}</div>
   </div>
   <div className={s.example} aria-live="polite"><small>Ejemplo con datos ficticios</small><h3>{sample.question}</h3><p>{sample.lead} {sample.detail}</p><small>{sample.note}</small></div></div>
-  <p className={s.limit}>Hasta 300 consultas por mes y alojamiento, según disponibilidad y permisos. OlivIA Agents y OlivIA Ventas 24/7 son adicionales en desarrollo.</p>
+  <p className={s.limit}>Hasta 300 consultas por mes y alojamiento, según disponibilidad y permisos. OlivIA Pro reúne ventas por WhatsApp y agentes internos en un adicional en desarrollo.</p>
  </section>
 }

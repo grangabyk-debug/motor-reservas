@@ -26,8 +26,8 @@ export default function usePropertyFeatureFlags(propertyId){
         const settings=settingsResult.data?.settings||{};
         const flags={...resolveFeatureFlags(settings),__commercialReady:true,__hiddenAreas:Array.isArray(settings.hidden_base_areas)?settings.hidden_base_areas:[],__launchProfile:access.launch,__modules:access.modules,__subscription:access.subscription};
         // Feature-level switches remain separate from commercial entitlements.
-        const featureModules={guest_requests:"core_pms",outbound_inbox:"guest_crm",suppliers:"purchasing",smart_access:"keys_access",smart_devices:"keys_access",utility_meters:"maintenance",telephony:"automations",restaging:"maintenance"};
-        for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=access.modules[featureModules[key]]===true&&flags[key]===true;
+        const featureModules={guest_requests:"core_pms",outbound_inbox:"guest_crm",suppliers:"purchasing",smart_access:null,smart_devices:null,utility_meters:"maintenance",telephony:null,restaging:"maintenance"};
+        for(const key of Object.keys(FEATURE_DEFAULTS))flags[key]=!!featureModules[key]&&access.modules[featureModules[key]]===true&&flags[key]===true;
         setState(previous=>{const next={propertyId,flags,settings,commercial:commercialResult.data,status:"ready"};return previous.propertyId===propertyId&&previous.status==="ready"&&JSON.stringify(previous.flags)===JSON.stringify(flags)&&JSON.stringify(previous.settings)===JSON.stringify(settings)&&JSON.stringify(previous.commercial)===JSON.stringify(commercialResult.data)?previous:next});
       }catch{
         if(!cancelled&&request===sequence)setState({...empty,propertyId,status:"error"});

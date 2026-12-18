@@ -1,0 +1,22 @@
+.page{background:#f5f7fa;color:#132840;min-height:100vh}
+.page>section{max-width:1160px;margin:auto;padding:clamp(52px,7vw,104px) 5%}
+.page>section>strong{font-size:12px;letter-spacing:.13em;border-left:4px solid #ffbf42;padding-left:10px}
+.page h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.045em;margin:16px 0}
+.page>section>p{max-width:680px;line-height:1.6;margin-bottom:32px}
+.directory{min-width:0;container-type:inline-size}
+.filters,.meta{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.filters{margin-bottom:18px;font-size:13px}
+.filters input,.filters select,.directory button{font:inherit;color:inherit;background:var(--panelSolid,#fff);border:1px solid var(--line,#d4dce6);border-radius:9px;padding:11px 13px;max-width:100%;box-sizing:border-box}
+.filters input{flex:1 1 280px;min-width:0}
+.directory button{background:#ffcc65;color:#142a41;font-weight:700;cursor:pointer;align-self:flex-start;border-color:#eab34a}
+.directory button:hover{background:#ffbf39}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.grid>article{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--line,#dce3eb);border-radius:14px;background:var(--panelSolid,white);min-width:0;font-size:14px}
+.meta{font-size:12px;font-weight:650}
+.meta small{font-size:11px;background:#edf2f7;color:#354d66;padding:5px 9px;border-radius:20px}
+.grid>article>h2{font-size:20px;margin:0;letter-spacing:-.025em}
+.grid>article>p{line-height:1.52;margin:0;color:var(--muted,#506176);flex:1}
+.grid>article>strong{font-size:12px}
+.grid>article:has(.fiscal){grid-column:1/-1}
+.fiscal{min-width:0}
+@container(max-width:480px){.filters select{flex:1}.grid>article{padding:15px}}

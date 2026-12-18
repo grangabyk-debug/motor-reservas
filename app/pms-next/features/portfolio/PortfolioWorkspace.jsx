@@ -14,7 +14,18 @@ const roleLabel={owner:"Propietario",admin:"Administrador",manager:"Gerencia",re
 const typeLabel={hotel:"Hotel / Hostería",apartment:"Departamento",house:"Casa",building:"Edificio",cabins:"Cabañas",hostel:"Hostel",other:"Otra"}
 const canEditMeta=role=>["owner","manager"].includes(role)
 
-export default function PortfolioWorkspace({properties=[],activePropertyId,onProperty,onNavigate}){
+export default function PortfolioWorkspace({advanced, ...props}){
+  if(advanced)return <PortfolioAnalytics {...props}/>
+  return <section className={s.page}>
+    <header className={s.header}><div><h1>Mis alojamientos</h1><p>Elegí el hotel con el que querés trabajar.</p></div></header>
+    <div className={s.grid}>{props.properties.map(item=><article className={s.propertyCard} key={item.id}>
+      <div className={s.propertyIdentity}><strong>{item.name}</strong></div>
+      <p>{roleLabel[item.role]||"Equipo"}</p>
+      <div className={s.actions}><button type="button" onClick={()=>item.id===props.activePropertyId?props.onNavigate("dashboard"):props.onProperty(item.id)}>{item.id===props.activePropertyId?"Abrir panel actual":"Cambiar de hotel"}</button></div>
+    </article>)}</div>
+  </section>
+}
+function PortfolioAnalytics({properties=[],activePropertyId,onProperty,onNavigate}){
   const[rows,setRows]=useState([]),[settingsByProperty,setSettingsByProperty]=useState({}),[loading,setLoading]=useState(true),[error,setError]=useState("")
   const[editor,setEditor]=useState(null),[savingMeta,setSavingMeta]=useState(false)
   const ids=useMemo(()=>properties.map(item=>item.id).filter(Boolean),[properties])

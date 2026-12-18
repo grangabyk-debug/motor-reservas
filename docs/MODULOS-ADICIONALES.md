@@ -9,16 +9,13 @@ Los importes son mensuales en ARS antes de impuestos. La autorización comercial
 | booking_engine | Motor de reservas directas | 49.900 | Enlace de reservas propio, calendario de precios y disponibilidad del PMS. Funciona sin contratar el sitio web. |
 | channel_manager | Channel Manager | 89.900 | Sincronización con Booking y otros canales. |
 | arca | Facturación electrónica ARCA | 89.900 | Emisión de comprobantes fiscales. |
-| whatsapp | OlivIA Ventas 24/7 | 149.900 | Atención comercial y seguimiento de consultas por WhatsApp. |
-| ai | OlivIA Agents | 89.900 | Agentes para recepción, administración y operación. Rutinas y alertas con control humano. |
+| ai | OlivIA Pro | 239.800 | Atención comercial por WhatsApp y agentes internos. Rutinas y alertas con control humano. |
 | revenue | Tarifas inteligentes | 149.900 | Herramientas para optimizar ingresos. |
-| guest_crm | CRM Marketing | 49.900 | Segmentación, campañas y seguimiento de oportunidades comerciales. |
-| intelligence | Inteligencia avanzada y multipropiedad | 59.900 | Indicadores avanzados y visión consolidada de propiedades autorizadas. |
-| automations | Automatizaciones avanzadas | 39.900 | Flujos configurables, integraciones y acciones recurrentes. |
-| keys_access | Llaves y accesos | 24.900 | Gestión de accesos e integraciones compatibles; hardware no incluido. |
+| guest_crm | CRM Marketing | 49.900 | Segmentación, campañas y seguimiento de opiniones del portal y oportunidades comerciales. |
+| intelligence | Inteligencia avanzada | 59.900 | Indicadores avanzados y visión consolidada de propiedades autorizadas. |
 | website_booking | Sitio web del hotel | 39.900 | Web personalizable con contacto directo. Integra reservas si se contrata el motor. |
 
-El motor puede usarse por enlace o insertarse en un sitio externo. Un sitio sin motor ofrece contacto. Channel Manager no requiere motor propio. Agents utiliza el portal básico, sin comprar CRM Marketing. Para acciones que ejecutan automatizaciones se requiere automations. Las integraciones fiscales, dispositivos, mensajería y canales dependen de sus conectores. No ofrecer un componente en desarrollo como servicio validado.
+El motor puede usarse por enlace o insertarse en un sitio externo. Un sitio sin motor ofrece contacto. Channel Manager no requiere motor propio. Agents utiliza el portal básico, sin comprar CRM Marketing. Cada automatización requiere los permisos de su producto. Las integraciones fiscales, dispositivos, mensajería y canales dependen de sus conectores. No ofrecer un componente en desarrollo como servicio validado.
 
 
 ## Integración modular obligatoria
@@ -42,4 +39,4 @@ Los correos transaccionales esenciales corresponden a Starter (ver PLAN-BASICO y
 Servicios y venta adicional sale del cotizador (13 propuestas pagas); el código técnico upselling se conserva por compatibilidad, sin condicionar el catálogo de Base. No cambiar contratos históricos. Cualquier automatización comercial avanzada futura será una capacidad distinta, sin volver a cobrar el catálogo básico.
 
 ## Punto 14 · 17/12/2026 · Staging
-La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Se separan CRM Marketing, automatizaciones avanzadas e inteligencia avanzada de la operación diaria. Hay 11 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.
+La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Integraciones se incluye en Starter. Llaves y accesos queda en preparación. Cada producto incluye sus automatizaciones. Starter permite cambiar de propiedad y los informes consolidados requieren Inteligencia avanzada. Hay 8 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.

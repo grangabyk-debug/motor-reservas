@@ -2,3 +2,9 @@
 /* Match the main PMS primary action. */
 .primary:not(:disabled){background:#ffcf71!important;color:#182638!important;border:1px solid #e8b95b!important;box-shadow:none!important;border-radius:10px}
 .primary:not(:disabled):hover{background:#f6c161!important;box-shadow:none!important}
+
+.reputation{display:grid;gap:16px;min-width:0}
+.reputation>article{background:var(--panelSolid);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:9px;overflow-wrap:anywhere}
+.reputation small{color:var(--muted)}
+.reputation p{margin:0;white-space:pre-wrap}
+.reputation select{padding:9px 12px;border-radius:8px;border:1px solid var(--line);color:inherit;background:var(--panelSolid);max-width:100%}

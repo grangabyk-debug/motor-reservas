@@ -14,7 +14,7 @@ const pillars=[
     eyebrow:"OPERACIÓN",
     title:"El turno completo, en contexto.",
     copy:"Recepción, Planning, habitaciones, Housekeeping, mantenimiento, llaves y equipo trabajan sobre la misma estadía.",
-    features:["Planning y calendario operativo","Reservas y asignación de habitaciones","Housekeeping e inspecciones","Mantenimiento e incidencias","Llaves y accesos","Equipo, roles y permisos"],
+    features:["Planning y calendario operativo","Reservas y asignación de habitaciones","Housekeeping e inspecciones","Mantenimiento e incidencias","Equipo, roles y permisos"],
   },
   {
     id:"ventas",
@@ -37,7 +37,7 @@ const pillars=[
     number:"04",
     eyebrow:"EXPERIENCIA DEL HUÉSPED",
     title:"Menos trámites delante del huésped.",
-    copy:"Identidad, documentos, preferencias, web check-in, mensajes y accesos quedan asociados al mismo perfil y a su estadía.",
+    copy:"Identidad, documentos, preferencias, web check-in y mensajes quedan asociados al mismo perfil y a su estadía.",
     features:["Guest CRM e historial","Web check-in","Documentos del huésped","Mensajería y plantillas","Preferencias y memoria","Upselling y servicios"],
   },
 ]

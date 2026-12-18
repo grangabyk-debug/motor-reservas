@@ -1,7 +1,7 @@
 // Perfil comercial: la autorización del servidor y los adicionales asignados determinan el acceso.
 export const RELEASE_VERSION="1.0.0";
 export const LAUNCH_PLAN=Object.freeze({code:"base",label:"Habitación Llena",currency:"ARS",monthlyPrice:79900,roomLimit:15,trialDays:14,modules:Object.freeze(["core_pms","finance","housekeeping","maintenance","purchasing","groups"])});
-export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","groups","messages","requests","dailycontrol","tasks","maintenance","inventory","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services"]);
+export const LAUNCH_VIEWS=Object.freeze(["dashboard","planning","reservations","quotes","groups","messages","requests","dailycontrol","tasks","maintenance","inventory","guests","dailycash","finance","housekeeping","rates","reports","receptionreports","audit","staff","settings","onboarding","help","support","subscription","services","integrations","portfolio"]);
 export const LAUNCH_FINANCE_TABS=Object.freeze(["cash","dashboard","payments","expenses"]);
 export function isLaunchSubscription(subscription){return subscription?.plan_code===LAUNCH_PLAN.code;}
 export function launchSubscriptionActive(subscription,now=Date.now()){
@@ -10,6 +10,7 @@ export function launchSubscriptionActive(subscription,now=Date.now()){
   return Boolean(end)&&Number.isFinite(Date.parse(end))&&Date.parse(end)>now;
 }
 export function moduleAllowed(snapshot,code){
+  if(["automations","keys_access"].includes(code))return false;
   if(!snapshot||snapshot.error||snapshot.resolved_modules?.[code]!==true)return false;
   if(snapshot.subscription&&!launchSubscriptionActive(snapshot.subscription))return false;
   if(LAUNCH_PLAN.modules.includes(code))return true;

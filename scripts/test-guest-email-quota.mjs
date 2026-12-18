@@ -27,7 +27,7 @@ import{ADDONS,MODULE_GROUPS}from"../app/marketing/planQuote.mjs"
 import{ADDON_DETAILS}from"../app/marketing/addonDetails.mjs"
 const explorer=readFileSync(new URL("../app/pms-next/features/settings/AddonExplorer.jsx",import.meta.url),"utf8")
 test("additional module prices use the canonical commercial catalog without promising sales",()=>{
- assert.equal(ADDONS.length,11)
+ assert.equal(ADDONS.length,8)
  assert.equal(new Set(ADDONS.map(a=>a.id)).size,ADDONS.length)
  for(const a of ADDONS){assert.ok(Number.isSafeInteger(a.monthly)&&a.monthly>0);assert.ok(["En desarrollo","En validación"].includes(a.status))}
  assert.ok(subscription.includes("<AddonExplorer key={propertyId} modules={modules} onSupport={onSupport}/>"))
