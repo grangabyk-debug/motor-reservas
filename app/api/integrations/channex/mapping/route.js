@@ -33,7 +33,7 @@ export async function POST(request) {
     const { property_id: pid, action, code } = input
     if (!pid || !["inspect", "save"].includes(action)) fail("Solicitud incompleta.")
     const { db, viewer, user, property } = await requirePropertyRole(request, pid)
-    let hub = await read(db.from("hotel_channel_hubs").select("*").eq("property_id", pid).eq("provider", "channex").maybeSingle())
+    let hub = await read(viewer.from("hotel_channel_hubs").select("*").eq("property_id", pid).eq("provider", "channex").maybeSingle())
     if (!allowedCodes(hub?.allowed_channels).includes(code) || code === "ABB") fail("El canal requiere una autorización diferente.", 403)
     if (hub?.external_property_id && hub.mode !== channexMode()) fail("Revisá el entorno de distribución.", 409)
     stage = "probe"
@@ -104,6 +104,7 @@ export async function POST(request) {
   } catch (e) {
     if (e.publicMessage) return reply({ error: e.publicMessage }, e.status)
     if (stage === "access" || e.status === 503) return channelFailure(e)
+    if(e.status===401||e.status===403)return reply({error:"El proveedor rechazó el acceso del servidor. Verificá la configuración de conectividad."},502)
     return reply(
       {
         error:
