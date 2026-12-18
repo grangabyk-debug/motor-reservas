@@ -65,7 +65,7 @@ test("one quiet reminder only for upcoming unreviewed dates; reviewed dates disa
 })
 test("special dates selector and dashboard use one shared model, no automatic price updates or AI requests",()=>{
  const source=path=>readFileSync(new URL("../app/pms-next/"+path,import.meta.url),"utf8")
- const ws=source("features/rates/RatesWorkspace.jsx"),dialog=source("features/rates/SpecialDatesDialog.jsx"),dashboard=source("features/dashboard/DashboardOperationsPulse.jsx"),review=source("features/rates/specialDateReviewData.js"),host=source("components/system/StarterAssistantHost.jsx")
+ const ws=source("features/rates/useSpecialDatesController.js"),dialog=source("features/rates/SpecialDatesDialog.jsx"),dashboard=source("features/dashboard/DashboardOperationsPulse.jsx"),review=source("features/rates/specialDateReviewData.js"),host=source("components/system/StarterAssistantHost.jsx")
  assert.match(ws,/specialEvent:event.key/)
  assert.match(ws,/mode:"percent",value:"",specialFilter:"all"/)
  assert.match(dialog,/node\.showModal\(\)/)
