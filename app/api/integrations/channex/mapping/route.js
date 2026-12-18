@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { verifiedStorage, channelFailure, channexRequest, channexMode, requirePropertyRole } from "../../../../../lib/channexServer"
 import { ensureHub, provisionInventoryModel } from "../../../../../lib/channelProvision"
 import { allowedCodes, scopedChannels } from "../../../../../lib/distribution.mjs"
@@ -91,9 +92,10 @@ export async function POST(request) {
     if (!group_id) fail("No se pudo identificar el grupo del alojamiento.", 409)
     await existing(hub, input)
     stage = "save"
+    const suffix = createHash("sha256").update(JSON.stringify([external, code, input.hotel])).digest("hex").slice(0, 12)
     const channel = prior
       ? { rate_plans }
-      : { ...credentials(input), properties: [external], group_id, title: [credentials(input).channel, property.name].join(" · ").slice(0,100), ...(inventory.currency?{}:{currency: input.currency}), rate_plans }
+      : { ...credentials(input), properties: [external], group_id, title: [credentials(input).channel, property.name].join(" · ").slice(0,85) + " · " + suffix, ...(inventory.currency?{}:{currency: input.currency}), rate_plans }
     const path = prior ? channels + "/" + encodeURIComponent(prior.id) : channels
     let id, failure
     try {

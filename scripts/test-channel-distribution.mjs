@@ -112,3 +112,11 @@ test("Ambiguous saves only reconcile exact inactive mappings",()=>{
  for(const changes of [{is_active:true},{is_active:undefined},{currency:"EUR"},{settings:{hotel_id:"789"}},{rate_plans:[]},{rate_plans:[{...plans[0],settings:{...plans[0].settings,occupancy:1}}]},{rate_plans:[{...plans[0],settings:{...plans[0].settings,derived_option:null}}]}])
    assert.equal(match(changes),false)
 })
+test("JSON API error titles never create a fictitious title field",()=>{
+ const msg=details=>mappingError({status:422,providerErrors:{title:"Validation Error",code:"validation_error",details}})
+ assert.doesNotMatch(msg({base:["already exists"]}),/title|ya existe una conexión/)
+ assert.match(msg({base:["Channel with these settings already exists"]}),/ya existe una conexión/)
+ assert.match(msg({title:["has already been taken"]}),/duplicado.*title/)
+ assert.doesNotMatch(msg({settings:["already exists"]}),/title|ya existe una conexión/)
+ assert.match(msg({settings:["already exists"]}),/settings/)
+})
