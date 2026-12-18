@@ -50,7 +50,8 @@
   display: block;
 }
 .site .cta {
-  white-space: nowrap; flex-shrink: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: var(--brand);
   color: white;
   min-height: 44px;
@@ -276,4 +277,38 @@
       transform: none;
     }
   }
+}
+.columns {
+  display: grid;
+  position: relative;
+}
+.cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.cell > img {
+  width: 100%;
+  max-height: 65vh;
+  object-fit: cover;
+}
+[data-edit="true"] .cell:hover,
+.cell[data-selected="true"] {
+  outline: 1px solid #e7b64a;
+  outline-offset: 4px;
+}
+.columns .plus {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: white;
+  border: 1px solid #ca9015;
+  color: #172e49;
+  border-radius: 50%;
+  height: 26px;
+  width: 26px;
+  font: 18px/1 Arial;
+  z-index: 2;
 }

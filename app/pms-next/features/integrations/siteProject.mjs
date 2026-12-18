@@ -1,4 +1,5 @@
 export const names = {
+  columns: "Columnas",
   hero: "Portada",
   booking: "Buscador de reservas",
   about: "Presentación",
@@ -20,41 +21,36 @@ export const fonts = {
   sans: "Arial,sans-serif",
   modern: "Inter,system-ui,sans-serif",
 }
-export const picture = (x) =>
-  typeof x === "string" ? x : x?.url || x?.src || ""
+export const picture = (x) => (typeof x === "string" ? x : x?.url || x?.src || "")
 export const uid = () => crypto.randomUUID()
 export function projectFrom(draft, site, description) {
   const cfg = site.studio_config || {}
   if (cfg.builder?.pages?.[0]) return cfg.builder
   const initial = ["hero", "booking", "about", "rooms", "gallery", "contact"]
-  for (const id of ["services", "testimonials", "faq"])
-    if (cfg[id]?.length) initial.splice(-1, 0, id)
+  for (const id of ["services", "testimonials", "faq"]) if (cfg[id]?.length) initial.splice(-1, 0, id)
   if (cfg.location?.address) initial.splice(-1, 0, "location")
-  const enabled = (id) =>
-    !site.sections?.some((s) => s.id === id && s.enabled === false)
-  const blocks = initial
-    .filter(enabled)
-    .map((kind) => ({
-      kind,
-      id: kind,
-      title:
-        kind === "booking"
-          ? "Reservar"
-          : kind === "hero"
-            ? cfg.hero?.title || draft.display_name
-            : kind === "about"
-              ? "Nuestro hotel"
-              : names[kind],
-      body:
-        kind === "hero"
-          ? cfg.hero?.subtitle || ""
+  const enabled = (id) => !site.sections?.some((s) => s.id === id && s.enabled === false)
+  const blocks = initial.filter(enabled).map((kind) => ({
+    kind,
+    id: kind,
+    title:
+      kind === "booking"
+        ? "Reservar"
+        : kind === "hero"
+          ? cfg.hero?.title || draft.display_name
           : kind === "about"
-            ? description
-            : kind === "location"
-              ? cfg.location.address
-              : "",
-      style: {},
-    }))
+            ? "Nuestro hotel"
+            : names[kind],
+    body:
+      kind === "hero"
+        ? cfg.hero?.subtitle || ""
+        : kind === "about"
+          ? description
+          : kind === "location"
+            ? cfg.location.address
+            : "",
+    style: {},
+  }))
   return {
     pages: [{ id: "inicio", name: "Inicio", blocks }],
     theme: { primary: "#163e42", paper: "#fcfbf7", font: "serif" },
@@ -84,4 +80,27 @@ export function moveBlock(items, id, by) {
   const next = items.slice()
   next.splice(to, 0, ...next.splice(from, 1))
   return next
+}
+export const supportsColumns = (kind) => ["hero", "about", "text", "photo", "columns"].includes(kind)
+export const columnsOf = (block) => (block.cells?.length ? block.cells : [{ id: "main" }])
+export function addColumn(block, side) {
+  const cells = columnsOf(block)
+  if (!supportsColumns(block.kind) || cells.length >= 4) return block
+  const column = { id: uid(), title: "Nueva columna", body: "" }
+  return { ...block, cells: side === "left" ? [column, ...cells] : [...cells, column] }
+}
+export function columnsAcross(block, device) {
+  const style = { ...block.style, ...block.style?.[device] }
+  const count = columnsOf(block).length
+  const across =
+    block.style?.[device]?.across ??
+    (device === "mobile" ? 1 : device === "tablet" ? Math.min(count, 2) : style.across)
+  return Math.min(count, Math.max(1, Number(across) || count))
+}
+export function columnLayout(block, device) {
+  const style = { ...block.style, ...block.style?.[device] }
+  return {
+    gridTemplateColumns: "repeat(" + columnsAcross(block, device) + ",minmax(0,1fr))",
+    gap: (style.gap ?? 24) + "px",
+  }
 }

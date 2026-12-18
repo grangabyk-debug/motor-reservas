@@ -1,7 +1,7 @@
 "use client"
 import { useState, useEffect, useRef } from "react"
 import { SiteFrame, Icon } from "./SiteFrame"
-import { names, uid, moveBlock, picture } from "./siteProject.mjs"
+import { names, uid, moveBlock, picture, addColumn } from "./siteProject.mjs"
 import s from "./project.module.css"
 import WebsiteInspector from "./WebsiteInspector"
 
@@ -138,8 +138,15 @@ export default function WebsiteStudio(props) {
     jump(prev.active)
     mark(true)
   }
+  const [cell, choose] = useState("main")
+  function addSide(side) {
+    const next = addColumn(block, side)
+    modify({ cells: next.cells })
+    choose(side === "left" ? next.cells[0].id : next.cells.at(-1).id)
+    show("column")
+  }
   function insert(kind, copy) {
-    const row = copy
+    let row = copy
       ? { ...copy, id: uid() }
       : {
           id: uid(),
@@ -148,10 +155,12 @@ export default function WebsiteStudio(props) {
           body: "",
           style: {},
         }
+    if (!copy && kind === "columns") row = addColumn({ ...row, title: "Título" }, "right")
     const next = items.slice()
     next.splice(block ? items.indexOf(block) + 1 : items.length, 0, row)
     blocks(next)
-    pick(row.id, "content")
+    pick(row.id, kind === "columns" ? "column" : "content")
+    choose("main")
     scroll(row.id)
   }
   function newPage() {
@@ -202,7 +211,11 @@ export default function WebsiteStudio(props) {
       <button title="Subir" disabled={b === items[0]} onClick={() => blocks(moveBlock(items, b.id, -1))}>
         ↑
       </button>
-      <button title="Bajar" disabled={b === items.at(-1)} onClick={() => blocks(moveBlock(items, b.id, 1))}>
+      <button
+        title="Bajar"
+        disabled={b === items.at(-1)}
+        onClick={() => blocks(moveBlock(items, b.id, 1))}
+      >
         ↓
       </button>
       <Btn
@@ -242,7 +255,13 @@ export default function WebsiteStudio(props) {
         </div>
         <div className={s.devices}>
           {devices.map(([id, label]) => (
-            <Btn key={id} title={label} icon={id} aria-pressed={device === id} onClick={() => deviceTo(id)} />
+            <Btn
+              key={id}
+              title={label}
+              icon={id}
+              aria-pressed={device === id}
+              onClick={() => deviceTo(id)}
+            />
           ))}
         </div>
         <div>
@@ -348,6 +367,12 @@ export default function WebsiteStudio(props) {
             selected={selection}
             tools={tools}
             onPick={pick}
+            activeCell={panel === "column" ? cell : null}
+            onCell={(id, key) => {
+              pick(id, "column")
+              choose(key)
+            }}
+            onAddSide={addSide}
           />
         </div>
         {!preview && panel && (
@@ -355,6 +380,7 @@ export default function WebsiteStudio(props) {
             <div>
               <small>
                 {page.name} › {block ? names[block.kind] : "Sitio web"}
+                {panel === "column" ? " › Columna" : ""}
               </small>
               <Btn
                 icon="close"
@@ -369,6 +395,8 @@ export default function WebsiteStudio(props) {
             <WebsiteInspector
               {...{
                 panel,
+                cell,
+                choose,
                 show,
                 project,
                 data,

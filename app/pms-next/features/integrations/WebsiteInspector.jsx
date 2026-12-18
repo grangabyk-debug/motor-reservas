@@ -1,5 +1,6 @@
+import ColumnInspector from "./ColumnInspector"
 import { Icon } from "./SiteFrame"
-import { names, uid, picture } from "./siteProject.mjs"
+import { names, uid, moveBlock, supportsColumns } from "./siteProject.mjs"
 import s from "./project.module.css"
 const fonts = [
   ["serif", "Clásica"],
@@ -34,6 +35,8 @@ function Field({ label, value, change, type = "text", options, ...rest }) {
 }
 export default function WebsiteInspector({
   panel,
+  cell,
+  choose,
   show,
   project,
   data,
@@ -82,7 +85,18 @@ export default function WebsiteInspector({
       ))}
     </div>
   )
-  const widgets = ["text", "photo", "about", "rooms", "gallery", "booking", "blog", "contact", "hero"]
+  const widgets = [
+    "columns",
+    "text",
+    "photo",
+    "about",
+    "rooms",
+    "gallery",
+    "booking",
+    "blog",
+    "contact",
+    "hero",
+  ]
   const visible = (b) => b.kind !== "booking" || data.booking_enabled
   switch (panel) {
     case "pages":
@@ -139,12 +153,21 @@ export default function WebsiteInspector({
           {items.filter(visible).map((b, i) => (
             <button
               key={b.id}
+              draggable
+              onDragStart={(e) => e.dataTransfer.setData("application/x-section", b.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault()
+                const id = e.dataTransfer.getData("application/x-section"),
+                  from = items.findIndex((x) => x.id === id)
+                if (from >= 0 && id !== b.id) blocks(moveBlock(items, id, items.indexOf(b) - from))
+              }}
               onClick={() => {
                 pick(b.id)
                 scroll(b.id)
               }}
             >
-              {i + 1} · {names[b.kind]}
+              ⠿ {i + 1} · {names[b.kind]}
             </button>
           ))}
         </>
@@ -276,6 +299,12 @@ export default function WebsiteInspector({
           })}
         </>
       )
+    case "column":
+      return (
+        block && (
+          <ColumnInspector {...{ block, cell, choose, modify, device, styleChange, Field, gallery }} />
+        )
+      )
     case "content":
       return (
         block && (
@@ -288,7 +317,8 @@ export default function WebsiteInspector({
             {block.kind !== "booking" && (
               <Field label="Texto" type="area" value={block.body} change={(body) => modify({ body })} />
             )}
-            {["hero", "text", "photo", "about"].includes(block.kind) && gallery((image) => modify({ image }))}
+            {["hero", "text", "photo", "about"].includes(block.kind) &&
+              gallery((image) => modify({ image }))}
             {block.kind === "booking" && canBook && (
               <button onClick={() => exit("engine")}>Configurar motor</button>
             )}
@@ -301,6 +331,16 @@ export default function WebsiteInspector({
       return (
         block && (
           <>
+            {supportsColumns(block.kind) && (
+              <button
+                onClick={() => {
+                  choose("main")
+                  show("column")
+                }}
+              >
+                Editar columnas
+              </button>
+            )}
             <details open>
               <summary>Distribución</summary>
               <div className={s.align}>
@@ -326,7 +366,12 @@ export default function WebsiteInspector({
             </details>
             <details>
               <summary>Estilo y colores</summary>
-              {change("Color del texto", "color", "color", block.kind === "hero" ? "#ffffff" : theme.primary)}
+              {change(
+                "Color del texto",
+                "color",
+                "color",
+                block.kind === "hero" ? "#ffffff" : theme.primary,
+              )}
               {block.kind === "hero"
                 ? change("Oscurecer imagen", "shade", "range", 32, {
                     min: 0,
@@ -382,8 +427,9 @@ export default function WebsiteInspector({
     default:
       return (
         <p>
-          Seleccioná un bloque para editarlo. Los cambios de escritorio se aplican a todos los dispositivos.
-          En tablet y celular podés personalizar el diseño. Guardá el borrador antes de salir del PMS.
+          Seleccioná un bloque para editarlo. Los cambios de escritorio se aplican a todos los
+          dispositivos. En tablet y celular podés personalizar el diseño. Guardá el borrador antes de
+          salir del PMS.
         </p>
       )
   }

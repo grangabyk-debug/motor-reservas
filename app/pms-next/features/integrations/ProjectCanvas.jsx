@@ -1,6 +1,13 @@
 "use client"
 import { useState, useEffect } from "react"
-import { fonts, blockStyle, picture } from "./siteProject.mjs"
+import {
+  fonts,
+  blockStyle,
+  picture,
+  columnLayout,
+  columnsOf,
+  supportsColumns,
+} from "./siteProject.mjs"
 import BookingEngine from "../../../book/[slug]/BookingEngine"
 import c from "./projectCanvas.module.css"
 
@@ -142,6 +149,9 @@ export default function ProjectCanvas({
   editing = false,
   selected,
   onPick,
+  activeCell,
+  onCell,
+  onAddSide,
   tools,
 }) {
   const [current, setCurrent] = useState("inicio"),
@@ -210,19 +220,66 @@ export default function ProjectCanvas({
     </>
   )
   function content(b) {
+    if (supportsColumns(b.kind)) {
+      const hero = b.kind === "hero",
+        background = b.image || data.hero_url || photos[0],
+        list = columnsOf(b),
+        active = editing && selected === b.id
+      return (
+        <>
+          {hero && background && <img src={background} alt="" />}
+          <div className={c.columns} style={columnLayout(b, device)}>
+            {list.map((col) => {
+              const main = col.id === "main",
+                item = main ? b : col
+              return (
+                <div
+                  key={col.id}
+                  className={c.cell}
+                  data-cell={col.id}
+                  data-selected={active && activeCell === col.id}
+                  style={blockStyle(col, device)}
+                >
+                  {hero && main ? (
+                    <>
+                      <h1>{b.title || name}</h1>
+                      {b.body && <p>{b.body}</p>}
+                    </>
+                  ) : (
+                    <>
+                      {item.image && (
+                        <img src={item.image} alt={item.title || ""} />
+                      )}
+                      {heading(item)}
+                    </>
+                  )}
+                </div>
+              )
+            })}
+            {active &&
+              list.length < 4 &&
+              ["left", "right"].map((side, i) => (
+                <button
+                  type="button"
+                  data-tools=""
+                  key={side}
+                  aria-label={
+                    i
+                      ? "Agregar columna a la derecha"
+                      : "Agregar columna a la izquierda"
+                  }
+                  className={c.plus}
+                  style={{ [side]: -13 }}
+                  onClick={() => onAddSide(side)}
+                >
+                  +
+                </button>
+              ))}
+          </div>
+        </>
+      )
+    }
     switch (b.kind) {
-      case "hero":
-        return (
-          <>
-            {(b.image || data.hero_url || photos[0]) && (
-              <img src={b.image || data.hero_url || photos[0]} alt="" />
-            )}
-            <div>
-              <h1>{b.title || name}</h1>
-              {b.body && <p>{b.body}</p>}
-            </div>
-          </>
-        )
       case "booking":
         return <Finder data={data} block={b} preview={preview} />
       case "rooms":
@@ -362,7 +419,13 @@ export default function ProjectCanvas({
             if (editing && !e.target.closest("[data-tools]")) {
               e.preventDefault()
               e.stopPropagation()
-              onPick(b.id)
+              const cell = e.target.closest("[data-cell]")
+              if (
+                cell &&
+                (b.cells?.length > 1 || (activeCell && selected === b.id))
+              )
+                onCell(b.id, cell.dataset.cell)
+              else onPick(b.id)
             }
           }}
         >

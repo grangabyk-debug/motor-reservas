@@ -50,3 +50,19 @@ test('Moving a block preserves undo state and mobile overrides leave desktop unc
  assert.equal(blockStyle(blocks[0],'mobile').textAlign,'left')
  assert.equal(blockStyle(blocks[0],'desktop').textAlign,'right')
 })
+
+import {addColumn,columnsAcross,columnsOf} from '../app/pms-next/features/integrations/siteProject.mjs'
+test('Website columns retain existing content, respect device layout and do not split the booking widget',()=>{
+ const hero={kind:"hero",title:"Monte",image:"photo.webp"}
+ let next=addColumn(hero,"left")
+ assert.equal(next.cells[1].id,"main")
+ assert.equal(columnsOf(hero).length,1)
+ for(let i=0;i<5;i++)next=addColumn(next,"right")
+ assert.equal(next.cells.length,4)
+ assert.equal(next.image,hero.image)
+ assert.equal(next.title,hero.title)
+ assert.deepEqual(["desktop","tablet","mobile"].map(d=>columnsAcross(next,d)),[4,2,1])
+ assert.equal(columnsAcross({...next,style:{mobile:{across:2}}},"mobile"),2)
+ const booking={kind:"booking"}
+ assert.equal(addColumn(booking,"right"),booking)
+})
