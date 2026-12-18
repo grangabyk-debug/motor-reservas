@@ -12,6 +12,6 @@
 /* Feriados visibles sin aumentar la altura de la matriz ni competir con la fecha actual. */
 .matrix thead th[data-special="holiday"]{background:color-mix(in srgb,#e5ad42 18%,var(--panelSolid));box-shadow:inset 0 3px 0 #c38d32}
 .matrix thead th[data-special="long"],.matrix thead th[data-special="eve"]{background:color-mix(in srgb,#e5ad42 9%,var(--panelSolid));box-shadow:inset 0 2px 0 #d6b46e}
-.matrix thead th[data-special] .daySignal{font-size:9px;font-weight:750;color:var(--text);line-height:1.2;padding:2px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.matrix thead th[data-special] .daySignal{font-size:10px;font-weight:750;color:var(--text);line-height:1.2;padding:2px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .page .specialNotice{background:color-mix(in srgb,#e5ad42 11%,var(--panelSolid));border-color:color-mix(in srgb,#c38d32 38%,var(--line));max-width:270px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:650}
 .page .specialNotice span{color:var(--accentText,var(--accent))}
