@@ -36,7 +36,7 @@ Deno.serve(async (req:Request)=>{
       if(payload?.errors) throw Error("provider")
       return payload
     }
-    await runSync(job,rpc,request,report)
+    await runSync({...job,queue:true},rpc,request,report)
   } catch(e) {
     const message=e instanceof Error ? e.message : ""
     report.error=/^(http_\d{3}|rpc_\d{3}|credentials|timeout|provider|channels|plan_count|mapping|ownership|plan|date_range|inventory|price|readback|size|warning|feed)$/.test(message)?message:"sync"
