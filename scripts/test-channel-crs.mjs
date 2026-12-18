@@ -24,7 +24,7 @@ test("Only deliberately labelled CRS samples can enter the closed staging trial"
    ["ABB", "AirBNB"],
    ["EXP", "Expedia"],
    ["AGO", "Agoda"],
-   ["CTP", "CTrip"],
+   ["CTP", "Ctrip"], // Booking CRS spelling, distinct from the CTrip adapter
    ["HWL", "Hostelworld"],
    ["WEB", "WebBeds"],
    ["HOP", "Hopper"],
