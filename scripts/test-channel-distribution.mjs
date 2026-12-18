@@ -67,3 +67,15 @@ test("Standard hotel rate preserves alphanumeric identifiers and fixed discounts
  assert.equal(plan.settings.rate_plan_code,"44A")
  assert.deepEqual(plan.settings.derived_option.rate,[["decrease_by_amount","2.50"]])
 })
+import {suggestMapping} from "../lib/channelMapping.mjs"
+test("Capacity suggestions require an exact unique match and apply no markup",()=>{
+ const eligible=[{id:"d",adults:2},{id:"t",adults:3},{id:"f",adults:4}]
+ const rooms=[4,1,3,2].map(n=>({id:n,rates:[{id:n*2,occupancies:[n],title:"Standard"}]}))
+ const rows=suggestMapping(eligible,{rooms})
+ assert.deepEqual(rows.d,{room:"2",plan:"4",occupancy:2,adjust:{unit:"+%",amount:"0"}})
+ assert.equal(rows.f.room,"4")
+ assert.equal(rows.t.room,"3")
+ assert.equal(suggestMapping(eligible,{rooms:rooms.slice(1)}),null)
+ assert.equal(suggestMapping(eligible,{rooms:[...rooms,rooms[0]]}),null)
+ assert.equal(suggestMapping([...eligible,{adults:2,id:"x"}],{rooms}),null)
+})

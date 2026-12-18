@@ -1,3 +1,4 @@
+import {suggestMapping} from "../../../../lib/channelMapping.mjs"
 import { Selection, remoteRoom, remotePlan } from "./ChannelSelection"
 import { useState, useEffect, useRef } from "react"
 import { info } from "./ChannelDirectory"
@@ -60,14 +61,15 @@ export default function ChannelSetup({
   const booking = item.code === "BDC",
     eligible = rooms.filter((r) => r.count > 0)
   const checked = useRef(false)
-  async function check(value) {
+  async function check(value,review=false) {
     const result = await mapping({ action: "inspect", hotel: value, user, password })
     if (!result) return
     id(result.hotel)
     receive(result)
     select(result.currency || currency)
-    set({})
-    go(2)
+    const suggested = review ? suggestMapping(eligible,result) : null
+    set(suggested||{})
+    go(suggested?5:2)
   }
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_VERCEL_ENV !== "preview" || !booking || channel || !canManage || checked.current) return
@@ -76,7 +78,7 @@ export default function ChannelSetup({
     checked.current = true
     id(example)
     go(1)
-    check(example)
+    check(example,new URLSearchParams(location.search).get('review')==='1')
   }, [])
   const update = (r, values) => set({ ...data, [r.id]: { ...data[r.id], ...values } })
   const mapped = eligible.filter((r) => data[r.id]?.room?.trim())
@@ -130,7 +132,7 @@ export default function ChannelSetup({
   const summary = (
     <div className={s.info}>
       <b>
-        Resumen · {item.name} {hotel} · {money}
+        Revisá los vínculos antes de guardar · {item.name} {hotel} · {money}
       </b>
       {mapped.map((r) => (
         <p key={r.id}>
