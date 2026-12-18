@@ -13,6 +13,7 @@ export function moduleAllowed(snapshot,code){
   if(["automations","keys_access"].includes(code))return false;
   if(!snapshot||snapshot.error||snapshot.resolved_modules?.[code]!==true)return false;
   if(snapshot.subscription&&!launchSubscriptionActive(snapshot.subscription))return false;
+  if(["booking_engine","website_booking"].includes(code)&&(!isLaunchSubscription(snapshot.subscription)||snapshot.resolved_modules.core_pms!==true))return false;
   if(LAUNCH_PLAN.modules.includes(code))return true;
   // Base and legacy properties only receive explicit extras, never legacy wildcard access.
   if(!snapshot.subscription||isLaunchSubscription(snapshot.subscription)){

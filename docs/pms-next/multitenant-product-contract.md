@@ -127,3 +127,6 @@ Por indicación de Gabriel, en modo claro el lateral principal conserva el azul 
 
 ## Punto 14 · 17/12/2026 · Staging
 La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Integraciones se incluye en Starter. Llaves y accesos queda en preparación. Cada producto incluye sus automatizaciones. Starter permite cambiar de propiedad y los informes consolidados requieren Inteligencia avanzada. Hay 8 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.
+
+### Sitio y Motor · 18/12/2026
+Los dos adicionales requieren Starter vigente (base activa, prueba o gracia dentro de plazo) y su propio permiso. Una propiedad sin suscripción no habilita ninguno aunque conserve permisos históricos. La web sin motor permite consultas y el motor sin web conserva su enlace. Con ambos, el sitio administrado integra calendario, búsqueda, tarifas, selección por categoría y confirmación sin redirección. Respetar las secciones desactivadas y las preferencias del establecimiento.

@@ -11,7 +11,7 @@ const extras=["booking_engine","channel_manager","arca","ai","revenue","guest_cr
 const snapshot=(enabled,subscription=null)=>({subscription,resolved_modules:Object.fromEntries([...base,...extras].map(m=>[m,enabled.includes(m)])),entitlements:enabled.map(feature_code=>({feature_code,enabled:true}))});
 const flag=s=>({__modules:resolveCommercial(s).modules,guest_requests:true});
 test("Durazno legacy wildcard does not grant extras; preserves exact basic menu",()=>{const f=flag({...snapshot([...base,...extras]),entitlements:[]});const allowed=nav.getAllowedViews("owner",f);assert.deepEqual(new Set(allowed),new Set(menu.PUBLIC_LAUNCH_VIEWS));assert.equal(menu.publicMenuGroups(allowed).flatMap(g=>g.items).length,16);assert.equal(nav.canOpenView("owner","channelmanager",f),false)});
-test("Aurora sees all mapped workspaces with explicit grants",()=>{const f=flag(snapshot([...base,...extras]));const allowed=nav.getAllowedViews("owner",f);assert.equal(allowed.length,nav.ALL_VIEWS.length-1);assert.equal(nav.canOpenView("owner","integrationapi",f),false);assert.equal(menu.publicMenuGroups(allowed).flatMap(g=>g.items).length,18);assert.ok(menu.publicMenuGroups(allowed).flatMap(g=>g.items).some(i=>i.id==="channelmanager"));assert.equal(nav.canOpenView("housekeeping","channelmanager",f),false)});
+test("Aurora sees all mapped workspaces with explicit grants",()=>{const f=flag(snapshot([...base,...extras],{plan_code:"base",status:"active"}));const allowed=nav.getAllowedViews("owner",f);assert.equal(allowed.length,nav.ALL_VIEWS.length-1);assert.equal(nav.canOpenView("owner","integrationapi",f),false);assert.equal(menu.publicMenuGroups(allowed).flatMap(g=>g.items).length,18);assert.ok(menu.publicMenuGroups(allowed).flatMap(g=>g.items).some(i=>i.id==="channelmanager"));assert.equal(nav.canOpenView("housekeeping","channelmanager",f),false)});
 test("every combination of base and optional module grants preserves base and respects roles",()=>{for(let i=0;i<(1<<extras.length);i++){const enabled=[...base,...extras.filter((_,j)=>i&(1<<j))];const f=flag(snapshot(enabled,{plan_code:"base",status:"active"}));for(const role of Object.keys(nav.ROLE_VIEWS)){const allowed=nav.getAllowedViews(role,f);const expected=nav.ROLE_VIEWS[role].filter(id=>id!=="integrationapi"&&enabled.includes(nav.VIEW_MODULES[id])&&(id!=="integrationpayments"||enabled.includes("finance")));assert.deepEqual(new Set(allowed),new Set(expected));for(const item of menu.publicMenuGroups(allowed).flatMap(g=>g.items))assert.ok(allowed.includes(menu.menuDestination(item.id,allowed)));}assert.ok(menu.PUBLIC_LAUNCH_VIEWS.every(id=>nav.canOpenView("owner",id,f)));}});
 test("expired subscription, missing snapshot, and custom roles never bypass entitlements",()=>{assert.equal(nav.getAllowedViews("owner",{}).length,0);const f=flag(snapshot([...base,...extras],{plan_code:"base",status:"trialing",trial_ends_at:"2000-01-01"}));assert.equal(nav.getAllowedViews("owner",f).length,0);assert.equal(nav.canOpenView("reception","channelmanager",flag(snapshot(base)),{reception:["channelmanager","reservations"]}),false);assert.equal(menu.publicNotificationAllowed({target:"maintenance"},menu.PUBLIC_LAUNCH_VIEWS),true);assert.equal(menu.publicNotificationAllowed({target:"reservation"},menu.PUBLIC_LAUNCH_VIEWS),true)});
 
@@ -63,4 +63,15 @@ test("Starter can change property, but CRM, reporting and OlivIA Pro require sep
   assert.equal(views([]).includes(view),false)
   assert.equal(views([code]).includes(view),true)
  }
+})
+
+test("Web y Motor exigen Starter vigente incluso con permisos adicionales anteriores",()=>{
+ for (const subscription of [null,{plan_code:"base",status:"cancelled"},{plan_code:"otro",status:"active"}]){
+  const enabled=flag(snapshot([...base,...extras],subscription)).__modules
+  assert.equal(enabled.booking_engine,false)
+  assert.equal(enabled.website_booking,false)
+ }
+ const noCore=flag(snapshot(extras,{plan_code:"base",status:"active"})).__modules
+ assert.equal(noCore.booking_engine,false)
+ assert.equal(noCore.website_booking,false)
 })

@@ -34,6 +34,7 @@ function Field({ label, value, change, type = "text", options, ...rest }) {
   )
 }
 export default function WebsiteInspector({
+  changeSettings,
   panel,
   cell,
   choose,
@@ -301,9 +302,7 @@ export default function WebsiteInspector({
       )
     case "column":
       return (
-        block && (
-          <ColumnInspector {...{ block, cell, choose, modify, device, styleChange, Field, gallery }} />
-        )
+        block && <ColumnInspector {...{ block, cell, choose, modify, device, styleChange, Field, gallery }} />
       )
     case "content":
       return (
@@ -317,10 +316,49 @@ export default function WebsiteInspector({
             {block.kind !== "booking" && (
               <Field label="Texto" type="area" value={block.body} change={(body) => modify({ body })} />
             )}
-            {["hero", "text", "photo", "about"].includes(block.kind) &&
-              gallery((image) => modify({ image }))}
+            {["hero", "text", "photo", "about"].includes(block.kind) && gallery((image) => modify({ image }))}
             {block.kind === "booking" && canBook && (
-              <button onClick={() => exit("engine")}>Configurar motor</button>
+              <>
+                <details open>
+                  <summary>Reservas en la web</summary>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={site.floating_booking_enabled !== false}
+                      onChange={(e) => changeSettings({ floating_booking_enabled: e.target.checked })}
+                    />{" "}
+                    Mostrar botón flotante
+                  </label>
+                  {site.floating_booking_enabled !== false && (
+                    <>
+                      <Field
+                        label="Texto del botón flotante"
+                        maxLength={40}
+                        value={site.floating_booking_label ?? "Reservar"}
+                        change={(floating_booking_label) => changeSettings({ floating_booking_label })}
+                      />
+                      <Field
+                        label="Posición del botón"
+                        options={[
+                          ["bottom_right", "Abajo a la derecha"],
+                          ["bottom_left", "Abajo a la izquierda"],
+                        ]}
+                        value={site.floating_booking_position || "bottom_right"}
+                        change={(floating_booking_position) => changeSettings({ floating_booking_position })}
+                      />
+                    </>
+                  )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={block.promotions !== false}
+                      onChange={(e) => modify({ promotions: e.target.checked })}
+                    />{" "}
+                    Mostrar promociones públicas
+                  </label>
+                </details>
+                <button onClick={() => exit("engine")}>Configurar motor</button>
+              </>
             )}
             {block.kind === "blog" && <button onClick={() => show("blog")}>Editar entradas</button>}
             <button onClick={() => show("media")}>Biblioteca de contenido</button>
@@ -366,12 +404,7 @@ export default function WebsiteInspector({
             </details>
             <details>
               <summary>Estilo y colores</summary>
-              {change(
-                "Color del texto",
-                "color",
-                "color",
-                block.kind === "hero" ? "#ffffff" : theme.primary,
-              )}
+              {change("Color del texto", "color", "color", block.kind === "hero" ? "#ffffff" : theme.primary)}
               {block.kind === "hero"
                 ? change("Oscurecer imagen", "shade", "range", 32, {
                     min: 0,
@@ -427,9 +460,8 @@ export default function WebsiteInspector({
     default:
       return (
         <p>
-          Seleccioná un bloque para editarlo. Los cambios de escritorio se aplican a todos los
-          dispositivos. En tablet y celular podés personalizar el diseño. Guardá el borrador antes de
-          salir del PMS.
+          Seleccioná un bloque para editarlo. Los cambios de escritorio se aplican a todos los dispositivos. En
+          tablet y celular podés personalizar el diseño. Guardá el borrador antes de salir del PMS.
         </p>
       )
   }

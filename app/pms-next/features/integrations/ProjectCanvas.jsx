@@ -1,13 +1,7 @@
 "use client"
 import { useState, useEffect } from "react"
-import {
-  fonts,
-  blockStyle,
-  picture,
-  columnLayout,
-  columnsOf,
-  supportsColumns,
-} from "./siteProject.mjs"
+import { fonts, blockStyle, picture, columnLayout, columnsOf, supportsColumns } from "./siteProject.mjs"
+import { publicPromotions, categoryOffers } from "./webOffers.mjs"
 import BookingEngine from "../../../book/[slug]/BookingEngine"
 import c from "./projectCanvas.module.css"
 
@@ -19,125 +13,6 @@ function date(offset) {
     String(d.getMonth() + 1).padStart(2, "0"),
     String(d.getDate()).padStart(2, "0"),
   ].join("-")
-}
-function Finder({ data, preview, block }) {
-  const [adults, setAdults] = useState(2),
-    [ages, setAges] = useState([]),
-    [search, setSearch] = useState(null),
-    [arrival, setArrival] = useState(date(0))
-  const counter = (label, value, change, min, max) => (
-    <div>
-      <strong>{label}</strong>
-      <div className={c.count}>
-        <button
-          type="button"
-          aria-label={"Restar " + label}
-          disabled={value <= min}
-          onClick={() => change(value - 1)}
-        >
-          −
-        </button>
-        {value}
-        <button
-          type="button"
-          aria-label={"Sumar " + label}
-          disabled={value >= max}
-          onClick={() => change(value + 1)}
-        >
-          +
-        </button>
-      </div>
-    </div>
-  )
-  return (
-    <>
-      <form
-        className={c.finder}
-        onSubmit={(e) => {
-          e.preventDefault()
-          const out = e.currentTarget.elements.departure
-          if (out.value <= arrival) {
-            out.setCustomValidity("La salida debe ser posterior al ingreso.")
-            out.reportValidity()
-            return
-          }
-          setSearch({
-            checkIn: arrival,
-            checkOut: out.value,
-            guests: adults + ages.length,
-            ages: ages.map((n) => Number(n) * 12),
-          })
-        }}
-      >
-        <label>
-          Entrada
-          <input
-            required
-            type="date"
-            min={date(0)}
-            value={arrival}
-            onChange={(e) => {
-              setArrival(e.target.value)
-              e.target.form.elements.departure.setCustomValidity("")
-            }}
-          />
-        </label>
-        <label>
-          Salida
-          <input
-            required
-            name="departure"
-            type="date"
-            min={arrival}
-            defaultValue={date(1)}
-            onChange={(e) => e.target.setCustomValidity("")}
-          />
-        </label>
-        {counter("Adultos", adults, setAdults, 1, 20 - ages.length)}
-        {counter(
-          "Menores",
-          ages.length,
-          (n) => setAges(Array.from({ length: n }, (_, i) => ages[i] ?? "")),
-          0,
-          20 - adults,
-        )}
-        <button className={c.cta}>{block.title || "Reservar"}</button>
-        {ages.map((a, i) => (
-          <label key={i}>
-            Edad del menor {i + 1}
-            <select
-              required
-              value={a}
-              onChange={(e) =>
-                setAges(ages.map((v, j) => (i === j ? e.target.value : v)))
-              }
-            >
-              <option value="">Elegir edad</option>
-              {Array.from({ length: 18 }, (_, n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </form>
-      {search &&
-        (preview ? (
-          <p role="status">
-            Vista previa · {search.guests} huéspedes · {search.checkIn} —{" "}
-            {search.checkOut}
-          </p>
-        ) : (
-          <BookingEngine
-            embedded
-            key={JSON.stringify(search)}
-            slug={data.slug}
-            initialSearch={search}
-          />
-        ))}
-    </>
-  )
 }
 export default function ProjectCanvas({
   viewport,
@@ -158,16 +33,9 @@ export default function ProjectCanvas({
     [measured, setDevice] = useState("desktop"),
     [expanded, expand] = useState(false)
   useEffect(() => {
-    const host =
-      document.getElementById("site-preview")?.contentWindow || window
+    const host = document.getElementById("site-preview")?.contentWindow || window
     const resize = () =>
-      setDevice(
-        host.innerWidth < 600
-          ? "mobile"
-          : host.innerWidth < 960
-            ? "tablet"
-            : "desktop",
-      )
+      setDevice(host.innerWidth < 600 ? "mobile" : host.innerWidth < 960 ? "tablet" : "desktop")
     resize()
     host.addEventListener("resize", resize)
     return () => host.removeEventListener("resize", resize)
@@ -185,14 +53,26 @@ export default function ProjectCanvas({
     theme = project.theme,
     photos = (data.gallery || []).map(picture).filter(Boolean),
     name = data.name || data.display_name
+  const [request, requestType] = useState(null)
+  const [inventory, report] = useState(null)
+  useEffect(() => {
+    if (!inventory) return
+    const timer = setTimeout(() => report(null), 120000)
+    return () => clearTimeout(timer)
+  }, [inventory])
   const canBook = !!data.booking_enabled
-  const blocks = page.blocks.filter(
-    (b) => !b.hidden && (canBook || b.kind !== "booking"),
-  )
-  const anchor = canBook ? "booking" : "contact",
-    target = pages.find((p) =>
-      p.blocks.some((b) => !b.hidden && b.kind === anchor),
-    )
+  const blocks = page.blocks.filter((b) => !b.hidden && (canBook || b.kind !== "booking"))
+  const anchor =
+      canBook && pages.some((p) => p.blocks.some((b) => !b.hidden && b.kind === "booking"))
+        ? "booking"
+        : "contact",
+    target = pages.find((p) => p.blocks.some((b) => !b.hidden && b.kind === anchor))
+  const booking = canBook && target?.blocks.find((b) => b.kind === "booking" && !b.hidden)
+  const offers = booking?.promotions === false ? [] : publicPromotions(data, date(0))
+  function reserveType(type) {
+    requestType({ type })
+    visit(target, anchor)
+  }
   function visit(p, id) {
     expand(false)
     if (go) go(p.id)
@@ -201,16 +81,14 @@ export default function ProjectCanvas({
       history.replaceState(null, "", "#" + p.id)
     }
     requestAnimationFrame(() => {
-      const doc = go
-        ? document.getElementById("site-preview")?.contentDocument
-        : document
+      const doc = go ? document.getElementById("site-preview")?.contentDocument : document
       const el = doc?.getElementById(id || "site-top")
       el?.scrollIntoView({ block: "start" })
     })
   }
   const reserve = target ? (
     <button className={c.cta} onClick={() => visit(target, anchor)}>
-      {canBook ? "Reservar" : "Consultar"}
+      {booking ? "Reservar" : "Consultar"}
     </button>
   ) : null
   const heading = (b) => (
@@ -247,9 +125,7 @@ export default function ProjectCanvas({
                     </>
                   ) : (
                     <>
-                      {item.image && (
-                        <img src={item.image} alt={item.title || ""} />
-                      )}
+                      {item.image && <img src={item.image} alt={item.title || ""} />}
                       {heading(item)}
                     </>
                   )}
@@ -263,11 +139,7 @@ export default function ProjectCanvas({
                   type="button"
                   data-tools=""
                   key={side}
-                  aria-label={
-                    i
-                      ? "Agregar columna a la derecha"
-                      : "Agregar columna a la izquierda"
-                  }
+                  aria-label={i ? "Agregar columna a la derecha" : "Agregar columna a la izquierda"}
                   className={c.plus}
                   style={{ [side]: -13 }}
                   onClick={() => onAddSide(side)}
@@ -281,23 +153,88 @@ export default function ProjectCanvas({
     }
     switch (b.kind) {
       case "booking":
-        return <Finder data={data} block={b} preview={preview} />
+        return (
+          <>
+            {offers.length > 0 && b.promotions !== false && (
+              <div className={c.cards}>
+                {offers.map((v) => (
+                  <article key={v.id}>
+                    {v.image_url && <img src={v.image_url} alt="" />}
+                    <h3>{v.name}</h3>
+                    <p>{v.description}</p>
+                    <small>{v.commercial_conditions}</small>
+                    {v.room_type && data.website_room_types?.some((r) => r.name === v.room_type) && (
+                      <button className={c.cta} onClick={() => reserveType(v.room_type)}>
+                        Ver categoría · {v.room_type}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+            <BookingEngine
+              embedded
+              previewConfig={preview ? data : null}
+              initialSearch={{ guests: 2 }}
+              slug={data.slug}
+              siteRequest={request}
+              siteLabel={b.title}
+              onInventory={report}
+            />
+          </>
+        )
       case "rooms":
         return (
           <>
             {heading(b)}
             <div className={c.cards}>
-              {(data.website_room_types || []).map((r, i) => (
-                <article key={r.name}>
-                  {photos.length > 0 && (
-                    <img src={photos[i % photos.length]} alt={r.name} />
-                  )}
-                  <h3>{r.name}</h3>
-                  <small>Hasta {r.capacity} personas</small>
-                  <p>{r.description}</p>
-                  {reserve}
-                </article>
-              ))}
+              {(data.website_room_types || [])
+                .filter((r) => data.room_type_rules?.[r.name]?.enabled !== false)
+                .map((r, i) => {
+                  const quote = booking && categoryOffers(inventory, r.name)
+                  return (
+                    <article key={r.name}>
+                      {photos.length > 0 && <img src={photos[i % photos.length]} alt={r.name} />}
+                      <h3>{r.name}</h3>
+                      <small>Hasta {r.capacity} personas</small>
+                      <p>{r.description}</p>
+                      {quote && (
+                        <div aria-live="polite">
+                          <small>
+                            {inventory.checkIn} → {inventory.checkOut} · {inventory.guests} personas
+                          </small>
+                          <p>
+                            {!quote.available
+                              ? "Sin disponibilidad"
+                              : quote.from == null
+                                ? "Disponible"
+                                : "Disponible desde " +
+                                  new Intl.NumberFormat("es-AR", {
+                                    style: "currency",
+                                    currency: inventory.currency,
+                                  }).format(quote.from)}
+                          </p>
+                          {booking?.promotions !== false && quote.plans.length > 0 && (
+                            <small>{quote.plans.join(" · ")}</small>
+                          )}
+                        </div>
+                      )}
+                      {booking ? (
+                        <button
+                          className={c.cta}
+                          aria-label={
+                            (quote && !quote.available ? "Cambiar fechas para " : "Reservar ") + r.name
+                          }
+                          onClick={() => reserveType(r.name)}
+                        >
+                          {quote && !quote.available ? "Cambiar fechas" : "Reservar"}
+                        </button>
+                      ) : (
+                        reserve
+                      )}
+                    </article>
+                  )
+                })}
             </div>
           </>
         )
@@ -334,12 +271,8 @@ export default function ProjectCanvas({
             <p>
               {name} {data.city}
             </p>
-            {data.contact_email && (
-              <a href={"mailto:" + data.contact_email}>{data.contact_email}</a>
-            )}{" "}
-            {data.contact_phone && (
-              <a href={"tel:" + data.contact_phone}>{data.contact_phone}</a>
-            )}
+            {data.contact_email && <a href={"mailto:" + data.contact_email}>{data.contact_email}</a>}{" "}
+            {data.contact_phone && <a href={"tel:" + data.contact_phone}>{data.contact_phone}</a>}
           </>
         )
       default:
@@ -370,11 +303,7 @@ export default function ProjectCanvas({
         <button className={c.brand} onClick={() => visit(pages[0])}>
           {data.logo_url ? <img alt={name} src={data.logo_url} /> : name}
         </button>
-        <button
-          className={c.mobile}
-          aria-label="Menú"
-          onClick={() => expand(!expanded)}
-        >
+        <button className={c.mobile} aria-label="Menú" onClick={() => expand(!expanded)}>
           ☰
         </button>
         <nav data-open={expanded}>
@@ -384,9 +313,7 @@ export default function ProjectCanvas({
             </button>
           ))}
           {blocks
-            .filter((b) =>
-              ["rooms", "about", "gallery", "blog", "contact"].includes(b.kind),
-            )
+            .filter((b) => ["rooms", "about", "gallery", "blog", "contact"].includes(b.kind))
             .map((b) => (
               <button key={b.id} onClick={() => visit(page, b.id)}>
                 {b.title}
@@ -395,6 +322,15 @@ export default function ProjectCanvas({
         </nav>
         {reserve}
       </header>
+      {booking && data.floating_booking_enabled !== false && (
+        <button
+          className={c.floatBook}
+          data-position={data.floating_booking_position}
+          onClick={() => visit(target, anchor)}
+        >
+          {data.floating_booking_label?.trim() || "Reservar"}
+        </button>
+      )}
       {blocks.map((b) => (
         <section
           id={["booking", "contact"].includes(b.kind) ? b.kind : b.id}
@@ -406,24 +342,18 @@ export default function ProjectCanvas({
           data-edit={editing}
           style={{
             ...blockStyle(b, device),
-            "--face":
-              fonts[b.style?.[device]?.font || b.style?.font] ||
-              fonts[theme.font],
+            "--face": fonts[b.style?.[device]?.font || b.style?.font] || fonts[theme.font],
           }}
           tabIndex={editing ? 0 : undefined}
           onKeyDown={(e) => {
-            if (editing && e.target === e.currentTarget && e.key === "Enter")
-              onPick(b.id)
+            if (editing && e.target === e.currentTarget && e.key === "Enter") onPick(b.id)
           }}
           onClickCapture={(e) => {
             if (editing && !e.target.closest("[data-tools]")) {
               e.preventDefault()
               e.stopPropagation()
               const cell = e.target.closest("[data-cell]")
-              if (
-                cell &&
-                (b.cells?.length > 1 || (activeCell && selected === b.id))
-              )
+              if (cell && (b.cells?.length > 1 || (activeCell && selected === b.id)))
                 onCell(b.id, cell.dataset.cell)
               else onPick(b.id)
             }

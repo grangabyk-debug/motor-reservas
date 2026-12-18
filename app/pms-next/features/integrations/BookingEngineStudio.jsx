@@ -79,6 +79,9 @@ export default function BookingEngineStudio(props) {
     name: draft.display_name,
     website_studio_config: site.studio_config,
     website_room_types: [...types.values()],
+    floating_booking_enabled:site.floating_booking_enabled,
+    floating_booking_label:site.floating_booking_label,
+    floating_booking_position:site.floating_booking_position,
     booking_enabled: canBook && !!draft.enabled,
   }
   const domain =

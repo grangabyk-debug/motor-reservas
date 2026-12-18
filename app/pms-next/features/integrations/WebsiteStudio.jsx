@@ -78,7 +78,7 @@ export default function WebsiteStudio(props) {
     const t = setTimeout(() => tell(""), 4800)
     return () => clearTimeout(t)
   }, [message])
-  const snapshot = () => ({ project, draft, active })
+  const snapshot = () => ({ project, draft, active,site })
   function remember() {
     mark(true)
     history((h) => [...h.slice(-39), snapshot()])
@@ -134,7 +134,7 @@ export default function WebsiteStudio(props) {
     to((l) => [...l, snapshot()])
     from(list.slice(0, -1))
     setDraft(prev.draft)
-    setProject(prev.project)
+    setWebsiteDraft(prev.site)
     jump(prev.active)
     mark(true)
   }
@@ -394,6 +394,7 @@ export default function WebsiteStudio(props) {
             <h3>{block ? names[block.kind] : rail.find(([key]) => key === panel)?.[1]}</h3>
             <WebsiteInspector
               {...{
+                changeSettings:values=>{remember();setWebsiteDraft(w=>({...w,...values}))},
                 panel,
                 cell,
                 choose,

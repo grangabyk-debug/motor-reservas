@@ -110,13 +110,13 @@ function Room({group,engine,cart,pick,money,nights,form,filter,slug,dates,curren
   {offers.length>1&&<button className={c.more} aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"Ocultar ofertas −":"Ver más tarifas ("+(offers.length-1)+") +"}</button>}
  </article>
 }
-export default function BookingFinder({engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,slug,selected,cart,remove,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
+export default function BookingFinder({siteLabel,siteMode,engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,slug,selected,cart,remove,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
  const [panel,setPanel]=useState(""),[draft,setDraft]=useState(null),[query,setQuery]=useState(""),[full,setFull]=useState(false)
  const anchor=useRef(null),dialog=useRef(null),opts=preferences(engine)
  const types=unique([...(engine.website_room_types||[]).map(t=>t.name),...rooms.map(t=>t.type)]).filter(t=>engine.room_type_rules?.[t]?.enabled!==false)
  const features=unique(types.flatMap(t=>category(engine,t).features)).sort((a,b)=>a.localeCompare(b,"es"))
  const count=filter.types.length+filter.features.length+Number(!!filter.order)
- const {matches,alternatives}=prioritizedRooms(engine,rooms,filter,form.guests)
+ const {matches,alternatives}=prioritizedRooms(engine,siteMode&&filter.types.length?rooms.filter(r=>filter.types.includes(r.type)):rooms,filter,form.guests)
  const groups=[...matches,...alternatives]
  function renderRoom(group){
    return <Room key={group.key} {...{group,engine,cart,pick,money,nights,form,filter,slug,dates,currency}}/>
@@ -175,12 +175,13 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
  }
  const split=cart.every(o=>o.net_total!=null&&o.tax_amount!=null&&Math.abs(Number(o.total)-Number(o.net_total)-Number(o.tax_amount))<.005)
  return <div className={c.finder} data-results={results}>
+  {siteMode&&filter.types.length>0&&<button type="button" className={c.link} onClick={()=>setFilter(f=>({...f,types:[]}))}>{filter.types.join(", ")} · Ver todas las categorías</button>}
   <fieldset className={c.bar} disabled={busy}>
    <button aria-haspopup="dialog" aria-expanded={panel==="dates"} onClick={e=>open("dates",e.currentTarget)}><SearchIcon name="dates"/>{dates}</button>
    {(opts.mode!=="hidden"||results)&&<button aria-haspopup="dialog" aria-expanded={panel==="guests"} onClick={e=>open("guests",e.currentTarget)}><SearchIcon name="guests"/>{guests}</button>}
    <button aria-haspopup="dialog" aria-expanded={panel==="code"} onClick={e=>open("code",e.currentTarget)}><SearchIcon name="code"/>{form.promoCode||"Código promocional"}</button>
    {(opts.types&&types.length>0||opts.features&&features.length>0||opts.sort)&&<button aria-haspopup="dialog" aria-expanded={panel==="filter"} onClick={e=>open("filter",e.currentTarget)}><SearchIcon name="filter"/>Filtros{count?" · "+count:""}</button>}
-   {!results?<button className={c.action} disabled={preview||nights<minStay} onClick={()=>search()}>{busy?"Buscando…":"Buscar"}</button>:<button className={c.link} onClick={editDates}>Nueva búsqueda</button>}
+   {!results?<button className={c.action} disabled={preview||nights<minStay} onClick={()=>search()}>{busy?"Buscando…":siteLabel||"Buscar"}</button>:<button className={c.link} onClick={editDates}>Nueva búsqueda</button>}
   </fieldset>
   <dialog className={c.dialog} data-panel={panel} ref={dialog} onClick={e=>{if(e.target===dialog.current){const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)setPanel("")}}} onCancel={()=>setPanel("")} aria-label={headings[panel]}>
    {panel==="dates"&&draft&&<BookingRateCalendar engine={engine} slug={slug} preview={preview}

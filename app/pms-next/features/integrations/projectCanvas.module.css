@@ -11,9 +11,9 @@
 .site * {
   box-sizing: border-box;
 }
-.site button,
-.site input,
-.site select {
+.site button:not(:where([data-booking-modern] *)),
+.site input:not(:where([data-booking-modern] *)),
+.site select:not(:where([data-booking-modern] *)) {
   font: inherit;
   color: inherit;
   background: transparent;
@@ -85,24 +85,24 @@
 .site > section[data-active="true"] {
   z-index: 4;
 }
-.site h1,
-.site h2,
-.site h3 {
+.site h1:not(:where([data-booking-modern] *)),
+.site h2:not(:where([data-booking-modern] *)),
+.site h3:not(:where([data-booking-modern] *)) {
   margin: 0;
   font-family: var(--face);
   font-weight: 400;
   line-height: 1.07;
 }
-.site h1 {
+.site h1:not(:where([data-booking-modern] *)) {
   font-size: var(--heading, clamp(42px, 6.5vw, 112px));
 }
-.site h2 {
+.site h2:not(:where([data-booking-modern] *)) {
   font-size: var(--heading, clamp(29px, 4.2vw, 72px));
 }
-.site h3 {
+.site h3:not(:where([data-booking-modern] *)) {
   font-size: 26px;
 }
-.site p {
+.site p:not(:where([data-booking-modern] *)) {
   max-width: 66ch;
   white-space: pre-line;
   margin: 0 auto;
@@ -132,9 +132,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(#06192750, transparent),
-    rgba(7, 17, 29, var(--overlay, 0.32));
+  background: linear-gradient(#06192750, transparent), rgba(7, 17, 29, var(--overlay, 0.32));
   z-index: -1;
 }
 .site > section[data-kind="hero"] p {
@@ -145,40 +143,6 @@
 .site > section[data-kind="booking"] {
   padding: 24px 5%;
   background: white;
-}
-.finder {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr) auto;
-  gap: 22px;
-  align-items: end;
-  text-align: left;
-}
-.finder strong,
-.finder label {
-  display: block;
-  font: 19px var(--face);
-}
-.finder input,
-.finder select,
-.count {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  height: 38px;
-  border-bottom: 1px solid;
-  font:
-    14px Arial,
-    sans-serif;
-}
-.count button {
-  font-size: 21px;
-  width: 30px;
-  height: 34px;
-}
-.count button:disabled {
-  opacity: 0.4;
 }
 .cards {
   display: grid;
@@ -208,12 +172,6 @@
   display: none;
 }
 @media (max-width: 800px) {
-  .finder {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .finder .cta {
-    grid-column: 1/-1;
-  }
   .nav {
     gap: 8px;
     flex-wrap: wrap;
@@ -246,20 +204,14 @@
   .cards {
     grid-template-columns: 1fr;
   }
-  .finder {
-    gap: 10px;
-  }
-  .finder input {
-    font-size: 12px;
-  }
   .site > section {
     padding: 38px 5%;
   }
   .site > section[data-kind="hero"] {
     min-height: 62vh;
   }
-  .site h1,
-  .site h2 {
+  .site h1:not(:where([data-booking-modern] *)),
+  .site h2:not(:where([data-booking-modern] *)) {
     font-size: min(11vw, var(--heading, 46px));
   }
 }
@@ -311,4 +263,27 @@
   width: 26px;
   font: 18px/1 Arial;
   z-index: 2;
+}
+.site .floatBook {
+  position: fixed;
+  z-index: 12;
+  right: 20px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  background: var(--brand);
+  color: white;
+  padding: 14px 24px;
+  border-radius: 28px;
+  max-width: calc(100vw - 40px);
+  box-shadow: 0 4px 18px #0003;
+  font-weight: 600;
+}
+.site .floatBook[data-position="bottom_left"] {
+  left: 20px;
+  right: auto;
+}
+.site:has([data-booking-modern] form) .floatBook {
+  display: none;
+}
+.site [data-booking-modern] {
+  text-align: left;
 }

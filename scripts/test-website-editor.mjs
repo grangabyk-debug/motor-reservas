@@ -66,3 +66,14 @@ test('Website columns retain existing content, respect device layout and do not 
  const booking={kind:"booking"}
  assert.equal(addColumn(booking,"right"),booking)
 })
+
+import {categoryOffers,publicPromotions} from '../app/pms-next/features/integrations/webOffers.mjs'
+test('El sitio muestra solo promociones públicas vigentes y ofertas para la categoría buscada',()=>{
+ const data={booking_enabled:true,vouchers:[{name:"Verano",valid_to:"2027-02-01"},{name:"Otra",visibility:{website:false}},{name:"Futura",valid_from:"2027-05-01"},{name:"Anterior",valid_to:"2026-09-01"}]}
+ assert.deepEqual(publicPromotions(data,"2026-12-18").map(v=>v.name),["Verano"])
+ assert.deepEqual(publicPromotions({...data,booking_enabled:false},"2026-12-18"),[])
+ const results={rooms:[{type:"Triple",total:840},{type:"Doble",total:400},{type:"Triple",total:740,rate_plan_id:1,rate_plan_name:"Escapada"}]}
+ assert.equal(categoryOffers(null,"Triple"),null)
+ assert.equal(categoryOffers(results,"Suite").available,false)
+ assert.deepEqual(categoryOffers(results,"Triple"),{available:true,from:740,plans:["Escapada"]})
+})

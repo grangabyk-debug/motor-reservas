@@ -40,3 +40,6 @@ Servicios y venta adicional sale del cotizador (13 propuestas pagas); el código
 
 ## Punto 14 · 17/12/2026 · Staging
 La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Integraciones se incluye en Starter. Llaves y accesos queda en preparación. Cada producto incluye sus automatizaciones. Starter permite cambiar de propiedad y los informes consolidados requieren Inteligencia avanzada. Hay 8 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.
+
+### Complementos de venta directa en staging
+Web y Motor requieren Starter vigente y se contratan por separado. Con ambos activos, el buscador del sitio integra el calendario del motor. Las fichas muestran disponibilidad y planes para las fechas consultadas. En Contenido del buscador se configura el botón flotante y la visibilidad de las promociones. Rendimiento reúne las visitas y conversiones de los dos canales.
