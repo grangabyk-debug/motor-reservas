@@ -1,4 +1,4 @@
-import { channelFailure, channexRequest, channexMode, requirePropertyRole } from "../../../../../lib/channexServer"
+import { verifiedStorage, channelFailure, channexRequest, channexMode, requirePropertyRole } from "../../../../../lib/channexServer"
 import { ensureHub, provisionInventoryModel } from "../../../../../lib/channelProvision"
 import { allowedCodes, scopedChannels } from "../../../../../lib/distribution.mjs"
 import { attachPlans, buildPlans, credentials, fail, inspect } from "../../../../../lib/channelMapping.mjs"
@@ -32,14 +32,29 @@ export async function POST(request) {
     const input = await request.json()
     const { property_id: pid, action, code } = input
     if (!pid || !["inspect", "save"].includes(action)) fail("Solicitud incompleta.")
-    const { db, viewer, user, property } = await requirePropertyRole(request, pid)
+    const { db:admin, viewer, user, property } = await requirePropertyRole(request, pid)
     let hub = await read(viewer.from("hotel_channel_hubs").select("*").eq("property_id", pid).eq("provider", "channex").maybeSingle())
     if (!allowedCodes(hub?.allowed_channels).includes(code) || code === "ABB") fail("El canal requiere una autorización diferente.", 403)
     if (hub?.external_property_id && hub.mode !== channexMode()) fail("Revisá el entorno de distribución.", 409)
     stage = "probe"
     const prior = await existing(hub, input)
     if (prior) input.hotel = prior.hotel
-    const inventory = await inspect(input, channexRequest)
+    const db=await verifiedStorage(admin,pid)
+    let inventory
+    try {
+      inventory=await inspect(input,channexRequest)
+    } catch (e) {
+      if(![401,403].includes(e.status))throw e
+      let reason="La cuenta del proveedor no autorizó la consulta de mapeo."
+      try {
+        await channexRequest("/api/v1/properties?pagination[limit]=1")
+      } catch (probe) {
+        reason=probe.status===401?"El proveedor rechazó la clave de conexión del servidor (401).":
+          probe.status===403?"El proveedor denegó el acceso a propiedades (403).":"No se pudo comprobar el acceso del servidor al proveedor."
+      }
+      fail(reason+(db?"":" Tampoco se pudo validar el acceso del servidor a la base del hotel."),502)
+    }
+    if(!db)fail("No se pudo validar el acceso del servidor a la base del hotel.",502)
     if (action === "inspect") return reply({ ...inventory, hotel: input.hotel })
     stage = "prepare"
     const [types, units, settingsRow] = await Promise.all([
