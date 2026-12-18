@@ -1,10 +1,14 @@
-import{Fragment,useEffect,useState}from"react"
-import{supabase}from"../../../../lib/supabase"
-import{resolveNight}from"./rateMatrixModel.mjs"
-import{ruleFor,nightPrice}from"./commercialRules.mjs"
-import{boardLabel}from"./boardBasis.mjs"
-import s from"./rates.module.css"
-import ui from"./commercial.module.css"
+import {Fragment,useEffect,useState} from "react"
+import {supabase} from "../../../../lib/supabase"
+import {resolveNight} from "./rateMatrixModel.mjs"
+import {ruleFor,nightPrice} from "./commercialRules.mjs"
+import {roomType} from "./rateCalendarUtils.mjs"
+import {boardLabel} from "./boardBasis.mjs"
+import {availabilitySummary} from "./availabilitySummary.mjs"
+import {rowLabels} from "./matrixEdits.mjs"
+import GridCell from "./GridCell"
+import PmsIcon from "../../components/shell/PmsIcons"
+import ui from "./matrix.module.css"
 
 export function useCommercialMatrix(propertyId,enabled,ready){
  const [state,setState]=useState(null)
@@ -12,7 +16,7 @@ export function useCommercialMatrix(propertyId,enabled,ready){
   let live=true
   setState(null)
   if(!ready||!enabled)return
-  const query=(table,fields="*")=>supabase.from(table).select(fields).eq("property_id",propertyId).limit(1000)
+  const query=table=>supabase.from(table).select("*").eq("property_id",propertyId).limit(1000)
   Promise.all([query("hotel_direct_rate_plans").eq("active",true).order("name"),query("hl_rate_periods"),query("hl_room_occupancy_rates").eq("enabled",true)]).then(([p,r,b])=>{
    if([p,r,b].some(x=>x.error||x.data.length>=1000))throw Error()
    if(live)setState({propertyId,plans:p.data,rules:[...r.data,...b.data]})
@@ -21,66 +25,82 @@ export function useCommercialMatrix(propertyId,enabled,ready){
  },[propertyId,enabled,ready])
  return state?.propertyId===propertyId?state:null
 }
-export function CommercialControls({state,filters,setFilters,go,disabled}){
- const field=k=>({value:filters[k],onChange:e=>setFilters({...filters,[k]:e.target.value})})
- return <fieldset className={ui.bar} disabled={disabled}>
- <label>Plan<select {...field("plan")}><option value="">Todos los activos</option><option value="base">Tarifa base</option>{state?.plans?.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>
- <label>Adultos<input type="number" min="1" max="20" {...field("adults")}/></label>
- <label>Menores con plaza<input type="number" min="0" max="19" {...field("children")}/></label>
- {Object.entries({extras:"Adicionales",stock:"Inventario",seasons:"Temporadas",conditions:"Condiciones"}).map(([k,name])=><label key={k}><input type="checkbox" checked={filters[k]} onChange={()=>setFilters({...filters,[k]:!filters[k]})}/>{name}</label>)}
- <button onClick={()=>go("occupancy")}>Editar adicionales</button><button onClick={()=>go("plans")}>Editar planes</button>
- <small>Precios finales por noche para la ocupación indicada. El rango muestra diferencias entre unidades. Nueva reserva verifica fechas, cupo y códigos antes de confirmar.</small>
- </fieldset>
-}
-export default function CommercialMatrix({state,filters,mode,dates,filtered,index,physical,holds,displayPrice,compactPrice,compact,currency,today,go,disabled}){
- const msg=t=><tr><th colSpan={dates.length+1}>{t}</th></tr>
- if(!state||state.error)return msg(state?"No se pudo cargar la vista comercial. Actualizá la matriz.":"Cargando tarifas…")
+
+export default function CommercialMatrix({state,filters,mode,dates,filtered,index,physical,holds,displayPrice,editablePrice,currency,today,go,disabled,canEdit,edit,expansion,beginCategory}){
+ const [fold,setFold]=useState({})
  const a=Number(filters.adults),k=Number(filters.children)
- if(!Number.isInteger(a)||!Number.isInteger(k)||a<1||k<0||a+k>20||filters.children==="")return msg("Completá la ocupación de 1 a 20 plazas.")
- const types=[...new Set(filtered.map(r=>r.tipo?.trim()).filter(Boolean))]
- const plans=[{id:"base",name:"Tarifa base"},...state.plans].filter(p=>!filters.plan||filters.plan===p.id)
+ const valid=Number.isInteger(a)&&Number.isInteger(k)&&a>0&&k>=0&&a+k<=20&&filters.children!==""
+ const byPlan=mode==="byPlan"
+ const plans=[{id:"base",name:"Tarifa base"},...(state?.plans||[])].filter(p=>!filters.plans.length||filters.plans.includes(p.id))
  const matches=(p,t)=>!p.room_type||p.room_type.trim().toLowerCase()===t.toLowerCase()
- const categories=types.map(t=>{
-  const units=filtered.filter(r=>r.tipo?.trim()===t)
+ const types=[...new Set(filtered.map(roomType))]
+ const categories=types.filter(t=>plans.some(p=>matches(p,t))).map(t=>{
+  const units=filtered.filter(r=>roomType(r)===t)
+  const groupBlocks=holds.filter(b=>b.room_type?.trim().toLowerCase()===t.toLowerCase())
   const days=dates.map(day=>{
-   const cells=units.map(r=>({...resolveNight(r,day,index),room:r}))
-   const free=cells.filter(x=>!physical.get(day)?.has(String(x.room.id))&&!["mantenimiento","fuera_servicio"].includes(x.room.estado)).length
-   const group=holds.filter(b=>b.room_type?.trim()===t&&b.arrival_date<=day&&b.departure_date>day).reduce((n,h)=>n+Number(h.quantity),0)
-   return {day,cells,free,group,rule:ruleFor(state.rules,t,day)}
+   const cells=units.map(room=>({...resolveNight(room,day,index),room}))
+   const inventory=availabilitySummary(day,units,{groupBlocks},physical,index,today)
+   return {day,cells,...inventory,rule:ruleFor(state?.rules||[],t,day)}
   })
-  return {t,days}
+  return {t,days,units}
  })
- const row=(name,cells,fn,style=ui.line)=><tr key={name} className={style}><th scope="row">{name}</th>{cells.map(c=><td key={c.day}>{fn(c)}</td>)}</tr>
- const price=n=>n==null?"—":compact?compactPrice(n):displayPrice(n)
- function grid({t,days},p){
-  const plan=p?.id==="base"?null:p
-  const title=mode==="byPlan"?t:p.name
+ const row=(name,days,fn)=><tr key={name} className={ui.line}><th scope="row">{name}</th>{days.map(c=><td data-past={c.day<today} key={c.day}>{fn(c)}</td>)}</tr>
+ const formatter=new Intl.NumberFormat("es-AR",{maximumFractionDigits:2})
+ const price=n=>n==null?"—":formatter.format(Number(editablePrice(n)))
+ function derived({day,cells,rule},plan){
+  if(plan&&(day<plan.valid_from||day>plan.valid_to))return <td key={day} title="Fuera de vigencia">—</td>
+  if(plan?.closed_dates?.includes(day))return <td key={day} data-blocked="true">Cerrado</td>
+  if(!valid)return <td key={day}>—</td>
+  if(rule&&rule.currency!==currency||plan&&(plan.currency&&plan.currency!==currency||plan.extra_guest_net>0&&plan.extra_guest_currency!==currency))return <td key={day}>Moneda</td>
+  const values=cells.filter(x=>Number(x.room.capacidad??1)>=a+k&&!x.row?.stop_sell).map(x=>nightPrice(x.price,plan,rule,a,k)).filter(n=>n!=null)
+  if(!values.length)return <td key={day} title="Sin precio, sin capacidad o venta cerrada">—</td>
+  const lo=Math.min(...values),hi=Math.max(...values)
+  return <td key={day} data-past={day<today} title={"Calculado para "+a+" adultos y "+k+" menores · "+displayPrice(lo)+(lo===hi?"":" a "+displayPrice(hi))}><b>{price(lo)}</b>{lo!==hi&&<small>hasta {price(hi)}</small>}</td>
+ }
+ function heading(key,name,count,days){
+  const open=fold[key]??expansion.all
+  return <tr className={ui.group}><th scope="row"><button type="button" aria-expanded={open} onClick={()=>setFold(v=>({...v,[key]:!open}))}><span aria-hidden="true">{open?"⌄":"›"}</span> {name} {count!=null&&<small>({count})</small>}</button></th>
+   {dates.map((d,i)=><td key={d} data-past={d<today} title={days?"Inventario físico libre · "+name+" · "+d:undefined}>{days&&d>=today?days[i].free:""}</td>)}</tr>
+ }
+ function grid(category,p){
+  const {t,days}=category
+  const base=p.id==="base",title=byPlan?t:p.name
+  const available=d=>d>=p.valid_from&&d<=p.valid_to
+  const open=fold[p.id+":"+t]??true
+  const extras=filters.extras&&base
   return <Fragment key={t+":"+p.id}>
-  <tr className={ui.line}><th scope="row" title={title+boardLabel(plan?.board_basis)}>{title}</th>{days.map(({day,cells,rule})=>{
-   const closed=plan&&(day<p.valid_from||day>p.valid_to||p.closed_dates?.includes(day))
-   if(closed)return <td key={day} title="Fuera de vigencia o cierre del plan">—</td>
-   if(rule&&rule.currency!==currency||plan&&(plan.currency&&plan.currency!==currency||plan.extra_guest_net>0&&plan.extra_guest_currency!==currency))return <td key={day}>Moneda</td>
-   const values=cells.filter(x=>x.room.capacidad>=a+k&&!x.row?.stop_sell).map(x=>nightPrice(x.price,plan,rule,a,k)).filter(n=>n!=null)
-   if(!values.length)return <td key={day} title="Sin precio, sin capacidad o venta cerrada">—</td>
-   const lo=Math.min(...values),hi=Math.max(...values)
-   return <td key={day} title={title+" · "+day+" · "+displayPrice(lo)+(lo===hi?"":" a "+displayPrice(hi))}><b>{price(lo)}</b>{lo!==hi&&<small>hasta {price(hi)}</small>}</td>
-  })}</tr>
-  {plan&&filters.conditions&&row("Mín. / máx. noches",days,({day})=>day<p.valid_from||day>p.valid_to?"—":p.min_nights+" / "+p.max_nights)}
-  {plan&&filters.conditions&&row("Anticipación · días",days,({day})=>day<p.valid_from||day>p.valid_to?"—":p.min_advance+" / "+p.max_advance)}
-  {plan&&filters.conditions&&row("Cupo diario",days,({day})=>day<p.valid_from||day>p.valid_to?"—":p.closed_dates?.includes(day)?"Cerrado":p.daily_quota??"Sin tope")}
+   <tr className={ui.rate}><th scope="row"><div>
+    <button type="button" aria-expanded={open} onClick={()=>setFold(v=>({...v,[p.id+":"+t]:!open}))} title={title+boardLabel(p.board_basis)}><span aria-hidden="true">{open?"⌄":"›"}</span> {title}</button>
+    {!base&&<button disabled={disabled||edit.batching} title={"Editar "+p.name+" en Planes y paquetes"} aria-label={"Editar plan "+p.name} onClick={()=>go("plans",p.id)}><PmsIcon name="sliders" size={14}/></button>}
+   </div></th>
+   {base?days.map(c=><GridCell key={c.day} field="price" category={t} {...c} {...{edit,canEdit,today,disabled}}/>):days.map(c=>derived(c,p))}
+   </tr>
+   {open&&(base?<>{filters.allocation&&row("Asignadas para venta",days,({day,cells})=>{
+    const count=cells.filter(n=>!n.row?.stop_sell).length
+    return <button type="button" className={ui.planToggle} title="Unidades sin cierre de venta, incluidas las ocupadas. El límite es el inventario físico." aria-label={"Asignadas para venta · "+t+" · "+day+" · "+count} disabled={!canEdit||disabled||edit.batching||day<today} onClick={()=>beginCategory({rooms:category.units},day,count)}>{count}</button>
+   })}{Object.keys(rowLabels).filter(f=>f!=="price"&&filters[f]).map(field=><tr className={ui.line} key={field}><th scope="row">{rowLabels[field]}</th>
+   {days.map(c=><GridCell key={c.day} field={field} category={t} {...c} {...{edit,canEdit,today,disabled}}/>)}</tr>)}
+   {filters.stock&&row("Inventario restante",days,c=>c.day<today?"—":c.free)}
+   {filters.bookable&&row("Vendibles · 1 noche",days,c=>c.day<today?"—":c.bookable)}
+   {filters.holds&&row("Cupos de grupos",days,c=>c.held)}
+   {filters.seasons&&row("Temporada",days,c=>[...new Set(c.cells.map(x=>x.row?.season_name).filter(Boolean))].join(", ")||"—")}
+   {extras&&row("Incluidos · ad. / men.",days,c=>c.rule?c.rule.adults_included+" / "+c.rule.children_included:"—")}
+   {extras&&row("Adulto adicional",days,c=>c.rule?.currency===currency?price(c.rule.adult_net):"—")}
+   {extras&&row("Menor adicional",days,c=>c.rule?.currency===currency?price(c.rule.child_net):"—")}
+   {filters.quote&&<tr className={ui.line}><th scope="row">Total · {a} ad. / {k} men.</th>{days.map(c=>derived(c,null))}</tr>}
+   </>:<>
+    {filters.stop_sell&&row("Venta cerrada · plan",days,({day})=>!available(day)?"—":<button className={ui.planToggle} disabled={disabled||edit.batching||day<today} aria-pressed={p.closed_dates.includes(day)} aria-label={"Venta cerrada · "+p.name+" · "+day} onClick={()=>edit.openPlan(p,day)}><span className={ui.check}>{p.closed_dates.includes(day)?"✓":""}</span></button>)}
+    {filters.min_stay&&row("Estadía mínima",days,c=>available(c.day)?p.min_nights:"—")}
+    {filters.max_stay&&row("Estadía máxima",days,c=>available(c.day)?p.max_nights:"—")}
+    {filters.advance&&row("Anticipación mín. / máx.",days,c=>available(c.day)?p.min_advance+" / "+p.max_advance:"—")}
+    {filters.quota&&row("Cupo diario del plan",days,c=>available(c.day)?p.daily_quota??"Sin tope":"—")}
+   </>)}
   </Fragment>
  }
- function inventory({days}){
-  return <>
-   {filters.stock&&row("Libres físicas",days,c=>c.day<today?"—":c.free)}
-   {filters.stock&&row("Cupos grupales",days,c=>c.group||"—")}
-   {filters.seasons&&row("Temporada",days,c=>[...new Set(c.cells.map(x=>x.row?.season_name).filter(Boolean))].join(", ")||"—")}
-   {filters.extras&&row("Incluidos · ad. / men.",days,c=>c.rule?c.rule.adults_included+" / "+c.rule.children_included:"—")}
-   {filters.extras&&row("Adulto adicional",days,c=>price(c.rule?.adult_net))}
-   {filters.extras&&row("Menor adicional",days,c=>price(c.rule?.child_net))}
-  </>
- }
- const heading=(name,dest)=><tr className={s.category}><th colSpan={dates.length+1}><button disabled={disabled} onClick={()=>go(dest)}>{name}</button></th></tr>
- if(!plans.length)return msg("Actualizá el filtro de planes.")
- return mode==="byPlan"?plans.map(p=><Fragment key={p.id}>{heading(p.name+boardLabel(p.board_basis),p.id==="base"?"templates":"plans")}{categories.filter(x=>matches(p,x.t)).map(c=><Fragment key={c.t}>{grid(c,p)}{p.id==="base"&&inventory(c)}</Fragment>)}</Fragment>):categories.map(c=><Fragment key={c.t}>{heading(c.t,"templates")}{inventory(c)}{plans.filter(p=>matches(p,c.t)).map(p=>grid(c,p))}</Fragment>)
+ if(!categories.length)return <tr><th scope="row">Sin coincidencias</th></tr>
+ return byPlan?plans.map(p=>{
+  const list=categories.filter(c=>matches(p,c.t))
+  if(!list.length)return null
+  return <Fragment key={p.id}>{heading(p.id,p.name+boardLabel(p.board_basis))}{(fold[p.id]??expansion.all)&&list.map(c=>grid(c,p))}</Fragment>
+ }):categories.map(c=><Fragment key={c.t}>{heading(c.t,c.t,c.units.length,c.days)}{(fold[c.t]??expansion.all)&&plans.filter(p=>matches(p,c.t)).map(p=>grid(c,p))}</Fragment>)
 }
