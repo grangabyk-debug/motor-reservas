@@ -66,3 +66,51 @@ test("Failed revisions are not acknowledged and do not block unrelated bookings"
   assert.equal(report.received,1)
   assert.deepEqual(sent,["booking_revisions/"+("3".repeat(36))+"/ack"])
 })
+
+test("Only explicitly inactive, unshared connections with full pagination pass",()=>{
+  const channel={id:"c",attributes:{is_active:false,properties:[property]}}
+  const validate=(a,meta)=>validateMapping(property,inventory,{data:[plan]},{data:[a],meta})
+  validate(channel,{total:1})
+  for(const attr of [{is_active:true},{is_active:null},{properties:["other"]},{properties:[property,"other"]}])
+    assert.throws(()=>validate({...channel,attributes:{...channel.attributes,...attr}}))
+  assert.throws(()=>validate(channel,{total:2}))
+})
+test("Closed QA plans in other currencies cannot receive PMS amounts or change counts",()=>{
+  const inv={...inventory,sandbox:[{plan:"qa",room:"room",currency:"USD",occupancy:2}]}
+  const other={...plan,id:"qa",attributes:{...plan.attributes,currency:"USD",stop_sell:Array(7).fill(true),options:[{occupancy:2,is_primary:true}]}}
+  const validate=(p,source=inv)=>validateMapping(property,source,{data:[plan,p]},{data:[]})
+  validate(other)
+  assert.deepEqual(buildChanges(property,inv,{},{}),buildChanges(property,inventory,{},{}))
+  assert.throws(()=>validate(other,inventory))
+  assert.throws(()=>validate({...other,id:"unregistered"}))
+  assert.throws(()=>validate({...other,relationships:{}}))
+  for(const attr of [{currency:"ARS"},{stop_sell:[true]},{stop_sell:Array(7).fill(false)},{options:[]}])
+    assert.throws(()=>validate({...other,attributes:{...other.attributes,...attr}}))
+})
+
+test("Channel-generated children must inherit a closed QA parent and stay out of ARI", async()=>{
+  const inv={...inventory,sandbox:[{plan:"qa",room:"room",currency:"USD",occupancy:2}]}
+  const qa={...plan,id:"qa",attributes:{...plan.attributes,currency:"USD",stop_sell:Array(7).fill(true),options:[{occupancy:2,is_primary:true}]}}
+  const channel={id:"c",attributes:{is_active:false,properties:[property],rate_plans:[{rate_plan_id:"qa"}]}}
+  const child={id:"child",attributes:{currency:"USD",rate_mode:"derived",inherit_stop_sell:true,inherit_rate:true},
+    relationships:{...plan.relationships,channel:{data:{id:"c"}},parent_rate_plan:{data:{id:"qa"}}}}
+  const validate=p=>validateMapping(property,inv,{data:[plan,qa,p]},{data:[channel]})
+  assert.deepEqual(validate(child),["qa","child"])
+  assert.throws(()=>validate({...child,attributes:{...child.attributes,inherit_stop_sell:false}}))
+  for(const key of ["channel","room_type","property","parent_rate_plan"])
+    assert.throws(()=>validate({...child,relationships:{...child.relationships,[key]:{data:{id:"other"}}}}))
+  const closed=Object.fromEntries(dates.map(d=>[d,{rate:"0.00",stop_sell:true}]))
+  const posted=[]
+  const request=async(path,body)=>{
+    if(body){posted.push(body);return {data:[{}]}}
+    return {data:{"booking_revisions/feed":[],rate_plans:[plan,qa,child],channels:[channel],
+      restrictions:{...rates,qa:closed,child:closed},availability:{}}[path.split("?")[0]]}
+  }
+  const run=()=>runSync(job,async()=>inv,request,{})
+  await run()
+  assert.equal(posted.length,1)
+  assert.ok(posted[0].values.every(x=>x.room_type_id==="room" && !x.rate_plan_id))
+  closed[dates[1]].stop_sell=false
+  await assert.rejects(run,/plan/)
+  assert.equal(posted.length,1)
+})

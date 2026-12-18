@@ -164,3 +164,10 @@ test("Closed sandbox plans stay isolated, survive interrupted inserts and reuse 
  first.relationships.property.data.id="another"
  await assert.rejects(sandboxPlans(args))
 })
+
+test("Airbnb descriptor and legacy spelling preserve property and allow-list checks",()=>{
+  const rows=["AirBNB","Airbnb","ABB"].map(channel=>({id:channel,attributes:{channel,properties:["P"],is_active:false}}))
+  assert.deepEqual(scopedChannels(rows,"P",["ABB"]).map(x=>x.code),["ABB","ABB","ABB"])
+  assert.deepEqual(scopedChannels(rows,"Q",["ABB"]),[])
+  assert.deepEqual(scopedChannels(rows,"P",["BDC"]),[])
+})

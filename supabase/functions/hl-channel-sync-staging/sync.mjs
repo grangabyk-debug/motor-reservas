@@ -5,10 +5,13 @@ function check(value, reason) {
 }
 
 export function validateMapping(property, inventory, plans, channels) {
-  check(Array.isArray(channels.data) && channels.data.length===0 && Number(channels.meta?.total ?? 0)===0, "channels")
-  const {rooms, currency}=inventory
-  check(rooms?.length && plans.data?.length===rooms.length &&
-    Number(plans.meta?.total ?? plans.data.length)===rooms.length, "plan_count")
+  const complete=list=>Array.isArray(list.data) && Number(list.meta?.total ?? list.data.length)===list.data.length
+  check(complete(channels) && channels.data.every(({id,attributes:a})=>
+    id && a?.is_active===false && Array.isArray(a.properties) &&
+    a.properties.length===1 && a.properties[0]===property), "channels")
+  const {rooms, currency, sandbox=[]}=inventory
+  check(rooms?.length && Array.isArray(sandbox) && complete(plans) &&
+    plans.data.length>=rooms.length+sandbox.length, "plan_count")
   const seen=new Set(), mapped=new Set()
   for (const {room,plan,valid} of rooms) {
     check(valid && room && plan && !seen.has(room) && !mapped.has(plan), "mapping")
@@ -20,6 +23,34 @@ export function validateMapping(property, inventory, plans, channels) {
       (links?.room_type?.data?.id || a?.room_type_id)===room, "ownership")
     check(a?.currency===currency && a?.sell_mode==="per_room" && a?.rate_mode==="manual","plan")
   }
+  // Foreign-currency test plans are isolated from every ARI write.
+  for(const extra of sandbox) {
+    const candidate=plans.data.find(p=>p.id===extra.plan)
+    const a=candidate?.attributes, rel=candidate?.relationships
+    check(extra.plan && !mapped.has(extra.plan) && seen.has(extra.room) &&
+      rel?.property?.data?.id===property && rel?.room_type?.data?.id===extra.room &&
+      a?.currency===extra.currency && a.currency!==currency && a.sell_mode==="per_room" &&
+      a.rate_mode==="manual" && Array.isArray(a.stop_sell) && a.stop_sell.length===7 &&
+      a.stop_sell.every(x=>x===true) && a.options?.some(o=>o.is_primary===true &&
+        Number(o.occupancy)===extra.occupancy), "plan")
+    mapped.add(extra.plan)
+  }
+  // Channex creates derived plans for individual channel links. Only allow
+  // children of the verified sandbox plans, scoped to the same room and channel.
+  const protectedPlans=sandbox.map(x=>x.plan)
+  for(const {id,attributes:a,relationships:rel} of plans.data) {
+    if(mapped.has(id)) continue
+    const parent=sandbox.find(x=>x.plan===rel?.parent_rate_plan?.data?.id)
+    const owner=channels.data.find(c=>c.id===rel?.channel?.data?.id)
+    check(id && parent && owner && rel.property?.data?.id===property &&
+      rel.room_type?.data?.id===parent.room && a?.currency===parent.currency &&
+      a.rate_mode==="derived" && a.inherit_rate===true && a.inherit_stop_sell===true &&
+      owner.attributes.rate_plans?.some(m=>m.rate_plan_id===parent.plan), "plan")
+    mapped.add(id)
+    protectedPlans.push(id)
+  }
+  check(plans.data.length===mapped.size, "plan_count")
+  return protectedPlans
 }
 
 export function buildChanges(property, inventory, restrictions, availability) {
@@ -79,7 +110,9 @@ export async function runSync(job, rpc, request, report) {
   const inventory=await rpc("hl_worker_inventory",{p_lease:lease})
   report.phase="mapping"
   const [plans, channels]=await Promise.all([list("rate_plans"),list("channels")])
-  validateMapping(property,inventory,plans,channels)
+  report.planCounts={base:inventory.rooms?.length,closed:inventory.sandbox?.length,
+    remote:plans.data?.length,total:plans.meta?.total,unique:Array.isArray(plans.data)?new Set(plans.data.map(x=>x.id)).size:0}
+  const protectedPlans=validateMapping(property,inventory,plans,channels)
   report.phase="compare"
   const dates={"filter[date][gte]":inventory.start,"filter[date][lte]":inventory.end}
   const [rates,units]=await Promise.all([
@@ -87,6 +120,13 @@ export async function runSync(job, rpc, request, report) {
     request("availability?"+query(dates))
   ])
   check(rates.data && units.data && !Array.isArray(rates.data) && !Array.isArray(units.data),"readback")
+  for (const id of protectedPlans) {
+    for(const [date] of inventory.rooms[0].days || []) {
+      const day=rates.data[id]?.[date]
+      check(day?.stop_sell===true && day.rate!=null && Number(day.rate)===0,"plan")
+    }
+  }
+  report.closedPlans=protectedPlans.length
   const {locks,counts,verified,missing}=buildChanges(property,inventory,rates.data,units.data)
   Object.assign(report,{verified,missing,rateRanges:locks.length,unitRanges:counts.length})
   async function post(path,values) {
