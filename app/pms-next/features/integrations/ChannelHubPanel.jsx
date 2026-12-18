@@ -23,6 +23,7 @@ async function send(path, property_id, extra = {}) {
   return payload
 }
 import { Mark, State, Connections, Directory } from "./ChannelDirectory"
+import SandboxStatus from "./SandboxStatus"
 import ChannelSetup from "./ChannelSetup"
 function Dialog({ title, detail, close, wide, children }) {
   const ref = useRef(null)
@@ -136,6 +137,14 @@ function Hub({ propertyId, property }) {
   const { hub, rooms = [], currency, channels = [], rules = [], rulesUnavailable, unverified } = state || {}
   const codes = allowedCodes(hub?.allowed_channels),
     prepared = !!hub?.external_property_id
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_VERCEL_ENV !== "preview" || !canManage ||
+        hub?.mode !== "staging" || hub?.status !== "staging" || !hub.diagnostics?.automatic) return
+    const run = () => send("sync", propertyId).catch(() => {})
+    run()
+    const timer = setInterval(run, 60000)
+    return () => clearInterval(timer)
+  }, [propertyId, hub?.id, hub?.mode, hub?.status, canManage])
   const ready = rooms.some((r) => r.count > 0)
   const list = channels.map((c) => ({ ...c, item: brand(c.code), name: c.title || brand(c.code)?.name }))
   const items = catalog.filter((c) => codes.includes(c.code))
@@ -217,21 +226,6 @@ function Hub({ propertyId, property }) {
         await reload()
       }
       return result
-    } catch (e) {
-      warn(e.message)
-    } finally {
-      work(false)
-    }
-  }
-  async function receiveSandbox() {
-    if (busy || !canManage) return
-    work(true)
-    warn("")
-    tell("")
-    try {
-      const { count } = await send("crs", propertyId)
-      tell(count ? "Revisiones de Booking CRS confirmadas en el PMS · " + count : "No hay revisiones pendientes de Booking CRS.")
-      await reload()
     } catch (e) {
       warn(e.message)
     } finally {
@@ -451,9 +445,7 @@ function Hub({ propertyId, property }) {
                       </button>
                       {prepared && <button onClick={() => connect(null)}>Administrar canales</button>}
                       {process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && prepared && hub.mode === "staging" && hub.status === "staging" && (
-                        <button className={s.gold} disabled={busy} onClick={receiveSandbox}>
-                          {busy ? "Procesando…" : "Recibir reservas de prueba de Booking CRS"}
-                        </button>
+                        <SandboxStatus key={hub.id} hub={hub} propertyId={propertyId} send={send} />
                       )}
                     </div>
                   )}

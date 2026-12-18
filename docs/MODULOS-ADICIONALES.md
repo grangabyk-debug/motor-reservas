@@ -55,4 +55,10 @@ Ante un guardado sin confirmación, el asistente consulta el canal de la propied
 
 En la preview con proveedor en staging, al guardar una conexión nueva de Booking.com en otra moneda se preparan planes de prueba independientes por categoría, moneda y ocupación. Se comprueba su cierre semanal, propiedad y moneda antes del mapeo. Sin conversión, publicación de precios ni activación. Se conservan los planes base y se reutilizan los planes de prueba en los reintentos.
 
-Booking CRS en staging · La opción de Configuración consulta manualmente las revisiones Offline de la propiedad vinculada en el entorno de prueba. Solo propietarios y gerentes con Starter y Channel Manager. Admite una habitación con adultos, precio uniforme y pago pendiente sin adicionales. Se registra cada revisión antes de acusar recibo. No habilita la venta ni acredita la recepción automática por webhook o una conexión con Booking.com.
+### Booking CRS en staging
+
+La sincronización usa un trabajo por alojamiento preparado, con Starter y Channel Manager habilitados, sin canales de venta. El servidor recibe revisiones Offline para una habitación con adultos, precio uniforme y pago pendiente sin adicionales. Cada revisión se registra antes de confirmar la recepción. Si falla, queda pendiente y se sigue con las otras reservas.
+
+Para las categorías vinculadas se compara el calendario comercial del PMS de 365 días contra el inventario de Channex en la misma moneda. Se envían diferencias de precios con cierre de ventas obligatorio. Solo después de verificar el cierre se envían cupos. Un control posterior comprueba el resultado. Las reservas ya tomadas conservan su importe.
+
+En el proyecto aislado, desplegar hl-channel-sync-staging con su secreto CHANNEX_INBOUND_STAGING_KEY y programar private.hl_channel_tick con el identificador del vínculo autorizado y la URL de la función cada minuto. La migración no programa trabajos. Se valida un ticket de un solo uso por ejecución. Si falta la credencial del proceso, un gerente o titular con Distribución abierta en la rama staging dispone de respaldo automático mediante Vercel. Configuración muestra el último control y permite recuperar reservas pendientes. La prueba no acredita conectividad con Booking.com ni habilita el módulo en producción.
