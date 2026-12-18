@@ -54,8 +54,8 @@ export async function POST(request) {
       }
       fail(reason+(db?"":" Tampoco se pudo validar el acceso del servidor a la base del hotel."),502)
     }
+    if (action === "inspect") return reply({ ...inventory, hotel: input.hotel, storageReady: !!db })
     if(!db)fail("No se pudo validar el acceso del servidor a la base del hotel.",502)
-    if (action === "inspect") return reply({ ...inventory, hotel: input.hotel })
     stage = "prepare"
     const [types, units, settingsRow] = await Promise.all([
       read(

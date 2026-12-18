@@ -443,7 +443,7 @@ export default function ChannelSetup({
             )}
           </div>
           <div className={s.footer}>
-            <small role="status">{problem || error}</small>
+            <small role="status">{problem || (step>1 && inventory?.storageReady===false ? "Inventario recibido. El guardado requiere restablecer el acceso del servidor a la base del hotel." : error)}</small>
             <button
               disabled={busy}
               onClick={() => {
@@ -459,7 +459,7 @@ export default function ChannelSetup({
             </button>
             <button
               className={s.gold}
-              disabled={busy || !canManage || !!error || !!bulk || (item.code === "DDC" && (!user || !password))}
+              disabled={busy || (step===5 && inventory?.storageReady===false) || !canManage || !!error || !!bulk || (item.code === "DDC" && (!user || !password))}
               onClick={() => {
                 find("")
                 if (step === 1 && !inventory) return check(hotel)
