@@ -87,3 +87,11 @@ test("Mapping errors distinguish conflicts without forwarding provider data",()=
  assert.match(msg,/422.*occupancy/)
  assert.doesNotMatch(msg,/password|hidden/)
 })
+import {suggestLimitedMapping} from "../lib/channelMapping.mjs"
+test("Limited occupancy review never reuses a room or exceeds local capacity",()=>{
+ const eligible=[{id:"d",adults:2},{id:"t",adults:3},{id:"f",adults:4}]
+ const rooms=[1,2,4].map(n=>({id:n,rates:[{id:n,occupancies:[n]}]}))
+ const choices=suggestLimitedMapping(eligible,{rooms})
+ assert.deepEqual([choices.d.occupancy,choices.t.occupancy,choices.f.occupancy],[1,2,4])
+ assert.equal(suggestLimitedMapping(eligible,{rooms:rooms.slice(0,2)}),null)
+})

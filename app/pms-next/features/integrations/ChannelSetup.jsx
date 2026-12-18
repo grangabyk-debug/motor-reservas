@@ -1,4 +1,4 @@
-import {suggestMapping} from "../../../../lib/channelMapping.mjs"
+import {suggestMapping,suggestLimitedMapping} from "../../../../lib/channelMapping.mjs"
 import { Selection, remoteRoom, remotePlan } from "./ChannelSelection"
 import { useState, useEffect, useRef } from "react"
 import { info } from "./ChannelDirectory"
@@ -67,7 +67,7 @@ export default function ChannelSetup({
     id(result.hotel)
     receive(result)
     select(result.currency || currency)
-    const suggested = review ? suggestMapping(eligible,result) : null
+    const suggested = review==="limited" ? suggestLimitedMapping(eligible,result) : review==="1" ? suggestMapping(eligible,result) : null
     set(suggested||{})
     go(suggested?5:2)
   }
@@ -78,7 +78,7 @@ export default function ChannelSetup({
     checked.current = true
     id(example)
     go(1)
-    check(example,new URLSearchParams(location.search).get('review')==='1')
+    check(example,new URLSearchParams(location.search).get('review'))
   }, [])
   const update = (r, values) => set({ ...data, [r.id]: { ...data[r.id], ...values } })
   const mapped = eligible.filter((r) => data[r.id]?.room?.trim())
@@ -345,6 +345,7 @@ export default function ChannelSetup({
                 {currency !== money && (
                   <p role="alert">Verificá la conversión en la conexión antes de vender. La vista previa sigue en {currency}.</p>
                 )}
+                {mapped.some(r=>data[r.id].occupancy<r.adults)&&<p role="alert">Ocupación reducida. Revisá cada categoría y el número de personas antes de guardar. La capacidad del PMS se mantiene.</p>}
                 {summary}
               </>
             ) : (
