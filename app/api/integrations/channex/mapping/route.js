@@ -1,7 +1,7 @@
 import { verifiedStorage, channelFailure, channexRequest, channexMode, requirePropertyRole } from "../../../../../lib/channexServer"
 import { ensureHub, provisionInventoryModel } from "../../../../../lib/channelProvision"
 import { allowedCodes, scopedChannels } from "../../../../../lib/distribution.mjs"
-import { attachPlans, buildPlans, credentials, fail, inspect } from "../../../../../lib/channelMapping.mjs"
+import { mappingError, attachPlans, buildPlans, credentials, fail, inspect } from "../../../../../lib/channelMapping.mjs"
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } })
 async function read(query) {
@@ -90,11 +90,12 @@ export async function POST(request) {
     stage = "save"
     const channel = prior
       ? { rate_plans }
-      : { ...credentials(input), properties: [external], group_id, currency: input.currency, rate_plans }
+      : { ...credentials(input), properties: [external], group_id, title: [credentials(input).channel, property.name].join(" · ").slice(0,100), ...(inventory.currency?{}:{currency: input.currency}), rate_plans }
     const path = prior ? channels + "/" + encodeURIComponent(prior.id) : channels
     const saved = await channexRequest(path, { method: prior ? "PUT" : "POST", body: { channel } })
     const id = saved.data?.id
     if (!id || (prior && prior.id !== id)) fail("No se confirmó el guardado. Revisá Mis canales antes de reintentar.", 502)
+    stage = "verify"
     const { data } = await channexRequest(channels + "/" + encodeURIComponent(id))
     const confirmed = scopedChannels([data], external, [code])[0]
     if (
@@ -118,6 +119,7 @@ export async function POST(request) {
     return reply({ saved: true, mapped: confirmed.mapped, active: false })
   } catch (e) {
     if (e.publicMessage) return reply({ error: e.publicMessage }, e.status)
+    if (stage === "save") return reply({error:mappingError(e)},502)
     if (stage === "access" || e.status === 503) return channelFailure(e)
     if(e.status===401||e.status===403)return reply({error:"El proveedor rechazó el acceso del servidor. Verificá la configuración de conectividad."},502)
     return reply(

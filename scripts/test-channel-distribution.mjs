@@ -79,3 +79,11 @@ test("Capacity suggestions require an exact unique match and apply no markup",()
  assert.equal(suggestMapping(eligible,{rooms:[...rooms,rooms[0]]}),null)
  assert.equal(suggestMapping([...eligible,{adults:2,id:"x"}],{rooms}),null)
 })
+import {mappingError} from "../lib/channelMapping.mjs"
+test("Mapping errors distinguish conflicts without forwarding provider data",()=>{
+ assert.match(mappingError(Error("already exists")),/ya existe/)
+ assert.match(mappingError(Error("currency mismatch")),/moneda/)
+ const msg=mappingError(Object.assign(Error("occupancy: invalid, password: hidden"),{status:422}))
+ assert.match(msg,/422.*occupancy/)
+ assert.doesNotMatch(msg,/password|hidden/)
+})
