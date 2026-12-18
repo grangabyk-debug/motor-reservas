@@ -1,61 +1,263 @@
 "use client"
+import { useState } from "react"
+import { AnalyticsCard } from "./BookingEngineStageTwo"
+import {
+  DomainSeo,
+  EngineEditor,
+  IntegrateEditor,
+} from "./BookingEngineStudioEditors"
+import { projectFrom } from "./siteProject.mjs"
+import { publishLabel } from "./websiteStudioModel"
+import { Icon, SiteFrame } from "./SiteFrame"
+import WebsiteStudio from "./WebsiteStudio"
+import s from "./project.module.css"
 
-import{useEffect,useMemo,useState}from"react"
-import s from"./bookingEngineStudio.module.css"
-import p from"./websitePortalModern.module.css"
-import{Light,templates}from"./BookingEngineStudioBits"
-import{DomainSeo,EngineEditor,IntegrateEditor}from"./BookingEngineStudioEditors"
-import{ExternalPreview}from"./BookingEngineStudioPreviews"
-import{AnalyticsCard}from"./BookingEngineStageTwo"
-import {publishLabel} from "./websiteStudioModel"
-import WebsiteStudio from"./WebsiteStudio"
-
-const initialTab=()=>{try{return new URLSearchParams(window.location.search).get("website_tab")==="studio"?"site":"overview"}catch{return"overview"}}
-const featuredTemplates=templates.filter(item=>item.featured!==false).slice(0,5)
-
-export default function BookingEngineStudio({publication,canBook=true,engine,draft,setDraft,websiteDraft,setWebsiteDraft,description,setDescription,rooms,roomTypes,paymentConnected,bookingUrl,siteUrl,includedDomain,buttonCode,searchCode,embedCode,copied,saving,revisions,funnel,draftSavedAt,onCreate,onSaveDraft,onSave,onUpload,onRemoveGallery,onCopy,onToggleType,onRestoreRevision,onConnectDomain,domainAction}){
-  const[selected,choose]=useState(initialTab),tab=!canBook&&["engine","integrate"].includes(selected)?"overview":selected,setTab=id=>choose(!canBook&&["engine","integrate"].includes(id)?"site":id),[previewMode,setPreviewMode]=useState("desktop"),[integration,setIntegration]=useState("search"),mode=websiteDraft?.mode||"managed"
-  const patch=value=>setDraft(current=>({...current,...value})),patchWebsite=value=>setWebsiteDraft(current=>({...current,...value}))
-  useEffect(()=>{if(mode==="external"&&tab==="site")setTab("overview")},[mode,tab])
-  if(!engine&&!canBook)return <button className={s.primaryButton} disabled={saving} onClick={()=>onCreate("managed")}>Crear sitio web</button>
-  if(!engine)return <Start saving={saving} onCreate={onCreate}/>
-  const tabs=mode==="managed"?[{id:"overview",label:"Resumen"},{id:"site",label:"Editor"},{id:"engine",label:"Reservas"},{id:"integrate",label:"Conectar"},{id:"domain",label:"Dominio"}]:[{id:"overview",label:"Inicio"},{id:"engine",label:"Reservas"},{id:"integrate",label:"Conectar"},{id:"domain",label:"Dominio"}]
-  const siteOn=publication.live,engineOn=canBook&&Boolean(draft?.enabled),customDomain=websiteDraft?.custom_domain?.trim(),domainTone=customDomain?(websiteDraft?.domain_status==="verified"?"green":"orange"):"yellow",enabledTypes=roomTypes.filter(type=>draft?.room_type_rules?.[type]?.enabled!==false)
-  const currentTemplate=templates.find(item=>item.id===draft?.template)||templates[0]
-  const applyTemplate=item=>setDraft(current=>({...current,template:item.id,primary_color:item.primary,accent_color:item.accent,hero_url:current?.hero_url||item.cover,gallery:Array.isArray(current?.gallery)&&current.gallery.length?current.gallery:item.gallery||[]}))
-  return <div className={`${s.studio} ${p.portal}`}>
-    <section className={`${s.topGlass} ${p.topGlass}`}>
-      <div className={s.topTitle}><small>{mode==="managed"?"SITIO WEB":"RESERVAS EN TU WEB"}</small><h2>{draft?.display_name||"Tu hotel"}</h2><div className={s.statusLine}>{canBook&&<Light tone={engineOn?"green":"red"}>Motor {engineOn?"activo":"pausado"}</Light>}{mode==="managed"?<Light tone={siteOn?"green":"yellow"}>{siteOn?"Publicado · v"+publication.version:publication.version?"En pausa":"Sin publicar"}</Light>:<Light tone="blue">Web externa</Light>}{draftSavedAt?<Light tone="orange">Borrador</Light>:null}</div></div>
-      <div className={p.topRight}><div className={p.modePills}><button type="button" className={mode==="managed"?p.modeOn:""} onClick={()=>patchWebsite({mode:"managed",enabled:true})}>Crear web</button>{canBook&&<button type="button" className={mode==="external"?p.modeOn:""} onClick={()=>patchWebsite({mode:"external",enabled:false})}>Conectar mi web</button>}</div><div className={s.topActions}>{mode==="managed"&&siteOn&&siteUrl?<a href={siteUrl} target="_blank" rel="noreferrer">Ver sitio ↗</a>:null}{engineOn&&bookingUrl?<a href={bookingUrl} target="_blank" rel="noreferrer">Motor ↗</a>:null}{tab!=="site"?<><button type="button" disabled={saving} onClick={onSaveDraft}>Guardar</button><button className={s.primaryButton} type="button" disabled={saving} onClick={onSave}>{saving?"Guardando…":publishLabel(websiteDraft,siteOn)}</button></>:null}</div></div>
-    </section>
-    <nav className={`${s.tabBar} ${p.tabBar}`}>{tabs.filter(x=>canBook||!["engine","integrate"].includes(x.id)).map(item=><button type="button" key={item.id} className={tab===item.id?s.tabActive:""} onClick={()=>setTab(item.id)}>{item.label}</button>)}</nav>
-    {tab==="overview"&&mode==="managed"?<ManagedHome draft={draft} currentTemplate={currentTemplate} websiteDraft={websiteDraft} rooms={rooms} enabledTypes={enabledTypes} paymentConnected={paymentConnected} siteUrl={siteOn?siteUrl:""} includedDomain={includedDomain} funnel={funnel} onTemplate={applyTemplate} onOpenEditor={()=>setTab("site")} onOpenEngine={canBook?()=>setTab("engine"):null} onOpenDomain={()=>setTab("domain")}/>:null}
-    {tab==="overview"&&revisions.length>0&&<details className={p.more}><summary>Historial de versiones</summary>
-      <div className={p.moreBody}>{revisions.map(item=><div className={p.version} key={item.id}>
-        <strong>Versión {item.version}</strong><span>{new Date(item.created_at).toLocaleString("es-AR")}</span>
-        <button type="button" disabled={saving} onClick={()=>onRestoreRevision(item)}>Recuperar como borrador</button>
-      </div>)}</div></details>}
-    {tab==="overview"&&mode==="external"?<ExternalHome draft={draft} rooms={rooms} enabledTypes={enabledTypes} paymentConnected={paymentConnected} bookingUrl={bookingUrl} funnel={funnel} onConnect={()=>setTab("integrate")} onEngine={()=>setTab("engine")} onDomain={()=>setTab("domain")}/>:null}
-    {tab==="site"&&mode==="managed"?<WebsiteStudio publication={publication} canBook={canBook} engine={engine} draft={draft} setDraft={setDraft} websiteDraft={websiteDraft} setWebsiteDraft={setWebsiteDraft} description={description} setDescription={setDescription} rooms={rooms} saving={saving} onUpload={onUpload} onRemoveGallery={onRemoveGallery} onSaveDraft={onSaveDraft} onPublish={onSave} onOpenEngine={()=>setTab("engine")} siteUrl={siteUrl} draftSavedAt={draftSavedAt}/>:null}
-    {tab==="engine"?<EngineEditor draft={draft} patch={patch} rooms={rooms} roomTypes={roomTypes} paymentConnected={paymentConnected} onToggleType={onToggleType}/>:null}
-    {tab==="integrate"?<div className={s.twoPane}><IntegrateEditor draft={draft} patch={patch} websiteDraft={websiteDraft} patchWebsite={patchWebsite} integration={integration} setIntegration={setIntegration} bookingUrl={bookingUrl} buttonCode={buttonCode} searchCode={searchCode} embedCode={embedCode} copied={copied} onCopy={onCopy}/><ExternalPreview draft={draft} integration={integration} previewMode={previewMode} setPreviewMode={setPreviewMode}/></div>:null}
-    {tab==="domain"?<DomainSeo mode={mode} draft={draft} patch={patch} websiteDraft={websiteDraft} patchWebsite={patchWebsite} siteUrl={siteUrl} includedDomain={includedDomain} domainTone={domainTone} onConnectDomain={onConnectDomain} domainAction={domainAction}/>:null}
-  </div>
+const date = (value) =>
+  value
+    ? new Date(value).toLocaleDateString("es-AR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : ""
+export default function BookingEngineStudio(props) {
+  const {
+    engine,
+    draft,
+    websiteDraft: site,
+    setWebsiteDraft,
+    setDraft,
+    canBook,
+    rooms,
+    description,
+    publication,
+    saving,
+    onSaveDraft,
+    onSave,
+    onCreate,
+    revisions,
+    onRestoreRevision,
+    siteUrl,
+    funnel,
+  } = props
+  const [tab, open] = useState("summary"),
+    [editor, edit] = useState(() =>
+      typeof window !== "undefined" &&
+      new URLSearchParams(location.search).get("website_tab") === "studio"
+        ? "canvas"
+        : "",
+    ),
+    [integration, setIntegration] = useState("search")
+  const patch = (v) => setDraft((d) => ({ ...d, ...v })),
+    patchWebsite = (v) => setWebsiteDraft((w) => ({ ...w, ...v }))
+  if (!engine)
+    return (
+      <section className={s.overview}>
+        <h2>Tu sitio web</h2>
+        <p>
+          Empezá con la información y las habitaciones de tu alojamiento. Podés
+          revisar el diseño antes de publicarlo.
+        </p>
+        <button
+          className={s.gold}
+          disabled={saving}
+          onClick={() => onCreate("managed")}
+        >
+          Crear sitio web
+        </button>
+      </section>
+    )
+  const project = projectFrom(draft, site, description)
+  const types = new Map()
+  for (const room of rooms) {
+    const name = room.tipo || "Habitación"
+    if (!types.has(name))
+      types.set(name, { name, capacity: room.capacidad || 2 })
+  }
+  const data = {
+    ...draft,
+    name: draft.display_name,
+    website_studio_config: site.studio_config,
+    website_room_types: [...types.values()],
+    booking_enabled: canBook && !!draft.enabled,
+  }
+  const domain =
+      site.custom_domain ||
+      new URL(siteUrl, "https://www.habitacionllena.com").host,
+    managed = site.mode !== "external",
+    live = publication.live,
+    status = live
+      ? "Publicado"
+      : publication.version
+        ? "En pausa"
+        : "Sin publicar"
+  const menu = [
+    ["summary", "site", "Resumen del sitio"],
+    ["metrics", "chart", "Rendimiento"],
+    ["blog", "blog", "Blog"],
+    ["media", "media", "Biblioteca de contenido"],
+    ["domain", "seo", "Dominio y SEO"],
+    ...(canBook
+      ? [
+          ["engine", "layers", "Reservas"],
+          ["integrate", "share", "Integración externa"],
+        ]
+      : []),
+    ["versions", "undo", "Historial de versiones"],
+  ]
+  const section = menu.find((m) => m[0] === tab) || menu[0]
+  function navigate(id) {
+    if (["blog", "media"].includes(id)) {
+      edit(id)
+      return
+    }
+    open(id)
+  }
+  const enter = (mode) => {
+    if (!site.studio_config?.builder)
+      patchWebsite({
+        studio_config: { ...site.studio_config, builder: project },
+      })
+    edit(mode)
+  }
+  return (
+    <div className={s.overview}>
+      <nav aria-label="Administración del sitio">
+        <strong>{domain}</strong>
+        {menu.map(([id, icon, label]) => (
+          <button
+            key={id}
+            aria-pressed={section[0] === id}
+            onClick={() => navigate(id)}
+          >
+            <Icon name={icon} />
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className={s.body}>
+        <h2>{section[2]}</h2>
+        {section[0] === "summary" && (
+          <div className={s.summary}>
+            <div className={s.thumb} inert={true}>
+              <SiteFrame mini width="1200px" project={project} data={data} />
+            </div>
+            <div className={s.identity}>
+              <h3>{site.custom_domain || data.name}</h3>
+              {live ? (
+                <a href={siteUrl} target="_blank" rel="noreferrer">
+                  {siteUrl} ↗
+                </a>
+              ) : (
+                <span>{siteUrl}</span>
+              )}
+              <div className={s.state}>
+                <b data-live={live}>{status}</b>
+                {site.published_at && date(site.published_at)}
+                {site.draft_saved_at && <span>Borrador guardado</span>}
+              </div>
+              <div className={s.actions}>
+                <button className={s.gold} onClick={() => enter("canvas")}>
+                  Editar sitio
+                </button>
+                <button onClick={() => edit("preview")}>
+                  <Icon name="play" />
+                  Vista previa
+                </button>
+                {site.created_at && (
+                  <small>Creado el {date(site.created_at)}</small>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        {tab === "metrics" && <AnalyticsCard funnel={funnel} />}
+        {tab === "versions" && (
+          <div className={s.box}>
+            {!revisions.length
+              ? "Todavía no hay versiones publicadas."
+              : revisions.map((v) => (
+                  <div className={s.actions} key={v.id}>
+                    <b>Versión {v.version}</b>
+                    {date(v.created_at)}
+                    <button
+                      disabled={saving}
+                      onClick={() => onRestoreRevision(v)}
+                    >
+                      Recuperar como borrador
+                    </button>
+                  </div>
+                ))}
+          </div>
+        )}
+        {tab === "domain" && (
+          <DomainSeo
+            {...props}
+            mode={site.mode}
+            patch={patch}
+            patchWebsite={patchWebsite}
+            domainTone={site.domain_status === "verified" ? "green" : "orange"}
+          />
+        )}
+        {tab === "engine" && canBook && (
+          <EngineEditor {...props} patch={patch} />
+        )}
+        {tab === "integrate" && canBook && (
+          <>
+            <div className={s.actions}>
+              <button
+                aria-pressed={managed}
+                onClick={() => patchWebsite({ mode: "managed", enabled: true })}
+              >
+                Sitio de Habitación Llena
+              </button>
+              <button
+                aria-pressed={!managed}
+                onClick={() =>
+                  patchWebsite({ mode: "external", enabled: false })
+                }
+              >
+                Usar mi web externa
+              </button>
+            </div>
+            {!managed && (
+              <p>
+                Al guardar la conexión, el sitio administrado dejará de estar
+                publicado.
+              </p>
+            )}
+            <IntegrateEditor
+              {...props}
+              patch={patch}
+              patchWebsite={patchWebsite}
+              integration={integration}
+              setIntegration={setIntegration}
+            />
+          </>
+        )}
+        {["integrate", "engine", "domain"].includes(tab) && (
+          <div className={s.actions}>
+            <button disabled={saving} onClick={onSaveDraft}>
+              Guardar borrador
+            </button>
+            <button disabled={saving} className={s.gold} onClick={onSave}>
+              {publishLabel(site, live)}
+            </button>
+          </div>
+        )}
+      </div>
+      {editor && (
+        <WebsiteStudio
+          {...props}
+          data={data}
+          project={project}
+          start={editor}
+          exit={(id = "summary") => {
+            edit("")
+            open(id)
+          }}
+        />
+      )}
+    </div>
+  )
 }
-
-function Start({saving,onCreate}){const[choice,setChoice]=useState("");const begin=mode=>{if(saving)return;setChoice(mode);onCreate(mode)};const progress=choice==="external"?"Preparando tu motor de reservas…":"Creando tu sitio hotelero…";return <section className={p.start}><div className={p.startHeading}><small>SITIO WEB + MOTOR</small><h2>¿Qué querés hacer?</h2><p>{saving?`${progress} Ya falta poco.`:"Elegí una opción y arrancá. Nada técnico al principio."}</p></div><div className={p.startChoices}><button type="button" disabled={saving} onClick={()=>begin("managed")}><img src={featuredTemplates[0].cover} alt="Ejemplo de sitio hotelero"/><span><small>QUIERO UNA WEB NUEVA</small><b>{saving&&choice==="managed"?"Creando tu sitio…":"Elegir un diseño"}</b><em>{saving&&choice==="managed"?"Preparando diseño, motor y contenido":"Plantillas hoteleras listas para editar →"}</em></span></button><button type="button" disabled={saving} onClick={()=>begin("external")}><div className={p.connectVisual}><span>www</span><i>＋</i><strong>Reservar</strong></div><span><small>YA TENGO MI WEB</small><b>{saving&&choice==="external"?"Preparando el motor…":"Conectar el motor"}</b><em>{saving&&choice==="external"?"Generando enlace e integración":"Wix, WordPress o web propia →"}</em></span></button></div></section>}
-
-function ManagedHome({draft,currentTemplate,websiteDraft,rooms,enabledTypes,paymentConnected,siteUrl,includedDomain,funnel,onTemplate,onOpenEditor,onOpenEngine,onOpenDomain}){
-  const siteReady=Boolean(draft?.display_name&&draft?.template),engineReady=Boolean(draft?.enabled&&enabledTypes.length),done=[siteReady,...(onOpenEngine?[engineReady,paymentConnected||draft?.payment_mode==="at_property"]:[]),Boolean(siteUrl||includedDomain)].filter(Boolean).length
-  return <div className={p.designHome}>
-    <section className={p.designIntro}><div><small>RESUMEN DEL SITIO</small><h3>{draft.display_name}</h3><p>{siteUrl||"Tu sitio todavía no está publicado."}</p></div><button type="button" onClick={onOpenEditor}>Editar sitio</button></section>
-    <section className={p.templateGallery}>{featuredTemplates.map(item=>{const active=draft?.template===item.id;return <button type="button" key={item.id} className={active?p.templateActive:""} onClick={()=>onTemplate(item)}><div className={p.templateShot}><img src={item.cover} alt={`Vista previa ${item.name}`}/><span className={p.mockNav}><i/><i/><i/></span><strong>{item.name}</strong>{active?<em>✓ Elegida</em>:<em>Usar diseño</em>}</div><div className={p.templateInfo}><b>{item.name}</b><span>{item.tag}</span><small>{item.help}</small></div></button>})}</section>
-    <section className={p.selectedBar}><div><span className={p.selectedSwatch} style={{background:currentTemplate.primary}}/><div><small>DISEÑO ACTUAL</small><b>{currentTemplate.name}</b></div></div><div><button type="button" onClick={onOpenEditor}>Personalizar</button>{siteUrl?<a href={siteUrl} target="_blank" rel="noreferrer">Vista publicada ↗</a>:null}</div></section>
-    <section className={p.quickStatus}>{onOpenEngine&&<button type="button" onClick={onOpenEngine}><span>01</span><div><small>RESERVAS</small><b>{engineReady?"Motor listo":"Configurar motor"}</b><em>{enabledTypes.length} categorías online</em></div></button>}<button type="button" onClick={onOpenDomain}><span>02</span><div><small>DOMINIO</small><b>{websiteDraft?.custom_domain||includedDomain||"Elegir dominio"}</b><em>{websiteDraft?.domain_status==="verified"?"Conectado":"Configuración simple"}</em></div></button><button type="button" onClick={onOpenEditor}><span>03</span><div><small>CONTENIDO</small><b>{rooms.length} habitaciones cargadas</b><em>Fotos y textos editables</em></div></button></section>
-    <details className={p.more}><summary>Ver rendimiento y configuración <span>{done}/{onOpenEngine?4:2}</span></summary><div className={p.moreBody}><AnalyticsCard funnel={funnel}/><div className={p.miniChecklist}><Mini done={siteReady} text="Diseño"/>{onOpenEngine&&<><Mini done={engineReady} text="Habitaciones"/><Mini done={paymentConnected||draft?.payment_mode==="at_property"} text="Cobros"/></>}<Mini done={Boolean(siteUrl||includedDomain)} text="Dominio"/></div></div></details>
-  </div>
-}
-
-function ExternalHome({draft,rooms,enabledTypes,paymentConnected,bookingUrl,funnel,onConnect,onEngine,onDomain}){return <div className={p.externalHome}><section className={p.designIntro}><div><small>MOTOR PARA TU WEB</small><h3>Tu sitio sigue igual. Sumale reservas.</h3><p>Elegí cómo querés que el huésped reserve.</p></div><button type="button" onClick={onConnect}>Elegir integración →</button></section><div className={p.integrationTiles}><button onClick={onConnect}><span>↗</span><b>Botón “Reservar”</b><small>La opción más simple</small></button><button onClick={onConnect}><span>⌕</span><b>Buscador de fechas</b><small>Entrada, salida y huéspedes</small></button><button onClick={onConnect}><span>▣</span><b>Motor embebido</b><small>Reservas dentro de tu web</small></button></div><section className={p.quickStatus}><button onClick={onEngine}><span>01</span><div><small>MOTOR</small><b>{draft?.enabled?"Activo":"Pausado"}</b><em>{enabledTypes.length}/{rooms.length} categorías</em></div></button><button onClick={onDomain}><span>02</span><div><small>COBROS</small><b>{paymentConnected?"Online":"En el hotel"}</b><em>Configuración de venta</em></div></button><button onClick={onConnect}><span>03</span><div><small>ENLACE</small><b>{bookingUrl?"Listo para usar":"Pendiente"}</b><em>Copiar e integrar</em></div></button></section><details className={p.more}><summary>Ver rendimiento</summary><div className={p.moreBody}><AnalyticsCard funnel={funnel}/></div></details></div>}
-
-function Mini({done,text}){return <span data-done={done}><i>{done?"✓":"·"}</i>{text}</span>}

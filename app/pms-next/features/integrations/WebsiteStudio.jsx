@@ -1,58 +1,412 @@
 "use client"
+import { useState, useEffect, useRef } from "react"
+import { SiteFrame, Icon } from "./SiteFrame"
+import { names, uid, moveBlock, picture } from "./siteProject.mjs"
+import s from "./project.module.css"
+import WebsiteInspector from "./WebsiteInspector"
 
-import{useEffect,useMemo,useRef,useState}from"react"
-import HotelWebsiteCanvas from"../../../hotel/[slug]/HotelWebsiteCanvas"
-import WebsiteAiStudio from"./WebsiteAiStudio"
-import{Light,Switch,galleryUrls,templates}from"./BookingEngineStudioBits"
-import{makeWebsiteSnapshot,cleanSnapshot,publishLabel,COMPONENT_CATALOG,FONT_OPTIONS,LANGUAGES,normalizeLanguages,normalizeSections,normalizeStudioConfig}from"./websiteStudioModel"
-import w from"./websiteStudio.module.css"
-import m from"./websiteStudioModern.module.css"
-import f from"./websiteStudioFinish.module.css"
-
-const stable=value=>JSON.stringify(value,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v)
-const clone=value=>JSON.parse(JSON.stringify(value))
-const TOOLS=[
-  {id:"site",icon:"▤",label:"Secciones"},
-  {id:"add",icon:"＋",label:"Agregar"},
-  {id:"content",icon:"Aa",label:"Contenido"},
-  {id:"design",icon:"✦",label:"Diseño"},
-  {id:"promo",icon:"%",label:"Promo"},
-  {id:"ai",icon:"✧",label:"OlivIA"},
+const rail = [
+  ["add", "Agregar"],
+  ["pages", "Páginas"],
+  ["layers", "Capas"],
+  ["design", "Tema"],
+  ["media", "Contenido"],
+  ["seo", "SEO"],
+  ["blog", "Blog"],
+  ["help", "Ayuda"],
 ]
-
-export default function WebsiteStudio({publication,canBook,engine,draft,setDraft,websiteDraft,setWebsiteDraft,description,setDescription,rooms,saving,onUpload,onRemoveGallery,onSaveDraft,onPublish,onOpenEngine,siteUrl,draftSavedAt}){
-  const [previewing,previewSite]=useState(false),canvas=useRef(null)
-  const[tool,setTool]=useState("site"),[contentTab,setContentTab]=useState("hero"),[device,setDevice]=useState("desktop"),[zoom,setZoom]=useState(86),[history,setHistory]=useState([]),[future,setFuture]=useState([]),[action,setAction]=useState(""),[slow,setSlow]=useState(false),dragId=useRef(null),gallery=useMemo(()=>galleryUrls(draft?.gallery),[draft?.gallery]),studio=normalizeStudioConfig(websiteDraft?.studio_config),sections=normalizeSections(websiteDraft?.sections),languages=normalizeLanguages(websiteDraft?.languages)
-  useEffect(()=>{if(!saving){setSlow(false);return}const timer=setTimeout(()=>setSlow(true),1800);return()=>clearTimeout(timer)},[saving])
-  const snapshot=()=>({draft:clone(draft),website:clone(websiteDraft),description}),remember=()=>{setHistory(current=>[...current.slice(-19),snapshot()]);setFuture([])},restore=snap=>{if(!snap)return;setDraft(snap.draft);setWebsiteDraft(current=>({...current,...snap.website,published_version:current.published_version,published_snapshot:current.published_snapshot,draft_snapshot:current.draft_snapshot,draft_saved_at:current.draft_saved_at}));setDescription(snap.description)}
-  const undo=()=>{if(!history.length)return;const current=snapshot(),previous=history[history.length-1];setHistory(history.slice(0,-1));setFuture(items=>[current,...items].slice(0,20));restore(previous)},redo=()=>{if(!future.length)return;const current=snapshot(),next=future[0];setFuture(future.slice(1));setHistory(items=>[...items,current].slice(-20));restore(next)}
-  const patchDraft=value=>{remember();setDraft(current=>{const next={...current,...value};if(value?.template&&value.template!==current?.template&&!Object.prototype.hasOwnProperty.call(value,"primary_color")){const theme=templates.find(item=>item.id===value.template);if(theme){next.primary_color=theme.primary;next.accent_color=theme.accent}}return next})},patchWebsite=value=>{remember();setWebsiteDraft(current=>({...current,...value}))},patchStudio=value=>{remember();setWebsiteDraft(current=>({...current,studio_config:normalizeStudioConfig({...normalizeStudioConfig(current?.studio_config),...value})}))},patchTheme=value=>patchStudio({theme:{...studio.theme,...value}}),patchHero=value=>patchStudio({hero:{...studio.hero,...value}}),patchPopup=value=>patchStudio({popup:{...studio.popup,...value}})
-  const toggle=id=>{const next=sections.map(item=>item.id===id?{...item,enabled:item.required?true:item.enabled===false}:item);patchWebsite({sections:next})},enable=id=>patchWebsite({sections:sections.map(item=>item.id===id?{...item,enabled:true}:item)}),drop=id=>{const from=dragId.current;if(!from||from===id)return;remember();const next=[...sections],a=next.findIndex(x=>x.id===from),b=next.findIndex(x=>x.id===id);if(a<0||b<0)return;const[moved]=next.splice(a,1);next.splice(b,0,moved);setWebsiteDraft(current=>({...current,sections:next}));dragId.current=null}
-  const openContent=tab=>{setContentTab(tab);setTool("content")}
-  const runAction=async(kind,fn)=>{if(saving)return;setAction(kind);try{return await fn()}finally{setAction("")}}
-  const upload=(file,kind)=>runAction("upload",()=>onUpload(file,kind))
-  const handlePreviewEdit=id=>{if(id==="hero"){openContent("hero");return}if(id==="gallery"){openContent("photos");return}if(id==="about"||id==="contact"){openContent("info");return}if(id==="promo"){setTool("promo");return}if(id==="booking"){onOpenEngine?.();return}setTool("site")}
-  const previewData={booking_enabled:canBook&&draft.enabled===true,name:draft?.display_name||"Tu hotel",description,currency:draft?.currency||"ARS",primary_color:draft?.primary_color,accent_color:draft?.accent_color,logo_url:draft?.logo_url,hero_url:draft?.hero_url,booking_message:draft?.booking_message,contact_phone:draft?.contact_phone,contact_email:draft?.contact_email,gallery:draft?.gallery,template:draft?.template,website_sections:sections,website_studio_config:studio,website_languages:languages,website_default_language:websiteDraft?.default_language||languages[0],floating_booking_enabled:websiteDraft?.floating_booking_enabled!==false,floating_booking_label:websiteDraft?.floating_booking_label||"Reservar",floating_booking_position:websiteDraft?.floating_booking_position||"bottom_right",vouchers:[]}
-  const currentTemplate=templates.find(item=>item.id===draft?.template)||templates[0],publishedTemplate=templates.find(item=>item.id===engine?.template)||templates[0],changed=!publication.live||JSON.stringify({template:draft?.template,primary:draft?.primary_color,accent:draft?.accent_color,sections,studio,description})!==JSON.stringify({template:engine?.template,primary:engine?.primary_color,accent:engine?.accent_color,sections:websiteDraft?.published_sections||sections,studio:websiteDraft?.published_studio_config||{},description:websiteDraft?.published_snapshot?.description??description})
-  const savedDraft=cleanSnapshot(websiteDraft.draft_snapshot)
-  const isSaved=savedDraft&&stable(savedDraft)===stable(makeWebsiteSnapshot(draft,websiteDraft,description))
-  const processTitle=action==="publish"?"Publicando tu web…":action==="save"?"Guardando cambios…":action==="upload"?"Subiendo imagen…":"Procesando…"
-  return <div className={`${w.shell} ${m.shell} ${f.shellReady}`}>
-    {saving?<div className={f.processPill} role="status" aria-live="polite"><i/><div><b>{processTitle}</b><span>{slow?"Ya falta poco. Estamos terminando.":"Estamos preparando todo."}</span></div></div>:null}
-    <header className={`${w.toolbar} ${m.toolbar}`}><div className={`${w.tools} ${m.tools}`}>{TOOLS.map(item=><button key={item.id} className={`${m.toolButton} ${tool===item.id?w.activeTool:""}`} onClick={()=>setTool(item.id)}><span>{item.icon}</span>{item.label}</button>)}</div><div className={`${w.publish} ${m.publish}`}><Light tone={changed?"orange":"green"}>{isSaved?"Borrador guardado":changed||draftSavedAt?"Cambios sin guardar":"Publicado"}</Light><button onClick={()=>previewSite(!previewing)}>{previewing?"Volver al editor":"Vista previa"}</button><button onClick={()=>runAction("save",onSaveDraft)} disabled={saving}>{action==="save"?"Guardando…":"Guardar"}</button><button className={w.publishButton} onClick={()=>runAction("publish",onPublish)} disabled={saving}>{action==="publish"?"Guardando…":publishLabel(websiteDraft,publication.live)}</button></div></header>
-    <div className={`${w.subbar} ${m.subbar}`}><div className={m.pageCompact}><span>Sección</span><select aria-label="Ir a sección" className={w.pageButton} value="" onChange={e=>{const node=canvas.current?.querySelector('[data-site-section="'+e.target.value+'"]');if(node)node.scrollIntoView({block:"nearest"});else if(!previewing)handlePreviewEdit(e.target.value)}}>
-      <option value="">Inicio</option>{sections.filter(x=>x.enabled&&(x.id!=="booking"||previewData.booking_enabled)).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></div><div className={w.devices}><button className={device==="desktop"?w.on:""} onClick={()=>setDevice("desktop")} aria-label="Escritorio">▰</button><button className={device==="tablet"?w.on:""} onClick={()=>setDevice("tablet")} aria-label="Tablet">▯</button><button className={device==="mobile"?w.on:""} onClick={()=>setDevice("mobile")} aria-label="Celular">▯</button></div><div className={w.address}><span>⌂</span><span>{siteUrl||"Tu dirección se genera al publicar"}</span></div><div className={w.history}><button onClick={undo} disabled={!history.length} aria-label="Deshacer">↶</button><button onClick={redo} disabled={!future.length} aria-label="Rehacer">↷</button><button onClick={()=>setZoom(z=>Math.max(55,z-5))} aria-label="Alejar">−</button><span>{zoom}%</span><button onClick={()=>setZoom(z=>Math.min(100,z+5))} aria-label="Acercar">＋</button></div></div>
-    <div className={`${w.workspace} ${m.workspace}`}>
-      {!previewing&&<aside className={`${w.panel} ${m.panel}`}>{tool==="site"?<SitePanel sections={sections} onToggle={toggle} onDragStart={id=>{dragId.current=id}} onDrop={drop} currentTemplate={currentTemplate} publishedTemplate={publishedTemplate}/>:null}{tool==="add"?<AddPanel sections={sections} onEnable={enable}/>:null}{tool==="content"?<ContentPanel active={contentTab} onTab={setContentTab} draft={draft} patchDraft={patchDraft} studio={studio} patchHero={patchHero} websiteDraft={websiteDraft} patchWebsite={patchWebsite} description={description} setDescription={value=>{remember();setDescription(value)}} gallery={gallery} saving={saving} onUpload={upload} onRemoveGallery={onRemoveGallery} languages={languages}/>:null}{tool==="promo"?<PromoPanel popup={studio.popup} patchPopup={patchPopup}/>:null}{tool==="design"?<DesignPanel draft={draft} patchDraft={patchDraft} studio={studio} patchTheme={patchTheme}/>:null}{tool==="ai"?<WebsiteAiStudio engineId={engine?.id} draft={draft} setDraft={setDraft} websiteDraft={websiteDraft} setWebsiteDraft={setWebsiteDraft} description={description} setDescription={setDescription}/>:null}</aside>}
-      <main style={previewing?{gridColumn:"1/-1",width:"100%"}:undefined} ref={canvas} className={`${w.canvas} ${m.canvas} ${f.canvasPulse}`}>{previewing?<p role="status">Vista previa · Las reservas están desactivadas durante la prueba.</p>:<div className={`${w.canvasLabel} ${m.canvasLabel}`}><div className={m.canvasLabelLeft}><span><i/> Vista en vivo</span><b>{currentTemplate.name}</b><span className={f.editHint}>Tocá la web para editar</span></div><div className={m.canvasActions}><button onClick={()=>openContent("hero")}>Portada</button><button onClick={()=>openContent("photos")}>Fotos</button><button onClick={()=>setTool("site")}>Secciones</button><button onClick={()=>setTool("design")}>Diseño</button></div></div>}<div className={`${w.stage} ${m.stage}`} data-device={device}><div className={w.scaler} style={{"--studio-zoom":zoom/100}}><HotelWebsiteCanvas data={previewData} slug={engine?.slug||"preview"} preview previewRooms={rooms} onEditSection={previewing?undefined:handlePreviewEdit}/></div></div></main>
-    </div>
-  </div>
+const devices = [
+  ["desktop", "Escritorio"],
+  ["tablet", "Tablet"],
+  ["mobile", "Celular"],
+]
+function Btn({ icon, title, ...props }) {
+  return (
+    <button type="button" title={title} aria-label={title} {...props}>
+      <Icon name={icon} />
+    </button>
+  )
 }
-
-function PanelHeader({eyebrow,title,hint}){return <header className={m.panelHeader}><div><small>{eyebrow}</small><h3>{title}</h3></div>{hint?<span className={m.panelHint}>{hint}</span>:null}</header>}
-function SitePanel({sections,onToggle,onDragStart,onDrop,currentTemplate,publishedTemplate}){return <div className={`${w.panelInner} ${m.panelInner}`}><PanelHeader eyebrow="PÁGINA INICIO" title="Secciones" hint="Arrastrá para ordenar"/><div className={`${w.siteStatus} ${m.siteStatus}`}><span style={{background:currentTemplate.primary}}/><div><b>{currentTemplate.name}</b><small>{currentTemplate.id===publishedTemplate.id?"Diseño publicado":"Publicado: "+publishedTemplate.name}</small></div></div><div className={w.sectionList}>{sections.map(item=><article className={m.sectionCard} key={item.id} draggable onDragStart={()=>onDragStart(item.id)} onDragOver={e=>e.preventDefault()} onDrop={()=>onDrop(item.id)}><span className={w.drag}>≡</span><span className={`${w.sectionIcon} ${m.sectionIcon}`}>{item.icon}</span><div><b>{item.name}</b><small>{item.help}</small></div><label><input type="checkbox" checked={item.enabled!==false} disabled={item.required} onChange={()=>onToggle(item.id)}/><i/></label></article>)}</div></div>}
-function AddPanel({sections,onEnable}){const enabled=new Set(sections.filter(x=>x.enabled!==false).map(x=>x.id));return <div className={`${w.panelInner} ${m.panelInner}`}><PanelHeader eyebrow="BLOQUES" title="Agregar" hint="Listos para hotelería"/><div className={`${w.componentGrid} ${m.componentGrid}`}>{COMPONENT_CATALOG.map(item=><button className={m.componentCard} key={item.id} disabled={enabled.has(item.id)||item.required} onClick={()=>onEnable(item.id)}><span>{item.icon}</span><div><b>{item.name}</b><small>{item.category}</small></div><em>{enabled.has(item.id)?"✓":"＋"}</em></button>)}</div></div>}
-function ContentPanel({active,onTab,draft,patchDraft,studio,patchHero,websiteDraft,patchWebsite,description,setDescription,gallery,saving,onUpload,onRemoveGallery,languages}){const toggleLanguage=id=>{const next=languages.includes(id)?languages.filter(x=>x!==id):[...languages,id];if(next.length)patchWebsite({languages:next,default_language:next.includes(websiteDraft?.default_language)?websiteDraft.default_language:next[0]})};return <div className={`${w.panelInner} ${m.panelInner}`}><PanelHeader eyebrow="CONTENIDO" title="Editá lo que ve el huésped"/><div className={m.contentTabs}><button className={active==="hero"?m.contentOn:""} onClick={()=>onTab("hero")}>Portada</button><button className={active==="photos"?m.contentOn:""} onClick={()=>onTab("photos")}>Fotos</button><button className={active==="info"?m.contentOn:""} onClick={()=>onTab("info")}>Info</button><button className={active==="lang"?m.contentOn:""} onClick={()=>onTab("lang")}>Idiomas</button></div>{active==="hero"?<div className={m.contentBlock}><Field label="Nombre del hotel"><input value={draft?.display_name||""} onChange={e=>patchDraft({display_name:e.target.value})}/></Field><Field label="Título principal"><input value={studio.hero.title||""} onChange={e=>patchHero({title:e.target.value})} placeholder={draft?.display_name||"Tu hotel"}/></Field><Field label="Texto de portada"><textarea rows="3" value={studio.hero.subtitle||""} onChange={e=>patchHero({subtitle:e.target.value})} placeholder={draft?.booking_message||"Contá qué hace especial a tu hotel"}/></Field><div className={`${w.heroUpload} ${m.heroUpload}`}>{draft?.hero_url?<img src={draft.hero_url} alt="Portada del hotel"/>:<span>Foto principal</span>}<label>{saving?"Subiendo…":"Cambiar foto"}<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f)onUpload(f,"hero");e.target.value=""}}/></label></div></div>:null}{active==="photos"?<div className={m.contentBlock}><div className={m.photoGrid}>{gallery.map((url,index)=><figure className={w.galleryStrip} style={{display:"block",margin:0}} key={url+index}><img src={url} alt="" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:11}}/><button type="button" onClick={()=>onRemoveGallery(index)} style={{position:"absolute",right:5,top:5}}>×</button></figure>)}<label className={m.photoAdd}>＋ Agregar foto<input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f)onUpload(f,"gallery");e.target.value=""}}/></label></div><div className={m.infoCard}>Usá fotos reales del hotel. La plantilla mantiene la composición y las reemplaza sin romper el diseño.</div></div>:null}{active==="info"?<div className={m.contentBlock}><Field label="Presentación"><textarea rows="5" value={description||""} onChange={e=>setDescription(e.target.value)} placeholder="Contá en pocas líneas qué hace especial al alojamiento."/></Field><div className={w.two}><Field label="Teléfono"><input value={draft?.contact_phone||""} onChange={e=>patchDraft({contact_phone:e.target.value})}/></Field><Field label="Email"><input value={draft?.contact_email||""} onChange={e=>patchDraft({contact_email:e.target.value})}/></Field></div><div className={m.infoCard}>Habitaciones, precios y disponibilidad se alimentan del PMS; no hace falta duplicarlos acá.</div></div>:null}{active==="lang"?<div className={m.contentBlock}><div className={w.languageRow}>{LANGUAGES.map(item=><button key={item.id} className={languages.includes(item.id)?w.selectedChip:""} onClick={()=>toggleLanguage(item.id)}>{languages.includes(item.id)?"✓ ":"＋ "}{item.name}</button>)}</div><div className={m.infoCard}>El idioma principal queda primero. Podés habilitar más idiomas sin crear otra página.</div></div>:null}</div>}
-function PromoPanel({popup,patchPopup}){return <div className={`${w.panelInner} ${m.panelInner}`}><PanelHeader eyebrow="PROMOCIONES" title="Popup de venta"/><div className={m.promoPreview}><small>VISTA DEL MENSAJE</small><b>{popup.title||"Reservá directo"}</b><p>{popup.text||"Mostrá un beneficio puntual sin tapar la navegación."}</p></div><Switch checked={popup.enabled} onChange={enabled=>patchPopup({enabled})} label="Activar popup" help="Se muestra una sola vez por visita."/><Field label="Título"><input value={popup.title||""} onChange={e=>patchPopup({title:e.target.value})} placeholder="Reservá directo y obtené un beneficio"/></Field><Field label="Mensaje"><textarea rows="4" value={popup.text||""} onChange={e=>patchPopup({text:e.target.value})}/></Field><Field label="Botón"><input value={popup.cta_label||"Reservar ahora"} onChange={e=>patchPopup({cta_label:e.target.value})}/></Field><Field label="Mostrar después de"><select value={popup.delay_seconds||5} onChange={e=>patchPopup({delay_seconds:Number(e.target.value)})}><option value="0">Inmediatamente</option><option value="3">3 segundos</option><option value="5">5 segundos</option><option value="10">10 segundos</option></select></Field></div>}
-function DesignPanel({draft,patchDraft,studio,patchTheme}){return <div className={`${w.panelInner} ${m.panelInner}`}><PanelHeader eyebrow="DISEÑO" title="Estilo visual" hint="Cambios en vivo"/><div className={m.styleTemplateGrid}>{templates.map(item=><button type="button" key={item.id} className={`${w.templateList} ${m.styleTemplate} ${draft?.template===item.id?w.templateOn:""}`} onClick={()=>patchDraft({template:item.id})}><img src={item.cover} alt={`Diseño ${item.name}`}/><div><span><b>{item.name}</b><small>{item.tag}</small></span>{draft?.template===item.id?<strong>✓</strong>:null}</div></button>)}</div><div className={`${w.styleFields} ${m.styleFields}`}><div className={m.styleGrid}><Field label="Títulos"><select value={studio.theme.heading_font} onChange={e=>patchTheme({heading_font:e.target.value})}>{FONT_OPTIONS.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></Field><Field label="Texto"><select value={studio.theme.body_font} onChange={e=>patchTheme({body_font:e.target.value})}>{FONT_OPTIONS.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></Field><Field label="Forma"><select value={studio.theme.radius} onChange={e=>patchTheme({radius:e.target.value})}><option value="square">Recta</option><option value="soft">Suave</option><option value="round">Redondeada</option></select></Field><Field label="Navegación"><select value={studio.theme.nav_style} onChange={e=>patchTheme({nav_style:e.target.value})}><option value="glass">Vidrio</option><option value="solid">Sólida</option><option value="overlay">Sobre foto</option></select></Field><Field label="Buscador"><select value={studio.theme.search_style} onChange={e=>patchTheme({search_style:e.target.value})}><option value="floating">Flotante</option><option value="bar">Barra</option><option value="compact">Compacto</option></select></Field><Field label="Fotografía"><select value={studio.theme.image_tone} onChange={e=>patchTheme({image_tone:e.target.value})}><option value="natural">Natural</option><option value="warm">Cálida</option><option value="cool">Fría</option><option value="mono">Monocromo</option></select></Field></div><div className={w.colors}><label><span>Principal</span><input type="color" value={draft?.primary_color||"#5B5CEB"} onChange={e=>patchDraft({primary_color:e.target.value})}/></label><label><span>Acento</span><input type="color" value={draft?.accent_color||"#9B8CFF"} onChange={e=>patchDraft({accent_color:e.target.value})}/></label></div></div></div>}
-function Field({label,children}){return <label className={w.field}><span>{label}</span>{children}</label>}
+export default function WebsiteStudio(props) {
+  const {
+    start,
+    exit,
+    project,
+    data,
+    websiteDraft: site,
+    setWebsiteDraft,
+    draft,
+    setDraft,
+    onSaveDraft,
+    onSave,
+    saving,
+    publication,
+    siteUrl,
+    onUpload,
+    onRemoveGallery,
+    feedback,
+    canBook,
+  } = props
+  const dialog = useRef(null)
+  const [panel, show] = useState(["canvas", "preview"].includes(start) ? "" : start),
+    [preview, view] = useState(start === "preview"),
+    [device, deviceTo] = useState("desktop"),
+    [active, focus] = useState("inicio"),
+    [selection, select] = useState(""),
+    [past, history] = useState([]),
+    [future, redo] = useState([]),
+    [menu, expand] = useState(false),
+    [message, tell] = useState(""),
+    [dirty, mark] = useState(!site.studio_config?.builder)
+  const page = project.pages.find((p) => p.id === active) || project.pages[0],
+    items = page.blocks,
+    block = items.find((b) => b.id === selection),
+    media = [...new Set([draft.hero_url, ...(draft.gallery || []).map(picture)].filter(Boolean))]
+  const theme = project.theme,
+    deviceKey = device === "desktop" ? "base" : device
+  useEffect(() => {
+    if (!site.studio_config?.builder) setProject(project)
+    const el = dialog.current
+    el.showModal()
+    return () => el.close()
+  }, [])
+  useEffect(() => {
+    if (feedback) tell(feedback)
+  }, [feedback])
+  useEffect(() => {
+    if (!message) return
+    const t = setTimeout(() => tell(""), 4800)
+    return () => clearTimeout(t)
+  }, [message])
+  const snapshot = () => ({ project, draft, active })
+  function remember() {
+    mark(true)
+    history((h) => [...h.slice(-39), snapshot()])
+    redo([])
+  }
+  function setProject(next) {
+    setWebsiteDraft((w) => ({
+      ...w,
+      studio_config: { ...w.studio_config, builder: next },
+    }))
+  }
+  function update(changes) {
+    remember()
+    setProject({ ...project, ...changes })
+  }
+  function pages(change) {
+    update({
+      pages: project.pages.map((p) => (p === page ? { ...page, ...change } : p)),
+    })
+  }
+  function blocks(next) {
+    pages({ blocks: next })
+  }
+  function modify(change) {
+    blocks(items.map((x) => (x === block ? { ...block, ...change } : x)))
+  }
+  function brand(change) {
+    remember()
+    setDraft((d) => ({ ...d, ...change }))
+  }
+  function jump(id) {
+    focus(id)
+    select("")
+    show("")
+    document.getElementById("site-preview")?.contentWindow?.scrollTo(0, 0)
+  }
+  function pick(id, tool = "style") {
+    select(id)
+    show(tool)
+    expand(false)
+  }
+  function scroll(id) {
+    requestAnimationFrame(() =>
+      document
+        .getElementById("site-preview")
+        ?.contentDocument?.querySelector('[data-block="' + CSS.escape(id) + '"]')
+        ?.scrollIntoView({ block: "center" }),
+    )
+  }
+  function restore(list, from, to) {
+    const prev = list.at(-1)
+    if (!prev) return
+    to((l) => [...l, snapshot()])
+    from(list.slice(0, -1))
+    setDraft(prev.draft)
+    setProject(prev.project)
+    jump(prev.active)
+    mark(true)
+  }
+  function insert(kind, copy) {
+    const row = copy
+      ? { ...copy, id: uid() }
+      : {
+          id: uid(),
+          kind,
+          title: kind === "booking" ? "Reservar" : names[kind],
+          body: "",
+          style: {},
+        }
+    const next = items.slice()
+    next.splice(block ? items.indexOf(block) + 1 : items.length, 0, row)
+    blocks(next)
+    pick(row.id, "content")
+    scroll(row.id)
+  }
+  function newPage() {
+    const id = uid()
+    update({
+      pages: [
+        ...project.pages,
+        {
+          id,
+          name: "Página " + (project.pages.length + 1),
+          blocks: [
+            {
+              id: uid(),
+              kind: "text",
+              title: "Nueva página",
+              body: "",
+              style: {},
+            },
+          ],
+        },
+      ],
+    })
+    jump(id)
+    show("pages")
+  }
+  function styleChange(key, value) {
+    const base = block.style || {}
+    modify({
+      style:
+        deviceKey === "base"
+          ? { ...base, [key]: value }
+          : { ...base, [device]: { ...base[device], [key]: value } },
+    })
+  }
+  const tools = (b) => (
+    <div data-tools="" className={s.floating}>
+      <strong>{names[b.kind]}</strong>
+      <button aria-pressed={panel === "content"} onClick={() => show("content")}>
+        Contenido
+      </button>
+      <button aria-pressed={panel === "style"} onClick={() => show("style")}>
+        Diseño
+      </button>
+      <Btn icon="add" title="Agregar debajo" onClick={() => show("add")} />
+      {!["booking", "contact"].includes(b.kind) && (
+        <Btn icon="pages" title="Duplicar" onClick={() => insert(b.kind, b)} />
+      )}
+      <button title="Subir" disabled={b === items[0]} onClick={() => blocks(moveBlock(items, b.id, -1))}>
+        ↑
+      </button>
+      <button title="Bajar" disabled={b === items.at(-1)} onClick={() => blocks(moveBlock(items, b.id, 1))}>
+        ↓
+      </button>
+      <Btn
+        icon="remove"
+        title="Eliminar bloque"
+        disabled={items.length === 1 || (b.kind === "contact" && !data.booking_enabled)}
+        onClick={() => {
+          blocks(items.filter((x) => x !== b))
+          pick("", "layers")
+        }}
+      />
+    </div>
+  )
+  return (
+    <dialog
+      ref={dialog}
+      className={s.studio}
+      onCancel={(e) => {
+        e.preventDefault()
+        if (preview) view(false)
+        else if (panel) show("")
+        else exit()
+      }}
+    >
+      <div className={s.bar}>
+        <div>
+          <Btn icon="menu" title="Menú del sitio" onClick={() => expand(!menu)} />
+          <img src="/logo-habitacion-llena.png" alt="" />
+          <b>Habitación Llena</b>
+          <select aria-label="Página" value={page.id} onChange={(e) => jump(e.target.value)}>
+            {project.pages.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className={s.devices}>
+          {devices.map(([id, label]) => (
+            <Btn key={id} title={label} icon={id} aria-pressed={device === id} onClick={() => deviceTo(id)} />
+          ))}
+        </div>
+        <div>
+          {!preview && (
+            <>
+              <Btn
+                title="Deshacer"
+                icon="undo"
+                disabled={!past.length}
+                onClick={() => restore(past, history, redo)}
+              />
+              <Btn
+                title="Rehacer"
+                icon="redo"
+                disabled={!future.length}
+                onClick={() => restore(future, redo, history)}
+              />
+              <Btn
+                icon="save"
+                title="Guardar borrador"
+                disabled={saving}
+                onClick={async () => {
+                  if (await onSaveDraft()) mark(false)
+                }}
+              />
+              {dirty && (
+                <span aria-label="Sin guardar" title="Cambios sin guardar">
+                  ●
+                </span>
+              )}
+              {publication.live && (
+                <Btn
+                  title="Copiar enlace publicado"
+                  icon="share"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(siteUrl)
+                      tell("Enlace copiado")
+                    } catch {
+                      tell(siteUrl)
+                    }
+                  }}
+                />
+              )}
+            </>
+          )}
+          <button onClick={() => view(!preview)}>{preview ? "Editar" : "Vista previa"}</button>
+          {!preview && (
+            <button
+              className={s.gold}
+              disabled={saving}
+              onClick={async () => {
+                if (await onSave(true)) mark(false)
+              }}
+            >
+              {saving ? "Guardando…" : publication.live ? "Volver a publicar" : "Publicar"}
+            </button>
+          )}
+          <Btn icon="home" title="Resumen del sitio" onClick={() => exit()} />
+        </div>
+      </div>
+      {menu && (
+        <div className={s.menu}>
+          <button onClick={() => exit()}>Resumen del sitio</button>
+          <button onClick={() => exit("versions")}>Historial de versiones</button>
+          <button
+            onClick={() => {
+              show("help")
+              expand(false)
+            }}
+          >
+            Ayuda
+          </button>
+        </div>
+      )}
+      <div className={s.work}>
+        {!preview && (
+          <nav>
+            {rail.map(([key, title]) => (
+              <Btn
+                key={key}
+                title={title}
+                icon={key}
+                aria-pressed={panel === key}
+                onClick={() => {
+                  show(panel === key ? "" : key)
+                  select("")
+                  expand(false)
+                }}
+              />
+            ))}
+          </nav>
+        )}
+        <div className={s.screen}>
+          <SiteFrame
+            viewport={device}
+            project={project}
+            data={data}
+            width={device === "desktop" ? "100%" : device === "tablet" ? "768px" : "390px"}
+            pageId={page.id}
+            go={jump}
+            editing={!preview}
+            selected={selection}
+            tools={tools}
+            onPick={pick}
+          />
+        </div>
+        {!preview && panel && (
+          <aside className={s.side}>
+            <div>
+              <small>
+                {page.name} › {block ? names[block.kind] : "Sitio web"}
+              </small>
+              <Btn
+                icon="close"
+                title="Cerrar panel"
+                onClick={() => {
+                  show("")
+                  select("")
+                }}
+              />
+            </div>
+            <h3>{block ? names[block.kind] : rail.find(([key]) => key === panel)?.[1]}</h3>
+            <WebsiteInspector
+              {...{
+                panel,
+                show,
+                project,
+                data,
+                site,
+                draft,
+                saving,
+                onUpload,
+                onRemoveGallery,
+                canBook,
+                exit,
+                page,
+                items,
+                block,
+                media,
+                theme,
+                device,
+                styleChange,
+                blocks,
+                brand,
+                insert,
+                jump,
+                modify,
+                pages,
+                pick,
+                remember,
+                scroll,
+                update,
+                newPage,
+              }}
+            />
+          </aside>
+        )}
+      </div>
+      {message && (
+        <div className={s.toast} role="status">
+          {message}
+        </div>
+      )}
+    </dialog>
+  )
+}

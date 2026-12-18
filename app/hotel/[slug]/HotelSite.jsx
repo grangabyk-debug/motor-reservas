@@ -1,6 +1,7 @@
 "use client"
 
 import{useEffect,useState}from"react"
+import ProjectCanvas from "../../pms-next/features/integrations/ProjectCanvas"
 import HotelWebsiteCanvas from"./HotelWebsiteCanvas"
 import s from"./hotelSite.module.css"
 
@@ -15,5 +16,6 @@ export default function HotelSite({slug}){
   if(error)return <main className={s.missing}><b>Sitio temporalmente no disponible</b><span>{error}</span></main>
   if(!data)return <main className={s.missing}>Cargando hotel…</main>
   if(data.website_mode==="external"||data.website_enabled===false)return <main className={s.missing}><b>Este hotel usa su propio sitio web</b><span>El motor de reservas de Habitación Llena sigue disponible.</span><a href={`/book/${slug}?source=site`} className={s.missingCta}>Reservar ahora</a></main>
+  if(data.website_studio_config?.builder?.pages?.length)return <ProjectCanvas data={{...data,slug}} project={data.website_studio_config.builder}/>
   return <HotelWebsiteCanvas data={{...data,template:previewTemplate||data.template}} slug={slug}/>
 }

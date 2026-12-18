@@ -32,3 +32,21 @@ test("Public site routes allow exactly one slug",async()=>{
  assert.equal(request("/hotel/"),"redirect")
  assert.equal(request("/book/qa-full-76028011"),"ok")
 })
+
+import {projectFrom, blockStyle, moveBlock} from '../app/pms-next/features/integrations/siteProject.mjs'
+test('Website drafts preserve the new page tree, post content and theme through serialization',()=>{
+ const property={display_name:'Hostería'}
+ const builder=projectFrom(property,{},'Montaña')
+ builder.posts.push({id:'uno',title:'Agenda',body:'Mayo'})
+ builder.pages.push({id:'otra',name:'Visitas',blocks:[]})
+ const snapshot=makeWebsiteSnapshot(property,{studio_config:{builder}},'Hostería')
+ assert.deepEqual(projectFrom(property,JSON.parse(JSON.stringify(snapshot)).website),builder)
+ assert.equal(projectFrom({display_name:'Otro'},{},'').pages.length,1)
+})
+test('Moving a block preserves undo state and mobile overrides leave desktop unchanged',()=>{
+ const blocks=[{id:'a',style:{align:'right',mobile:{align:'left'}}},{id:'b'}]
+ assert.deepEqual(moveBlock(blocks,'a',1).map(b=>b.id),['b','a'])
+ assert.equal(moveBlock(blocks,'a',-1),blocks)
+ assert.equal(blockStyle(blocks[0],'mobile').textAlign,'left')
+ assert.equal(blockStyle(blocks[0],'desktop').textAlign,'right')
+})

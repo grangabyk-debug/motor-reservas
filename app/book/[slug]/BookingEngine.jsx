@@ -2,7 +2,7 @@
 import {canAdd,people,sumMoney,bookingLines} from "./basket.mjs"
 import {hours,hourLabel,guestIssues} from "./engineChoices.mjs"
 import BookingFinder from "./BookingFinder"
-import {bookingParty,publicSearchParams} from "../../../lib/publicBookingParty.mjs"
+import {validChildAges,bookingParty,publicSearchParams} from "../../../lib/publicBookingParty.mjs"
 import { preferences,partyLabel } from "./bookingOptions.mjs"
 import{useEffect,useMemo,useRef,useState}from"react"
 import s from"./bookingEngine.module.css"
@@ -34,7 +34,7 @@ export default function BookingEngine({slug,embedded=false,initialSearch=null,pr
   const minDate=addDays(today,Math.max(0,Number(engine?.min_advance_days)||0)),maxDate=addDays(today,Number(engine?.max_advance_days??365)),minStay=Math.max(1,Number(engine?.min_nights)||1)
   useEffect(()=>{if(!engine)return;setForm(v=>{const checkIn=v.checkIn<minDate||v.checkIn>maxDate?minDate:v.checkIn,checkOut=!v.checkOut||v.checkOut<addDays(checkIn,minStay)?addDays(checkIn,minStay):v.checkOut;return checkIn===v.checkIn&&checkOut===v.checkOut?v:{...v,checkIn,checkOut}})},[engine,minDate,maxDate,minStay])
   const stayNights=useMemo(()=>nights(form.checkIn,form.checkOut),[form.checkIn,form.checkOut]),currency=(step==="success"?result?.currency:null)||rateCurrency||engine?.currency||"ARS",money=value=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
-  const [filter,setFilter]=useState({types:[],features:[],order:"",kids:0,childAges:[]});const submitLock=useRef(false)
+  const [filter,setFilter]=useState(()=>{const ages=initialSearch?.ages;const childAges=Array.isArray(ages)&&ages.length<requestedGuests&&validChildAges(ages,ages.length)?ages:[];return {types:[],features:[],order:"",kids:childAges.length,childAges}});const submitLock=useRef(false)
   const selected=cart[0],settings=engine?.room_type_rules?.__hl_search_v1||{}
   const[touched,setTouched]=useState({});const contactIssues=guestIssues(form,settings,bookingContactIssues),paymentAvailable=cart.every(o=>paymentAtPropertyAvailable(o.cancellation_policy?{...engine,default_cancellation_policy:o.cancellation_policy}:engine)),canConfirm=!Object.keys(contactIssues).length&&(settings.termsRequired===false||accepted)&&paymentAvailable;const markTouched=key=>setTouched(v=>({...v,[key]:true}));
   const cancellationPolicy=selected?.cancellation_policy||engine?.default_cancellation_policy||null
