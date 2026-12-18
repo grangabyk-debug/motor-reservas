@@ -13,7 +13,7 @@ export const RELATED_GROUPS=Object.freeze({
  reservations:[["reservations","Reservas"],["groups","Grupos y eventos"],["dailycontrol","Registro de recepción"]],
  guests:[["guests","Huéspedes"],["messages","Conversaciones"],["requests","Peticiones del huésped"],["integrationmessages","Canales de mensajería"]],
  housekeeping:[["housekeeping","Housekeeping"],["inventory","Inventario y compras"]],
- reports:[["reports","Ocupación y rendimiento"],["receptionreports","Recepción"],["audit","Actividad"],["growth","Ventas y crecimiento"],["revenue","Revenue"],["intelligence","Inteligencia"],["tasks","Control operativo"]],
+ reports:[["reports","Ocupación y rendimiento"],["receptionreports","Recepción"],["audit","Actividad"],["growth","Ventas y crecimiento"],["revenue","Tarifas inteligentes"],["intelligence","Inteligencia"],["tasks","Control operativo"]],
  directbooking:[["directbooking","Motor de reservas"],["website","Sitio web"],["integrationpayments","Cobros online"]],
  settings:[["settings","Configuración general"],["services","Servicios y extras"],["integrations","Integraciones"]],
  dailycash:[["dailycash","Caja diaria"],["finance","Resumen, cobros y gastos"]],

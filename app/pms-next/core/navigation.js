@@ -29,7 +29,7 @@ export const OPERATIONS_NAV=[
 
 export const MANAGEMENT_NAV=[
   {id:"finance",label:"Finanzas",icon:"cash"},
-  {id:"revenue",label:"Revenue",icon:"rates"},
+  {id:"revenue",label:"Tarifas inteligentes",icon:"rates"},
   {id:"growth",label:"Ventas y crecimiento",icon:"growth"},
   {id:"intelligence",label:"Inteligencia",icon:"report"},
   {id:"reports",label:"Informes",icon:"report"},

@@ -1,37 +1,130 @@
 "use client"
 
-import{useCallback,useEffect,useMemo,useState}from"react"
-import{supabase}from"../../../../lib/supabase"
-import RevenueDeepMetrics from"./RevenueDeepMetrics"
-import PriceLabsPanel from"./PriceLabsPanel"
-import s from"./revenue.module.css"
+import {useEffect,useRef,useState} from "react"
+import {supabase} from "../../../../lib/supabase"
+import {usePendingChanges,confirmDiscardAsync} from "../../core/SaveChanges"
+import {Calendar,RateList,Detail} from "./SmartManager"
+import {Insights,History,Review} from "./SmartInsights"
+import SmartRules from "./SmartRules"
+import {calendar,cleanRules,move,open,selection,stamp} from "./smartModel.mjs"
+import s from "./smart.module.css"
 
-const DAY=86400000
-const iso=date=>new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10)
-const add=(date,n)=>new Date(date.getTime()+n*DAY)
-const pct=value=>`${Math.round(Number(value)||0)}%`
-const money=(value,currency="ARS")=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:0}).format(Number(value)||0)
-const roomIds=r=>[r.habitacion_id,...(r.habitaciones_ids||[])].filter(Boolean).map(Number)
-const activeReservation=r=>!["cancelada","cancelled","no_show"].includes(String(r.estado||"").toLowerCase())&&!r.no_show
-
-export default function RevenueWorkspace({propertyId,property,onNavigate}){
-  const[rooms,setRooms]=useState([]),[reservations,setReservations]=useState([]),[saved,setSaved]=useState([]),[currency,setCurrency]=useState("ARS"),[loading,setLoading]=useState(true),[saving,setSaving]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("")
-  const today=useMemo(()=>{const d=new Date();d.setHours(0,0,0,0);return d},[])
-  const from=iso(add(today,-60)),to=iso(add(today,90))
-  const canManage=["owner","manager","admin","revenue"].includes(property?.role)
-  const load=useCallback(async()=>{if(!propertyId)return;setLoading(true);setError("");try{const[roomRes,resRes,recRes,setRes]=await Promise.all([supabase.from("habitaciones").select("id,nombre,tipo,precio,activa,online_bookable").eq("property_id",propertyId).eq("activa",true),supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,fecha_entrada,fecha_salida,estado,no_show,tarifa_noche,precio_total,noches,canal_reserva,created_at").eq("property_id",propertyId).lte("fecha_entrada",to).gte("fecha_salida",from),supabase.from("hotel_revenue_recommendations").select("id,recommendation_key,kind,title,rationale,suggested_percent,status,metrics,window_start,window_end,created_at").eq("property_id",propertyId).order("created_at",{ascending:false}).limit(30),supabase.from("property_settings").select("settings").eq("property_id",propertyId).maybeSingle()]);for(const result of[roomRes,resRes,recRes,setRes])if(result.error)throw result.error;setRooms(roomRes.data||[]);setReservations((resRes.data||[]).filter(activeReservation));setSaved(recRes.data||[]);setCurrency(setRes.data?.settings?.preferences?.currency||"ARS")}catch(err){setError(err?.message||"No se pudo cargar Revenue.")}finally{setLoading(false)}},[propertyId,from,to]);useEffect(()=>{load()},[load])
-  const roomCount=Math.max(rooms.length,1)
-  const days=useMemo(()=>Array.from({length:35},(_,i)=>iso(add(today,i))),[today])
-  const occupancyByDay=useMemo(()=>days.map(day=>{const occupied=new Set();for(const r of reservations)if(r.fecha_entrada<=day&&r.fecha_salida>day)roomIds(r).forEach(id=>occupied.add(id));return{day,rooms:occupied.size,occupancy:Math.min(100,occupied.size/roomCount*100)}}),[days,reservations,roomCount])
-  const average=(arr,key)=>arr.length?arr.reduce((sum,item)=>sum+Number(item[key]||0),0)/arr.length:0
-  const occ7=average(occupancyByDay.slice(0,7),"occupancy"),occ14=average(occupancyByDay.slice(0,14),"occupancy"),occ30=average(occupancyByDay.slice(0,30),"occupancy")
-  const future=useMemo(()=>reservations.filter(r=>r.fecha_salida>iso(today)&&r.fecha_entrada<=iso(add(today,30))),[reservations,today]),adr=useMemo(()=>{const rates=future.map(r=>Number(r.tarifa_noche||0)).filter(v=>v>0);return rates.length?rates.reduce((a,b)=>a+b,0)/rates.length:0},[future]),revpar=adr*(occ30/100)
-  const recentPickup=useMemo(()=>{const since=add(new Date(),-7).getTime();return future.filter(r=>new Date(r.created_at).getTime()>=since).length},[future]),priorPickup=useMemo(()=>{const a=add(new Date(),-14).getTime(),b=add(new Date(),-7).getTime();return future.filter(r=>{const t=new Date(r.created_at).getTime();return t>=a&&t<b}).length},[future])
-  const pickupDelta=priorPickup?((recentPickup-priorPickup)/priorPickup)*100:recentPickup?100:0
-  const channelMix=useMemo(()=>{const map=new Map();for(const r of future){const key=r.canal_reserva||"Directo / PMS";map.set(key,(map.get(key)||0)+1)}return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5)},[future])
-  const derived=useMemo(()=>{const result=[];if(occ14>=78)result.push({key:`high-${iso(today)}`,kind:"rate_up",title:"Demanda alta en los próximos 14 días",rationale:`La ocupación proyectada promedia ${pct(occ14)}. Conviene revisar suba de tarifa antes de sumar más demanda.`,suggested:5,start:iso(today),end:iso(add(today,13)),metrics:{occupancy:occ14}});else if(occ14<=38)result.push({key:`low-${iso(today)}`,kind:"rate_down",title:"Ocupación baja en ventana corta",rationale:`La ocupación proyectada promedia ${pct(occ14)}. Revisá precio, mínimos y promociones para fechas flojas.`,suggested:-5,start:iso(today),end:iso(add(today,13)),metrics:{occupancy:occ14}});if(pickupDelta<=-30&&future.length)result.push({key:`pickup-${iso(today)}`,kind:"watch",title:"El ritmo de nuevas reservas se desaceleró",rationale:`Entraron ${recentPickup} reservas en 7 días frente a ${priorPickup} en la semana anterior.`,suggested:null,start:iso(today),end:iso(add(today,29)),metrics:{pickup_recent:recentPickup,pickup_previous:priorPickup}});if(occ7>=90)result.push({key:`restriction-${iso(today)}`,kind:"restriction",title:"Semana casi llena",rationale:`La próxima semana promedia ${pct(occ7)}. Evaluá estadía mínima o cerrar descuentos antes de tocar inventario.`,suggested:null,start:iso(today),end:iso(add(today,6)),metrics:{occupancy:occ7}});return result},[occ14,occ7,pickupDelta,future.length,recentPickup,priorPickup,today])
-  const statusByKey=useMemo(()=>new Map(saved.map(item=>[item.recommendation_key,item])),[saved]),visibleSuggestions=derived.filter(item=>statusByKey.get(item.key)?.status!=="dismissed")
-  async function persistSuggestion(item,status){if(!canManage)return;setSaving(item.key);setError("");setNotice("");try{const payload={property_id:propertyId,recommendation_key:item.key,kind:item.kind,title:item.title,rationale:item.rationale,suggested_percent:item.suggested,window_start:item.start,window_end:item.end,status,metrics:item.metrics,updated_at:new Date().toISOString()},existing=statusByKey.get(item.key),result=existing?await supabase.from("hotel_revenue_recommendations").update(payload).eq("id",existing.id).eq("property_id",propertyId):await supabase.from("hotel_revenue_recommendations").insert(payload);if(result.error)throw result.error;setNotice(status==="dismissed"?"Recomendación descartada.":"Recomendación marcada para revisar en Tarifas.");await load();if(status==="accepted")onNavigate?.("rates")}catch(err){setError(err?.message||"No se pudo guardar la decisión.")}finally{setSaving("")}}
-  if(loading)return <div className={s.loading}>Calculando demanda y ritmo de reservas…</div>
-  return <section className={s.page}><header data-compact-controls className={s.header}><button onClick={()=>onNavigate?.("rates")}>Abrir tarifas y disponibilidad ↗</button></header>{error&&<div className={s.error}>{error}</div>}{notice&&<div className={s.notice}>{notice}</div>}<RevenueDeepMetrics propertyId={propertyId} currency={currency}/><PriceLabsPanel propertyId={propertyId} property={property}/><div className={s.metrics}><article><span>Ocupación 7 días</span><b>{pct(occ7)}</b><small>{occupancyByDay.slice(0,7).reduce((n,d)=>n+d.rooms,0)} noches-habitación ocupadas</small></article><article><span>Ocupación 30 días</span><b>{pct(occ30)}</b><small>Forecast con inventario actual</small></article><article><span>ADR futuro</span><b>{money(adr,currency)}</b><small>Tarifa media de reservas próximas</small></article><article><span>RevPAR estimado</span><b>{money(revpar,currency)}</b><small>ADR × ocupación proyectada</small></article><article><span>Pickup 7 días</span><b>{recentPickup}</b><small>{pickupDelta>=0?"+":""}{Math.round(pickupDelta)}% vs. semana anterior</small></article></div><section className={s.forecast}><div className={s.sectionHead}><div><small>35 DÍAS</small><h2>Forecast de ocupación</h2></div><span>{roomCount} habitaciones activas</span></div><div className={s.bars}>{occupancyByDay.map(item=><div key={item.day} title={`${item.day} · ${pct(item.occupancy)}`}><i style={{height:`${Math.max(4,item.occupancy)}%`}} data-level={item.occupancy>=80?"high":item.occupancy<=35?"low":"mid"}/><small>{new Date(`${item.day}T12:00`).getDate()}</small></div>)}</div></section><div className={s.columns}><section className={s.suggestions}><div className={s.sectionHead}><div><small>RECOMENDACIONES</small><h2>Qué conviene revisar</h2></div><span>{visibleSuggestions.length} abiertas</span></div>{visibleSuggestions.map(item=><article key={item.key} data-kind={item.kind}><div><span>{item.kind==="rate_up"?"Subir tarifa":item.kind==="rate_down"?"Revisar baja":item.kind==="restriction"?"Restricciones":"Monitorear"}</span><h3>{item.title}</h3><p>{item.rationale}</p>{item.suggested!=null?<b>{item.suggested>0?"+":""}{item.suggested}% sugerido</b>:null}</div>{canManage?<footer><button onClick={()=>persistSuggestion(item,"dismissed")} disabled={saving===item.key}>Descartar</button><button className={s.primary} onClick={()=>persistSuggestion(item,"accepted")} disabled={saving===item.key}>Revisar en Tarifas</button></footer>:null}</article>)}{!visibleSuggestions.length?<div className={s.empty}>No hay alertas fuertes en esta ventana. Seguí monitoreando pickup y ocupación.</div>:null}</section><section className={s.mix}><div className={s.sectionHead}><div><small>ORIGEN</small><h2>Mix de canales</h2></div></div>{channelMix.map(([channel,count])=><article key={channel}><div><b>{channel}</b><span>{count} reserva{count===1?"":"s"}</span></div><i><span style={{width:`${future.length?count/future.length*100:0}%`}}/></i></article>)}{!channelMix.length?<div className={s.empty}>Sin reservas futuras suficientes para calcular el mix.</div>:null}</section></div><section className={s.guard}><span>HL</span><div><b>Revenue con control humano</b><p>Habitación Llena puede detectar señales y sugerir movimientos, pero nunca cambia precios, cierres o mínimos sin que alguien autorizado lo confirme.</p></div></section></section>
+const sections={panel:"Panel",market:"Comparación",rules:"Reglas y alertas",manager:"Administrador de tarifas",events:"Eventos",history:"Registro de actividad"}
+function Modal({title,close,busy,children}){
+  const ref=useRef(null)
+  useEffect(()=>{const dialog=ref.current;dialog.showModal();return ()=>dialog.close()},[])
+  return <dialog ref={ref} aria-labelledby="smart-title" onCancel={e=>{e.preventDefault();if(!busy)close()}} className={s.modal}>
+    <header className={s.bar}><h2 id="smart-title">{title}</h2><button aria-label="Cerrar" disabled={busy} onClick={close}>×</button></header>{children}
+  </dialog>
+}
+async function request(property,action,input){
+  const {data,error}=await supabase.rpc("hl_smart_rates",{p_property:property,p_action:action,p_input:input})
+  if(error)throw Error(["42501","P0001"].includes(error.code)?error.message:"No se pudo confirmar la operación. Actualizá la pantalla para verificar el estado.")
+  if(!data||(action==="read"?!Array.isArray(data.rows):!data.ok))throw Error("Respuesta incompleta. Actualizá antes de volver a operar.")
+  return data
+}
+export default function RevenueWorkspace(props){
+  return <PropertyRates key={props.propertyId} {...props}/>
+}
+function PropertyRates({propertyId,property,onNavigate,active=true}){
+  const [data,set]=useState(null),[page,section]=useState("manager"),[view,mode]=useState("calendar")
+  const [draft,edit]=useState(null),[type,filter]=useState(""),[error,fail]=useState(""),[notice,notify]=useState("")
+  const [busy,wait]=useState(false),[detail,inspect]=useState(null),[decision,decide]=useState(null)
+  const [stale,mark]=useState(false),[date,pick]=useState(""),[span,range]=useState(14)
+  const lock=useRef(false),generation=useRef(0),calendarRef=useRef({})
+  const close=()=>{inspect(null);decide(null);fail("")}
+  usePendingChanges("revenue",!!draft,()=>edit(null))
+  async function refresh(start=data?.start||null,days=data?.days||14,message=""){
+    const seq=++generation.current
+    wait(true);fail("");notify("");mark(false)
+    try{
+      const holidays=calendar(data?.today)
+      const result=await request(propertyId,"read",{start,days,holidays})
+      if(seq!==generation.current)return
+      calendarRef.current=holidays
+      set(result);pick(result.start);range(result.days);notify(message)
+      filter(prev=>result.categories.includes(prev)?prev:"")
+    }catch(e){if(seq===generation.current){set(null);fail((message?message+" ":"")+e.message)}}
+    finally{if(seq===generation.current)wait(false)}
+  }
+  useEffect(()=>{
+    if(!active){inspect(null);decide(null);return}
+    if(!draft&&!lock.current)refresh()
+    const dirty=()=>mark(true)
+    const events=["hl:pms-reservation-updated","hl:property-settings-updated","focus"]
+    events.forEach(k=>window.addEventListener(k,dirty))
+    return ()=>{generation.current++;events.forEach(k=>window.removeEventListener(k,dirty))}
+  },[active,propertyId])
+  async function navigate(next){
+    if(next===page||busy||!await confirmDiscardAsync(!!draft))return
+    edit(null);fail("");notify("");section(next)
+  }
+  async function commit(action,input,message){
+    if(lock.current||busy)return
+    lock.current=true;wait(true);fail("");notify("")
+    try{
+      await request(propertyId,action,input)
+      edit(null);close()
+      await refresh(data.start,data.days,message)
+    }catch(e){fail(e.message);mark(true)}
+    finally{lock.current=false;wait(false)}
+  }
+  function save(cfg){
+    try{commit("save",{rules:cleanRules(cfg,data.categories),version:data.version},"Configuración guardada. Se recalcularon las propuestas sin cambiar precios.")}
+    catch(e){fail(e.message)}
+  }
+  function review(action,rows,history=null){fail("");decide({action,rows,history})}
+  function submit(){
+    const {action,rows,history}=decision
+    const input=history?{id:history.id}:{start:data.start,days:data.days,items:selection(rows),holidays:calendarRef.current}
+    commit(action,input,({apply:"Precios actualizados en el calendario.",dismiss:"Propuestas rechazadas. Los precios se conservan.",undo:"Decisión deshecha."})[action])
+  }
+  const alert=error?<div role="alert" className={s.error}>{error}</div>:null
+  if(!data)return <div className={s.main}>{alert}{busy?<p role="status">Consultando disponibilidad y tarifas…</p>:<button onClick={()=>refresh(null)}>Volver a consultar desde hoy</button>}</div>
+  const days=Array.from({length:data.days},(_,i)=>move(data.start,i))
+  const types=type?[type]:data.categories,rows=type?data.rows.filter(r=>r.type===type):data.rows
+  const shared={data,days,review,inspect,activeTypes:types,rows}
+  const max=move(data.today,365-span),first=data.start===data.today
+  const count=data.rows.filter(open).length
+  const editor=["rules","events","market"].includes(page)
+  return <section className={s.shell} aria-label="Tarifas inteligentes" aria-busy={busy}>
+    <nav className={s.side} aria-label="Inteligencia de precios">
+      <strong>Tarifas inteligentes</strong>
+      <select className={s.mobileNav} aria-label="Sección de tarifas inteligentes" value={page} onChange={e=>navigate(e.target.value)}>
+        {Object.entries(sections).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+      </select>
+      {Object.entries(sections).map(([key,label])=><button disabled={busy} aria-current={page===key?"page":undefined} key={key} onClick={()=>navigate(key)}>{label}{key==="manager"&&count>0&&<span>{count}</span>}</button>)}
+      <small>{data.canWrite?"Aprobación manual":"Solo lectura"} · {data.rules.currency}</small>
+    </nav>
+    <div className={s.main}>
+      <header className={s.bar}><h2>{sections[page]}</h2>
+        {page==="manager"&&<div className={s.toggle}>{[["calendar","Calendario"],["list","Lista"]].map(([k,v])=><button key={k} aria-pressed={view===k} onClick={()=>mode(k)}>{v}</button>)}</div>}
+        <button className={s.refresh} disabled={busy||!!draft} onClick={()=>refresh()}>{busy?"Actualizando…":stale?"↻ Actualizar datos":"↻ Actualizar"}</button>
+      </header>
+      {!editor&&<div className={s.bar+' '+s.filters}>
+        <button aria-label="Período anterior" disabled={first||busy} onClick={()=>refresh(move(data.start,-data.days)<data.today?data.today:move(data.start,-data.days))}>‹</button>
+        <button disabled={busy} onClick={()=>refresh(data.today)}>Hoy</button>
+        <button aria-label="Período siguiente" disabled={data.start>=move(data.today,365-data.days)||busy} onClick={()=>refresh(move(data.start,data.days)>move(data.today,365-data.days)?move(data.today,365-data.days):move(data.start,data.days))}>›</button>
+        <label>Desde<input type="date" min={data.today} max={max} value={date} onChange={e=>pick(e.target.value)}/></label>
+        <label>Período<select value={span} onChange={e=>range(Number(e.target.value))}>{[7,14,30].map(n=><option value={n} key={n}>{n} noches</option>)}</select></label>
+        {(date!==data.start||span!==data.days)&&<button className={s.primary} disabled={busy||!date||date<data.today||date>max} onClick={()=>refresh(date,span)}>Ver período</button>}
+        {page==="manager"&&<label>Categoría<select value={type} onChange={e=>filter(e.target.value)}><option value="">Todas</option>{data.categories.map(t=><option key={t}>{t}</option>)}</select></label>}
+        <small className={s.range}>{stamp(data.start)} – {stamp(days.at(-1),{day:"numeric",month:"short",year:"numeric"})}</small>
+      </div>}
+      {!decision&&!detail&&alert}
+      {notice&&<div className={s.notice} role="status">{notice}</div>}
+      {data.currencyChanged&&<p role="alert">Cambió la moneda. Volvé a configurar los límites y las referencias antes de guardar las reglas.</p>}
+      {!data.categories.length?<p>Primero cargá las habitaciones activas en la configuración del hotel.</p>:
+        busy?<p role="status">Consultando el calendario…</p>:
+        editor?<SmartRules {...{data,page,draft,setDraft:edit,save,busy}}/>:
+        page==="manager"?view==="calendar"?<Calendar {...shared}/>:<RateList key={type} {...shared}/>:
+        page==="panel"?<Insights {...{data,propertyId,property,days}}/>:
+        <History {...{data,propertyId}} undo={h=>review("undo",[h.detail],h)}/>}
+    </div>
+    {(decision||detail)&&<Modal title={decision?({apply:"Revisá los precios",dismiss:"Rechazar propuestas",undo:"Deshacer decisión"})[decision.action]:"Detalle del alojamiento"} busy={busy} close={close}>
+      {alert}
+      {decision?<Review {...decision} currency={decision.history?.detail.pricing.rate_currency||data.rules.currency} {...{busy,submit}} close={()=>{decide(null);fail("")}}/>:
+        <Detail key={detail.rev} {...shared} row={detail} goRates={()=>{close();onNavigate("rates")}}/>}
+    </Modal>}
+  </section>
 }

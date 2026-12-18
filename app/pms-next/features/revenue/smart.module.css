@@ -1,0 +1,101 @@
+.shell,.modal{font-size:14px;line-height:1.45;color:var(--text);min-width:0;container-type:inline-size}
+.shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start}
+.main,.side,.modal{border:1px solid var(--line);border-radius:14px;background:var(--panelSolid,var(--panel));box-shadow:0 8px 24px rgba(20,38,62,.05);min-width:0}
+.main,.stack,.side{display:flex;flex-direction:column;gap:12px}
+.main,.modal{padding:16px}
+.side{padding:8px;gap:4px}
+.side strong,.side small{padding:10px}
+.shell :is(button,input,select),.modal :is(button,input,select){font:inherit;font-size:13px;max-width:100%;border-radius:9px;border:1px solid var(--lineStrong,var(--line));background:var(--panelSolid,var(--panel));color:var(--text);min-height:36px;padding:7px 10px}
+.shell button,.modal button{cursor:pointer;transition:background .17s,transform .17s;font-weight:650}
+.shell button:disabled,.modal button:disabled{cursor:default;opacity:.54}
+.shell button:not(:disabled):hover,.modal button:not(:disabled):hover{background:color-mix(in srgb,var(--text) 8%,var(--panelSolid))}
+.shell button:active,.modal button:active{transform:scale(.98)}
+.shell :focus-visible,.modal :focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.shell input[type=checkbox],.modal input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--accent)}
+.shell label,.modal label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:650;min-width:0}
+.shell .check,.modal .check{flex-direction:row;align-items:center;min-height:36px}
+.shell .side button{display:flex;justify-content:space-between;gap:5px;text-align:left;align-items:center;border-color:transparent;background:transparent}
+.side button span{border-radius:12px;padding:2px 6px;background:#ffcf71;color:#15233d;font-size:11px}
+.shell .side button[aria-current],.shell button[aria-pressed=true],.modal button[aria-pressed=true]{background:#172e50;color:#fff;border-color:#172e50;box-shadow:inset 0 -3px #ffcf71}
+.shell button.primary,.modal button.primary{background:#ffcf71;color:#16243c;border-color:#e9b952}
+.shell button.primary:not(:disabled):hover,.modal button.primary:not(:disabled):hover{background:#ffdc94}
+.shell :is(h2,h3,p),.modal :is(h2,h3,p){margin:0}
+.shell h2,.modal h2{font-size:19px;line-height:1.25;letter-spacing:-.03em}
+.shell h3,.modal h3{font-size:15px}
+.shell :is(small,p),.modal :is(small,p){font-size:12px;color:var(--muted)}
+.bar,.foot,.key,.toggle,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar:has(label){align-items:flex-end}
+.bar>label{flex:0 1 auto}
+.refresh,.modal header button{margin-left:auto}
+.toggle{gap:3px}
+.foot{justify-content:flex-end;padding:12px 0;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panelSolid);z-index:3}
+.box,.notice,.error{padding:14px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.box>*+*{margin-top:10px!important}
+.shell .notice{background:color-mix(in srgb,var(--green) 10%,var(--panelSolid))}
+.error,.shell [role=alert],.modal [role=alert]{color:var(--red);font-weight:650}
+.key{font-size:12px;gap:12px}
+.signal,.cell em{padding:3px 6px;border-radius:6px;background:#ffedb6;color:#553c0e;font-weight:700;font-style:normal}
+.limitText{color:var(--red)}.doneText{color:#367db5}
+.scroll{max-width:100%;min-width:0;overflow:auto;max-height:64vh;border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain}
+.grid,.list{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums;color:var(--text)}
+.grid th,.grid td,.list td,.list th{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px;text-align:center;vertical-align:top}
+.grid tr>*{min-width:113px}
+.grid thead th,.list thead th{position:sticky;top:0;background:var(--panelSolid);z-index:2}
+.grid thead :is(small,b){display:block}
+.grid thead small{text-transform:uppercase}
+.grid thead span{font-size:12px;display:inline-block;padding:1px 6px;margin-top:3px}
+.grid thead [data-high=true]{background:#ab3349;color:white;border-radius:9px}
+.grid [data-weekend=true]{background:color-mix(in srgb,#63aed4 12%,var(--panelSolid))}
+.grid td{position:relative;padding:5px}
+.grid .band{background:color-mix(in srgb,var(--text) 6%,var(--panelSolid));text-align:left;padding:3px 8px}
+.shell .band button,.band span{position:sticky;left:8px;display:inline-block;background:none;border:0;font-weight:750;min-height:28px;padding:4px 6px}
+.event{height:32px}
+.event span{display:block;padding:2px 5px;border-radius:5px;font-size:11px;font-weight:680;background:#d3ebd6;color:#174d35}
+.shell .grid .cell{min-height:78px;display:flex;gap:4px;width:100%;border:none;background:transparent;flex-direction:column;align-items:stretch;padding:3px}
+.cell u{font-weight:730;text-underline-offset:3px}
+.cell em,.cell u{white-space:nowrap}
+.grid td[data-limit=true]::before,.grid td[data-done=true]::after{content:"";position:absolute;top:0;border-top:13px solid var(--red);right:0;border-left:13px solid transparent}
+.grid td[data-done=true]::after{left:0;right:auto;border-left:none;border-top-color:#408ad5;border-right:13px solid transparent}
+.list td,.list th{text-align:left;white-space:nowrap;vertical-align:middle;padding:9px 11px}
+.list thead th{font-size:12px}
+.actions{justify-content:center;gap:4px;flex-wrap:nowrap}
+.shell .actions button,.modal .actions button{color:white;background:#197553;border:none;flex:1;min-width:38px;min-height:30px;padding:3px 8px;font-size:16px}
+.shell .actions button+button,.modal .actions button+button{background:#b0394b}
+.shell .actions button:not(:disabled):hover,.modal .actions button:not(:disabled):hover{background:#153155}
+.shell fieldset{border:none;min-width:0;padding:0;margin:0}
+.fields,.line,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:12px;align-items:end}
+.line{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1fr));align-items:center}
+.stack,.fields>*,.line>*{min-width:0;overflow-wrap:anywhere}
+.stats{grid-template-columns:repeat(4,1fr)}
+.stats>div{border-left:3px solid var(--accent);padding-left:10px;min-width:0}
+.stats b{display:block;font-size:20px}
+.chart{display:flex;align-items:end;overflow:auto;gap:6px;height:148px}
+.chart>div{display:grid;text-align:center;gap:3px;min-width:44px;flex:1}
+.chart i{background:#4383ba;border-radius:4px 4px 0 0}
+.shell summary,.modal summary{cursor:pointer;font-weight:700;font-size:13px}
+.modal{width:min(650px,95vw);max-height:90dvh;overflow:auto;margin:auto;box-shadow:0 20px 60px #0c172b44}
+.modal::backdrop{background:#08173580}
+.modal header{margin-bottom:14px}
+.modal .scroll{max-height:32vh}
+@media(max-width:1190px){.shell{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow:auto;align-items:center;white-space:nowrap}.side strong{display:none}}
+@media(max-width:760px){.main,.modal{padding:10px}.stats{grid-template-columns:1fr 1fr}.side{padding:4px}.grid tr>*{min-width:108px}.bar{gap:6px}.line{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.line>b{grid-column:1/-1}.shell button,.modal button{min-height:40px}.scroll{max-height:60vh}.shell h2{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.shell button,.modal button{transition:none;transform:none!important}}
+
+.mobileNav{display:none}
+@media(max-width:760px){
+ .shell{gap:8px}.shell .side{display:flex;justify-content:space-between;gap:5px}
+ .shell .side button,.range{display:none}
+ .shell .side small{white-space:normal;text-align:right;padding:3px 5px}
+ .shell .side .mobileNav{display:block;max-width:65%;font-weight:700}
+ .shell .main{gap:9px}.main h2{display:none}.main .bar button{padding:6px 9px}
+ .shell .filters label{flex:auto}.shell .filters input,.shell .filters select{padding:4px}
+ .shell .filters label:first-of-type{max-width:58%}
+ .modal .review{table-layout:fixed;font-size:12px}
+ .modal .review th,.modal .review td{white-space:normal;overflow-wrap:anywhere;padding:7px 3px;text-align:right}
+ .modal .review :is(th,td):first-child{width:17%;text-align:left}
+ .modal .review :is(th,td):nth-child(2){width:25%;text-align:left}
+ .modal h2{flex:1}
+ .modal .review th{font-size:11px;white-space:nowrap;overflow-wrap:normal}
+ .main .foot{bottom:80px}
+ .main .key{gap:6px}
+}

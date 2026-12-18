@@ -495,3 +495,9 @@ Se probaron la autorización de Airbnb hasta generar el enlace, las pantallas de
 ## 18/12/2026 · Sincronización automática con Channex en staging
 
 La tarea común reemplaza la programación por alojamiento. Se habilita por propiedad preparada con suscripción y módulo vigentes. La cola conserva los cambios concurrentes, el cierre de ventas es obligatorio y los identificadores de tarea quedan en el esquema privado. Se verificaron alta, modificación y cancelación vía Booking CRS, restauración de cupos y un ensayo transaccional con una segunda propiedad. El calendario compara 500 días y mantiene los días sin precio cerrados. El receptor usa el feed de revisiones. Sigue pendiente la certificación, la validación con cuentas OTA y cualquier habilitación comercial. Ver [operación y pendientes de certificación](pms-next/channex-staging.md).
+
+## 18/12/2026 · Tarifas inteligentes en staging
+
+El adicional revenue usa el calendario del PMS. Se incorporaron panel, comparación manual, reglas y alertas, calendario y lista, eventos, decisiones por lote y registro con deshacer protegido. El precio final se revisa antes de aplicar. La autorización se resuelve por usuario, propiedad y módulo en cada operación. No se modificó el catálogo ni se habilitó el adicional a hoteles nuevos.
+
+Pruebas del lote en [Tarifas inteligentes](pms-next/tarifas-inteligentes.md). El proyecto compiló y pasaron 474 pruebas. La interfaz se ejercitó en Chromium con sesión sintética, tanto en escritorio como en vista móvil. Se aplicó la migración en staging y se verificaron las operaciones con reversión transaccional, incluido el rechazo de Base sin el adicional. La prueba de escritura desde una sesión interactiva en la vista previa queda separada. Sin acciones comerciales, activación de ventas, cambios en producción ni tareas programadas nuevas.

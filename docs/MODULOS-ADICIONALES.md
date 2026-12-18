@@ -84,3 +84,7 @@ El catálogo inicial incluye estos siete canales. Se conservan las listas de acc
 En staging, Distribución → Descubrir → Despegar permite ensayar en memoria el ciclo de una reserva con inventario autorizado del PMS. Los códigos de habitación y plan de la simulación duran una prueba. El cierre y las tarifas se preparan solo para validación local. La prueba no guarda asignaciones ni confirma entregas al proveedor.
 
 La consulta externa se limita al entorno de desarrollo, con autorización por alojamiento y sesión de titular o gerente. La pantalla distingue la simulación de las respuestas de Despegar. Se requiere la habilitación de desarrollo de Despegar y su certificación antes del uso comercial. La ficha directa queda excluida del asistente y de las sesiones de Channex.
+
+## Tarifas inteligentes · staging · 18/12/2026
+
+El módulo revenue agrega el [administrador de tarifas](pms-next/tarifas-inteligentes.md) en Informes. Requiere autorización comercial y permiso del usuario. El hotel decide qué propuestas acepta. Incluye límites por categoría, reglas de ocupación y anticipación, señales de ritmo y fechas especiales, referencias de mercado manuales, simulación de ingresos, historial y reversión. El calendario y la edición habitual del plan Base se mantienen. No contrata proveedores ni exige activar PriceLabs, OlivIA o distribución.
