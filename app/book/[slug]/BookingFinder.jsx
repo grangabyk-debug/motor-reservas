@@ -1,6 +1,6 @@
 "use client"
 import {useEffect,useRef,useState} from "react"
-import {preferences,partyLabel,category,folded,groupsFor,unique} from "./bookingOptions.mjs"
+import {preferences,partyLabel,category,folded,prioritizedRooms,unique} from "./bookingOptions.mjs"
 import {bedLabel} from "../../../lib/bookingBeds.mjs"
 import {byRate,displayRate} from "./engineChoices.mjs"
 import {canAdd,people,sumMoney} from "./basket.mjs"
@@ -116,7 +116,11 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
  const types=unique([...(engine.website_room_types||[]).map(t=>t.name),...rooms.map(t=>t.type)]).filter(t=>engine.room_type_rules?.[t]?.enabled!==false)
  const features=unique(types.flatMap(t=>category(engine,t).features)).sort((a,b)=>a.localeCompare(b,"es"))
  const count=filter.types.length+filter.features.length+Number(!!filter.order)
- const groups=groupsFor(engine,rooms,filter,form.guests)
+ const {matches,alternatives}=prioritizedRooms(engine,rooms,filter,form.guests)
+ const groups=[...matches,...alternatives]
+ function renderRoom(group){
+   return <Room key={group.key} {...{group,engine,cart,pick,money,nights,form,filter,slug,dates,currency}}/>
+ }
  const dates=dateLabel(form.checkIn)+" → "+dateLabel(form.checkOut)
  const guests=partyLabel(form.guests,filter.kids,opts.mode==="split")
  const headings={dates:"Fechas de estadía",guests:"Huéspedes",code:"Código promocional",filter:"Filtros"}
@@ -207,7 +211,13 @@ export default function BookingFinder({engine,form,setForm,rooms,results,busy,pr
   {results&&<><h2 aria-live="polite">{busy?"Actualizando disponibilidad…":groups.length?"Resultados para "+guests:"Sin resultados"}</h2>
    {form.promoCode&&<p>Código consultado: <b>{form.promoCode}</b>. Revisá la tarifa y el precio final antes de continuar.</p>}
    <fieldset disabled={busy} className={c.columns}>
-    <div>{cart.length>0&&<p>Para agregar otra habitación, elegí la tarifa. Podés ajustar sus huéspedes arriba.</p>}{groups.map(group=><Room key={group.key} {...{group,engine,cart,pick,money,nights,form,filter,slug,dates,currency}}/>)}
+    <div>{cart.length>0&&<p>Para agregar otra habitación, elegí la tarifa. Podés ajustar sus huéspedes arriba.</p>}{matches.map(renderRoom)}
+     {alternatives.length>0&&<section className={c.alternatives}>
+       <h3>Otras habitaciones disponibles</h3>
+       {!matches.length&&<p>Ninguna habitación reúne todos los filtros elegidos.</p>}
+       <button type="button" className={c.link} onClick={()=>setFilter({...clean,kids:filter.kids,childAges:filter.childAges})}>Quitar filtros</button>
+       {alternatives.map(renderRoom)}
+     </section>}
      {!groups.length&&<div className={c.card}><div className={c.pad}><p>{rooms.length?"No hay opciones para esta combinación de filtros y huéspedes.":"No hay disponibilidad para esas fechas."}</p>
       {count>0&&<button onClick={()=>setFilter({...clean,kids:filter.kids,childAges:filter.childAges})}>Quitar filtros</button>} <button onClick={editDates}>Cambiar búsqueda</button>
       {engine.contact_email&&<p><a href={"mailto:"+engine.contact_email}>Escribir al alojamiento</a></p>}</div></div>}

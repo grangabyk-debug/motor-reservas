@@ -44,3 +44,12 @@ export function partyLabel(guests,children,split){
 export function stayLabel(nights,guests){
  return nights+(nights===1?" noche":" noches")+" · "+partyLabel(guests,0,false)
 }
+
+// A preference changes the order. Capacity and commercial availability remain mandatory.
+export function prioritizedRooms(engine,rooms,filter,guests){
+ const matches=groupsFor(engine,rooms,filter,guests)
+ if(!filter.types.length&&!filter.features.length)return {matches,alternatives:[]}
+ const keys=new Set(matches.map(group=>group.key))
+ const eligible=groupsFor(engine,rooms,{...filter,types:[],features:[]},guests)
+ return {matches,alternatives:eligible.filter(group=>!keys.has(group.key))}
+}

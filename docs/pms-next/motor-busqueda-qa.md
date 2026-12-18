@@ -14,3 +14,5 @@ El selector de fechas integra el calendario con precios y la cotización de la e
 3. Revisar ocupación total, adultos y menores, selector oculto, código y filtros. Cambiar ocupación tras buscar.
 4. Elegir unidad, quitar y volver a agregar. Comparar el total de la tarjeta, resumen y checkout. Comprobar el cambio de habitación y los datos obligatorios.
 5. Probar en staging antes de habilitar producción. La verificación visual y el recorrido hasta el formulario no acreditan la creación, el correo ni la cancelación de una reserva.
+
+Al elegir tipo o comodidades, las coincidencias aparecen primero. Las otras habitaciones aptas quedan identificadas por separado. La capacidad, las restricciones de venta y el acceso comercial siguen siendo obligatorios.

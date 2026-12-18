@@ -113,3 +113,5 @@
 }
 .finder .dialog:not([data-panel=dates]) select{min-width:0;max-width:100%;font:inherit;font-size:14px;border:1px solid #ccd7e1;border-radius:10px;background:#fff;color:var(--ink);padding:9px}
 .finder .dialog:not([data-panel=dates]) label:has(select){justify-content:space-between;flex-wrap:wrap}
+.alternatives{border-top:1px solid var(--rule);margin-top:22px;padding-top:20px}
+.alternatives>.link{margin:6px 0 12px}

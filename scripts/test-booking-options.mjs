@@ -40,3 +40,14 @@ test("date selection category remains a filter when searching, including with am
  assert.ok(narrowed.every(g=>g.name==="Doble"))
  assert.equal(groupsFor(engine,offers,{...filter,types:["Suite"],features:["Wifi"]},2).length,0)
 })
+import {prioritizedRooms} from "../app/book/[slug]/bookingOptions.mjs"
+test("preferences prioritize matches and keep only eligible alternatives",()=>{
+ const filters={...filter,types:["Suite"],order:"low"}
+ const {matches,alternatives}=prioritizedRooms(engine,offers,filters,2)
+ assert.deepEqual(matches.map(g=>g.name),["Suite"])
+ assert.equal(alternatives.length,2)
+ assert.equal(alternatives[0].offers[0].total,95)
+ assert.equal(prioritizedRooms(engine,offers,filters,3).alternatives.length,0)
+ assert.equal(prioritizedRooms(engine,offers,{...filters,features:["Cocina"]},2).alternatives.length,3)
+ assert.equal(prioritizedRooms(engine,offers,filter,2).alternatives.length,0)
+})
