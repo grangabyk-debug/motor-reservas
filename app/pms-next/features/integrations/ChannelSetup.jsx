@@ -1,3 +1,4 @@
+import { usesHotelIdWizard } from "../../../../lib/distribution.mjs"
 import {suggestMapping,suggestLimitedMapping} from "../../../../lib/channelMapping.mjs"
 import { Selection, remoteRoom, remotePlan } from "./ChannelSelection"
 import { useState, useEffect, useRef } from "react"
@@ -59,6 +60,7 @@ export default function ChannelSetup({
     [user, login] = useState(""),
     [password, secret] = useState("")
   const booking = item.code === "BDC",
+    embedded = !usesHotelIdWizard(item.code),
     eligible = rooms.filter((r) => r.count > 0)
   const checked = useRef(false)
   async function check(value,review=false) {
@@ -182,7 +184,10 @@ export default function ChannelSetup({
                 </li>
               </>
             )}
-            <li>Relacioná cada categoría con su equivalente y comprobá los planes tarifarios, los ajustes y la moneda.</li>
+            {embedded && <li>Abrí la configuración. Si el canal ya figura, editá la conexión existente. Si es nuevo, elegí Crear y seleccioná {item.name}.</li>}
+            <li>{["GHA", "HOP"].includes(item.code)
+              ? "Elegí los planes tarifarios que vas a ofrecer y verificá el precio final por ocupación."
+              : "Relacioná cada categoría con su equivalente y comprobá los planes tarifarios, los ajustes y la moneda."}</li>
             <li>
               Antes de confirmar el cambio de proveedor, revisá cupos, reservas vigentes y restricciones. Después verificá el calendario
               del canal.
@@ -214,15 +219,15 @@ export default function ChannelSetup({
           <div>
             {logo}
             <h3>Conectá {item.name}</h3>
-            <p>¿Ya tenés una cuenta en {item.name}?</p>
+            <p>{embedded ? item.guide : `¿Ya tenés una cuenta en ${item.name}?`}</p>
             {canManage ? (
               <>
                 <button
                   className={s.gold}
                   disabled={busy || !eligible.length}
-                  onClick={() => (channel || item.code === "ABB" ? connect(item) : go(1))}
+                  onClick={() => (channel || embedded ? connect(item) : go(1))}
                 >
-                  {channel ? "Administrar" : "Habilitar canal"}
+                  {channel ? "Administrar" : embedded ? "Abrir configuración" : "Habilitar canal"}
                 </button>
                 {!eligible.length && <p>Primero habilitá habitaciones para venta online.</p>}
               </>

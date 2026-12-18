@@ -1,13 +1,26 @@
+const trialNames = Object.freeze({
+  ABB: "Airbnb",
+  EXP: "Expedia",
+  AGO: "Agoda",
+  CTP: "CTrip",
+  HWL: "Hostelworld",
+  WEB: "WebBeds",
+  HOP: "Hopper",
+  TRK: "Traveloka",
+  HPC: "Hipcamp",
+  GHA: "GoogleHotelARI",
+})
+
 // Only in the staging worker, after checking all channels are disabled.
 // The database additionally requires an unexpired, property-specific enrolment.
 export function simulatedSource(row) {
   const a = row?.attributes
-  const match = /^(ABB|EXP|AGO)-([0-9]{6,16})$/.exec(a?.unique_id || "")
+  const match = /^([A-Z]{3})-([0-9]{6,16})$/.exec(a?.unique_id || "")
   if (!match || a.channel_id != null || row.relationships?.channel?.data != null ||
       String(a.ota_reservation_code) !== match[2] || a.notes !== "HLQA-" + match[2] ||
       a.customer?.surname !== "Simulacion" || a.customer?.name !== "Prueba") return null
-  const expected = { ABB:"airbnb", EXP:"expedia", AGO:"agoda" }[match[1]]
-  return typeof a.ota_name==="string" && a.ota_name.toLowerCase()===expected ? match[1] : null
+  const expected = trialNames[match[1]]
+  return expected && typeof a.ota_name === "string" && a.ota_name.toLowerCase() === expected.toLowerCase() ? match[1] : null
 }
 
 export function normalizeCrs(row, property, allowTrial=false) {

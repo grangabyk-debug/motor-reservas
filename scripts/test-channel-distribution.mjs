@@ -1,10 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {allowedCodes,scopedChannels,scopedRules,ruleInput,days} from '../lib/distribution.mjs'
+import {adapters,usesHotelIdWizard,allowedCodes,scopedChannels,scopedRules,ruleInput,days} from '../lib/distribution.mjs'
 test("Selected channels stay within the property's allowed catalog",()=>{
  assert.deepEqual(allowedCodes([]),[])
  assert.deepEqual(allowedCodes(["BDC","extra"]),["BDC"])
- assert.equal(allowedCodes(null).length,5)
+ assert.equal(allowedCodes(null).length,12)
+ assert.deepEqual(allowedCodes(["BDC","ABB","EXP","DDC","AGO"]),["BDC","ABB","EXP","DDC","AGO"])
+})
+test("Seven new channels have property-scoped native setup and exact adapter identities",()=>{
+ const next = {"CTP":"CTrip","HWL":"Hostelworld","WEB":"WebBeds","HOP":"Hopper","TRK":"Traveloka","HPC":"Hipcamp","GHA":"GoogleHotelARI"}
+ const row = (channel, property="A")=>({id:"c",attributes:{channel,properties:[property],is_active:false}})
+ for(const [code,adapter] of Object.entries(next)){
+   assert.equal(adapters[code],adapter)
+   assert.equal(usesHotelIdWizard(code),false)
+   const result=scopedChannels([row(adapter),row(adapter,"B"),row("HopperHomes"),row("GoogleHotelAds")],"A",allowedCodes([code]))
+   assert.deepEqual(result.map(x=>x.code),[code])
+   assert.equal(result[0].active,false)
+   assert.deepEqual(scopedChannels([row(adapter)],"A",["BDC"]),[])
+ }
+ assert.equal(usesHotelIdWizard("ABB"),false)
+ assert.equal(usesHotelIdWizard("BDC"),true)
 })
 test("Channel responses exclude foreign and unmapped identities and strip settings",()=>{
  const row=(channel,properties)=>({id:"c",attributes:{settings:{private:"secret"},channel,properties,is_active:true,title:"Local",rate_plans:[{}],currency:"ARS"}})

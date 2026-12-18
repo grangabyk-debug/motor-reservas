@@ -1,6 +1,42 @@
+import { usesHotelIdWizard } from "../../../../lib/distribution.mjs"
 import { useState } from "react"
 import s from "./channelHub.module.css"
 export const info = {
+  CTP: [
+    "Trip.com distribuye habitaciones a viajeros internacionales. Comprobá el código del hotel y si la tarifa incluye impuestos.",
+    "Hoteles",
+    "Agencia online",
+  ],
+  HWL: [
+    "Hostelworld reúne hostels y viajeros independientes. Revisá las camas disponibles, la estadía mínima y los impuestos.",
+    "Hostels",
+    "Agencia online",
+  ],
+  WEB: [
+    "WebBeds distribuye inventario a agencias y operadores. Revisá las tarifas acordadas, el cupo y la estadía mínima.",
+    "Hoteles",
+    "Mayorista",
+  ],
+  HOP: [
+    "Hopper permite distribuir tarifas de hotel. Esta conexión corresponde a hoteles y tiene condiciones de cobro propias.",
+    "Hoteles",
+    "Agencia online",
+  ],
+  TRK: [
+    "Traveloka ofrece alojamiento en especial a viajeros del sudeste asiático. Revisá la moneda y los impuestos de cada plan.",
+    "Hoteles",
+    "Agencia online",
+  ],
+  HPC: [
+    "Hipcamp conecta campings, cabañas y alojamientos al aire libre. Verificá las unidades y la capacidad de cada anuncio.",
+    "Al aire libre",
+    "Agencia online",
+  ],
+  GHA: [
+    "Google muestra precios y disponibilidad y deriva al viajero a una página de reservas. Revisá el destino antes de publicar.",
+    "Hoteles",
+    "Metabuscador",
+  ],
   AGO: [
     "Agoda conecta alojamientos con viajeros internacionales, con especial presencia en Asia y el Pacífico. Revisá las tarifas y la moneda en YCS.",
     "Hoteles",
@@ -85,7 +121,7 @@ export function Connections({ list, open, connect, run, busy }) {
           <button
             style={{ borderColor: c.active ? "#2eb898" : c.mapped === 0 ? "#efb626" : undefined }}
             disabled={busy}
-            onClick={() => (c.mapped === 0 && c.code !== "ABB" && !c.active ? open(c.item, c, 1) : connect(c.item))}
+            onClick={() => (c.mapped === 0 && usesHotelIdWizard(c.code) && !c.shared && !c.active ? open(c.item, c, 1) : connect(c.item))}
           >
             {c.mapped === 0 ? "Completar mapeo" : "Administrar"}
           </button>
@@ -133,12 +169,13 @@ export function Directory({ items, list, open, verified }) {
       ))}
     </select>
   )
+  const options = (index) => [...new Set(items.map((item) => info[item.code][index]))].sort((a, b) => a.localeCompare(b, "es"))
   const linked = (c) => list.find((x) => x.code === c.code && x.active) || list.find((x) => x.code === c.code)
   const visible = items
     .filter(
       (c) =>
         (!f.q || c.name.toLowerCase().includes(f.q.trim().toLowerCase())) &&
-        (!f.prop || ["Ambos", f.prop].includes(info[c.code][1])) &&
+        (!f.prop || (info[c.code][1] === f.prop || (info[c.code][1] === "Ambos" && ["Hoteles", "Alquileres"].includes(f.prop)))) &&
         (!f.region || f.region === c.region) &&
         (!f.kind || info[c.code][2] === f.kind) &&
         (!verified || !f.state || !!linked(c) === (f.state === "Vinculados")),
@@ -160,9 +197,9 @@ export function Directory({ items, list, open, verified }) {
         />
       </label>
       <div className={s.filters}>
-        {field("prop", "Tipo de propiedad", ["Hoteles", "Alquileres"])}
+        {field("prop", "Tipo de propiedad", [...new Set(["Hoteles", "Alquileres", ...options(1).filter((x) => x !== "Ambos")])])}
         {field("region", "Regiones", ["Global", "Latinoamérica"])}
-        {field("kind", "Tipo de canal", ["Agencia online", "Alquiler vacacional"])}
+        {field("kind", "Tipo de canal", options(2))}
         {verified && field("state", "Estado", ["Vinculados", "Sin vincular"])}
         <button onClick={() => set({})}>Restablecer todo</button>
         <button aria-expanded={legend} onClick={() => toggle(!legend)}>

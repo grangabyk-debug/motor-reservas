@@ -2,7 +2,7 @@ import { sandboxPlans, supportsCurrencyTest } from "../../../../../lib/channelSa
 import { createHash } from "node:crypto"
 import { verifiedStorage, channelFailure, channexRequest, channexMode, requirePropertyRole } from "../../../../../lib/channexServer"
 import { ensureHub, provisionInventoryModel } from "../../../../../lib/channelProvision"
-import { allowedCodes, scopedChannels } from "../../../../../lib/distribution.mjs"
+import { allowedCodes, scopedChannels, usesHotelIdWizard } from "../../../../../lib/distribution.mjs"
 import { matchesSavedMapping, mappingError, attachPlans, buildPlans, credentials, fail, inspect } from "../../../../../lib/channelMapping.mjs"
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } })
@@ -39,7 +39,7 @@ export async function POST(request) {
     if (!pid || !["inspect", "save"].includes(action)) fail("Solicitud incompleta.")
     const { db:admin, viewer, user, property } = await requirePropertyRole(request, pid)
     let hub = await read(viewer.from("hotel_channel_hubs").select("*").eq("property_id", pid).eq("provider", "channex").maybeSingle())
-    if (!allowedCodes(hub?.allowed_channels).includes(code) || code === "ABB") fail("El canal requiere una autorización diferente.", 403)
+    if (!allowedCodes(hub?.allowed_channels).includes(code) || !usesHotelIdWizard(code)) fail("El canal requiere una autorización diferente.", 403)
     if (hub?.external_property_id && hub.mode !== channexMode()) fail("Revisá el entorno de distribución.", 409)
     stage = "probe"
     const prior = await existing(hub, input)

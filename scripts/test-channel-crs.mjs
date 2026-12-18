@@ -20,7 +20,18 @@ test("Never acknowledge failed storage or a foreign property",async()=>{
 })
 
 test("Only deliberately labelled CRS samples can enter the closed staging trial",async()=>{
- for(const [code,ota_name] of [["ABB","AirBNB"],["AGO","Agoda"],["EXP","Expedia"]]){
+ for(const [code,ota_name] of [
+   ["ABB", "AirBNB"],
+   ["EXP", "Expedia"],
+   ["AGO", "Agoda"],
+   ["CTP", "CTrip"],
+   ["HWL", "Hostelworld"],
+   ["WEB", "WebBeds"],
+   ["HOP", "Hopper"],
+   ["TRK", "Traveloka"],
+   ["HPC", "Hipcamp"],
+   ["GHA", "GoogleHotelARI"],
+ ]){
   const base={...entry.attributes,ota_name,unique_id:code+"-987654",ota_reservation_code:"987654",
     notes:"HLQA-987654",customer:{name:"Prueba",surname:"Simulacion"}}
   const row={...entry,attributes:base}
@@ -33,7 +44,7 @@ test("Only deliberately labelled CRS samples can enter the closed staging trial"
     assert.equal(e.status,status)
     assert.equal("notes" in e,false)
   }
-  for(const patch of [{channel_id:"linked"},{notes:null},{customer:{}},{ota_name:"other"},
+  for(const patch of [{channel_id:"linked"},{notes:null},{customer:{}},{ota_name:"other"},{ota_name:"Hopper Homes"},{ota_name:"Google Hotel Ads"},
     {ota_name:{}},{ota_reservation_code:"000000"},{unique_id:"BDC-987654"}])
     assert.equal(normalizeCrs({...row,attributes:{...base,...patch}},"hotel",true),null)
   assert.equal(normalizeCrs({...row,relationships:{channel:{data:{id:"linked"}}}},"hotel",true),null)
