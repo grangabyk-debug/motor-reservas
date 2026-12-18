@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { Selection, remoteRoom, remotePlan } from "./ChannelSelection"
+import { useState, useEffect, useRef } from "react"
 import { info } from "./ChannelDirectory"
 import s from "./channelHub.module.css"
 const steps = [
@@ -42,6 +43,8 @@ export default function ChannelSetup({
   busy,
   canManage,
   prepared,
+  mapping,
+  problem,
   frame,
 }) {
   const [step, go] = useState(Math.max(0, initial)),
@@ -51,22 +54,43 @@ export default function ChannelSetup({
     [data, set] = useState({}),
     [bulk, all] = useState(null),
     [money, select] = useState(channel?.currency || currency),
-    [editing, edit] = useState(null)
+    [inventory, receive] = useState(null),
+    [user, login] = useState(""),
+    [password, secret] = useState("")
   const booking = item.code === "BDC",
     eligible = rooms.filter((r) => r.count > 0)
+  const checked = useRef(false)
+  async function check(value) {
+    const result = await mapping({ action: "inspect", hotel: value, user, password })
+    if (!result) return
+    id(result.hotel)
+    receive(result)
+    select(result.currency || currency)
+    set({})
+    go(2)
+  }
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_VERCEL_ENV !== "preview" || !booking || channel || !canManage || checked.current) return
+    const example = new URLSearchParams(location.search).get("sandboxHotel")
+    if (!/^\d{1,12}$/.test(example || "")) return
+    checked.current = true
+    id(example)
+    go(1)
+    check(example)
+  }, [])
   const update = (r, values) => set({ ...data, [r.id]: { ...data[r.id], ...values } })
   const mapped = eligible.filter((r) => data[r.id]?.room?.trim())
   const visible = (step === 2 ? eligible : mapped).filter((r) => r.name.toLowerCase().includes(q.toLowerCase().trim()))
   const invalid = (a, base) =>
     a &&
     (!a.amount ||
-      !Number.isFinite(+a.amount) ||
+      !/^\d{1,10}(\.\d{1,2})?$/.test(a.amount) ||
       +a.amount < 0 ||
       (a.unit === "-%" && +a.amount >= 100) ||
-      (a.unit === "-" && base > 0 && +a.amount >= base))
+      (a.unit === "-" && +a.amount > 0 && !(base > +a.amount)))
   const error =
-    step === 1 && booking && !/^\d{1,20}$/.test(hotel)
-      ? "Ingresá el ID numérico de Booking.com."
+    step === 1 && !channel && !/^\d{1,20}$/.test(hotel)
+      ? "Ingresá el ID numérico del alojamiento."
       : step === 2 && (!mapped.length || new Set(mapped.map((r) => data[r.id].room.trim().toLowerCase())).size !== mapped.length)
         ? "Indicá al menos una categoría del canal y evitá duplicados."
         : step === 3 && mapped.some((r) => !data[r.id].plan?.trim())
@@ -106,31 +130,30 @@ export default function ChannelSetup({
   const summary = (
     <div className={s.info}>
       <b>
-        Borrador · {item.name} {hotel} · {money}
+        Resumen · {item.name} {hotel} · {money}
       </b>
       {mapped.map((r) => (
         <p key={r.id}>
-          {r.name} → {data[r.id].room} · {data[r.id].plan} · {(data[r.id].adjust || zero).unit}{" "}
-          {(data[r.id].adjust || zero).amount} · {preview(r)}
+          {r.name} → {remoteRoom(inventory, data[r.id])?.title} · {remotePlan(inventory, data[r.id])?.title} · {data[r.id].occupancy}{" "}
+          pers. · {(data[r.id].adjust || zero).unit} {(data[r.id].adjust || zero).amount} · {preview(r)}
         </p>
       ))}
-      <small>Aplicá los datos en la conexión y verificá los valores antes de activar. Este borrador se descarta al salir.</small>
+      <small>Se guardarán únicamente las categorías y ocupaciones indicadas. La conexión quedará inactiva.</small>
     </div>
   )
   if (frame)
     return (
       <div className={s.handoff}>
-        {!!mapped.length && (
-          <details open>
-            <summary>Consultar borrador</summary>
-            {summary}
-          </details>
-        )}
         <iframe title="Gestión del canal" src={frame} referrerPolicy="no-referrer" />
       </div>
     )
   return (
     <>
+      {!step && problem && (
+        <p role="alert" className={s.alert}>
+          {problem}
+        </p>
+      )}
       {guide && (
         <div className={s.info}>
           <b>Guía de configuración · {item.name}</b>
@@ -143,23 +166,22 @@ export default function ChannelSetup({
                   <a href="https://admin.booking.com/" target="_blank" rel="noreferrer">
                     Booking.com
                   </a>
-                  , abrí Cuenta → Proveedor de conectividad. Buscá el proveedor indicado para tu conexión o elegí cambiar
-                  proveedor.
+                  , abrí Cuenta → Proveedor de conectividad. Buscá el proveedor indicado para tu conexión o elegí cambiar proveedor.
                 </li>
                 <li>
-                  Revisá los permisos de reservas, tarifas y disponibilidad y el acuerdo XML. Solo el titular debe aceptar las
-                  condiciones en la extranet.
+                  Revisá los permisos de reservas, tarifas y disponibilidad y el acuerdo XML. Solo el titular debe aceptar las condiciones
+                  en la extranet.
                 </li>
                 <li>
-                  Verificá si la activación es automática o manual antes de enviar la solicitud. Esperá la confirmación del
-                  proveedor y revisá el correo y la extranet.
+                  Verificá si la activación es automática o manual antes de enviar la solicitud. Esperá la confirmación del proveedor y
+                  revisá el correo y la extranet.
                 </li>
               </>
             )}
             <li>Relacioná cada categoría con su equivalente y comprobá los planes tarifarios, los ajustes y la moneda.</li>
             <li>
-              Antes de confirmar el cambio de proveedor, revisá cupos, reservas vigentes y restricciones. Después verificá el
-              calendario del canal.
+              Antes de confirmar el cambio de proveedor, revisá cupos, reservas vigentes y restricciones. Después verificá el calendario
+              del canal.
             </li>
           </ol>
           <button onClick={() => toggle(false)}>Volver</button>
@@ -191,7 +213,11 @@ export default function ChannelSetup({
             <p>¿Ya tenés una cuenta en {item.name}?</p>
             {canManage ? (
               <>
-                <button className={s.gold} disabled={busy || !eligible.length} onClick={() => (channel ? connect(item) : go(1))}>
+                <button
+                  className={s.gold}
+                  disabled={busy || !eligible.length}
+                  onClick={() => (channel || item.code === "ABB" ? connect(item) : go(1))}
+                >
                   {channel ? "Administrar" : "Habilitar canal"}
                 </button>
                 {!eligible.length && <p>Primero habilitá habitaciones para venta online.</p>}
@@ -225,24 +251,74 @@ export default function ChannelSetup({
               {help}
             </div>
             <p>
-              Borrador de preparación · Los datos se ingresan y confirman en la conexión segura.{" "}
-              {prepared ? "" : "Al abrir la conexión se crearán las categorías y tarifas externas."}
+              {step === 1
+                ? "Consultá las categorías y los planes disponibles en el canal."
+                : item.name +
+                  " · " +
+                  hotel +
+                  " · " +
+                  money +
+                  " · " +
+                  inventory.pricing +
+                  " · " +
+                  inventory.rooms.length +
+                  " categorías disponibles"}{" "}
+              {prepared ? "" : "Al guardar se prepararán las categorías y tarifas del alojamiento."}
             </p>
             {step === 1 ? (
               <div className={s.split}>
                 <div>
                   <p className={s.info}>{item.guide}</p>
                   <p>Verificá que los planes que querés vender estén activos y correspondan a este alojamiento.</p>
-                  <button disabled={busy} onClick={() => connect(item)}>
-                    Ir directo a la conexión segura
-                  </button>
                 </div>
                 <div>
                   {logo}
-                  <label>
-                    ID del alojamiento {booking ? "*" : "(opcional)"}{" "}
-                    <input value={hotel} maxLength={40} onChange={(e) => id(e.target.value.trim())} />
-                  </label>
+                  {channel ? (
+                    <b>{channel.name}</b>
+                  ) : (
+                    <label>
+                      ID del alojamiento *
+                      <input
+                        disabled={busy}
+                        value={hotel}
+                        inputMode="numeric"
+                        maxLength={20}
+                        onChange={(e) => {
+                          id(e.target.value.trim())
+                          receive(null)
+                        }}
+                      />
+                    </label>
+                  )}
+                  {item.code === "DDC" && (
+                    <>
+                      <label>
+                        Usuario{" "}
+                        <input
+                          autoComplete="off"
+                          disabled={busy}
+                          value={user}
+                          onChange={(e) => {
+                            login(e.target.value)
+                            receive(null)
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Contraseña{" "}
+                        <input
+                          disabled={busy}
+                          type="password"
+                          autoComplete="off"
+                          value={password}
+                          onChange={(e) => {
+                            secret(e.target.value)
+                            receive(null)
+                          }}
+                        />
+                      </label>
+                    </>
+                  )}
                 </div>
               </div>
             ) : step === 5 ? (
@@ -252,10 +328,10 @@ export default function ChannelSetup({
                 </p>
                 <label>
                   Moneda del canal{" "}
-                  <select value={money} onChange={(e) => select(e.target.value)}>
+                  <select disabled={!!inventory.currency || !!channel?.currency} value={money} onChange={(e) => select(e.target.value)}>
                     {[
                       ...new Set(
-                        [currency, channel?.currency, "ARS", "USD", "EUR", "BRL", "UYU", "CLP", "MXN", "COP", "PEN"].filter(
+                        [money, currency, channel?.currency, "ARS", "USD", "EUR", "BRL", "UYU", "CLP", "MXN", "COP", "PEN"].filter(
                           Boolean,
                         ),
                       ),
@@ -273,9 +349,9 @@ export default function ChannelSetup({
               <>
                 <p className={s.info}>
                   {step === 2
-                    ? "Usá el nombre o ID exacto del canal para cada tipo de habitación. Dejá en blanco las categorías que no quieras vincular."
+                    ? "Elegí una categoría por tipo. Las opciones sin ocupación compatible aparecen deshabilitadas. Dejá en blanco las categorías que no quieras vincular."
                     : step === 3
-                      ? "Una categoría sin un plan vinculado puede quedar sin actualizar y generar sobreventas."
+                      ? "Elegí el plan y la ocupación que querés vender con la tarifa BAR. Las demás ocupaciones quedan sin vincular."
                       : "Ajustá por importe o porcentaje. La vista previa usa la tarifa base del hotel, sin restricciones ni cambios por fecha."}
                 </p>
                 <div className={s.row}>
@@ -334,31 +410,14 @@ export default function ChannelSetup({
                           </td>
                           <td>
                             {step === 2 ? (
-                              <input
-                                aria-label={"Categoría " + r.name}
-                                placeholder="Nombre o ID"
-                                maxLength={100}
-                                value={data[r.id]?.room || ""}
-                                onChange={(e) => update(r, { room: e.target.value, plan: "", adjust: zero })}
-                              />
+                              <Selection {...{ inventory, r, step, update }} row={data[r.id]} />
                             ) : (
-                              data[r.id].room
+                              remoteRoom(inventory, data[r.id])?.title
                             )}
                           </td>
                           {step === 3 && (
                             <td>
-                              {editing === r.id ? (
-                                <input
-                                  autoFocus
-                                  aria-label={"Plan " + r.name}
-                                  maxLength={100}
-                                  value={data[r.id].plan || ""}
-                                  onChange={(e) => update(r, { plan: e.target.value })}
-                                />
-                              ) : (
-                                <button onClick={() => edit(r.id)}>{data[r.id].plan?.trim() || "Configurar"}</button>
-                              )}{" "}
-                              {data[r.id].plan?.trim() ? "✓" : "⚠"}
+                              <Selection {...{ inventory, r, step, update }} row={data[r.id]} />
                             </td>
                           )}
                           {step === 4 && (
@@ -384,7 +443,7 @@ export default function ChannelSetup({
             )}
           </div>
           <div className={s.footer}>
-            <small>{error}</small>
+            <small role="status">{problem || error}</small>
             <button
               disabled={busy}
               onClick={() => {
@@ -400,14 +459,24 @@ export default function ChannelSetup({
             </button>
             <button
               className={s.gold}
-              disabled={busy || !!error || !!bulk}
+              disabled={busy || !canManage || !!error || !!bulk || (item.code === "DDC" && (!user || !password))}
               onClick={() => {
                 find("")
-                edit(null)
-                step === 5 ? connect(item) : go(step + 1)
+                if (step === 1 && !inventory) return check(hotel)
+                if (step !== 5) return go(step + 1)
+                mapping({
+                  action: "save",
+                  hotel,
+                  user,
+                  password,
+                  currency: money,
+                  baseCurrency: currency,
+                  pricing: inventory.pricing,
+                  rows: mapped.map((r) => ({ ...data[r.id], id: r.id, adjust: data[r.id].adjust || zero })),
+                })
               }}
             >
-              {busy ? "Abriendo…" : step === 5 ? "Abrir conexión segura" : "Continuar ›"}
+              {busy ? "Procesando…" : step === 5 ? "Guardar sin activar" : step === 1 && !inventory ? "Consultar canal" : "Continuar ›"}
             </button>
           </div>
         </>

@@ -85,7 +85,7 @@ export function Connections({ list, open, connect, run, busy }) {
           <button
             style={{ borderColor: c.active ? "#2eb898" : c.mapped === 0 ? "#efb626" : undefined }}
             disabled={busy}
-            onClick={() => (c.mapped === 0 ? open(c.item, c, 1) : connect(c.item))}
+            onClick={() => (c.mapped === 0 && c.code !== "ABB" && !c.active ? open(c.item, c, 1) : connect(c.item))}
           >
             {c.mapped === 0 ? "Completar mapeo" : "Administrar"}
           </button>

@@ -84,30 +84,21 @@ function Hub({ propertyId, property }) {
           .eq("property_id", propertyId)
           .eq("provider", "channex")
           .maybeSingle(),
-        supabase
-          .from("hotel_channel_hub_mappings")
-          .select("entity_type,local_key,external_id,hub_id")
-          .eq("property_id", propertyId),
+        supabase.from("hotel_channel_hub_mappings").select("entity_type,local_key,external_id,hub_id").eq("property_id", propertyId),
         supabase
           .from("hotel_room_types")
-          .select("id,name,base_price")
+          .select("id,name,base_price,capacity,adults")
           .eq("property_id", propertyId)
           .eq("active", true)
           .eq("online_bookable", true)
           .order("sort_order"),
-        supabase
-          .from("habitaciones")
-          .select("room_type_id")
-          .eq("property_id", propertyId)
-          .eq("activa", true)
-          .eq("online_bookable", true),
+        supabase.from("habitaciones").select("room_type_id").eq("property_id", propertyId).eq("activa", true).eq("online_bookable", true),
         supabase.from("property_settings").select("settings").eq("property_id", propertyId).maybeSingle(),
       ])
       if (results.some((x) => x.error)) throw Error("No se pudo leer la configuración de distribución del hotel.")
       const [hub, mapping, types, units, settings] = results.map((r) => r.data)
       const rooms = types.map((t) => {
-        const mapped = (kind) =>
-          mapping.find((m) => m.hub_id === hub?.id && m.local_key === t.id && m.entity_type === kind)?.external_id
+        const mapped = (kind) => mapping.find((m) => m.hub_id === hub?.id && m.local_key === t.id && m.entity_type === kind)?.external_id
         return {
           ...t,
           count: units.filter((u) => u.room_type_id === t.id).length,
@@ -212,6 +203,25 @@ function Hub({ propertyId, property }) {
     go(index)
     view(null)
     tell("")
+  }
+  async function mapping(payload) {
+    if (busy || !canManage || !detail || unverified) return
+    work(true)
+    warn("")
+    try {
+      const result = await send("mapping", propertyId, { ...payload, code: detail.item.code, id: detail.channel?.id })
+      if (result.saved) {
+        reset()
+        go(0)
+        tell("Conexión guardada sin activar. Planes vinculados: " + result.mapped + ". Revisá los cupos antes de abrir ventas.")
+        await reload()
+      }
+      return result
+    } catch (e) {
+      warn(e.message)
+    } finally {
+      work(false)
+    }
   }
   async function connect(item, prepareOnly = false) {
     if (busy || !canManage) return
@@ -366,8 +376,7 @@ function Hub({ propertyId, property }) {
                     <p>Simulá un cambio manual. El cálculo no modifica las tarifas del canal.</p>
                     <div className={s.row}>
                       <label>
-                        Importe en {currency}{" "}
-                        <input type="number" min="0" value={amount} onChange={(e) => price(e.target.value)} />
+                        Importe en {currency} <input type="number" min="0" value={amount} onChange={(e) => price(e.target.value)} />
                       </label>
                       <label>
                         Unidades de destino por {currency}{" "}
@@ -456,10 +465,12 @@ function Hub({ propertyId, property }) {
             }
           }}
         >
-          {alert}
+          {!detail && alert}
           {detail ? (
             <ChannelSetup
               {...detail}
+              mapping={mapping}
+              problem={error}
               frame={frame}
               rooms={rooms}
               currency={currency}

@@ -27,3 +27,43 @@ test("Foreign rules or rules spanning unknown channels cannot be modified",()=>{
  const rows=scopedRules([row("A",["c"]),row("B",["c"]),row("A",["c","other"])],"A",["c"],["r"])
  assert.equal(rows.length,1)
 })
+
+import {inspect,normalize,buildPlans,attachPlans,credentials} from "../lib/channelMapping.mjs"
+const mapping={pricing_type:"OBP",rooms:[{id:12,title:"Suite",rates:[{id:44,occupancies:[1,2,3]},{id:45,readonly:true,occupancies:[2]}]}]}
+const inventory=normalize(mapping,"USD")
+const row={id:"local",room:"12",plan:"44",occupancy:2,adjust:{unit:"+%",amount:"10"}}
+const payload={hotel:"123456",code:"BDC",pricing:"OBP",currency:"USD",rows:[row]}
+const local=[{id:"local",capacity:2,base_price:100}]
+test("Provider identifiers and settings are translated without leaking credentials", async()=>{
+ for(const [code,adapter] of Object.entries({BDC:"BookingCom",EXP:"Expedia",AGO:"Agoda",DDC:"Despegar"})){
+ const calls=[]
+ const result=await inspect({...payload,code,user:"test",password:"hidden"},async(path,{body})=>{
+ assert.equal(body.channel,adapter)
+ assert.equal(body.settings.hotel_id,payload.hotel)
+ assert.equal(!!body.settings.password,code==="DDC")
+ calls.push(path)
+ return {data:path.endsWith("test_connection")?{success:true}:path.endsWith("connection_details")?{attributes:{currency:"USD"}}:mapping}
+ })
+ assert.equal(result.rooms[0].rates.length,1)
+ assert.equal(JSON.stringify(result).includes("hidden"),false)
+ assert.equal(calls.length,code==="DDC"?2:3)
+ assert.equal(scopedChannels([{id:"one",attributes:{channel:adapter,properties:["p"]}}],"p",[code])[0].code,code)
+ }
+ await assert.rejects(inspect(payload,async()=>({data:{success:false}})))
+ assert.throws(()=>credentials({...payload,code:"ABB"}))
+ assert.throws(()=>credentials({...payload,code:"DDC"}))
+})
+test("Selected channel rates, occupancies and adjustments use server-side links",()=>{
+ const plans=buildPlans(payload,inventory,local)
+ assert.throws(()=>attachPlans(plans,[]))
+ const result=attachPlans(plans,["rate_plan","room_type"].map(entity_type=>({entity_type,external_id:entity_type+"-own",local_key:"local"})))
+ assert.deepEqual(result,[{rate_plan_id:"rate_plan-own",settings:{room_type_code:12,rate_plan_code:44,occupancy:2,primary_occ:true,pricing_type:"OBP",readonly:false,derived_option:{rate:[["increase_by_percent","10"]]}}}])
+ for(const patch of [{id:"foreign"},{room:"bad"},{plan:"45"},{occupancy:3},{occupancy:0},{adjust:{unit:"-%",amount:"100"}},{adjust:{unit:"-",amount:"500"}},{adjust:{unit:"+",amount:"0.001"}}])assert.throws(()=>buildPlans({...payload,rows:[{...row,...patch}]},inventory,local))
+ for(const patch of [{currency:"EUR"},{pricing:"Standard"},{rows:[]},{rows:[row,row]}])assert.throws(()=>buildPlans({...payload,...patch},inventory,[...local,...local]))
+})
+test("Standard hotel rate preserves alphanumeric identifiers and fixed discounts",()=>{
+ const inv=normalize({pricing_type:"Standard",rooms:[{id:12,rates:[{id:"44A",max_persons:2}]}]},"USD")
+ const [plan]=buildPlans({...payload,pricing:"Standard",code:"EXP",rows:[{...row,plan:"44A",adjust:{unit:"-",amount:"2.50"}}]},inv,local)
+ assert.equal(plan.settings.rate_plan_code,"44A")
+ assert.deepEqual(plan.settings.derived_option.rate,[["decrease_by_amount","2.50"]])
+})
