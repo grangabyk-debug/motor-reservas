@@ -22,14 +22,9 @@ async function send(path, property_id, extra = {}) {
   if (!res.ok || !payload) throw Error(payload?.error || "No se pudo completar la operación.")
   return payload
 }
-function Mark({ item }) {
-  return (
-    <span className={s.mark} style={{ background: item.color }} aria-hidden="true">
-      {item.mark}
-    </span>
-  )
-}
-function Dialog({ title, close, wide, children }) {
+import { Mark, State, Connections, Directory } from "./ChannelDirectory"
+import ChannelSetup from "./ChannelSetup"
+function Dialog({ title, detail, close, wide, children }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
@@ -48,7 +43,11 @@ function Dialog({ title, close, wide, children }) {
       }}
     >
       <div className={s.line}>
-        <h3>{title}</h3>
+        <div className={s.row}>
+          {detail && <Mark item={detail.item} />}
+          <h3>{title}</h3>
+          {detail && <State channel={detail.channel} />}
+        </div>
         <button aria-label="Cerrar" onClick={close}>
           ×
         </button>
@@ -57,7 +56,10 @@ function Dialog({ title, close, wide, children }) {
     </dialog>
   )
 }
-export default function ChannelHubPanel({ propertyId, property }) {
+export default function ChannelHubPanel(props) {
+  return <Hub key={props.propertyId} {...props} />
+}
+function Hub({ propertyId, property }) {
   const [tab, go] = useState(0),
     [state, set] = useState(null),
     [loading, load] = useState(true),
@@ -66,8 +68,9 @@ export default function ChannelHubPanel({ propertyId, property }) {
     [note, tell] = useState(""),
     [detail, view] = useState(null),
     [frame, show] = useState(""),
-    [query, search] = useState(""),
-    [region, filter] = useState(""),
+    [conversion, convert] = useState(false),
+    [amount, price] = useState(""),
+    [factor, rate] = useState(""),
     [revision, refresh] = useState(0)
   const canManage = ["owner", "manager"].includes(property?.role)
   const reload = useCallback(async () => {
@@ -87,7 +90,7 @@ export default function ChannelHubPanel({ propertyId, property }) {
           .eq("property_id", propertyId),
         supabase
           .from("hotel_room_types")
-          .select("id,name")
+          .select("id,name,base_price")
           .eq("property_id", propertyId)
           .eq("active", true)
           .eq("online_bookable", true)
@@ -143,14 +146,61 @@ export default function ChannelHubPanel({ propertyId, property }) {
   const codes = allowedCodes(hub?.allowed_channels),
     prepared = !!hub?.external_property_id
   const ready = rooms.some((r) => r.count > 0)
-  const list = channels.map((c) => ({ ...c, name: c.title || brand(c.code)?.name }))
-  const [connection,selectConnection]=useState("")
-  const visible = catalog.filter(
-    (c) =>
-      codes.includes(c.code) &&
-      (!connection||list.some(x=>x.code===c.code)===(connection==="linked")) &&
-      c.name.toLowerCase().includes(query.toLowerCase().trim()) &&
-      (!region || region === c.region),
+  const list = channels.map((c) => ({ ...c, item: brand(c.code), name: c.title || brand(c.code)?.name }))
+  const items = catalog.filter((c) => codes.includes(c.code))
+  function open(item, channel, initial = 0) {
+    view({ item, channel, initial })
+  }
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!state || opened.current) return
+    opened.current = true
+    const params = new URLSearchParams(location.search)
+    if (params.has("channel_health")) go(5)
+    if (params.get("distribution") === "discover") {
+      go(1)
+      const item = items.find((c) => c.code === params.get("channel"))
+      if (item)
+        open(
+          item,
+          list.find((c) => c.code === item.code),
+        )
+    }
+  }, [state])
+  const issue = hub?.status === "error" || unverified
+  const active = list.some((c) => c.active)
+  const status = issue
+    ? "Sin verificar"
+    : !canManage
+      ? "Acceso limitado"
+      : active
+        ? "Habilitada"
+        : prepared
+          ? "Sin canales activos"
+          : "Sin vincular"
+  const title = [
+    canManage && !unverified ? "Mis canales (" + list.length + ")" : "Mis canales",
+    "Descubrir canales",
+    "Cierres de ventas",
+    "Distribución de canales",
+    "Distribución de canales",
+    "Configuración",
+  ][tab]
+  const header = (
+    <div>
+      <h3>{title}</h3>
+      <small>
+        Estado de distribución · <b style={{ color: active && !issue ? "#18846b" : undefined }}>{status}</b>
+        {prepared && hub.mode === "staging" ? " · Conexión de prueba" : ""}
+      </small>
+    </div>
+  )
+  const refreshButton = (
+    <button className={s.refresh} aria-label="Actualizar" title="Actualizar" disabled={loading || busy} onClick={reload}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6" />
+      </svg>
+    </button>
   )
   function reset() {
     view(null)
@@ -213,25 +263,18 @@ export default function ChannelHubPanel({ propertyId, property }) {
       + Añadir canal
     </button>
   )
-  const manage = (item) => (
-    <button
-      onClick={() => {
-        reset()
-        view(item)
-      }}
-    >
-      Ver canal
-    </button>
-  )
   return (
     <div className={s.root}>
-      <nav aria-label="Distribución">
-        {tabs.map((name, i) => (
-          <button key={name} aria-current={tab === i ? "page" : undefined} onClick={() => change(i)}>
-            {name}
-          </button>
-        ))}
-      </nav>
+      <div className={s.top}>
+        <h2>Distribución</h2>
+        <nav aria-label="Distribución">
+          {tabs.map((name, i) => (
+            <button key={name} aria-current={tab === i ? "page" : undefined} onClick={() => change(i)}>
+              {name}
+            </button>
+          ))}
+        </nav>
+      </div>
       {!detail && !frame && alert}
       {note && <p role="status">{note}</p>}
       {loading && !state ? (
@@ -240,204 +283,171 @@ export default function ChannelHubPanel({ propertyId, property }) {
         <button onClick={reload}>Reintentar</button>
       ) : (
         <>
-          <div className={s.line}>
-            <h2>{tabs[tab]}</h2>
-            <div className={s.row}>
-              {prepared && hub?.mode === "staging" && <small>Conexión de prueba</small>}
-              <button disabled={loading || busy} onClick={reload}>
-                {loading ? "Actualizando…" : "Actualizar"}
-              </button>
-              {tab === 0 && canManage && discover}
+          {tab === 0 && issue && (
+            <div className={s.alert}>
+              ⚠ Revisá los errores de conexión del alojamiento.<button onClick={() => change(5)}>Ver todos los errores</button>
             </div>
-          </div>
-          {tab === 0 && (
-            <>
-              {(hub?.status === "error" || unverified) && (
-                <button onClick={() => change(5)}>Revisar errores de conexión →</button>
-              )}
-              <section className={s.box}>
-                {!canManage ? (
-                  <p>La administración de conexiones requiere permisos de gestión.</p>
-                ) : unverified ? (
-                  <p>No se pudo verificar el estado de los canales.</p>
-                ) : !list.length ? (
-                  <div className={s.empty}>
-                    <div className={s.logos}>
-                      {catalog
-                        .filter((c) => codes.includes(c.code))
-                        .slice(0, 3)
-                        .map((c) => (
-                          <Mark key={c.code} item={c} />
-                        ))}
-                    </div>
-                    <h3>Todavía no hay canales conectados</h3>
-                    <p>
-                      Elegí dónde querés vender y vinculá las habitaciones y tarifas de{" "}
-                      {property?.name || "tu alojamiento"}.
-                    </p>
-                    <button onClick={() => change(1)}>Descubrir canales →</button>
-                  </div>
-                ) : (
-                  list.map((c) => (
-                    <article className={s.line} key={c.id}>
-                      <div className={s.row}>
-                        <Mark item={brand(c.code)} />
-                        <div>
-                          <b>{c.name}</b>
-                          <p>{c.shared ? "Conexión compartida" : c.mapped + (c.mapped===1?" tarifa vinculada":" tarifas vinculadas")}</p>
-                        </div>
-                      </div>
-                      <span className={s.badge} data-ok={c.active}>
-                        {c.active ? "Activo" : c.mapped === 0 ? "Listo para mapear" : "Inactivo"}
-                      </span>
-                      <div className={s.row}>
-                        <button onClick={() => view(brand(c.code))}>Guía</button>
-                        {c.active&&!c.shared&&<button disabled={busy||loading} onClick={()=>{
-                          if(window.confirm("¿Desactivar "+c.name+"? Se interrumpirá la sincronización. Para dejar de vender, pausá también el anuncio en la extranet.")) run("deactivate",{id:c.id})
-                        }}>Desactivar</button>}
-                        <button disabled={busy} onClick={() => connect(brand(c.code))}>
-                          {c.mapped === 0 ? "Completar mapeado" : "Administrar"}
-                        </button>
-                      </div>
-                    </article>
-                  ))
-                )}
-              </section>
-              {!!list.length && (
-                <p>
-                  Desactivar una conexión no retira el inventario ya enviado. Para dejar de vender, revisá también la
-                  extranet del canal.
-                </p>
-              )}
-            </>
           )}
-          {tab === 1 && (
-            <>
-              <div className={s.row}>
-                <input
-                  type="search"
-                  aria-label="Nombre del canal"
-                  placeholder="Buscar por nombre del canal"
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                />
-                <select aria-label="Región" value={region} onChange={(e) => filter(e.target.value)}>
-                  <option value="">Todas las regiones</option>
-                  <option>Global</option>
-                  <option>Latinoamérica</option>
-                </select>
-                {canManage&&!unverified&&<select aria-label="Estado del canal" value={connection} onChange={e=>selectConnection(e.target.value)}>
-                  <option value="">Todos los estados</option><option value="linked">Vinculados</option><option value="available">Sin vincular</option>
-                </select>}
-                <button
-                  onClick={() => {
-                    search("")
-                    filter("")
-                    selectConnection("")
-                  }}
-                >
-                  Limpiar filtros
-                </button>
+          <div className={s.paper}>
+            {tab !== 2 && (
+              <div className={s.line}>
+                {header}
+                <div className={s.row}>
+                  {refreshButton}
+                  {tab === 0 && canManage && discover}
+                </div>
               </div>
-              <div className={s.grid}>
-                {visible.map((c) => (
-                  <article key={c.code} className={s.box}>
-                    <Mark item={c} />
-                    <h3>{c.name}</h3>
-                    <p>{c.region} · Conexión API</p>
-                    {manage(c)}
-                  </article>
+            )}
+            {tab === 0 &&
+              (!canManage ? (
+                <p>La administración de conexiones requiere permisos de gestión.</p>
+              ) : unverified ? (
+                <p>No se pudo verificar el estado de los canales.</p>
+              ) : !list.length ? (
+                <div className={s.empty}>
+                  <div className={s.logos}>
+                    {items.slice(0, 3).map((c) => (
+                      <Mark item={c} key={c.code} />
+                    ))}
+                  </div>
+                  <h3>Todavía no hay canales conectados</h3>
+                  <p>Elegí dónde querés vender las habitaciones de {property?.name || "tu alojamiento"}.</p>
+                  <button className={s.gold} onClick={() => change(1)}>
+                    Descubrir canales
+                  </button>
+                </div>
+              ) : (
+                <Connections list={list} open={open} run={run} connect={connect} busy={busy || loading} />
+              ))}
+            {tab === 1 && <Directory items={items} list={list} open={open} verified={canManage && !unverified} />}
+            {tab === 3 && (
+              <section className={s.box}>
+                <h3>Inventario para distribución</h3>
+                {rooms.map((r) => (
+                  <div className={s.line} key={r.id}>
+                    <b>{r.name}</b>
+                    <span>
+                      {r.count} {r.count === 1 ? "unidad" : "unidades"}
+                    </span>
+                    <span>{r.external_id && r.rate ? "Categoría y tarifa vinculadas" : "Pendiente de mapeo"}</span>
+                  </div>
                 ))}
-              </div>
-              {!visible.length && <p>No hay canales que coincidan con tu búsqueda.</p>}
-            </>
-          )}
-          {tab === 3 && (
-            <section className={s.box}>
-              <h3>Inventario para distribución</h3>
-              {rooms.map((r) => (
-                <div className={s.line} key={r.id}>
-                  <b>{r.name}</b>
-                  <span>{r.count} {r.count===1?"unidad":"unidades"}</span>
-                  <span>{r.external_id && r.rate ? "Categoría y tarifa vinculadas" : "Pendiente de mapeo"}</span>
-                </div>
-              ))}
-              {!ready && <p>Configurá categorías con unidades habilitadas para venta online.</p>}
-            </section>
-          )}
-          {[2, 3].includes(tab) && (
-            <DistributionRules
-              key={tab}
-              inventory={tab === 3}
-              channels={list}
-              rooms={rooms}
-              rules={rules}
-              unavailable={rulesUnavailable || unverified}
-              run={run}
-              busy={busy}
-              discover={() => change(0)}
-              canManage={canManage}
-            />
-          )}
-          {tab === 4 && (
-            <section className={s.box}>
-              <h3>Moneda del alojamiento · {currency}</h3>
-              <p>Revisá la moneda acordada con cada canal antes de enviar tarifas.</p>
-              {list.map((c) => (
-                <div className={s.line} key={c.id}>
-                  <b>{c.name}</b>
-                  <span>{c.currency || "Sin informar"}</span>
-                  <button onClick={() => connect(brand(c.code))}>Administrar</button>
-                </div>
-              ))}
-              {!list.length && <button onClick={() => change(0)}>Ir a Canales</button>}
-            </section>
-          )}
-          {tab === 5 && (
-            <>
+                {!ready && <p>Configurá categorías con unidades habilitadas para venta online.</p>}
+              </section>
+            )}
+            {[2, 3].includes(tab) && (
+              <DistributionRules
+                key={tab}
+                header={header}
+                refreshButton={refreshButton}
+                inventory={tab === 3}
+                channels={list}
+                rooms={rooms}
+                rules={rules}
+                unavailable={rulesUnavailable || unverified}
+                run={run}
+                busy={busy}
+                discover={() => change(list.length ? 0 : 1)}
+                canManage={canManage}
+              />
+            )}
+            {tab === 4 && (
               <section className={s.box}>
-                <h3>Distribución de {property?.name || "tu alojamiento"}</h3>
-                <p>
-                  {prepared ? "Alojamiento vinculado" : "Pendiente de preparación"} ·{" "}
-                  {rooms.filter((r) => r.rate && r.external_id).length} de {rooms.length} categorías con tarifa
-                  vinculada
-                </p>
-                {canManage && (
-                  <div className={s.row}>
-                    <button
-                      disabled={!ready || busy}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "¿Preparar las categorías y tarifas para su distribución? Esto crea los vínculos externos, sin activar ventas.",
-                          )
-                        )
-                          connect(null, true)
-                      }}
-                    >
-                      {prepared ? "Actualizar mapeo" : "Preparar distribución"}
-                    </button>
-                    {prepared && <button onClick={() => connect(null)}>Administrar canales</button>}
-                  </div>
+                <div className={s.sub}>
+                  <button aria-pressed={!conversion} onClick={() => convert(false)}>
+                    Moneda de distribución
+                  </button>
+                  <button aria-pressed={conversion} onClick={() => convert(true)}>
+                    Conversión personalizada
+                  </button>
+                </div>
+                {conversion ? (
+                  <>
+                    <p>Simulá un cambio manual. El cálculo no modifica las tarifas del canal.</p>
+                    <div className={s.row}>
+                      <label>
+                        Importe en {currency}{" "}
+                        <input type="number" min="0" value={amount} onChange={(e) => price(e.target.value)} />
+                      </label>
+                      <label>
+                        Unidades de destino por {currency}{" "}
+                        <input type="number" min="0" value={factor} onChange={(e) => rate(e.target.value)} />
+                      </label>
+                      <output>
+                        {amount && amount >= 0 && factor > 0 && Number.isFinite(amount * factor)
+                          ? (amount * factor).toLocaleString("es-AR", { maximumFractionDigits: 2 })
+                          : "—"}
+                      </output>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className={s.info}>ⓘ Verificá que la moneda elegida en cada canal coincida con la extranet.</p>
+                    <b>Moneda del alojamiento · {currency}</b>
+                    {list.map((c) => (
+                      <div className={s.line} key={c.id}>
+                        <b>{c.name}</b>
+                        <span>{c.currency || "Sin informar"}</span>
+                        <button onClick={() => connect(brand(c.code))}>Administrar</button>
+                      </div>
+                    ))}
+                    {!list.length && <button onClick={() => change(0)}>Ir a Canales</button>}
+                  </>
                 )}
               </section>
-            </>
-          )}
-          {[0, 5].includes(tab) && (
-            <ChannelHealthPanel
-              key={revision}
-              propertyId={propertyId}
-              prepared={prepared}
-              canManage={canManage}
-              onOpenManager={() => connect(null)}
-            />
-          )}
+            )}
+            {tab === 5 && (
+              <>
+                <section className={s.box}>
+                  <div className={s.info}>
+                    <b>
+                      <span className={s.switcher} data-on={active && !issue} /> Distribución activa en canales
+                    </b>
+                    <p>{status} · El estado se actualiza según las conexiones del alojamiento.</p>
+                  </div>
+                  <h3>Configuración general</h3>
+                  <p>
+                    {prepared ? "Alojamiento vinculado" : "Pendiente de preparación"} ·{" "}
+                    {rooms.filter((r) => r.rate && r.external_id).length} de {rooms.length} categorías con tarifa vinculada
+                  </p>
+                  {canManage && (
+                    <div className={s.row}>
+                      <button
+                        disabled={!ready || busy}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "¿Preparar las categorías y tarifas para su distribución? Esto crea los vínculos externos, sin activar ventas.",
+                            )
+                          )
+                            connect(null, true)
+                        }}
+                      >
+                        {prepared ? "Actualizar mapeo" : "Preparar distribución"}
+                      </button>
+                      {prepared && <button onClick={() => connect(null)}>Administrar canales</button>}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+            {tab === 5 && (
+              <ChannelHealthPanel
+                key={revision}
+                propertyId={propertyId}
+                prepared={prepared}
+                canManage={canManage}
+                onOpenManager={() => connect(null)}
+              />
+            )}
+          </div>
         </>
       )}
       {(frame || detail) && (
         <Dialog
           wide={!!frame}
-          title={detail?.name || "Administrar canales"}
+          detail={detail}
+          title={detail?.item.name || "Administrar canales"}
           close={() => {
             if (!busy) {
               const sync = !!frame
@@ -447,34 +457,20 @@ export default function ChannelHubPanel({ propertyId, property }) {
           }}
         >
           {alert}
-          {frame ? (
-            <iframe title="Gestión del canal" src={frame} referrerPolicy="no-referrer" />
+          {detail ? (
+            <ChannelSetup
+              {...detail}
+              frame={frame}
+              rooms={rooms}
+              currency={currency}
+              close={reset}
+              canManage={canManage && !unverified}
+              prepared={prepared}
+              busy={busy || loading}
+              connect={connect}
+            />
           ) : (
-            <>
-              <div className={s.row}>
-                <Mark item={detail} />
-                <b>
-                  {detail.name} · {detail.region}
-                </b>
-              </div>
-              <ol>
-                <li>{detail.guide}</li>
-                <li>Mapeá cada categoría con su equivalente y seleccioná las tarifas correspondientes.</li>
-                <li>Verificá moneda, ocupación y restricciones antes de activar las ventas.</li>
-              </ol>
-              <p>
-                {ready
-                  ? prepared
-                    ? "Alojamiento preparado para el mapeo."
-                    : "Al continuar se prepararán las categorías y tarifas del alojamiento."
-                  : "Primero habilitá habitaciones para venta online."}
-              </p>
-              {canManage && (
-                <button className={s.gold} disabled={!ready || busy || loading} onClick={() => connect(detail)}>
-                  {busy ? "Conectando…" : list.some((c) => c.code === detail.code) ? "Administrar" : "Habilitar canal"}
-                </button>
-              )}
-            </>
+            <iframe title="Gestión del canal" src={frame} referrerPolicy="no-referrer" />
           )}
         </Dialog>
       )}

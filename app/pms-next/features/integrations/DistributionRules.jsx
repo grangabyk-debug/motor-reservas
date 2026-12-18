@@ -5,6 +5,8 @@ import s from "./channelHub.module.css"
 const date = (value) => (value ? value.split("-").reverse().join("/") : "Sin fecha de fin")
 export default function DistributionRules({
   inventory,
+  header,
+  refreshButton,
   channels,
   rooms,
   rules,
@@ -25,9 +27,7 @@ export default function DistributionRules({
           <input
             type="checkbox"
             checked={form[key].includes(o.id)}
-            onChange={(e) =>
-              patch({ [key]: e.target.checked ? [...form[key], o.id] : form[key].filter((id) => id !== o.id) })
-            }
+            onChange={(e) => patch({ [key]: e.target.checked ? [...form[key], o.id] : form[key].filter((id) => id !== o.id) })}
           />
           {o.name}
         </label>
@@ -69,18 +69,21 @@ export default function DistributionRules({
       .map((c) => c.name)
       .join(", ")
   return (
-    <section className={s.box}>
+    <section className={inventory ? s.box : s.rules}>
       <div className={s.line}>
-        <h3>{inventory ? "Asignación de inventario" : "Cierres de ventas"}</h3>
-        {canManage && !form && !unavailable && !!available.length && !!mapped.length && (
-          <button className={s.gold} onClick={() => start()}>
-            + {inventory ? "Añadir regla" : "Añadir cierre"}
-          </button>
-        )}
+        {inventory ? <h3>Asignación de inventario</h3> : header}
+        <div className={s.row}>
+          {!inventory && refreshButton}
+          {canManage && !form && !unavailable && !!available.length && !!mapped.length && (
+            <button className={s.gold} onClick={() => start()}>
+              + {inventory ? "Añadir regla" : "Añadir cierre"}
+            </button>
+          )}
+        </div>
       </div>
       <p>
         {inventory
-          ? "Limitá el cupo por categoría o reservá unidades para venta directa."
+          ? "Sin reglas de cupo se ofrece el inventario disponible hasta la última habitación, sujeto a los cierres y restricciones. Podés limitarlo por categoría o reservar unidades para venta directa."
           : "Pausá las ventas en canales y fechas específicas. El motor propio y recepción mantienen su disponibilidad."}
       </p>
       {!canManage ? (
@@ -89,8 +92,18 @@ export default function DistributionRules({
         <p role="alert">No se pudieron consultar las reglas. Actualizá el estado de los canales.</p>
       ) : !available.length || !mapped.length ? (
         <div className={s.empty}>
+          {!inventory && (
+            <>
+              <span aria-hidden="true" style={{ fontSize: 32 }}>
+                ⚙
+              </span>
+              <h3>Todavía no configuraste cierres de ventas</h3>
+            </>
+          )}
           <b>Primero vinculá un canal y mapeá las habitaciones.</b>
-          <button onClick={discover}>Ir a Canales</button>
+          <button className={s.gold} onClick={discover}>
+            Ver canales
+          </button>
         </div>
       ) : form ? (
         <form
@@ -102,13 +115,7 @@ export default function DistributionRules({
         >
           <label>
             Nombre
-            <input
-              autoFocus
-              required
-              maxLength={100}
-              value={form.title}
-              onChange={(e) => patch({ title: e.target.value })}
-            />
+            <input autoFocus required maxLength={100} value={form.title} onChange={(e) => patch({ title: e.target.value })} />
           </label>
           {inventory && (
             <>
@@ -135,12 +142,7 @@ export default function DistributionRules({
           <div className={s.row}>
             <label>
               Desde
-              <input
-                required
-                type="date"
-                value={form.start_date}
-                onChange={(e) => patch({ start_date: e.target.value })}
-              />
+              <input required type="date" value={form.start_date} onChange={(e) => patch({ start_date: e.target.value })} />
             </label>
             <label>
               Hasta inclusive
@@ -153,6 +155,25 @@ export default function DistributionRules({
               />
             </label>
           </div>
+          {inventory && (
+            <div className={s.row}>
+              {[1, 2].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  disabled={!form.start_date}
+                  onClick={() => {
+                    const d = new Date(form.start_date)
+                    d.setUTCFullYear(d.getUTCFullYear() + n)
+                    d.setUTCDate(d.getUTCDate() - 1)
+                    patch({ end_date: d.toISOString().slice(0, 10) })
+                  }}
+                >
+                  Desde el inicio · {n === 1 ? "1 año" : "2 años"}
+                </button>
+              ))}
+            </div>
+          )}
           {choose(
             "days",
             "Días de la semana",
@@ -179,7 +200,12 @@ export default function DistributionRules({
           </div>
         </form>
       ) : !selected.length ? (
-        <p>No hay reglas configuradas para los canales vinculados.</p>
+        <div className={s.empty}>
+          <h3>{inventory ? "Sin límites de cupo configurados" : "Todavía no configuraste cierres de ventas"}</h3>
+          <button className={s.gold} onClick={() => start()}>
+            {inventory ? "Personalizar cupo" : "Añadir cierre"}
+          </button>
+        </div>
       ) : (
         selected.map((r) => (
           <article className={s.line} key={r.id}>
