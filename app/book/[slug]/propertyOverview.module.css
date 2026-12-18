@@ -1,0 +1,17 @@
+.overview{max-width:1120px;margin:0 auto;padding:28px clamp(16px,4vw,44px) 42px}
+.overview h2{font-size:21px;line-height:1.3;margin:0 0 16px}
+.content,.photos{display:flex;gap:24px;align-items:start}
+.photos{gap:10px;flex:0 0 42%}
+.photos button{flex:1;position:relative;border:none;border-radius:9px;overflow:hidden;background:#eef0f2;cursor:pointer;padding:0;min-width:0}
+.photos img{width:100%;aspect-ratio:4/3;display:block;object-fit:cover}
+.photos span{position:absolute;bottom:8px;right:8px;padding:5px 10px;border-radius:16px;color:white;background:#10263ddb}
+.text{font-size:15px;line-height:1.55;color:#364659}
+.text p{margin:0 0 10px}
+.text details{border-top:1px solid #dce3eb;padding:10px 0}
+.text summary{cursor:pointer;color:var(--engine-primary);font-weight:650}
+.overview dialog{width:min(92vw,960px);margin:auto;background:#0c1c30;color:white;border:none;border-radius:14px;padding:10px}
+.overview dialog::backdrop{background:#091629ce}
+.overview dialog img{width:100%;max-height:68dvh;object-fit:contain}
+.overview dialog div{display:flex;align-items:center;justify-content:space-between}
+.overview dialog button{padding:12px;background:transparent;border:none;color:white;font:inherit;cursor:pointer}
+@media(max-width:720px){.content{display:grid;gap:16px}.photos{width:100%}}

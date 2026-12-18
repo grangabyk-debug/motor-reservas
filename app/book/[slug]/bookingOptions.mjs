@@ -35,3 +35,12 @@ export function groupsFor(engine,rooms,filter,guests){
  }
  return groups
 }
+
+export function partyLabel(guests,children,split){
+ if(!split)return guests===1?"1 huésped":guests+" huéspedes"
+ const adults=guests-children
+ return (adults===1?"1 adulto":adults+" adultos")+(children?" · "+children+(children===1?" menor":" menores"):"")
+}
+export function stayLabel(nights,guests){
+ return nights+(nights===1?" noche":" noches")+" · "+partyLabel(guests,0,false)
+}

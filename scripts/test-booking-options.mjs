@@ -25,3 +25,18 @@ test("no mezcla hoteles ni incluye categorías apagadas",()=>{
  assert.deepEqual(category({},"Doble").features,[])
  assert.equal(groupsFor({room_type_rules:{Doble:{enabled:false}}},offers,filter,2).length,1)
 })
+
+import {partyLabel,stayLabel} from "../app/book/[slug]/bookingOptions.mjs"
+test("guest and stay labels follow the selected party",()=>{
+ assert.equal(stayLabel(1,1),"1 noche · 1 huésped")
+ assert.equal(stayLabel(2,3),"2 noches · 3 huéspedes")
+ assert.equal(partyLabel(1,0,true),"1 adulto")
+ assert.equal(partyLabel(3,1,true),"2 adultos · 1 menor")
+ assert.equal(partyLabel(3,2,true),"1 adulto · 2 menores")
+})
+test("date selection category remains a filter when searching, including with amenities",()=>{
+ const narrowed=groupsFor(engine,offers,{...filter,types:["Doble"],features:["Wifi"]},2)
+ assert.ok(narrowed.length)
+ assert.ok(narrowed.every(g=>g.name==="Doble"))
+ assert.equal(groupsFor(engine,offers,{...filter,types:["Suite"],features:["Wifi"]},2).length,0)
+})
