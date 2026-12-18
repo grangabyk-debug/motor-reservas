@@ -223,6 +223,21 @@ function Hub({ propertyId, property }) {
       work(false)
     }
   }
+  async function receiveSandbox() {
+    if (busy || !canManage) return
+    work(true)
+    warn("")
+    tell("")
+    try {
+      const { count } = await send("crs", propertyId)
+      tell(count ? "Revisiones de Booking CRS confirmadas en el PMS · " + count : "No hay revisiones pendientes de Booking CRS.")
+      await reload()
+    } catch (e) {
+      warn(e.message)
+    } finally {
+      work(false)
+    }
+  }
   async function connect(item, prepareOnly = false) {
     if (busy || !canManage) return
     work(true)
@@ -435,6 +450,11 @@ function Hub({ propertyId, property }) {
                         {prepared ? "Actualizar mapeo" : "Preparar distribución"}
                       </button>
                       {prepared && <button onClick={() => connect(null)}>Administrar canales</button>}
+                      {process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" && prepared && hub.mode === "staging" && hub.status === "staging" && (
+                        <button className={s.gold} disabled={busy} onClick={receiveSandbox}>
+                          {busy ? "Procesando…" : "Recibir reservas de prueba de Booking CRS"}
+                        </button>
+                      )}
                     </div>
                   )}
                 </section>
