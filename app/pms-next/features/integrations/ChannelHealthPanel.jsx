@@ -20,7 +20,7 @@ export default function ChannelHealthPanel({propertyId,prepared=false,canManage=
       supabase.from("hotel_channel_sync_runs").select("id,direction,kind,status,item_count,summary,started_at,finished_at").eq("property_id",propertyId).order("started_at",{ascending:false}).limit(30),
       supabase.from("hotel_channel_actions").select("id,action_type,status,attempts,next_retry_at,last_error,created_at,sent_at").eq("property_id",propertyId).order("created_at",{ascending:false}).limit(30),
     ])
-    if(hubRes.error)throw hubRes.error
+    if([hubRes,connectionRes,inboxRes,outboxRes,syncRes,actionRes].some(x=>x.error))throw Error("No se pudo verificar toda la actividad de los canales.")
     setData({hub:hubRes.data||null,connections:connectionRes.error?[]:connectionRes.data||[],inbox:inboxRes.error?[]:inboxRes.data||[],outbox:outboxRes.error?[]:outboxRes.data||[],syncRuns:syncRes.error?[]:syncRes.data||[],actions:actionRes.error?[]:actionRes.data||[]})
   }catch(err){setError(err?.message||"No se pudo leer el estado de sincronización.")}finally{setLoading(false)}},[propertyId])
   useEffect(()=>{load()},[load])
@@ -34,7 +34,7 @@ export default function ChannelHealthPanel({propertyId,prepared=false,canManage=
     const stamps=[data.hub?.last_sync_at,...data.connections.map(row=>row.last_sync_at),...data.syncRuns.map(row=>row.finished_at)].filter(Boolean).map(value=>new Date(value)).filter(date=>!Number.isNaN(date.getTime())).sort((a,b)=>b-a)
     const lastSync=stamps[0]?.toISOString()||null,lastEvent=data.inbox[0]?.received_at||null,failures=failedOutbox+failedActions+failedSync
     const tone=failures?"danger":mapping||pending?"warn":"ok"
-    const label=failures?"Con errores":mapping||pending?"Revisar":"Sin alertas"
+    const label=!prepared?"Sin vincular":failures?"Con errores":mapping||pending?"Revisar":"Sin alertas"
     return{failedOutbox,failedActions,failedSync,pending,mapping,lastSync,lastEvent,failures,tone,label}
   },[data])
 
@@ -47,8 +47,8 @@ export default function ChannelHealthPanel({propertyId,prepared=false,canManage=
   ]
 
   return <section className={s.panel}>
-    <header className={s.head}><div><small>HEALTH CENTER</small><h3>Estado de sincronización</h3></div><div className={s.headActions}><span className={s.overall} data-tone={metrics.tone}><i/>{loading?"Comprobando":metrics.label}</span><button type="button" onClick={toggle}>{open?"Ocultar":"Ver diagnóstico"}</button></div></header>
-    {error?<div className={s.error}>{error}<button type="button" onClick={load}>Reintentar</button></div>:<div className={s.metrics}><article data-tone={metrics.tone}><span>General</span><b>{loading?"—":metrics.label}</b></article><article><span>Última sync</span><b>{loading?"—":fmt(metrics.lastSync)}</b></article><article data-tone={metrics.pending?"warn":"ok"}><span>Cola</span><b>{loading?"—":metrics.pending}</b></article><article data-tone={metrics.mapping?"warn":"ok"}><span>Conflictos</span><b>{loading?"—":metrics.mapping}</b></article></div>}
+    <header className={s.head}><div><small>DISTRIBUCIÓN</small><h3>Estado de sincronización</h3></div><div className={s.headActions}><span className={s.overall} data-tone={metrics.tone}><i/>{loading?"Comprobando":error?"Sin verificar":metrics.label}</span><button type="button" onClick={toggle}>{open?"Ocultar":"Ver diagnóstico"}</button></div></header>
+    {error?<div className={s.error}>{error}<button type="button" onClick={load}>Reintentar</button></div>:<div className={s.metrics}><article data-tone={metrics.tone}><span>General</span><b>{loading?"—":metrics.label}</b></article><article><span>Última sincronización</span><b>{loading?"—":fmt(metrics.lastSync)}</b></article><article data-tone={metrics.pending?"warn":"ok"}><span>Cola</span><b>{loading?"—":metrics.pending}</b></article><article data-tone={metrics.mapping?"warn":"ok"}><span>Conflictos</span><b>{loading?"—":metrics.mapping}</b></article></div>}
     {open&&!error?<div className={s.details}>{rows.map(row=><div className={s.detailRow} key={row.label} data-tone={row.tone}><i/><b>{row.label}</b><span>{loading?"Comprobando":row.value}</span>{row.label==="Mapeos"&&metrics.mapping&&prepared&&canManage?<button type="button" onClick={onOpenManager}>Resolver</button>:null}</div>)}<div className={s.lastEvent}><span>Último evento OTA</span><b>{fmt(metrics.lastEvent)}</b><button type="button" onClick={load}>Actualizar</button></div></div>:null}
   </section>
 }

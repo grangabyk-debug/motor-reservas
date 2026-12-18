@@ -1,6 +1,7 @@
+import {allowedCodes} from "../../../../../lib/distribution.mjs"
 import { NextResponse } from "next/server"
 import {
-  CHANNEX_CHANNELS,
+  channelFailure,channexMode,
   channexBaseUrl,
   channexRequest,
   requirePropertyRole,
@@ -17,15 +18,18 @@ export async function POST(request) {
     const { db, user } = await requirePropertyRole(request, propertyId)
     const { data: hub, error: hubError } = await db
       .from("hotel_channel_hubs")
-      .select("id,external_property_id,external_group_id,allowed_channels,status")
+      .select("id,external_property_id,external_group_id,allowed_channels,status,mode")
       .eq("property_id", propertyId)
       .eq("provider", "channex")
       .maybeSingle()
     if (hubError) throw hubError
     if (!hub?.external_property_id) {
-      return NextResponse.json({ error: "Primero hay que preparar la propiedad en Channex." }, { status: 409 })
+      return NextResponse.json({ error: "Primero prepará la distribución del alojamiento." }, { status: 409 })
     }
 
+    const codes=allowedCodes(hub.allowed_channels)
+    const allowed=body.channel?codes.filter(c=>c===body.channel):codes
+    if(!allowed.length||hub.mode!==channexMode())return NextResponse.json({error:"Canal no habilitado para este alojamiento."},{status:403})
     const oneTimeToken = {
       property_id: hub.external_property_id,
       username: user.email || `hotel-${String(propertyId).slice(0, 8)}`,
@@ -39,9 +43,6 @@ export async function POST(request) {
     const token = tokenResponse?.data?.token
     if (!token) throw new Error("Channex no devolvió el token de acceso temporal.")
 
-    const allowed = Array.isArray(hub.allowed_channels) && hub.allowed_channels.length
-      ? hub.allowed_channels
-      : CHANNEX_CHANNELS
     const params = new URLSearchParams({
       oauth_session_key: token,
       app_mode: "headless",
@@ -54,11 +55,8 @@ export async function POST(request) {
 
     return NextResponse.json({
       iframe_url: `${channexBaseUrl()}/auth/exchange?${params.toString()}`,
-      channels: allowed,
-      property_id: hub.external_property_id,
-    })
+    },{headers:{"Cache-Control":"no-store"}})
   } catch (error) {
-    console.error("Channex iframe session error:", error)
-    return NextResponse.json({ error: error?.message || "No se pudo abrir el Channel Hub." }, { status: error?.status || 500 })
+    return channelFailure(error)
   }
 }

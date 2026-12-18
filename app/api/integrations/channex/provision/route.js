@@ -3,7 +3,7 @@ import {
   CHANNEX_CHANNELS,
   channexMode,
   channexRequest,
-  requirePropertyRole,
+  requirePropertyRole,channelFailure,
 } from "../../../../../lib/channexServer"
 
 export const runtime = "nodejs"
@@ -19,6 +19,7 @@ async function ensureHub(db, user, property, settings) {
     .eq("provider", "channex")
     .maybeSingle()
   if (readError) throw readError
+  if(existing?.external_property_id && existing.mode!==channexMode())throw Object.assign(Error(),{status:409})
   if (existing?.external_property_id) return existing
 
   const currency = cleanCurrency(settings?.pricing?.rate_currency)
@@ -66,11 +67,11 @@ async function ensureHub(db, user, property, settings) {
   return saved
 }
 
-async function provisionInventoryModel(db, propertyId, hub, settings) {
+async function provisionInventoryModel(db, viewer, propertyId, hub, settings) {
   const currency = cleanCurrency(settings?.pricing?.rate_currency)
   const [{ data: roomTypes, error: typeError }, { data: rooms, error: roomError }, { data: existingMappings, error: mappingError }] = await Promise.all([
-    db.from("hotel_room_types").select("id,name,code,capacity,adults,children,description,base_price,active,online_bookable").eq("property_id", propertyId).eq("active", true).eq("online_bookable", true).order("sort_order"),
-    db.from("habitaciones").select("id,room_type_id").eq("property_id", propertyId).eq("activa", true).eq("online_bookable", true),
+    viewer.from("hotel_room_types").select("id,name,code,capacity,adults,children,description,base_price,active,online_bookable").eq("property_id", propertyId).eq("active", true).eq("online_bookable", true).order("sort_order"),
+    viewer.from("habitaciones").select("id,room_type_id").eq("property_id", propertyId).eq("activa", true).eq("online_bookable", true),
     db.from("hotel_channel_hub_mappings").select("id,entity_type,local_key,external_id").eq("property_id", propertyId).eq("hub_id", hub.id),
   ])
   if (typeError) throw typeError
@@ -188,7 +189,7 @@ export async function POST(request) {
 
     const auth = await requirePropertyRole(request, propertyId)
     db = auth.db
-    const { data: settingsRow, error: settingsError } = await db
+    const { data: settingsRow, error: settingsError } = await auth.viewer
       .from("property_settings")
       .select("settings")
       .eq("property_id", propertyId)
@@ -196,7 +197,7 @@ export async function POST(request) {
     if (settingsError) throw settingsError
 
     const hub = await ensureHub(db, auth.user, auth.property, settingsRow?.settings || {})
-    const model = await provisionInventoryModel(db, propertyId, hub, settingsRow?.settings || {})
+    const model = await provisionInventoryModel(db, auth.viewer, propertyId, hub, settingsRow?.settings || {})
     const diagnostics = {
       ...(hub.diagnostics || {}),
       ...model,
@@ -204,18 +205,14 @@ export async function POST(request) {
     }
     const { data: updatedHub, error: updateError } = await db
       .from("hotel_channel_hubs")
-      .update({ status: "staging", diagnostics, last_error: null, updated_at: new Date().toISOString() })
+      .update({ status: ["active","paused"].includes(hub.status)?hub.status:"staging", diagnostics, last_error: null, updated_at: new Date().toISOString() })
       .eq("id", hub.id)
       .select("*")
       .single()
     if (updateError) throw updateError
 
-    return NextResponse.json({ hub: updatedHub, model })
+    return NextResponse.json({ model })
   } catch (error) {
-    console.error("Channex provision error:", error)
-    if (db && propertyId) {
-      await db.from("hotel_channel_hubs").update({ status: "error", last_error: error?.message || "Error de Channex", updated_at: new Date().toISOString() }).eq("property_id", propertyId).eq("provider", "channex")
-    }
-    return NextResponse.json({ error: error?.message || "No se pudo preparar Channex." }, { status: error?.status || 500 })
+    return channelFailure(error)
   }
 }

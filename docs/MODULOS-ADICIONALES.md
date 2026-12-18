@@ -43,3 +43,8 @@ La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md.
 
 ### Complementos de venta directa en staging
 Web y Motor requieren Starter vigente y se contratan por separado. Con ambos activos, el buscador del sitio integra el calendario del motor. Las fichas muestran disponibilidad y planes para las fechas consultadas. En Contenido del buscador se configura el botón flotante y la visibilidad de las promociones. Rendimiento reúne las visitas y conversiones de los dos canales.
+
+### Distribución · staging · 18/12/2026
+El Channel Manager organiza canales, descubrimiento, cierres de ventas, inventario, moneda y configuración. Propietarios y gerentes con acceso al módulo pueden preparar la distribución y abrir una sesión de mapeo por canal. Las credenciales externas quedan en el servidor. El listado del proveedor determina los estados. Los límites y cierres solo se envían con confirmación, a categorías mapeadas y conexiones individuales verificadas. No confundir una desconexión con el cierre de ventas en la extranet.
+
+Pendiente de validación con proveedor en entorno de prueba: permisos efectivos de la API, preparación de la propiedad, mapeo, moneda, reglas, recepción, cambios y cancelación de reservas, reintentos, disponibilidad compartida y desconexión. Sin certificación de ventas. La asignación de ingresos, las tarifas derivadas y la creación de anuncios desde el PMS siguen fuera de esta entrega.

@@ -1,51 +1,483 @@
 "use client"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { supabase } from "../../../../lib/supabase"
+import { catalog, allowedCodes } from "../../../../lib/distribution.mjs"
+import ChannelHealthPanel from "./ChannelHealthPanel"
+import DistributionRules from "./DistributionRules"
+import s from "./channelHub.module.css"
 
-import{useCallback,useEffect,useMemo,useState}from"react"
-import{supabase}from"../../../../lib/supabase"
-import ChannelHealthPanel from"./ChannelHealthPanel"
-import s from"./channelHub.module.css"
-
-const CHANNELS=[
-  {code:"BDC",name:"Booking.com",mark:"B",color:"#003580",logo:"https://cdn.simpleicons.org/bookingdotcom/003580",detail:"Reservas, disponibilidad, tarifas y restricciones."},
-  {code:"ABB",name:"Airbnb",mark:"A",color:"#ff385c",logo:"https://cdn.simpleicons.org/airbnb/FF385C",detail:"Disponibilidad, precios y reservas del alojamiento."},
-  {code:"EXP",name:"Expedia",mark:"E",color:"#191e3b",logo:"https://cdn.simpleicons.org/expedia/191E3B",detail:"Inventario, tarifas, restricciones y reservas."},
-  {code:"DDC",name:"Despegar",mark:"D",color:"#6a42d8",logo:"https://upload.wikimedia.org/wikipedia/commons/d/db/Despegar.com_logo.svg",detail:"Canal regional para disponibilidad, tarifas y reservas."},
-  {code:"AGO",name:"Agoda",mark:"Ag",color:"#5392f9",logo:"https://upload.wikimedia.org/wikipedia/commons/c/ca/Agoda_logo.svg",detail:"Distribución internacional de inventario y tarifas."},
-]
-const STATUS={not_configured:"Sin preparar",staging:"Listo para conectar",active:"Activo",paused:"Pausado",error:"Revisar"}
-
-async function authPost(path,propertyId){
-  const{data:{session}}=await supabase.auth.getSession()
-  if(!session?.access_token)throw new Error("La sesión venció. Volvé a ingresar.")
-  const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({property_id:propertyId})})
-  const payload=await response.json().catch(()=>({}))
-  if(!response.ok)throw new Error(payload?.error||"No se pudo completar la operación.")
+const tabs = ["Canales", "Descubrir", "Cierres de ventas", "Inventario", "Moneda", "Configuración"]
+const brand = (code) => catalog.find((c) => c.code === code)
+async function send(path, property_id, extra = {}) {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  if (!session?.access_token) throw Error("Volvé a ingresar al PMS.")
+  const res = await fetch("/api/integrations/channex/" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+    body: JSON.stringify({ property_id, ...extra }),
+  })
+  const payload = await res.json().catch(() => null)
+  if (!res.ok || !payload) throw Error(payload?.error || "No se pudo completar la operación.")
   return payload
 }
-
-function BrandLogo({channel}){
-  const[failed,setFailed]=useState(false)
-  return <span className={s.logoBox} style={{"--brand":channel.color}}>{!failed?<img src={channel.logo} alt={`Logo de ${channel.name}`} onError={()=>setFailed(true)} referrerPolicy="no-referrer"/>:<b>{channel.mark}</b>}</span>
+function Mark({ item }) {
+  return (
+    <span className={s.mark} style={{ background: item.color }} aria-hidden="true">
+      {item.mark}
+    </span>
+  )
 }
-
-export default function ChannelHubPanel({propertyId,property}){
-  const[hub,setHub]=useState(null),[mappings,setMappings]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[frame,setFrame]=useState(""),[selectedChannel,setSelectedChannel]=useState(null)
-  const canManage=["owner","manager"].includes(property?.role)
-  const load=useCallback(async()=>{if(!propertyId)return;setLoading(true);setError("");try{const[hubRes,mapRes]=await Promise.all([supabase.from("hotel_channel_hubs").select("id,provider,status,mode,external_property_id,allowed_channels,diagnostics,last_sync_at,last_error,updated_at").eq("property_id",propertyId).eq("provider","channex").maybeSingle(),supabase.from("hotel_channel_hub_mappings").select("id,hub_id,entity_type,local_key,external_id,metadata").eq("property_id",propertyId)]);if(hubRes.error)throw hubRes.error;if(mapRes.error)throw mapRes.error;setHub(hubRes.data||null);setMappings(mapRes.data||[])}catch(err){setError(err?.message||"No se pudo cargar el Channel Manager.")}finally{setLoading(false)}},[propertyId])
-  useEffect(()=>{load()},[load])
-  const roomTypes=useMemo(()=>mappings.filter(item=>item.entity_type==="room_type").length,[mappings]),ratePlans=useMemo(()=>mappings.filter(item=>item.entity_type==="rate_plan").length,[mappings]),prepared=Boolean(hub?.external_property_id),hubStatus=loading?"Cargando…":STATUS[hub?.status||"not_configured"]
-
-  async function prepare(){if(!canManage)return;setBusy(true);setError("");setNotice("");try{await authPost("/api/integrations/channex/provision",propertyId);await load();setNotice("El Channel Manager quedó preparado para este hotel.")}catch(err){setError(err?.message||"No se pudo preparar el Channel Manager.")}finally{setBusy(false)}}
-  async function openChannel(channel=null){if(!canManage)return;setBusy(true);setError("");setNotice("");setSelectedChannel(channel);try{if(!prepared)await authPost("/api/integrations/channex/provision",propertyId);const data=await authPost("/api/integrations/channex/session",propertyId);setFrame(data.iframe_url);if(!prepared)await load()}catch(err){setError(err?.message||"No se pudo abrir la conexión de canales.");setSelectedChannel(null)}finally{setBusy(false)}}
-
-  return <div className={s.shell}>
-    <header data-compact-controls className={s.hero}><div className={s.heroAction}><span className={s.hubState} data-state={hub?.status||"not_configured"}><i/>{hubStatus}</span>{canManage?<button className={s.primary} onClick={prepared?()=>openChannel():prepare} disabled={busy||loading}>{busy?"Preparando…":prepared?"Administrar canales":"Preparar Channel Manager"}</button>:null}</div></header>
-    {error?<div className={s.alert}><span>!</span><div><b>No se pudo completar la acción</b><small>{error}</small></div><button onClick={()=>setError("")} aria-label="Cerrar error">×</button></div>:null}
-    {notice?<div className={s.notice}><span>✓</span><div><b>Listo</b><small>{notice}</small></div><button onClick={()=>setNotice("")} aria-label="Cerrar aviso">×</button></div>:null}
-    <section className={s.summary}><article><span>Estado del hub</span><b>{hubStatus}</b><small>{prepared?"Propiedad preparada":"Todavía no vinculado"}</small></article><article><span>Tipos mapeados</span><b>{roomTypes}</b><small>Categorías</small></article><article><span>Planes tarifarios</span><b>{ratePlans}</b><small>Sincronizables</small></article><article><span>Canales iniciales</span><b>{CHANNELS.length}</b><small>Disponibles</small></article></section>
-    <ChannelHealthPanel propertyId={propertyId} prepared={prepared} canManage={canManage} onOpenManager={()=>openChannel()}/>
-    <section className={s.channelSection}><header className={s.sectionHead}><div><small>DISTRIBUCIÓN</small><h3>Integraciones disponibles</h3><p>Conectá sólo los canales que usa esta propiedad.</p></div>{prepared?<button className={s.secondary} onClick={()=>openChannel()} disabled={busy}>Abrir administrador</button>:null}</header><div className={s.channelGrid}>{CHANNELS.map(channel=><article className={s.channelCard} key={channel.code} style={{"--brand":channel.color}}><div className={s.cardTop}><BrandLogo channel={channel}/><span className={s.channelState} data-ready={prepared?"true":"false"}>{prepared?"Disponible":"Por preparar"}</span></div><div className={s.cardCopy}><small>{channel.code}</small><h4>{channel.name}</h4><p>{channel.detail}</p></div><div className={s.cardFoot}><span><i/>Aislado por hotel</span>{canManage?<button onClick={()=>openChannel(channel)} disabled={busy}>{prepared?"Conectar":"Preparar y conectar"}<b>→</b></button>:null}</div></article>)}</div></section>
-    <section className={s.security}><span className={s.securityIcon}>✓</span><div><b>Aislamiento por propiedad</b><p>Cada hotel o unidad mantiene su propio Property ID, mapeos y sesión de canales.</p></div><span className={s.securityBadge}>PROPERTY SCOPED</span></section>
-    {frame?<div className={s.backdrop} onMouseDown={event=>event.target===event.currentTarget&&setFrame("")}><aside className={s.drawer} onMouseDown={event=>event.stopPropagation()}><header className={s.drawerHead}><div><small>CHANNEL MANAGER</small><h2>{selectedChannel?`Conectar ${selectedChannel.name}`:"Administrar canales"}</h2><p>Sesión limitada a la propiedad seleccionada.</p></div><button className={s.close} onClick={()=>setFrame("")} aria-label="Cerrar">×</button></header><iframe title={selectedChannel?`Conectar ${selectedChannel.name}`:"Channel Manager"} src={frame} className={s.frame} allow="clipboard-read; clipboard-write"/><footer className={s.drawerFooter}><span>Los cambios quedan asociados únicamente a esta propiedad.</span><button onClick={()=>{setFrame("");setSelectedChannel(null);load()}}>Cerrar</button></footer></aside></div>:null}
-  </div>
+function Dialog({ title, close, wide, children }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className={s.dialog}
+      data-wide={wide}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+    >
+      <div className={s.line}>
+        <h3>{title}</h3>
+        <button aria-label="Cerrar" onClick={close}>
+          ×
+        </button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+export default function ChannelHubPanel({ propertyId, property }) {
+  const [tab, go] = useState(0),
+    [state, set] = useState(null),
+    [loading, load] = useState(true),
+    [busy, work] = useState(false),
+    [error, warn] = useState(""),
+    [note, tell] = useState(""),
+    [detail, view] = useState(null),
+    [frame, show] = useState(""),
+    [query, search] = useState(""),
+    [region, filter] = useState(""),
+    [revision, refresh] = useState(0)
+  const canManage = ["owner", "manager"].includes(property?.role)
+  const reload = useCallback(async () => {
+    load(true)
+    warn("")
+    try {
+      const results = await Promise.all([
+        supabase
+          .from("hotel_channel_hubs")
+          .select("id,status,mode,external_property_id,allowed_channels,diagnostics")
+          .eq("property_id", propertyId)
+          .eq("provider", "channex")
+          .maybeSingle(),
+        supabase
+          .from("hotel_channel_hub_mappings")
+          .select("entity_type,local_key,external_id,hub_id")
+          .eq("property_id", propertyId),
+        supabase
+          .from("hotel_room_types")
+          .select("id,name")
+          .eq("property_id", propertyId)
+          .eq("active", true)
+          .eq("online_bookable", true)
+          .order("sort_order"),
+        supabase
+          .from("habitaciones")
+          .select("room_type_id")
+          .eq("property_id", propertyId)
+          .eq("activa", true)
+          .eq("online_bookable", true),
+        supabase.from("property_settings").select("settings").eq("property_id", propertyId).maybeSingle(),
+      ])
+      if (results.some((x) => x.error)) throw Error("No se pudo leer la configuración de distribución del hotel.")
+      const [hub, mapping, types, units, settings] = results.map((r) => r.data)
+      const rooms = types.map((t) => {
+        const mapped = (kind) =>
+          mapping.find((m) => m.hub_id === hub?.id && m.local_key === t.id && m.entity_type === kind)?.external_id
+        return {
+          ...t,
+          count: units.filter((u) => u.room_type_id === t.id).length,
+          external_id: mapped("room_type"),
+          rate: mapped("rate_plan"),
+        }
+      })
+      const base = {
+        hub,
+        rooms,
+        currency: settings?.settings?.pricing?.rate_currency || "ARS",
+        channels: [],
+        rules: [],
+      }
+      if (hub?.external_property_id && canManage) {
+        try {
+          Object.assign(base, await send("distribution", propertyId))
+        } catch (e) {
+          base.unverified = true
+          warn(e.message)
+        }
+      }
+      set(base)
+      refresh((n) => n + 1)
+    } catch (e) {
+      warn(e.message)
+      set(null)
+    } finally {
+      load(false)
+    }
+  }, [propertyId, canManage])
+  useEffect(() => {
+    reload()
+  }, [reload])
+  const { hub, rooms = [], currency, channels = [], rules = [], rulesUnavailable, unverified } = state || {}
+  const codes = allowedCodes(hub?.allowed_channels),
+    prepared = !!hub?.external_property_id
+  const ready = rooms.some((r) => r.count > 0)
+  const list = channels.map((c) => ({ ...c, name: c.title || brand(c.code)?.name }))
+  const [connection,selectConnection]=useState("")
+  const visible = catalog.filter(
+    (c) =>
+      codes.includes(c.code) &&
+      (!connection||list.some(x=>x.code===c.code)===(connection==="linked")) &&
+      c.name.toLowerCase().includes(query.toLowerCase().trim()) &&
+      (!region || region === c.region),
+  )
+  function reset() {
+    view(null)
+    show("")
+    warn("")
+    tell("")
+  }
+  function change(index) {
+    go(index)
+    view(null)
+    tell("")
+  }
+  async function connect(item, prepareOnly = false) {
+    if (busy || !canManage) return
+    work(true)
+    warn("")
+    tell("")
+    try {
+      if (!prepared || prepareOnly) {
+        await send("provision", propertyId)
+        await reload()
+      }
+      if (prepareOnly) {
+        tell("Se actualizó el mapeo de categorías y tarifas.")
+        return
+      }
+      const { iframe_url } = await send("session", propertyId, { channel: item?.code })
+      if (!iframe_url) throw Error("No se pudo iniciar la conexión.")
+      show(iframe_url)
+    } catch (e) {
+      warn(e.message)
+    } finally {
+      work(false)
+    }
+  }
+  async function run(action, rule) {
+    if (!canManage || busy) return false
+    work(true)
+    warn("")
+    tell("")
+    try {
+      await send("distribution", propertyId, { action, rule })
+      await reload()
+      tell("El canal recibió la solicitud. Revisá el estado de sincronización.")
+      return true
+    } catch (e) {
+      warn(e.message)
+      return false
+    } finally {
+      work(false)
+    }
+  }
+  const alert = error && (
+    <div role="alert" className={s.alert}>
+      {error}
+    </div>
+  )
+  const discover = (
+    <button className={s.gold} onClick={() => change(1)}>
+      + Añadir canal
+    </button>
+  )
+  const manage = (item) => (
+    <button
+      onClick={() => {
+        reset()
+        view(item)
+      }}
+    >
+      Ver canal
+    </button>
+  )
+  return (
+    <div className={s.root}>
+      <nav aria-label="Distribución">
+        {tabs.map((name, i) => (
+          <button key={name} aria-current={tab === i ? "page" : undefined} onClick={() => change(i)}>
+            {name}
+          </button>
+        ))}
+      </nav>
+      {!detail && !frame && alert}
+      {note && <p role="status">{note}</p>}
+      {loading && !state ? (
+        <p>Cargando distribución…</p>
+      ) : !state ? (
+        <button onClick={reload}>Reintentar</button>
+      ) : (
+        <>
+          <div className={s.line}>
+            <h2>{tabs[tab]}</h2>
+            <div className={s.row}>
+              {prepared && hub?.mode === "staging" && <small>Conexión de prueba</small>}
+              <button disabled={loading || busy} onClick={reload}>
+                {loading ? "Actualizando…" : "Actualizar"}
+              </button>
+              {tab === 0 && canManage && discover}
+            </div>
+          </div>
+          {tab === 0 && (
+            <>
+              {(hub?.status === "error" || unverified) && (
+                <button onClick={() => change(5)}>Revisar errores de conexión →</button>
+              )}
+              <section className={s.box}>
+                {!canManage ? (
+                  <p>La administración de conexiones requiere permisos de gestión.</p>
+                ) : unverified ? (
+                  <p>No se pudo verificar el estado de los canales.</p>
+                ) : !list.length ? (
+                  <div className={s.empty}>
+                    <div className={s.logos}>
+                      {catalog
+                        .filter((c) => codes.includes(c.code))
+                        .slice(0, 3)
+                        .map((c) => (
+                          <Mark key={c.code} item={c} />
+                        ))}
+                    </div>
+                    <h3>Todavía no hay canales conectados</h3>
+                    <p>
+                      Elegí dónde querés vender y vinculá las habitaciones y tarifas de{" "}
+                      {property?.name || "tu alojamiento"}.
+                    </p>
+                    <button onClick={() => change(1)}>Descubrir canales →</button>
+                  </div>
+                ) : (
+                  list.map((c) => (
+                    <article className={s.line} key={c.id}>
+                      <div className={s.row}>
+                        <Mark item={brand(c.code)} />
+                        <div>
+                          <b>{c.name}</b>
+                          <p>{c.shared ? "Conexión compartida" : c.mapped + (c.mapped===1?" tarifa vinculada":" tarifas vinculadas")}</p>
+                        </div>
+                      </div>
+                      <span className={s.badge} data-ok={c.active}>
+                        {c.active ? "Activo" : c.mapped === 0 ? "Listo para mapear" : "Inactivo"}
+                      </span>
+                      <div className={s.row}>
+                        <button onClick={() => view(brand(c.code))}>Guía</button>
+                        {c.active&&!c.shared&&<button disabled={busy||loading} onClick={()=>{
+                          if(window.confirm("¿Desactivar "+c.name+"? Se interrumpirá la sincronización. Para dejar de vender, pausá también el anuncio en la extranet.")) run("deactivate",{id:c.id})
+                        }}>Desactivar</button>}
+                        <button disabled={busy} onClick={() => connect(brand(c.code))}>
+                          {c.mapped === 0 ? "Completar mapeado" : "Administrar"}
+                        </button>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </section>
+              {!!list.length && (
+                <p>
+                  Desactivar una conexión no retira el inventario ya enviado. Para dejar de vender, revisá también la
+                  extranet del canal.
+                </p>
+              )}
+            </>
+          )}
+          {tab === 1 && (
+            <>
+              <div className={s.row}>
+                <input
+                  type="search"
+                  aria-label="Nombre del canal"
+                  placeholder="Buscar por nombre del canal"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                <select aria-label="Región" value={region} onChange={(e) => filter(e.target.value)}>
+                  <option value="">Todas las regiones</option>
+                  <option>Global</option>
+                  <option>Latinoamérica</option>
+                </select>
+                {canManage&&!unverified&&<select aria-label="Estado del canal" value={connection} onChange={e=>selectConnection(e.target.value)}>
+                  <option value="">Todos los estados</option><option value="linked">Vinculados</option><option value="available">Sin vincular</option>
+                </select>}
+                <button
+                  onClick={() => {
+                    search("")
+                    filter("")
+                    selectConnection("")
+                  }}
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+              <div className={s.grid}>
+                {visible.map((c) => (
+                  <article key={c.code} className={s.box}>
+                    <Mark item={c} />
+                    <h3>{c.name}</h3>
+                    <p>{c.region} · Conexión API</p>
+                    {manage(c)}
+                  </article>
+                ))}
+              </div>
+              {!visible.length && <p>No hay canales que coincidan con tu búsqueda.</p>}
+            </>
+          )}
+          {tab === 3 && (
+            <section className={s.box}>
+              <h3>Inventario para distribución</h3>
+              {rooms.map((r) => (
+                <div className={s.line} key={r.id}>
+                  <b>{r.name}</b>
+                  <span>{r.count} {r.count===1?"unidad":"unidades"}</span>
+                  <span>{r.external_id && r.rate ? "Categoría y tarifa vinculadas" : "Pendiente de mapeo"}</span>
+                </div>
+              ))}
+              {!ready && <p>Configurá categorías con unidades habilitadas para venta online.</p>}
+            </section>
+          )}
+          {[2, 3].includes(tab) && (
+            <DistributionRules
+              key={tab}
+              inventory={tab === 3}
+              channels={list}
+              rooms={rooms}
+              rules={rules}
+              unavailable={rulesUnavailable || unverified}
+              run={run}
+              busy={busy}
+              discover={() => change(0)}
+              canManage={canManage}
+            />
+          )}
+          {tab === 4 && (
+            <section className={s.box}>
+              <h3>Moneda del alojamiento · {currency}</h3>
+              <p>Revisá la moneda acordada con cada canal antes de enviar tarifas.</p>
+              {list.map((c) => (
+                <div className={s.line} key={c.id}>
+                  <b>{c.name}</b>
+                  <span>{c.currency || "Sin informar"}</span>
+                  <button onClick={() => connect(brand(c.code))}>Administrar</button>
+                </div>
+              ))}
+              {!list.length && <button onClick={() => change(0)}>Ir a Canales</button>}
+            </section>
+          )}
+          {tab === 5 && (
+            <>
+              <section className={s.box}>
+                <h3>Distribución de {property?.name || "tu alojamiento"}</h3>
+                <p>
+                  {prepared ? "Alojamiento vinculado" : "Pendiente de preparación"} ·{" "}
+                  {rooms.filter((r) => r.rate && r.external_id).length} de {rooms.length} categorías con tarifa
+                  vinculada
+                </p>
+                {canManage && (
+                  <div className={s.row}>
+                    <button
+                      disabled={!ready || busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "¿Preparar las categorías y tarifas para su distribución? Esto crea los vínculos externos, sin activar ventas.",
+                          )
+                        )
+                          connect(null, true)
+                      }}
+                    >
+                      {prepared ? "Actualizar mapeo" : "Preparar distribución"}
+                    </button>
+                    {prepared && <button onClick={() => connect(null)}>Administrar canales</button>}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+          {[0, 5].includes(tab) && (
+            <ChannelHealthPanel
+              key={revision}
+              propertyId={propertyId}
+              prepared={prepared}
+              canManage={canManage}
+              onOpenManager={() => connect(null)}
+            />
+          )}
+        </>
+      )}
+      {(frame || detail) && (
+        <Dialog
+          wide={!!frame}
+          title={detail?.name || "Administrar canales"}
+          close={() => {
+            if (!busy) {
+              const sync = !!frame
+              reset()
+              if (sync) reload()
+            }
+          }}
+        >
+          {alert}
+          {frame ? (
+            <iframe title="Gestión del canal" src={frame} referrerPolicy="no-referrer" />
+          ) : (
+            <>
+              <div className={s.row}>
+                <Mark item={detail} />
+                <b>
+                  {detail.name} · {detail.region}
+                </b>
+              </div>
+              <ol>
+                <li>{detail.guide}</li>
+                <li>Mapeá cada categoría con su equivalente y seleccioná las tarifas correspondientes.</li>
+                <li>Verificá moneda, ocupación y restricciones antes de activar las ventas.</li>
+              </ol>
+              <p>
+                {ready
+                  ? prepared
+                    ? "Alojamiento preparado para el mapeo."
+                    : "Al continuar se prepararán las categorías y tarifas del alojamiento."
+                  : "Primero habilitá habitaciones para venta online."}
+              </p>
+              {canManage && (
+                <button className={s.gold} disabled={!ready || busy || loading} onClick={() => connect(detail)}>
+                  {busy ? "Conectando…" : list.some((c) => c.code === detail.code) ? "Administrar" : "Habilitar canal"}
+                </button>
+              )}
+            </>
+          )}
+        </Dialog>
+      )}
+    </div>
+  )
 }
