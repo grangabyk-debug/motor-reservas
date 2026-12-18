@@ -53,7 +53,7 @@ export default function OnboardingWorkspace({propertyId,property,onNavigate,acti
     <div className={s.ring} style={{"--progress":data?.coverage?pct+"%":"0%"}}><b>{data?.coverage?pct+"%":"…"}</b></div>
     <div className={s.progressText}>
       <h2>{finished?"Tu hotel está listo":"Prepará tu hotel"}</h2>
-      <p role="status">{loading?(data?"Actualizando tarifas y disponibilidad…":"Consultando los datos del hotel…"):error?"Revisión pendiente":done+" de "+total+" tareas completadas"}</p>
+      <div className={s.summary} aria-live="polite">{loading?(data?"Actualizando tarifas y disponibilidad…":"Consultando los datos del hotel…"):error?"Revisión pendiente":done+" de "+total+" tareas completadas"}</div>
       <progress value={data?.coverage?done:undefined} max={total} aria-label="Progreso de puesta en marcha"/>
     </div>
     {finished&&<button className={s.primary} onClick={()=>onNavigate("dashboard")}>Ir al PMS</button>}

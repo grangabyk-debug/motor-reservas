@@ -31,3 +31,4 @@
 }
 .short{display:none}
 @media(max-width:640px){.stage .wide{display:none}.stage .short{display:inline}.stage{font-size:11px}}
+.progressText .summary{display:block;margin:4px 0;font-size:13px;font-weight:500;color:var(--muted)}
