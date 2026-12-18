@@ -58,7 +58,7 @@ export const info = {
     "Agencia online",
   ],
   DDC: [
-    "Despegar comercializa estadías y paquetes en Latinoamérica. Revisá con tu ejecutivo de cuenta el código del hotel y la moneda acordada.",
+    "Integración directa en preparación. Probá tarifas, cupos y reservas del alojamiento en una simulación con las ventas cerradas.",
     "Hoteles",
     "Agencia online",
   ],
@@ -220,6 +220,7 @@ export function Directory({ items, list, open, verified }) {
               {linked(c) ? (
                 <State channel={linked(c)} />
               ) : (
+                c.code === "DDC" ? <span className={s.feature}>API directa · Prueba</span> :
                 ["AGO", "ABB", "BDC"].includes(c.code) && <span className={s.feature}>Destacado</span>
               )}
             </span>

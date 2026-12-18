@@ -56,15 +56,13 @@ export default function ChannelSetup({
     [data, set] = useState({}),
     [bulk, all] = useState(null),
     [money, select] = useState(channel?.currency || currency),
-    [inventory, receive] = useState(null),
-    [user, login] = useState(""),
-    [password, secret] = useState("")
+    [inventory, receive] = useState(null)
   const booking = item.code === "BDC",
     embedded = !usesHotelIdWizard(item.code),
     eligible = rooms.filter((r) => r.count > 0)
   const checked = useRef(false)
   async function check(value,review=false) {
-    const result = await mapping({ action: "inspect", baseCurrency: currency, hotel: value, user, password })
+    const result = await mapping({ action: "inspect", baseCurrency: currency, hotel: value })
     if (!result) return
     id(result.hotel)
     receive(result)
@@ -299,35 +297,6 @@ export default function ChannelSetup({
                       />
                     </label>
                   )}
-                  {item.code === "DDC" && (
-                    <>
-                      <label>
-                        Usuario{" "}
-                        <input
-                          autoComplete="off"
-                          disabled={busy}
-                          value={user}
-                          onChange={(e) => {
-                            login(e.target.value)
-                            receive(null)
-                          }}
-                        />
-                      </label>
-                      <label>
-                        Contraseña{" "}
-                        <input
-                          disabled={busy}
-                          type="password"
-                          autoComplete="off"
-                          value={password}
-                          onChange={(e) => {
-                            secret(e.target.value)
-                            receive(null)
-                          }}
-                        />
-                      </label>
-                    </>
-                  )}
                 </div>
               </div>
             ) : step === 5 ? (
@@ -471,7 +440,7 @@ export default function ChannelSetup({
             </button>
             <button
               className={s.gold}
-              disabled={busy || (step===5 && inventory?.storageReady===false) || !canManage || !!error || !!bulk || (item.code === "DDC" && (!user || !password))}
+              disabled={busy || (step===5 && inventory?.storageReady===false) || !canManage || !!error || !!bulk}
               onClick={() => {
                 find("")
                 if (step === 1 && !inventory) return check(hotel)
@@ -480,8 +449,6 @@ export default function ChannelSetup({
                   action: "save",
                   testCurrency,
                   hotel,
-                  user,
-                  password,
                   currency: money,
                   baseCurrency: currency,
                   pricing: inventory.pricing,

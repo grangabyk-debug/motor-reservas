@@ -1,4 +1,4 @@
-import {allowedCodes} from "../../../../../lib/distribution.mjs"
+import {channexCodes} from "../../../../../lib/distribution.mjs"
 import { NextResponse } from "next/server"
 import {
   channelFailure,channexMode,
@@ -27,7 +27,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Primero prepará la distribución del alojamiento." }, { status: 409 })
     }
 
-    const codes=allowedCodes(hub.allowed_channels)
+    const codes=channexCodes(hub.allowed_channels)
     const allowed=body.channel?codes.filter(c=>c===body.channel):codes
     if(!allowed.length||hub.mode!==channexMode())return NextResponse.json({error:"Canal no habilitado para este alojamiento."},{status:403})
     const oneTimeToken = {

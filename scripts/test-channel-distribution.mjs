@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {adapters,usesHotelIdWizard,allowedCodes,scopedChannels,scopedRules,ruleInput,days} from '../lib/distribution.mjs'
+import {channexCodes,adapters,usesHotelIdWizard,allowedCodes,scopedChannels,scopedRules,ruleInput,days} from '../lib/distribution.mjs'
 test("Selected channels stay within the property's allowed catalog",()=>{
  assert.deepEqual(allowedCodes([]),[])
  assert.deepEqual(allowedCodes(["BDC","extra"]),["BDC"])
@@ -20,6 +20,17 @@ test("Seven new channels have property-scoped native setup and exact adapter ide
  }
  assert.equal(usesHotelIdWizard("ABB"),false)
  assert.equal(usesHotelIdWizard("BDC"),true)
+})
+test("Despegar is isolated from Channex sessions and identifier-based mapping",async()=>{
+ assert.deepEqual(channexCodes(["DDC"]),[])
+ assert.deepEqual(channexCodes(["DDC","BDC"]),["BDC"])
+ assert.equal(channexCodes(null).length,11)
+ assert.equal(usesHotelIdWizard("DDC"),false)
+ assert.equal(adapters.DDC,undefined)
+ assert.deepEqual(scopedChannels([{id:"d",attributes:{channel:"DDC",properties:["a"]}}],"a",["DDC"]),[])
+ let called=false
+ await assert.rejects(inspect({code:"DDC",hotel:"123",user:"foo",password:"bar"},async()=>{called=true}))
+ assert.equal(called,false)
 })
 test("Channel responses exclude foreign and unmapped identities and strip settings",()=>{
  const row=(channel,properties)=>({id:"c",attributes:{settings:{private:"secret"},channel,properties,is_active:true,title:"Local",rate_plans:[{}],currency:"ARS"}})
@@ -50,18 +61,18 @@ const row={id:"local",room:"12",plan:"44",occupancy:2,adjust:{unit:"+%",amount:"
 const payload={hotel:"123456",code:"BDC",pricing:"OBP",currency:"USD",rows:[row]}
 const local=[{id:"local",capacity:2,base_price:100}]
 test("Provider identifiers and settings are translated without leaking credentials", async()=>{
- for(const [code,adapter] of Object.entries({BDC:"BookingCom",EXP:"Expedia",AGO:"Agoda",DDC:"Despegar"})){
+ for(const [code,adapter] of Object.entries({BDC:"BookingCom",EXP:"Expedia",AGO:"Agoda"})){
  const calls=[]
  const result=await inspect({...payload,code,user:"test",password:"hidden"},async(path,{body})=>{
  assert.equal(body.channel,adapter)
  assert.equal(body.settings.hotel_id,payload.hotel)
- assert.equal(!!body.settings.password,code==="DDC")
+ assert.equal(!!body.settings.password,false)
  calls.push(path)
  return {data:path.endsWith("test_connection")?{success:true}:path.endsWith("connection_details")?{attributes:{currency:"USD"}}:mapping}
  })
  assert.equal(result.rooms[0].rates.length,1)
  assert.equal(JSON.stringify(result).includes("hidden"),false)
- assert.equal(calls.length,code==="DDC"?2:3)
+ assert.equal(calls.length,3)
  assert.equal(scopedChannels([{id:"one",attributes:{channel:adapter,properties:["p"]}}],"p",[code])[0].code,code)
  }
  await assert.rejects(inspect(payload,async()=>({data:{success:false}})))

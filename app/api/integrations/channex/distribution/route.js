@@ -1,5 +1,5 @@
 import { requirePropertyRole, channexRequest, channexMode, channelFailure } from "../../../../../lib/channexServer"
-import { allowedCodes, scopedChannels, scopedRules, ruleInput } from "../../../../../lib/distribution.mjs"
+import { channexCodes, scopedChannels, scopedRules, ruleInput } from "../../../../../lib/distribution.mjs"
 
 const reject = (status) => {
   throw Object.assign(Error(), { status })
@@ -42,7 +42,7 @@ export async function POST(request) {
         .eq("entity_type", "room_type"),
     ])
     if (links.error) reject(502)
-    const channels = scopedChannels(raw, property, allowedCodes(hub.allowed_channels))
+    const channels = scopedChannels(raw, property, channexCodes(hub.allowed_channels))
     const ids = channels.filter((c) => !c.shared).map((c) => c.id)
     if (action === "deactivate") {
       const own = channels.find(c => c.id===rule?.id && !c.shared && c.active)

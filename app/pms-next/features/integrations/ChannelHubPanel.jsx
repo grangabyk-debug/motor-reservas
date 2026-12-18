@@ -13,7 +13,7 @@ async function send(path, property_id, extra = {}) {
     data: { session },
   } = await supabase.auth.getSession()
   if (!session?.access_token) throw Error("Volvé a ingresar al PMS.")
-  const res = await fetch("/api/integrations/channex/" + path, {
+  const res = await fetch(path === "despegar" ? "/api/integrations/despegar/sandbox" : "/api/integrations/channex/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
     body: JSON.stringify({ property_id, ...extra }),
@@ -25,6 +25,7 @@ async function send(path, property_id, extra = {}) {
 import { Mark, State, Connections, Directory } from "./ChannelDirectory"
 import SandboxStatus from "./SandboxStatus"
 import ChannelSetup from "./ChannelSetup"
+import DespegarSetup from "./DespegarSetup"
 function Dialog({ title, detail, close, wide, children }) {
   const ref = useRef(null)
   useEffect(() => {
@@ -47,7 +48,7 @@ function Dialog({ title, detail, close, wide, children }) {
         <div className={s.row}>
           {detail && <Mark item={detail.item} />}
           <h3>{title}</h3>
-          {detail && <State channel={detail.channel} />}
+          {detail && (detail.item.code === "DDC" ? <span className={s.badge}>Sin publicación</span> : <State channel={detail.channel} />)}
         </div>
         <button aria-label="Cerrar" onClick={close}>
           ×
@@ -74,6 +75,8 @@ function Hub({ propertyId, property }) {
     [factor, rate] = useState(""),
     [revision, refresh] = useState(0)
   const canManage = ["owner", "manager"].includes(property?.role)
+  const opened = useRef(false)
+  const direct = detail?.item.code === "DDC"
   const reload = useCallback(async () => {
     load(true)
     warn("")
@@ -114,7 +117,11 @@ function Hub({ propertyId, property }) {
         channels: [],
         rules: [],
       }
-      if (hub?.external_property_id && canManage) {
+      const params = new URLSearchParams(location.search)
+      const directEntry = !opened.current && params.get("distribution")==="discover" && params.get("channel")==="DDC" &&
+        allowedCodes(hub?.allowed_channels).includes("DDC")
+      if (directEntry) base.deferOtherChannels = true
+      if (!directEntry && hub?.external_property_id && canManage) {
         try {
           Object.assign(base, await send("distribution", propertyId))
         } catch (e) {
@@ -138,20 +145,19 @@ function Hub({ propertyId, property }) {
   const codes = allowedCodes(hub?.allowed_channels),
     prepared = !!hub?.external_property_id
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_VERCEL_ENV !== "preview" || !canManage ||
+    if (direct || state?.deferOtherChannels || process.env.NEXT_PUBLIC_VERCEL_ENV !== "preview" || !canManage ||
         hub?.mode !== "staging" || hub?.status !== "staging" || !hub.diagnostics?.automatic) return
     const run = () => send("sync", propertyId).catch(() => {})
     run()
     const timer = setInterval(run, 60000)
     return () => clearInterval(timer)
-  }, [propertyId, hub?.id, hub?.mode, hub?.status, canManage])
+  }, [propertyId, hub?.id, hub?.mode, hub?.status, canManage, direct, state?.deferOtherChannels])
   const ready = rooms.some((r) => r.count > 0)
   const list = channels.map((c) => ({ ...c, item: brand(c.code), name: c.title || brand(c.code)?.name }))
   const items = catalog.filter((c) => codes.includes(c.code))
   function open(item, channel, initial = 0) {
     view({ item, channel, initial })
   }
-  const opened = useRef(false)
   useEffect(() => {
     if (!state || opened.current) return
     opened.current = true
@@ -233,6 +239,7 @@ function Hub({ propertyId, property }) {
     }
   }
   async function connect(item, prepareOnly = false) {
+    if (item?.code === "DDC") return open(item)
     if (busy || !canManage) return
     work(true)
     warn("")
@@ -473,12 +480,14 @@ function Hub({ propertyId, property }) {
             if (!busy) {
               const sync = !!frame
               reset()
-              if (sync) reload()
+              if (sync || state?.deferOtherChannels) reload()
             }
           }}
         >
           {!detail && alert}
-          {detail ? (
+          {detail?.item.code === "DDC" ? (
+            <DespegarSetup propertyId={propertyId} canManage={canManage} send={send} />
+          ) : detail ? (
             <ChannelSetup
               {...detail}
               mapping={mapping}

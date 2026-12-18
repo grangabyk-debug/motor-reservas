@@ -72,3 +72,9 @@ En el proyecto aislado, desplegar hl-channel-sync-staging con el secreto hl_chan
 Trip.com (CTrip), Hostelworld, WebBeds, Hopper Hotels, Traveloka, Hipcamp y Google Hotel Search usan la configuración integrada de Channex. En Distribución → Descubrir canales, cada ficha muestra los requisitos. Abrir configuración solicita una sesión temporal para el alojamiento y el canal elegidos. El alta, la autorización y la publicación son pasos separados. Para Google se debe comprobar la cuenta de Hotel Center y el destino del enlace de reserva.
 
 El catálogo inicial incluye estos siete canales. Se conservan las listas de acceso existentes por propiedad. El importador de pruebas solo acepta referencias online registradas con vencimiento, sin vínculo a un canal real, con identidad y nota de simulación, en un alojamiento de staging con canales inactivos. La autorización de pruebas no se crea al instalar el módulo. Cada OTA debe validarse por separado antes del uso comercial.
+
+## Despegar · conexión directa en preparación
+
+En staging, Distribución → Descubrir → Despegar permite ensayar en memoria el ciclo de una reserva con inventario autorizado del PMS. Los códigos de habitación y plan de la simulación duran una prueba. El cierre y las tarifas se preparan solo para validación local. La prueba no guarda asignaciones ni confirma entregas al proveedor.
+
+La consulta externa se limita al entorno de desarrollo, con autorización por alojamiento y sesión de titular o gerente. La pantalla distingue la simulación de las respuestas de Despegar. Se requiere la habilitación de desarrollo de Despegar y su certificación antes del uso comercial. La ficha directa queda excluida del asistente y de las sesiones de Channex.
