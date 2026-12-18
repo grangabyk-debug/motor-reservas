@@ -20,9 +20,9 @@ Deno.serve(async (req:Request)=>{
   }
   const job=await rpc("hl_worker_claim",{p_ticket:data.ticket}).catch(()=>null)
   if (!job?.lease || !job?.pid || !job?.property) return reply(403)
-  const report:Record<string,unknown>={phase:"credentials"}
+  const report:Record<string,unknown>={runner:"server",phase:"credentials"}
   try {
-    const key=Deno.env.get("CHANNEX_INBOUND_STAGING_KEY")?.trim()
+    const key=job.key?.trim()
     if (!key) throw Error("credentials")
     async function request(path:string, body?:object) {
       if(Date.now()-started>38000) throw Error("timeout")
