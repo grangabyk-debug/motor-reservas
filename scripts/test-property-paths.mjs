@@ -35,3 +35,13 @@ test("invalid return destinations rejected",()=>{
   for(const path of ["//other.test/20001/calendar","/20001/reservations/0","/20001/reservations/9007199254740992","/00001/dashboard","/20001/api","/20001/guests/1"])
     assert.equal(safePmsNext(path),"/pms-next")
 })
+test("old bookmarks resolve only within membership and become random addresses",()=>{
+  const property={id:"x",previous_hotel_code:30001,hotel_code:53897462}
+  const u=url("/30001/reservations/8?reservationTab=folio")
+  assert.equal(resolveProperty(u,[a,b],"a"),null)
+  assert.equal(resolveProperty(u,[a,b,property],"a"),property)
+  setPropertyPath(u,property.hotel_code,viewOf(u),reservationOf(u))
+  assert.equal(u.pathname+u.search,"/53897462/reservations/8?reservationTab=folio")
+  assert.equal(resolveProperty(u,[property],"a"),property)
+  assert.equal(resolveProperty(u,[a,b],"a"),null)
+})

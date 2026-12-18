@@ -1,11 +1,11 @@
-import {viewOf,reservationOf,propertyRoute} from "../../../lib/propertyPaths.mjs"
+import {viewOf,reservationOf,propertyRoute,matchesHotelCode} from "../../../lib/propertyPaths.mjs"
 
 export function bindNavigation(property,activate){
   function open(historyMode){
     const url=new URL(window.location.href)
     const route=propertyRoute(url.pathname)
     const q=url.searchParams
-    if((route&&route.code!==String(property.hotel_code))||(q.has("property")&&q.get("property")!==property.id)){
+    if((route&&!matchesHotelCode(property,route.code))||(q.has("property")&&q.get("property")!==property.id)){
       window.location.reload()
       return
     }
