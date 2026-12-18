@@ -1,3 +1,4 @@
+import { sandboxPlans, supportsCurrencyTest } from "../../../../../lib/channelSandbox.mjs"
 import { createHash } from "node:crypto"
 import { verifiedStorage, channelFailure, channexRequest, channexMode, requirePropertyRole } from "../../../../../lib/channexServer"
 import { ensureHub, provisionInventoryModel } from "../../../../../lib/channelProvision"
@@ -31,7 +32,7 @@ async function existing(hub, input) {
   return { id: own.id, hotel: String(data.attributes.settings.hotel_id) }
 }
 export async function POST(request) {
-  let stage = "access"
+  let stage = "access", verified = ""
   try {
     const input = await request.json()
     const { property_id: pid, action, code } = input
@@ -58,7 +59,8 @@ export async function POST(request) {
       }
       fail(reason+(db?"":" Tampoco se pudo validar el acceso del servidor a la base del hotel."),502)
     }
-    if (action === "inspect") return reply({ ...inventory, hotel: input.hotel, storageReady: !!db })
+    const canTest = supportsCurrencyTest(process.env.VERCEL_ENV, channexMode(), code, input.baseCurrency, inventory.currency)
+    if (action === "inspect") return reply({ ...inventory, canTest, hotel: input.hotel, storageReady: !!db })
     if(!db)fail("No se pudo validar el acceso del servidor a la base del hotel.",502)
     stage = "prepare"
     const [types, units, settingsRow] = await Promise.all([
@@ -79,13 +81,21 @@ export async function POST(request) {
       .filter((t) => units.some((u) => u.room_type_id === t.id))
       .map((t) => ({ ...t, capacity: Number(t.adults || t.capacity || 1) }))
     const plans = buildPlans(input, inventory, local)
+    if (input.testCurrency && (!canTest || input.testCurrency !== inventory.currency || plans.some(p => p.settings.derived_option)))
+      fail("La prueba requiere staging, la moneda del canal y ajustes en cero.",409)
     hub = await ensureHub(db, user, property, settings)
     if (!allowedCodes(hub.allowed_channels).includes(code)) fail("Canal restringido.", 403)
     await provisionInventoryModel(db, viewer, pid, hub, settings)
     const links = await read(
       db.from("hotel_channel_hub_mappings").select("entity_type,local_key,external_id").eq("property_id", pid).eq("hub_id", hub.id),
     )
-    const rate_plans = attachPlans(plans, links)
+    let rate_plans = attachPlans(plans, links)
+    if (input.testCurrency) {
+      stage = "currency"
+      rate_plans = await sandboxPlans({db, hub, pid, currency:inventory.currency, plans, links, request:channexRequest})
+      verified = rate_plans.length + " planes verificados en " + inventory.currency + " con ventas cerradas. "
+      stage = "prepare"
+    }
     const external = hub.external_property_id
     const groups = (await channexRequest("/api/v1/properties/" + encodeURIComponent(external))).data?.relationships?.groups?.data || []
     const group_id = groups.find((g) => g.id === hub.external_group_id)?.id || (groups.length === 1 && groups[0].id)
@@ -109,7 +119,7 @@ export async function POST(request) {
       // Read back only the current property's one unshared connection, including after a timeout.
       const own = (await listChannels(hub, input)).filter(c => !c.shared && !c.active && (!prior || c.id === prior.id))
       if (own.length !== 1) {
-        if (failure) return reply({ error: mappingError(failure) }, 502)
+        if (failure) return reply({ error: verified + mappingError(failure) }, 502)
         fail("No se confirmó el guardado. Revisá Mis canales antes de reintentar.", 502)
       }
       id = own[0].id
@@ -118,12 +128,13 @@ export async function POST(request) {
     const { data } = await channexRequest(channels + "/" + encodeURIComponent(id))
     const confirmed = scopedChannels([data], external, [code])[0]
     if (!confirmed || confirmed.id !== id || confirmed.shared || !matchesSavedMapping(data, input.hotel, input.currency, rate_plans)) {
-      if (failure) return reply({ error: mappingError(failure) }, 502)
+      if (failure) return reply({ error: verified + mappingError(failure) }, 502)
       fail("Revisá Mis canales. El canal no confirmó todos los vínculos, la inactividad o la moneda.", 409)
     }
     return reply({ saved: true, mapped: confirmed.mapped, active: false })
   } catch (e) {
     if (e.publicMessage) return reply({ error: e.publicMessage }, e.status)
+    if (stage === "currency") return reply({error:"Preparación de planes de prueba. " + mappingError(e)},502)
     if (stage === "access" || e.status === 503) return channelFailure(e)
     if(e.status===401||e.status===403)return reply({error:"El proveedor rechazó el acceso del servidor. Verificá la configuración de conectividad."},502)
     return reply(

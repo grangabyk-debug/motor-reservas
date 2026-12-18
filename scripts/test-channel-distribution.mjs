@@ -120,3 +120,47 @@ test("JSON API error titles never create a fictitious title field",()=>{
  assert.doesNotMatch(msg({settings:["already exists"]}),/title|ya existe una conexión/)
  assert.match(msg({settings:["already exists"]}),/settings/)
 })
+import {sandboxPlans,supportsCurrencyTest} from "../lib/channelSandbox.mjs"
+test("Foreign currency sandbox is limited to staging previews",()=>{
+ assert.equal(supportsCurrencyTest("preview","staging","BDC","ARS","GBP"),true)
+ for(const args of [["production","staging","BDC","ARS","GBP"],["preview","live","BDC","ARS","GBP"],["preview","staging","BDC","GBP","GBP"],["preview","staging","AGO","ARS","GBP"]])
+  assert.equal(supportsCurrencyTest(...args),false)
+})
+test("Closed sandbox plans stay isolated, survive interrupted inserts and reuse the same IDs",async()=>{
+ const links=[],remote=[]
+ const plans=[1,2,3].map(n=>{
+   links.push({entity_type:"room_type",local_key:String(n),external_id:"room"+n},{entity_type:"rate_plan",local_key:String(n),external_id:"ARS"+n})
+   return {local:String(n),settings:{occupancy:n}}
+ })
+ const args={pid:"a",hub:{id:"hub",property_id:"a",external_property_id:"ext",mode:"staging"},plans,links,currency:"GBP",
+  db:{from(){return {insert:x=>{links.push(x);return {}}}}},
+  request:async(path,opts)=>{
+   assert.ok(path.startsWith("/api/v1/rate_plans"))
+   if(opts){
+    const a=opts.body.rate_plan
+    assert.equal(a.currency,"GBP")
+    assert.deepEqual(a.stop_sell,Array(7).fill(true))
+    assert.equal(a.options[0].rate,0)
+    const data={id:"gbp"+remote.length,attributes:a,relationships:{property:{data:{id:a.property_id}},room_type:{data:{id:a.room_type_id}}}}
+    remote.push(data)
+    return {data}
+   }
+   return {data:path.includes("?")?remote:remote.find(x=>path.endsWith("/"+x.id))}
+  }}
+ const expected=await sandboxPlans(args)
+ assert.deepEqual(expected.map(x=>x.rate_plan_id),["gbp0","gbp1","gbp2"])
+ links.pop()
+ assert.deepEqual(await sandboxPlans(args),expected)
+ assert.equal(remote.length,3)
+ assert.equal(links.length,9)
+ await assert.rejects(sandboxPlans({...args,pid:"other"}))
+ const first=remote[0]
+ for(const attrs of [{currency:"ARS"},{stop_sell:[]},{stop_sell:Array(7).fill(false)},{options:[]}]){
+  const prev=first.attributes
+  first.attributes={...prev,...attrs}
+  await assert.rejects(sandboxPlans(args))
+  first.attributes=prev
+ }
+ first.relationships.property.data.id="another"
+ await assert.rejects(sandboxPlans(args))
+})

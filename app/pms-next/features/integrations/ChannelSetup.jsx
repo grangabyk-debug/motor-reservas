@@ -62,7 +62,7 @@ export default function ChannelSetup({
     eligible = rooms.filter((r) => r.count > 0)
   const checked = useRef(false)
   async function check(value,review=false) {
-    const result = await mapping({ action: "inspect", hotel: value, user, password })
+    const result = await mapping({ action: "inspect", baseCurrency: currency, hotel: value, user, password })
     if (!result) return
     id(result.hotel)
     receive(result)
@@ -129,6 +129,8 @@ export default function ChannelSetup({
       {guide ? "Ocultar guía" : "Guía de configuración"}
     </button>
   )
+  const testCurrency = inventory?.canTest && currency !== money && inventory.currency === money && !channel
+    ? money : undefined
   const summary = (
     <div className={s.info}>
       <b>
@@ -137,7 +139,7 @@ export default function ChannelSetup({
       {mapped.map((r) => (
         <p key={r.id}>
           {r.name} → {remoteRoom(inventory, data[r.id])?.title} · {remotePlan(inventory, data[r.id])?.title} · {data[r.id].occupancy}{" "}
-          pers. · {(data[r.id].adjust || zero).unit} {(data[r.id].adjust || zero).amount} · {preview(r)}
+          pers. · {(data[r.id].adjust || zero).unit} {(data[r.id].adjust || zero).amount} · {testCurrency ? "Plan de prueba " + money + " sin precio" : preview(r)}
         </p>
       ))}
       <small>Se guardarán únicamente las categorías y ocupaciones indicadas. La conexión quedará inactiva.</small>
@@ -342,7 +344,9 @@ export default function ChannelSetup({
                     ))}
                   </select>
                 </label>
-                {currency !== money && (
+                {testCurrency ? (
+                  <p role="status">Al guardar se crearán o reutilizarán planes de prueba en {money} con venta cerrada. Los precios en {currency} se conservan sin convertir. Usá ajustes en cero.</p>
+                ) : currency !== money && (
                   <p role="alert">Verificá la conversión en la conexión antes de vender. La vista previa sigue en {currency}.</p>
                 )}
                 {mapped.some(r=>data[r.id].occupancy<r.adults)&&<p role="alert">Ocupación reducida. Revisá cada categoría y el número de personas antes de guardar. La capacidad del PMS se mantiene.</p>}
@@ -469,6 +473,7 @@ export default function ChannelSetup({
                 if (step !== 5) return go(step + 1)
                 mapping({
                   action: "save",
+                  testCurrency,
                   hotel,
                   user,
                   password,
