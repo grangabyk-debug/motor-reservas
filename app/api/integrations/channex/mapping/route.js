@@ -1,7 +1,7 @@
 import { verifiedStorage, channelFailure, channexRequest, channexMode, requirePropertyRole } from "../../../../../lib/channexServer"
 import { ensureHub, provisionInventoryModel } from "../../../../../lib/channelProvision"
 import { allowedCodes, scopedChannels } from "../../../../../lib/distribution.mjs"
-import { mappingError, attachPlans, buildPlans, credentials, fail, inspect } from "../../../../../lib/channelMapping.mjs"
+import { matchesSavedMapping, mappingError, attachPlans, buildPlans, credentials, fail, inspect } from "../../../../../lib/channelMapping.mjs"
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } })
 async function read(query) {
@@ -10,12 +10,15 @@ async function read(query) {
   return data
 }
 const channels = "/api/v1/channels"
-async function existing(hub, input) {
-  if (!hub?.external_property_id) return null
+async function listChannels(hub, input) {
   const params = new URLSearchParams({ "filter[property_id]": hub.external_property_id, "pagination[limit]": "100" })
   const result = await channexRequest(channels + "?" + params)
   if (!Array.isArray(result.data) || result.meta?.total > result.data.length) fail("Actualizá la lista de canales antes de seguir.", 409)
-  const list = scopedChannels(result.data, hub.external_property_id, [input.code])
+  return scopedChannels(result.data, hub.external_property_id, [input.code])
+}
+async function existing(hub, input) {
+  if (!hub?.external_property_id) return null
+  const list = await listChannels(hub, input)
   if (!input.id && !list.length) return null
   const match = list.find((x) => x.id === input.id)
   if (!match || match.shared || match.active || match.mapped !== 0)
@@ -92,34 +95,33 @@ export async function POST(request) {
       ? { rate_plans }
       : { ...credentials(input), properties: [external], group_id, title: [credentials(input).channel, property.name].join(" · ").slice(0,100), ...(inventory.currency?{}:{currency: input.currency}), rate_plans }
     const path = prior ? channels + "/" + encodeURIComponent(prior.id) : channels
-    const saved = await channexRequest(path, { method: prior ? "PUT" : "POST", body: { channel } })
-    const id = saved.data?.id
-    if (!id || (prior && prior.id !== id)) fail("No se confirmó el guardado. Revisá Mis canales antes de reintentar.", 502)
+    let id, failure
+    try {
+      const saved = await channexRequest(path, { method: prior ? "PUT" : "POST", body: { channel } })
+      id = saved.data?.id
+    } catch (e) {
+      failure = e
+    }
     stage = "verify"
+    if (!id) {
+      // Read back only the current property's one unshared connection, including after a timeout.
+      const own = (await listChannels(hub, input)).filter(c => !c.shared && !c.active && (!prior || c.id === prior.id))
+      if (own.length !== 1) {
+        if (failure) return reply({ error: mappingError(failure) }, 502)
+        fail("No se confirmó el guardado. Revisá Mis canales antes de reintentar.", 502)
+      }
+      id = own[0].id
+    }
+    if (prior && prior.id !== id) fail("La conexión cambió. Revisá Mis canales.", 409)
     const { data } = await channexRequest(channels + "/" + encodeURIComponent(id))
     const confirmed = scopedChannels([data], external, [code])[0]
-    if (
-      !confirmed ||
-      confirmed.id !== id ||
-      confirmed.shared ||
-      data.attributes.is_active !== false ||
-      confirmed.mapped !== rate_plans.length ||
-      (confirmed.currency && confirmed.currency !== input.currency) ||
-      !rate_plans.every((p) =>
-        data.attributes.rate_plans.some(
-          (x) =>
-            x.rate_plan_id === p.rate_plan_id &&
-            String(x.settings?.room_type_code) === String(p.settings.room_type_code) &&
-            String(x.settings.rate_plan_code) === String(p.settings.rate_plan_code) &&
-            Number(x.settings.occupancy) === p.settings.occupancy,
-        ),
-      )
-    )
-      fail("Revisá Mis canales. El canal no confirmó todos los vínculos o la moneda.", 409)
+    if (!confirmed || confirmed.id !== id || confirmed.shared || !matchesSavedMapping(data, input.hotel, input.currency, rate_plans)) {
+      if (failure) return reply({ error: mappingError(failure) }, 502)
+      fail("Revisá Mis canales. El canal no confirmó todos los vínculos, la inactividad o la moneda.", 409)
+    }
     return reply({ saved: true, mapped: confirmed.mapped, active: false })
   } catch (e) {
     if (e.publicMessage) return reply({ error: e.publicMessage }, e.status)
-    if (stage === "save") return reply({error:mappingError(e)},502)
     if (stage === "access" || e.status === 503) return channelFailure(e)
     if(e.status===401||e.status===403)return reply({error:"El proveedor rechazó el acceso del servidor. Verificá la configuración de conectividad."},502)
     return reply(

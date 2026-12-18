@@ -79,9 +79,9 @@ test("Capacity suggestions require an exact unique match and apply no markup",()
  assert.equal(suggestMapping(eligible,{rooms:[...rooms,rooms[0]]}),null)
  assert.equal(suggestMapping([...eligible,{adults:2,id:"x"}],{rooms}),null)
 })
-import {mappingError} from "../lib/channelMapping.mjs"
+import {mappingError,matchesSavedMapping} from "../lib/channelMapping.mjs"
 test("Mapping errors distinguish conflicts without forwarding provider data",()=>{
- assert.match(mappingError(Error("already exists")),/ya existe/)
+ assert.match(mappingError(Error("Channel Already Exists")),/ya existe/)
  assert.match(mappingError(Error("currency mismatch")),/moneda/)
  const msg=mappingError(Object.assign(Error("occupancy: invalid, password: hidden"),{status:422}))
  assert.match(msg,/422.*occupancy/)
@@ -94,4 +94,21 @@ test("Limited occupancy review never reuses a room or exceeds local capacity",()
  const choices=suggestLimitedMapping(eligible,{rooms})
  assert.deepEqual([choices.d.occupancy,choices.t.occupancy,choices.f.occupancy],[1,2,4])
  assert.equal(suggestLimitedMapping(eligible,{rooms:rooms.slice(0,2)}),null)
+})
+test("Only explicit channel conflicts identify a duplicate connection",()=>{
+ const asError=details=>mappingError({status:422,providerErrors:{title:"Validation error",details}})
+ assert.match(asError({settings:{hotel_id:["has been taken"]}}),/ya existe una conexión/)
+ assert.match(asError({"rate_plans.0.rate_plan_id":["does not exist"]}),/Falta una referencia.*rate_plan_id/)
+ assert.match(asError({title:["has already been taken"]}),/duplicado.*title/)
+ for(const details of ["already exists","channel does not exist","exists", {rate_plans:[{occupancy:["already taken"]}]},{title:["already exists"]},{channel:{properties:["is in use"]}}])
+   assert.doesNotMatch(asError(details),/ya existe una conexión/)
+ assert.doesNotMatch(asError({password:["hidden"],hotel_id:["123456"]}),/password|hidden|123456/)
+})
+test("Ambiguous saves only reconcile exact inactive mappings",()=>{
+ const plans=buildPlans(payload,inventory,local).map(({settings})=>({rate_plan_id:"p",settings}))
+ const attrs={is_active:false,currency:"USD",settings:{hotel_id:payload.hotel},rate_plans:plans}
+ const match=changes=>matchesSavedMapping({attributes:{...attrs,...changes}},payload.hotel,"USD",plans)
+ assert.equal(match({}),true)
+ for(const changes of [{is_active:true},{is_active:undefined},{currency:"EUR"},{settings:{hotel_id:"789"}},{rate_plans:[]},{rate_plans:[{...plans[0],settings:{...plans[0].settings,occupancy:1}}]},{rate_plans:[{...plans[0],settings:{...plans[0].settings,derived_option:null}}]}])
+   assert.equal(match(changes),false)
 })
