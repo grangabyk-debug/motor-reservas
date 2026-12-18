@@ -15,7 +15,25 @@ function isPublicBookingPath(pathname){
 
 export function proxy(request){
   const host=request.headers.get("x-forwarded-host")||request.headers.get("host")||request.nextUrl.hostname
-  if(!isHabitacionLlenaHost(host))return NextResponse.next()
+  const domain=host.split(":")[0].toLowerCase()
+  const path=request.nextUrl.pathname
+  if(/^\/\d+(?:\/|$)/.test(path)){
+    const target=request.nextUrl.clone()
+    target.pathname="/pms-next"
+    return NextResponse.rewrite(target)
+  }
+  if(path==="/"&&["staging","app","admin","ayuda"].some(sub=>domain===sub+".habitacionllena.com")){
+    const target=request.nextUrl.clone()
+    target.pathname=domain.startsWith("admin.")?"/pms-admin":"/pms-next"
+    if(domain.startsWith("ayuda."))target.searchParams.set("view","help")
+    return NextResponse.redirect(target)
+  }
+  if(domain==="reservas.habitacionllena.com"&&!ALLOWED_PATHS.has(path)&&isPublicBookingPath("/book"+path)){
+    const target=request.nextUrl.clone()
+    target.pathname="/book"+path
+    return NextResponse.rewrite(target)
+  }
+  if(!isHabitacionLlenaHost(host)&&domain!=="staging.habitacionllena.com")return NextResponse.next()
 
   const pathname=request.nextUrl.pathname
   if(pathname.startsWith("/api/")||pathname.startsWith("/_next/")||pathname.startsWith("/icons/")||pathname.startsWith("/images/")||pathname.startsWith("/fonts/")||ALLOWED_PATHS.has(pathname)||isPublicBookingPath(pathname))return NextResponse.next()

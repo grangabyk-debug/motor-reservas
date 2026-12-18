@@ -1,4 +1,5 @@
 "use client"
+import {viewOf} from "../../../../lib/propertyPaths.mjs"
 import{useEffect,useMemo,useState}from"react"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{confirmLeaveAsync}from"../../core/SaveChanges"
@@ -26,8 +27,8 @@ export default function GuestsWorkspace({propertyId,timeZone,role,crmEnabled=fal
  const rows=useMemo(()=>guestDirectoryRows(data.guests,query,segmentById(allowedSegment),order,filters),[data.guests,query,allowedSegment,order,filters])
  useEffect(()=>{if(focusGuest?.id){setCreating(false);setSelectedId(focusGuest.id)}},[focusGuest])
  // Initial deep links are resolved only against the scoped directory.
- useEffect(()=>{if(typeof window!=="undefined"){const url=new URL(location.href);if(url.searchParams.get("view")==="guests")setSelectedId(url.searchParams.get("guest_profile"))}},[propertyId])
- function setUrl(id){if(typeof window==="undefined")return;const url=new URL(location.href);if(url.searchParams.get("view")!=="guests")return;if(id)url.searchParams.set("guest_profile",id);else url.searchParams.delete("guest_profile");history.replaceState(history.state,"",url)}
+ useEffect(()=>{if(typeof window!=="undefined"){const url=new URL(location.href);if(viewOf(url)==="guests")setSelectedId(url.searchParams.get("guest_profile"))}},[propertyId])
+ function setUrl(id){if(typeof window==="undefined")return;const url=new URL(location.href);if(viewOf(url)!=="guests")return;if(id)url.searchParams.set("guest_profile",id);else url.searchParams.delete("guest_profile");history.replaceState(history.state,"",url)}
  function open(item){setCreating(false);setCatalog(false);setSelectedId(item.id);setUrl(item.id)}
  function close(){setSelectedId(null);setUrl(null)}
  async function closeCreate(){if(!busy&&await confirmLeaveAsync("guests",()=>{}))setCreating(false)}

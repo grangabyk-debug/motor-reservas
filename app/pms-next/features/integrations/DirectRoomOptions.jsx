@@ -1,4 +1,5 @@
 "use client"
+import {localLink} from "../../../../lib/propertyPaths.mjs"
 import {useState} from "react"
 import {supabase} from "../../../../lib/supabase"
 import s from "./directBookingPanel.module.css"
@@ -65,5 +66,5 @@ return <><div className={ui.subnav} role="group" aria-label="Opciones de habitac
  <label>Fotos de la categoría · hasta 8 enlaces HTTPS, uno por línea<textarea rows={3} maxLength={8000} value={draft.room_type_rules?.[g.type]?.public_photos||""} onChange={e=>changeRoom(g.type,{public_photos:e.target.value})}/></label>
  <label>Comodidades adicionales separadas por comas<input maxLength={600} placeholder="Balcón, cafetera" value={draft.room_type_rules?.[g.type]?.public_features||""} onChange={e=>changeRoom(g.type,{public_features:e.target.value})}/></label>
  <small>Se suman a las comodidades del tipo de habitación en el PMS. Usá solo fotos públicas de esta categoría.</small>
- </details><div className={s.inventoryUnits}>{g.units.map(unit=><label key={unit.id} className={s.unitRow}><span>Habitación {unit.nombre||unit.id}{unit.estado==="mantenimiento"?" · mantenimiento":""}</span><span>{unit.online_bookable!==false?"Online":"Solo PMS"}</span><input type="checkbox" aria-label={"Venta online habitación "+(unit.nombre||unit.id)} checked={unit.online_bookable!==false} disabled={!canManage||busy||dirty} onChange={e=>setUnitOnline(unit,e.target.checked)}/></label>)}</div></article>)}</div>{!inventory.groups.length&&<p>No hay habitaciones activas. Crealas primero en la sección Habitaciones de Configuración.</p>}<a className={s.manage} target="_blank" rel="noreferrer" href="/pms-next?view=settings&settings_tab=rooms">Administrar habitaciones</a></section>}</>
+ </details><div className={s.inventoryUnits}>{g.units.map(unit=><label key={unit.id} className={s.unitRow}><span>Habitación {unit.nombre||unit.id}{unit.estado==="mantenimiento"?" · mantenimiento":""}</span><span>{unit.online_bookable!==false?"Online":"Solo PMS"}</span><input type="checkbox" aria-label={"Venta online habitación "+(unit.nombre||unit.id)} checked={unit.online_bookable!==false} disabled={!canManage||busy||dirty} onChange={e=>setUnitOnline(unit,e.target.checked)}/></label>)}</div></article>)}</div>{!inventory.groups.length&&<p>No hay habitaciones activas. Crealas primero en la sección Habitaciones de Configuración.</p>}<a className={s.manage} target="_blank" rel="noreferrer" href={localLink("settings","settings_tab=rooms")}>Administrar habitaciones</a></section>}</>
 }

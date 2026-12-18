@@ -1,4 +1,5 @@
 "use client"
+import {viewOf,localLink} from "../../../../lib/propertyPaths.mjs"
 import DirectRoomOptions from "./DirectRoomOptions"
 import{notifyPms}from"../../core/pmsFeedback.mjs"
 import{SaveChanges,usePendingChanges,confirmDiscardAsync}from"../../core/SaveChanges"
@@ -26,7 +27,7 @@ export default function DirectBookingPanel({propertyId,property}){
  useEffect(()=>{setTab(validBookingTab(new URLSearchParams(window.location.search).get("direct_tab")))},[]);
  async function changeTab(next){if(busy||next===tab||!await confirmDiscardAsync(dirty))return;resetDraft();setTab(next)
   const url=new URL(window.location.href)
-  if(url.searchParams.get("view")==="directbooking"){
+  if(viewOf(url)==="directbooking"){
    url.searchParams.set("direct_tab",next)
    window.history.replaceState(window.history.state,"",url)
   }
@@ -71,7 +72,7 @@ export default function DirectBookingPanel({propertyId,property}){
  </header>
  {!loadFailed&&((!sellable&&(tab!=="rooms"||area!=="rooms"))||!rateCount||(!saved?.enabled&&tab!=="publication"))&&<nav className={s.readiness} aria-label="Preparación del motor">
    {!sellable&&(tab!=="rooms"||area!=="rooms")&&<button type="button" disabled={busy} onClick={()=>{setArea("rooms");changeTab("rooms")}}>Elegir habitaciones para la venta</button>}
-   {!rateCount&&<a href="/pms-next?view=rates" target="_blank" rel="noreferrer">{rateCount===null?"Revisar tarifas":"Cargar tarifas para los próximos 30 días"}</a>}
+   {!rateCount&&<a href={localLink("rates")} target="_blank" rel="noreferrer">{rateCount===null?"Revisar tarifas":"Cargar tarifas para los próximos 30 días"}</a>}
    {!saved?.enabled&&tab!=="publication"&&<button type="button" disabled={busy} onClick={()=>changeTab("publication")}>Revisar publicación</button>}
  </nav>}
  <div role="tablist" aria-label="Configuración de reservas directas" className={s.tabs} data-hl-tabs>{bookingTabs.map((t,i)=><button key={t.id} id={"direct-tab-"+t.id} type="button" role="tab" aria-selected={tab===t.id} aria-controls="direct-tab-panel" tabIndex={tab===t.id?0:-1} disabled={busy} onKeyDown={e=>tabKey(e,i)} onClick={()=>changeTab(t.id)}>{t.label}{tab===t.id&&dirty&&<span className={s.dirtyDot} aria-label="Cambios pendientes"/>}</button>)}</div>

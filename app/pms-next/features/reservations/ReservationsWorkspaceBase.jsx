@@ -1,4 +1,5 @@
 "use client"
+import {reservationOf,propertyRoute,viewOf,setPropertyPath} from "../../../../lib/propertyPaths.mjs"
 import{confirmPms}from"../../core/pmsConfirm"
 import{needsArrivalConfirmation,arrivalStatusAllowsCheckin}from"./reservationRoomArrivalModel.mjs"
 import{confirmLeaveAsync}from"../../core/SaveChanges"
@@ -40,7 +41,7 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
   const modeTitle=mode==="all"?"Todas las reservas":mode==="noshow"?"No Shows":mode==="trash"?"Reservas canceladas":"Reservas activas"
 
   function scrollTop(){if(embedded)return;if(typeof window!=="undefined")requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"auto"}))}
-  function syncRecordUrl(id){if(embedded)return;if(typeof window==="undefined")return;const url=new URL(window.location.href);if(id==null)url.searchParams.delete("reservation");else url.searchParams.set("reservation",String(id));window.history.replaceState({pmsView:"reservations",reservationId:id??null},"",url)}
+  function syncRecordUrl(id){if(embedded)return;if(typeof window==="undefined")return;const url=new URL(window.location.href);if(viewOf(url)!=="reservations")return;setPropertyPath(url,propertyRoute(url.pathname)?.code,"reservations",id);window.history.replaceState({pmsView:"reservations",reservationId:id??null},"",url)}
   function enrichRecord(item){const paid=data.paymentByReservation.get(Number(item.id))||0,rooms=roomIds(item).map(id=>roomById.get(id)).filter(Boolean);return{...item,property_id:propertyId,paid,payment:paymentState(item,paid),room:rooms[0]||roomById.get(Number(item.habitacion_id)),rooms}}
   function openRecord(item){setCheckinSection(null);setEditOpen(false);setSelected(item);syncRecordUrl(item.id);scrollTop()}
   async function closeRecord(){if(!await confirmLeaveAsync("reservations",()=>{}))return;if(embedded){onCloseEmbedded?.();return}setEditOpen(false);setSelected(null);setCheckoutConfirm(null);setCheckinConfirm(null);setCheckinError("");setNoShowConfirm(null);setNoShowError("");setCancelConfirm(null);setCancelError("");syncRecordUrl(null)}
@@ -52,10 +53,10 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
     if(target){focusReloadRef.current=null;setMode(target.estado==="cancelada"?"trash":target.no_show?"noshow":"active");setSelected(target);scrollTop();onFocusHandled?.();return}
     if(focusReloadRef.current===String(wanted))return
     focusReloadRef.current=String(wanted)
-    ;(async()=>{try{const{data:row,error:rowError}=await supabase.from("reservas").select(RECORD_SELECT).eq("property_id",propertyId).eq("id",wanted).single();if(rowError)throw rowError;if(cancelled)return;const record=enrichRecord(row);setMode(record.estado==="cancelada"?"trash":record.no_show?"noshow":"active");setSelected(record);scrollTop();onFocusHandled?.();data.load()}catch{if(cancelled)return;focusReloadRef.current=null;if(embedded){data.setError("No se pudo abrir esta reserva. Cerrá la ficha y volvé a intentar.");return}data.load()}})()
+    ;(async()=>{try{const{data:row,error:rowError}=await supabase.from("reservas").select(RECORD_SELECT).eq("property_id",propertyId).eq("id",wanted).single();if(rowError)throw rowError;if(cancelled)return;const record=enrichRecord(row);setMode(record.estado==="cancelada"?"trash":record.no_show?"noshow":"active");setSelected(record);scrollTop();onFocusHandled?.();data.load()}catch{if(cancelled)return;focusReloadRef.current=null;if(embedded){data.setError("No se pudo abrir esta reserva. Cerrá la ficha y volvé a intentar.");return}onFocusHandled?.();syncRecordUrl(null);data.setError("No se pudo abrir la reserva en este hotel.")}})()
     return()=>{cancelled=true;focusReloadRef.current=null}
   },[focusReservationId,items,onFocusHandled,propertyId,roomById,data.paymentByReservation])
-  useEffect(()=>{if(embedded||focusReservationId||selected||typeof window==="undefined")return;const requested=Number(new URL(window.location.href).searchParams.get("reservation"));if(!requested)return;const target=items.find(item=>Number(item.id)===requested);if(target){setMode(target.estado==="cancelada"?"trash":target.no_show?"noshow":"active");setSelected(target);scrollTop()}},[focusReservationId,items,selected])
+  useEffect(()=>{if(embedded||focusReservationId||selected||typeof window==="undefined")return;const requested=Number(reservationOf(new URL(window.location.href)));if(!requested)return;const target=items.find(item=>Number(item.id)===requested);if(target){setMode(target.estado==="cancelada"?"trash":target.no_show?"noshow":"active");setSelected(target);scrollTop()}},[focusReservationId,items,selected])
   useEffect(()=>{if(!selected)return;const fresh=items.find(item=>Number(item.id)===Number(selected.id));if(fresh&&fresh!==selected)setSelected(fresh)},[items,selected])
 
   const initialActionHandled=useRef(false)
