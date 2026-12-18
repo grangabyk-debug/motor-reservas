@@ -28,7 +28,7 @@ export default function DashboardWorkspace({ propertyId, property, onNavigate, a
   const bookingInsights = data.bookingInsights || { days: [], channels: [], total: 0, today: 0, previousSix: 0 }
   const paceMax = Math.max(1, ...bookingInsights.days.map((day) => Number(day.value) || 0))
   const previousAverage = bookingInsights.previousSix ? bookingInsights.previousSix / 6 : 0
-  const priorities = <DashboardOperationsPulse key={propertyId} propertyId={propertyId} data={data} onNavigate={onNavigate} onOpenReservation={openReservation} allowedViews={allowedViews}/>
+  const priorities = <DashboardOperationsPulse key={propertyId} propertyId={propertyId} data={data} onNavigate={onNavigate} onOpenReservation={openReservation} allowedViews={allowedViews} active={active} canManageRates={["owner","manager","revenue"].includes(property?.role)}/>
   const counters = can("dailycontrol")&&<ReceptionCounters propertyId={propertyId} active={active} onNavigate={onNavigate}/>
   return (
     <section className={`${s.page} ${styles.page}`} data-dashboard-layout="reception-v2">

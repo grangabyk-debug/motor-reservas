@@ -17,7 +17,7 @@ Fuente técnica: app/pms-next/core/publicLaunchMenu.mjs, navigation.js, releaseP
 | Caja diaria | Cobros, medios de pago, movimientos, arqueo y comprobantes internos. |
 | Finanzas | Resumen, Pagos, Gastos; no emisión electrónica ARCA ni automatización de cobros en Base. |
 | Housekeeping | Estado, tareas y limpieza coordinadas con recepción; checklist común. |
-| Tarifas y disponibilidad | Precios por habitación/fecha, restricciones, moneda e impuestos conforme al contrato de precios finales; generación inicial con objetivo de 365 días y mínimo operativo de 180 días consecutivos, fines de semana y fechas especiales informativas de Argentina, ajustes manuales revisados. |
+| Tarifas y disponibilidad | Precios por habitación/fecha, restricciones, moneda e impuestos conforme al contrato de precios finales; generación inicial con objetivo de 365 días y mínimo operativo de 180 días consecutivos, fines de semana y fechas especiales oficiales de Argentina, selector por evento y aviso discreto de revisión, ajustes manuales confirmados (candidato staging; QA pendiente). |
 | Informes | Ocupación, rendimiento, ADR/RevPAR y canales según datos registrados; no revenue automático. |
 | Informes de recepción | Informes operativos, impresión y exportación según pantalla. |
 | Actividad | Registro de cambios autorizado. |

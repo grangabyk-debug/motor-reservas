@@ -6,6 +6,7 @@ import usePmsAutoRefresh from "../../core/usePmsAutoRefresh"
 import PmsIcon from "../../components/shell/PmsIcons"
 import {priorityPopoverPosition,receptionPriorities} from "./receptionView.mjs"
 import u from "./dashboardDay.module.css"
+import useUpcomingSpecialReviews from "../rates/useUpcomingSpecialReviews"
 
 function money(value,currency="ARS"){
   try{
@@ -108,8 +109,9 @@ function PriorityButton({groups,more=false,onSelect}){
   </div>
 }
 
-export default function DashboardOperationsPulse({propertyId,data,onNavigate,onOpenReservation,allowedViews=[]}){
+export default function DashboardOperationsPulse({propertyId,data,onNavigate,onOpenReservation,allowedViews=[],active=true,canManageRates=false}){
   const can=id=>allowedViews.includes(id),channelEnabled=can("channelmanager")
+  const tariffReviews=useUpcomingSpecialReviews(propertyId,active&&can("rates")&&canManageRates),nextTariff=tariffReviews?.[0]
   const [channelStates,setChannelStates]=useState([]),[channelError,setChannelError]=useState(false)
   const [loading,setLoading]=useState(channelEnabled),revision=useRef(0)
   const load=useCallback(async()=>{
@@ -169,6 +171,9 @@ export default function DashboardOperationsPulse({propertyId,data,onNavigate,onO
     </button>}
     {can("finance")&&<button type="button" className={u.metric} title={"Cobros de hoy · "+collected} aria-label={"Cobros de hoy · "+collected} onClick={()=>onNavigate?.("finance")}>
       <PmsIcon name="cash" size={15}/><span>{collected}</span><span aria-hidden="true" className={u.arrow}>›</span>
+    </button>}
+    {nextTariff&&data.hasData&&<button type="button" className={u.specialRateNotice} onClick={()=>onNavigate?.("rates",{ratesSpecial:true,restoreScroll:false})} title={nextTariff.name+" · "+(nextTariff.review.missing?"Hay tarifas faltantes":"Revisión pendiente")} aria-label={"Revisar tarifas de "+nextTariff.name}>
+      <span aria-hidden="true" className={u.specialRateIcon}>✦</span><span><b>{nextTariff.name}</b><small>{nextTariff.review.missing?"Faltan tarifas":"Revisar tarifas"}{nextTariff.daysUntil?" · "+nextTariff.daysUntil+" d":""}{tariffReviews.length>1?" · +"+(tariffReviews.length-1):""}</small></span><span aria-hidden="true" className={u.arrow}>›</span>
     </button>}
   </section>
 }

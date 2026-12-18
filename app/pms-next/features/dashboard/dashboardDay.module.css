@@ -100,3 +100,11 @@
  .today .popHead button{min-width:44px}
 }
 @media(forced-colors:active){.today .trigger,.trigger b{border:1px solid ButtonText}}
+
+/* Aviso comercial discreto: una sola fila, sin sonido, contador global ni notificación emergente. */
+.today .specialRateNotice{width:100%;margin-top:3px;padding:6px 5px;border:1px solid color-mix(in srgb,#c58f32 32%,var(--line));background:color-mix(in srgb,#d9a441 7%,var(--panelSolid));gap:7px}
+.today .specialRateNotice:hover{background:color-mix(in srgb,#d9a441 13%,var(--panelSolid))}
+.specialRateIcon{color:var(--olivia);font-size:14px;flex:none}
+.specialRateNotice>span:nth-child(2){min-width:0;flex:1;display:grid;gap:1px}
+.specialRateNotice b,.specialRateNotice small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.35}
+.specialRateNotice small{color:var(--muted);font-weight:500}

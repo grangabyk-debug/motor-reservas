@@ -19,3 +19,61 @@ test("onboarding respects existing prices and restrictions and detects changed s
 test("large generation batches preserve entire dates and do not exceed write limit",()=>{const payload=Array.from({length:31},(_,i)=>setup.days.map(stay_date=>({habitacion_id:i,stay_date}))).flat();const batches=initialRateBatches(payload);assert.equal(batches.flat().length,payload.length);assert.equal(batches.every(x=>x.length<=10000),true);assert.equal(batches.every((x,i)=>!i||batches[i-1].at(-1).stay_date!==x[0].stay_date),true)})
 
 test("future coverage counts only uninterrupted dates for every active room",()=>{const days=dateWindow("2027-01-01",365),rows=days.slice(0,365).flatMap(stay_date=>rooms.map(r=>({habitacion_id:r.id,stay_date,price:100})));assert.equal(rateCoverage(rooms,days,rows).consecutiveDays,365);const tomorrow=dateWindow(days[1],365);assert.equal(rateCoverage(rooms,tomorrow,rows).consecutiveDays,364);const broken=rows.filter(r=>r.stay_date!==days[5]);assert.equal(rateCoverage(rooms,days,broken).consecutiveDays,5);const closed=[...broken,...rooms.map(r=>({habitacion_id:r.id,stay_date:days[5],stop_sell:true}))];assert.equal(rateCoverage(rooms,days,closed).consecutiveDays,365);assert.equal(rateCoverage([],days,rows).consecutiveDays,0)});
+
+import {officialSpecialEvents,argentinaToday,reviewNights,recordedReview,eventReviewState,upcomingSpecialReviews,withSpecialReview} from "../app/pms-next/features/rates/specialDatesModel.mjs"
+import {readFileSync} from "node:fs"
+
+test("official named dates distinguish the government holiday from suggested nights and group long weekends",()=>{
+ const events=officialSpecialEvents("2026-12-17"),christmas=events[0],newYear=events[1],carnival=events.find(e=>e.name==="Carnaval"),easter=events.find(e=>e.name.startsWith("Semana Santa"))
+ assert.equal(christmas.name,"Navidad")
+ assert.deepEqual([christmas.from,christmas.to,christmas.nightFrom,christmas.nightTo,christmas.daysUntil],["2026-12-25","2026-12-27","2026-12-24","2026-12-26",8])
+ assert.deepEqual([newYear.nightFrom,newYear.nightTo],["2026-12-31","2027-01-02"])
+ assert.deepEqual(carnival.holidays.map(d=>d.date),["2027-02-08","2027-02-09"])
+ assert.deepEqual([carnival.from,carnival.to,carnival.nightFrom,carnival.nightTo],["2027-02-06","2027-02-09","2027-02-05","2027-02-08"])
+ assert.equal(easter.holidays.find(d=>d.date==="2027-03-25").kind,"nonworking")
+ assert.equal(easter.holidays.find(d=>d.date==="2027-03-26").kind,"holiday")
+ assert.equal(events.some(e=>e.holidays.some(d=>["2027-06-17","2027-08-17","2027-10-12"].includes(d.date))),false)
+ assert.equal(new Set(events.map(e=>e.key)).size,events.length)
+ assert.ok(events.every(e=>e.holidays.every(d=>d.verified&&d.source==="official-reference")))
+ assert.equal(argentinaToday(new Date("2027-01-01T02:00:00Z")),"2026-12-31")
+})
+test("an unverified provider date cannot become a holiday adjustment or alert",()=>{
+ const unverified={date:"2027-02-03",name:"Sin confirmar",source:"nager",verified:false}
+ const all=[...officialDates(2027),unverified]
+ assert.equal(daySignals(unverified.date,all).holiday,undefined)
+ assert.equal(daySignals(unverified.date,all).specialNight,false)
+ assert.deepEqual(filterCommercialDates([unverified.date],"holiday",all),[])
+ const args={rooms,days:[unverified.date],index:calendarIndex(rooms,[]),calendar:all,weekendPercent:15,holidayPercent:25,toFinal:v=>v,toNet:v=>v,percentage:(v,p)=>v*(1+p/100)}
+ assert.equal(prepareInitialRates(args).payload[0].price,100)
+})
+test("one quiet reminder only for upcoming unreviewed dates; reviewed dates disappear unless actual coverage is missing",()=>{
+ const today="2026-12-17",events=officialSpecialEvents(today),event=events[0],days=reviewNights(event,today),rows=days.flatMap(stay_date=>rooms.map(r=>({habitacion_id:r.id,stay_date,price:100}))),base={taxes:{country:"AR"},preferences:{timezone:"America/Argentina/Buenos_Aires"}}
+ assert.deepEqual(upcomingSpecialReviews(events,today,base).map(e=>e.name),["Navidad","Año Nuevo"])
+ const marked=withSpecialReview(base,event,true,"2026-12-17T12:00:00Z")
+ assert.equal(recordedReview(event,marked),true)
+ assert.equal(recordedReview(events[1],marked),false)
+ assert.deepEqual(marked.preferences,base.preferences)
+ assert.equal(recordedReview(event,base),false)
+ assert.equal(eventReviewState(event,today,marked,{rooms,rates:rows}).reviewed,true)
+ assert.equal(upcomingSpecialReviews(events,today,marked,{rooms,rates:rows}).some(e=>e.key===event.key),false)
+ const missing=eventReviewState(event,today,marked,{rooms,rates:rows.filter(row=>row.stay_date!==days[0])})
+ assert.equal(missing.reviewed,false)
+ assert.equal(missing.missing,2)
+ assert.equal(upcomingSpecialReviews(events,today,marked,{rooms,rates:[]}).some(e=>e.key===event.key),true)
+ assert.equal(upcomingSpecialReviews(events,today,marked,{rooms:[],rates:[]}).length,0)
+ assert.equal(recordedReview(event,withSpecialReview(marked,event,false,"2026-12-17T12:00:00Z")),false)
+})
+test("special dates selector and dashboard use one shared model, no automatic price updates or AI requests",()=>{
+ const source=path=>readFileSync(new URL("../app/pms-next/"+path,import.meta.url),"utf8")
+ const ws=source("features/rates/RatesWorkspace.jsx"),dialog=source("features/rates/SpecialDatesDialog.jsx"),dashboard=source("features/dashboard/DashboardOperationsPulse.jsx"),review=source("features/rates/specialDateReviewData.js"),host=source("components/system/StarterAssistantHost.jsx")
+ assert.match(ws,/specialEvent:event.key/)
+ assert.match(ws,/mode:"percent",value:"",specialFilter:"all"/)
+ assert.match(dialog,/node\.showModal\(\)/)
+ assert.match(dialog,/onEdit\(event\)/)
+ assert.match(dashboard,/active&&can\("rates"\)&&canManageRates/)
+ assert.match(dashboard,/ratesSpecial:true/)
+ assert.match(review,/eq\("property_id",propertyId\)\.eq\("updated_at",row.updated_at\)/)
+ assert.doesNotMatch(review,/from\("hotel_rate_calendar"\)\.update|writeCalendar\(/)
+ assert.match(host,/d.mode==="ask"&&typeof d.question==="string"/)
+ assert.match(ws,/mode:"ask",question/)
+})
