@@ -80,7 +80,7 @@ function Summary({current,prior,series,currency,goal,choose,measure}){
     <section className={s.kpis}>
       {["occupancy","sold","adr","revpar"].map(k=><button key={k} aria-pressed={measure===k} onClick={()=>choose(k)}>
         <span>{measures[k]}</span><strong>{format(total[k],k,currency)}</strong>
-        {prev?<Change value={total[k]} past={prev[k]} metric={k}/>:<small>{({occupancy:"Sobre cupo útil",sold:"Habitación y noche",adr:"Por noche vendida",revpar:"Por disponible"})[k]}</small>}
+        {prev?<Change value={total[k]} past={prev[k]} metric={k}/>:<small>{({occupancy:"Del cupo útil",sold:"Vendidas",adr:"Por noche vendida",revpar:"Por hab. disponible"})[k]}</small>}
       </button>)}
     </section>
   </div>
