@@ -18,7 +18,7 @@ export default function Detail({slug}){
   <section className={s.cover} id={stay||desk?undefined:steps[0]}>
    <div className={s.split}>
     <div className={s.copy}>
-     <Link className={s.eyebrow} href={stay?"/#alojamientos":"/soluciones"}>{stay?"Alojamientos":"Producto"} · {name}</Link>
+     <a className={s.eyebrow} href={stay?"/#alojamientos":"/soluciones"}>{stay?"Alojamientos":"Producto"} · {name}</a>
      <h1>{title}</h1><p>{description}</p>
      <div className={s.actions}><Link href="/registro" className={s.gold}>Solicitar demo <Arrow/></Link>
       <a className={s.more} href="#pasos">Ver recorrido ↓</a></div>

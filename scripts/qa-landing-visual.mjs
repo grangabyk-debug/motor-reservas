@@ -61,6 +61,14 @@ try{
    await image.evaluate(img=>img.decode())
   }
   for(const path of ["/soluciones","/precios","/impulso-hotelero","/registro","/mapa-del-sitio","/integraciones",...Object.keys({...products,...lodging}).map(route)])await open(path)
+  await open("/impulso-hotelero")
+  if(width<=1160)await page.locator('[aria-controls="hl-navigation"]').click()
+  await page.getByRole("navigation",{name:"Navegación principal"}).getByRole("link",{name:"Quiénes somos"}).click()
+  await page.waitForURL(new URL("/#nosotros",base).href)
+  await page.waitForFunction(()=>{
+   const r=document.getElementById("nosotros")?.getBoundingClientRect()
+   return r&&r.top>=0&&r.top<innerHeight/2
+  })
   await open("/precios?habitaciones=15&extras=booking_engine")
   await page.waitForFunction(()=>document.querySelector("#plan-room-count")?.value==="15")
   const demo=page.locator('aside a[href*="habitaciones=15"]').first()

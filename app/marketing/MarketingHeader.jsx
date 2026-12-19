@@ -44,12 +44,16 @@ export default function MarketingHeader({currentPage="home",pricingHref="/precio
     {links.slice(0,2).map(({label,href},i)=><div key={label} className={s.group}>
      <button type="button" aria-controls={"hl-section-"+i} aria-expanded={group===i} onClick={()=>setGroup(group===i?null:i)}>{label}<span/></button>
      <div className={s.drop} id={"hl-section-"+i} hidden={group!==i}>
-      <Link href={href} onClick={close}>{i?"Por tipo de alojamiento":"Funciones del PMS"} <span aria-hidden="true">↗</span></Link>
+      <a href={href} onClick={close}>{i?"Por tipo de alojamiento":"Funciones del PMS"} <span aria-hidden="true">↗</span></a>
       {Object.entries(i?lodging:products).map(([key,[name]])=><Link key={key} aria-current={currentPage===key?"page":undefined} href={route(key)} onClick={close}>{name}</Link>)}
       {i===0&&<><Link href="/integraciones" onClick={close}>Integraciones</Link><Link href="/soluciones" onClick={close}>Todos los recorridos</Link></>}
      </div>
     </div>)}
-    {links.slice(2,-1).map(item=><Link key={item.label} href={item.href} aria-current={item.current?"page":undefined} onClick={close}>{item.label}</Link>)}
+    {links.slice(2,-1).map(item=>{
+     // Let the browser retain fragments when moving between public pages.
+     const Anchor=item.href.includes("#")?"a":Link
+     return <Anchor key={item.label} href={item.href} aria-current={item.current?"page":undefined} onClick={close}>{item.label}</Anchor>
+    })}
     <Link href="/login" className={s.mobileLogin} onClick={close}>Ingresar al PMS</Link>
    </nav>
    <Link href="/login" className={s.login} onClick={close}>Ingresar al PMS</Link>
