@@ -5,7 +5,7 @@ test("reservation search matches accents, multiple name terms, email, formatted 
  for(const q of ["otro@example.invalid","Pérez 999","55550124"])assert.equal(matchesReservationSearch(item,q),false,q)
 });
 
-import{matchesListFilters,sortListRows,cleanColumns,defaultColumns,columnValue,reservationAmounts,paymentState,paymentLabel,cancellationLines}from "../app/pms-next/features/reservations/reservationTableModel.mjs";
+import{matchesListFilters,sortListRows,cleanColumns,defaultColumns,columnValue,reservationAmounts,paymentState,paymentLabel}from "../app/pms-next/features/reservations/reservationTableModel.mjs";
 test("stay overlaps nights, checkout is excluded from occupancy",()=>{
  const r={fecha_entrada:"2026-12-15",fecha_salida:"2026-12-18",created_at:"2026-12-01T12:00:00Z",estado:"confirmada",rooms:[{tipo:"Doble"}],regimen:"Desayuno"}
  assert.equal(matchesListFilters(r,["stay"],{stay:{from:"2026-12-18",to:"2026-12-18"}}),false)
@@ -103,6 +103,7 @@ test("charged penalty, returned money and re-opening use the correct amount in c
  assert.deepEqual(reservationAmounts({...r,no_show:false}),{total:320.01,balance:240,payment:"pending"})
  assert.equal(paymentState({precio_total:0},0),"paid")
 })
+import{cancellationLines,serviceLines}from "../app/pms-next/features/reservations/reservationPriceLines.mjs"
 test("cancelled folio compares only the applicable penalty, never the previous nightly rate",()=>{
  const r={estado:"cancelada",tarifa_noche:500,precio_total:0,cancellation_penalty_status:"none"}
  assert.deepEqual(cancellationLines(r),[])
@@ -123,4 +124,13 @@ test("pending assignment keeps record access and in-house stays offer departure 
  assert.equal(listActions({estado:"alojado"},"active").cancel,false)
  assert.equal(listActions({estado:"alojado"},"active").primary,"checkout")
  assert.equal(listActions({estado:"pendiente"},"active").cancel,true)
+})
+
+test("price breakdown keeps the original stay separate from penalties",()=>{
+ const booking={estado:"confirmada",noches:2,tarifa_noche:100,servicios:[{total:15,nombre:"Desayuno"}]}
+ const absence={...booking,no_show:true,servicios:[...booking.servicios,{total:60,no_show_penalty:true}]}
+ assert.deepEqual(serviceLines(booking).map(x=>x.amount),[200,15])
+ assert.deepEqual(serviceLines(absence).map(x=>x.amount),[200,15])
+ assert.deepEqual(serviceLines({...booking,estado:"cancelada",cancellation_penalty_status:"none"}),[])
+ assert.deepEqual(serviceLines({...booking,estado:"cancelada",cancellation_penalty_status:"charged",precio_total:121,precio_sin_impuestos_nacionales:100}).map(x=>x.finalAmount),[121])
 })

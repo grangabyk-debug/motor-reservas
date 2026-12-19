@@ -16,15 +16,6 @@ export const paymentOptions=[["paid","Pagado"],["pending","Parcial"],["due","Pen
 export const paymentLabel=value=>paymentOptions.find(([key])=>key===value)?.[1]||"—"
 
 export const paymentState=(item,paid)=>reservationAmounts(item,paid).payment
-// A cancelled booking retains the nightly rate for history, not as a new charge.
-export function cancellationLines(item){
- if(item.estado!=="cancelada"||!item.cancellation_penalty_status)return null
- if(item.cancellation_penalty_status!=="charged")return []
- return [{
-  key:"cancellation",title:"Penalidad de cancelación",
-  amount:Number(item.precio_sin_impuestos_nacionales??item.precio_total)||0,finalAmount:Number(item.precio_total)||0
- }]
-}
 export function assignmentLabel(item){
  const rooms=(item.rooms||[]).map(x=>x.nombre)
  if(!item.no_show&&!["cancelada","finalizada","fusionada"].includes(item.estado)&&item.planning_pending_rooms?.length){
