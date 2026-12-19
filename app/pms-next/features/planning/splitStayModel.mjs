@@ -1,6 +1,6 @@
 import{validStayRange,unavailableRoomIds,roomCapacity}from"./reservationAvailability.mjs"
 import{dateWindow,resolveNight,restrictionReason}from"../rates/rateMatrixModel.mjs"
-// Advisory only. The legacy ledger does not yet support segmented reservation writes.
+// The server revalidates prices, restrictions and both date windows before saving.
 export function splitStayCandidates({rooms=[],reservations=[],blocks=[],index,start,end,guests=1,limit=3}){
  if(!index||!validStayRange(start,end))return {kind:"invalid",options:[]}
  const nights=Math.round((Date.parse(end+"T12:00:00Z")-Date.parse(start+"T12:00:00Z"))/86400000)

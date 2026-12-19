@@ -138,3 +138,11 @@ Las tres mejoras usan componentes compartidos y conservan las áreas de Starter.
 Las solicitudes de seña requieren acceso operativo y financiero, permiso para solicitar pagos y acceso a caja y reservas. El objetivo es acumulado. Se descuentan acreditaciones confirmadas en líneas activas de alojamiento de la misma propiedad, reserva y moneda. Cada cambio conserva su versión. Anular la solicitud no altera reservas, pagos ni garantías. El atajo de cobro exige un único folio de huésped abierto para el alojamiento. Si hay varios, se usa la selección habitual de folio.
 
 La agenda interna es optativa y no ejecuta envíos. Solo guarda referencias a eventos nuevos para plantillas elegidas por el hotel. No almacena destinatarios ni cuerpos en la tabla de eventos. La consulta administrativa está limitada a la propiedad activa. Los avisos por fecha se recalculan según la estadía vigente y la zona horaria del hotel. Las tablas privadas usan RLS sin acceso directo de clientes. Los puntos de entrada públicos son invocadores con validación de permisos en las funciones privadas.
+
+## Starter · Categorías, tramos y grupos · Candidato de staging del 18/12/2026
+
+La disponibilidad por propiedad considera habitaciones sin asignar y cupos firmes hasta el día operativo de vencimiento inclusive. Un cupo tentativo es informativo. La creación con cupo verifica fechas, categoría y propiedad y descuenta una unidad en la misma transacción que vincula la reserva. La asignación posterior reutiliza el control de versión y las restricciones de Planning. Al finalizar o cancelar el grupo se liberan las unidades restantes y se mantienen las reservas.
+
+La estadía dividida comparte titular, política, moneda y saldo. Se validan ambos intervalos, tarifas y capacidad. Los menores que siguen en la segunda habitación cuentan una sola vez. Las referencias históricas no cambian.
+
+La cuenta grupal requiere acceso a grupos y finanzas. Cada traslado revalida la selección, los importes, la moneda, la propiedad y los folios. Mantiene cada cargo dentro de la misma reserva. Solo se separan líneas positivas de alojamiento sin pagos, descuentos ni documentos protegidos. No se crea un pago ni se unifican saldos de distintas monedas.

@@ -86,3 +86,10 @@ La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md.
 - En Configuración, Correos a huéspedes reúne automatizaciones, agenda, historial e identidad. Cada hotel puede preparar siete mensajes y fijar horarios locales para llegada y agradecimiento. La agenda empieza pausada. Los eventos automáticos quedan dentro del PMS.
 
 Pendientes de QA en staging. El lote no habilita un proveedor, enlaces de cobro nuevos, confirmación automática, envíos ni reintentos externos.
+
+## Starter · Lote 2 en staging · 18/12/2026
+
+- En Planning → Nueva reserva se puede usar una habitación de referencia para cotizar y elegir **Asignar el número más adelante**. Se descuenta una unidad de esa categoría por noche. Recepción asigna el número en **Sin asignar** antes del ingreso. Aplica a una habitación, tarifa base, sin servicios iniciales ni cotización previa.
+- Si no hay disponibilidad continua, el asistente busca dos tramos consecutivos con un cambio de habitación para los mismos huéspedes. Una reserva conserva el total, la política y la ficha con ambas fechas. Hasta 30 noches y 250 habitaciones en la búsqueda, a tarifa base sin descuentos, adicionales ni promociones. Las reservas históricas se conservan.
+- En Grupos y eventos → Cupos se indica categoría, fechas, cantidad y vencimiento. Cada nueva reserva que selecciona un cupo con esas mismas fechas toma una unidad. Vincular una reserva existente no consume cupos.
+- Cuenta grupal muestra importes por moneda y permite revisar y trasladar solo alojamiento a un folio de empresa por reserva. Cada huésped conserva sus extras. No se cobran importes al trasladar cargos. Las reservas con pagos o documentos protegidos requieren revisión individual.

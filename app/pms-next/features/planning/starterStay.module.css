@@ -1,0 +1,13 @@
+.option,.route{display:grid;gap:8px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,var(--panelSolid));color:var(--text);font-size:14px;margin:10px 0}
+.option p,.route p,.route small{font-size:13px;line-height:1.5;color:var(--muted);margin:0}
+.option label{display:grid;gap:8px;min-width:0;font-weight:650}
+.option .check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.option .check input[type=checkbox]{appearance:auto;width:18px;height:18px;min-height:18px;accent-color:var(--accentText);flex:none;margin:0}
+.option :is(button,select){font:inherit;min-height:44px;min-width:0;max-width:100%;border:1px solid var(--lineStrong);border-radius:9px;background:var(--panelSolid);padding:9px;color:var(--text);cursor:pointer}
+.option button{justify-self:start}
+.option :is(button,select,input):focus-visible{outline:2px solid var(--accentText);outline-offset:3px}
+.route ol{display:flex;gap:10px;flex-wrap:wrap;padding:0;margin:2px 0}
+.route li{display:flex;flex:1 1 190px;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--panelSolid);padding:10px;min-width:0}
+.route li span{display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#19283e;color:#ffcf71;font-weight:700}
+.route li div{display:grid;gap:3px;overflow-wrap:anywhere}
+@media(max-width:680px){.option :is(button,select,.check){min-height:44px}.option,.route{padding:12px}}

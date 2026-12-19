@@ -533,3 +533,9 @@ Se comprobó en Opera la selección desde un plan del hotel de prueba y la apert
 ## 18/12/2026 · Starter · Lote 1 en staging
 
 Desayunos por régimen y extras, señas por transferencia desde el folio, agenda interna y edición de siete plantillas. Migración 20261219020817 aplicada únicamente en la base aislada. Se incluyen pruebas de modelos y permisos. Se revisaron componentes aislados con datos ficticios. Falta QA operativo, incluida la validación de los flujos completos con distintos permisos y módulos. Sin activación de envíos, pasarela ni confirmación automática. Para revertir el frontend, revertir el commit de este lote en staging. Las tablas nuevas son aditivas y conservan su historial.
+
+## 18/12/2026 · Starter · Lote 2 en staging
+
+Se agregaron la venta por categoría, las estadías nuevas con dos tramos bajo una reserva y la gestión de cupos y folios por grupo. Migración 20261219023424 aplicada únicamente en la base aislada. Incluye pruebas automáticas y controles de acceso. QA operativo diferido para asignaciones, cambios de habitación, vencimientos, concurrencia y conciliación de folios. No se migran pares históricos ni se habilitan servicios externos.
+
+Para revertir la interfaz, volver al despliegue de staging de 2ab9c3e. Conservar las protecciones de inventario y las reservas ya registradas. Antes de retirar las funciones nuevas, verificar cupos activos y clientes en uso, restaurar las versiones previas de hl_planning_pool y hl_validate_direct_plan_booking en una migración revisada y retirar los dos disparadores de grupos junto a sus dependencias. No borrar movimientos ni folios.

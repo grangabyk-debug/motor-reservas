@@ -1,6 +1,7 @@
 "use client"
 
-import{saveConsecutive}from"./consecutiveStayModel.mjs"
+import{holdFor,reserveCategory}from"./starterStay.mjs"
+import{saveConsecutive,checkSegmentPrice}from"./consecutiveStayModel.mjs"
 import{recordChildren}from"./childOccupancy.mjs"
 import{validatePlans,applyPrices}from"./roomPlanModel.mjs"
 import{explicitPolicy,policyTermsKey}from"./reservationPolicyReview.mjs"
@@ -76,6 +77,7 @@ export default function usePlanningData(propertyId,windowStart,windowEndExclusiv
     const selectedRooms=roomIds.map(id=>rooms.find(room=>Number(room.id)===id)).filter(Boolean);if(selectedRooms.length!==roomIds.length)throw new Error("Hay una habitación seleccionada que ya no está disponible en esta propiedad.")
     const displayedPolicy=explicitPolicy(cancellationPolicies,draft.cancellationPolicyId);if(!displayedPolicy)throw Error("Elegí una política de cancelación activa antes de crear la reserva.");const{data:policy,error:policyError}=await supabase.from("hotel_cancellation_policies").select("id,code,name,description,policy_type,language,currency,cancellation_rules,no_show_rule,early_checkout_rule,prepayment_required,prepayment_percent,active,is_default").eq("property_id",propertyId).eq("id",displayedPolicy.id).eq("active",true).maybeSingle();if(policyError)throw policyError;if(!policy||policyTermsKey(policy)!==policyTermsKey(displayedPolicy)){await load(true);throw Error("La política cambió. Revisá las condiciones antes de confirmar de nuevo.")}
     const dates=stayDateKeys(draft.start,draft.end)
+    if(booking.splitStay)await checkSegmentPrice(supabase,propertyId,draft,roomIds)
     const plans=await validatePlans(supabase,propertyId,draft,roomIds,policy)
     const [conflicts,blocks,freshRooms,freshTypes,calendarRows]=await Promise.all([
       allRateRows(()=>supabase.from("reservas").select("id,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show").eq("property_id",propertyId).neq("estado","cancelada").lt("fecha_entrada",draft.end).gt("fecha_salida",draft.start)),
@@ -117,6 +119,15 @@ export default function usePlanningData(propertyId,windowStart,windowEndExclusiv
     }
     if(booking.splitStay){const result=await saveConsecutive(booking,prepare,supabase);await load(true);return result}
     const draft=booking,{payload,roomIds,selectedRooms,nights,discountAmount,discountType,discountValue,reasonLabel,policy}=await prepare(draft)
+    if(draft.deferRoom||holdFor(draft)){
+     const result=await reserveCategory(supabase,draft,payload,roomIds,selectedRooms)
+     await load(true)
+     if(typeof window!=="undefined"){
+      window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:result.id,propertyId}}))
+      if(holdFor(draft))window.dispatchEvent(new CustomEvent("hl:group-stock",{detail:{propertyId}}))
+     }
+     return result
+    }
     const hasExtras=Boolean(draft.extraLines?.length);if(hasExtras&&!extrasAllowed(draft,roomIds.length))throw Error("Esta reserva no admite extras iniciales; revisá la selección.");const extras=hasExtras?extraQuote(draft.extraLines,nights,draft.impuestosDesglosados?Math.max(0,Number(draft.ivaPorcentaje)||0):0):null;const{data,error:rpcError}=draft.quoteId?await supabase.rpc("hl_convert_starter_quote_atomic",{p_quote_id:draft.quoteId,p_reservation:{...payload,group_id:draft.groupId}}):hasExtras?await supabase.rpc("hl_create_reservation_with_products_v2",{p_reservation:payload,p_batch_id:crypto.randomUUID(),p_lines:extras.lines,p_expected_extra_total:extras.total}):await supabase.rpc("hl_create_reservation_atomic",{p_reservation:payload,p_payments:[]});if(rpcError)throw rpcError;await load(true);const names=selectedRooms.map(room=>room.nombre).join(", ");toast({title:roomIds.length>1?"Reserva grupal creada":"Reserva creada",message:`${draft.guest.trim()} · ${roomIds.length>1?`${roomIds.length} habitaciones (${names})`:`Habitación ${names}`} · ${nights} noche${nights===1?"":"s"}${discountAmount>0?` · descuento ${discountType==="percent"?`${discountValue}%`:money(discountAmount,draft.currency)} (${reasonLabel})`:""} · ${policy.name}.`});if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("hl:pms-reservation-updated",{detail:{reservationId:data.id}}));return data
   },[propertyId,rooms,cancellationPolicies,windowStart,windowEndExclusive,load])
 

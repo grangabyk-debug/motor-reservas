@@ -1,11 +1,12 @@
 "use client"
+import {useEffect} from "react"
 import s from"./planning.module.css"
 import w from"./reservationWizard.module.css"
 import ReservationHolder from"./ReservationHolder"
 import ReservationSplitStayOptions from"./ReservationSplitStayOptions"
 import ReservationPolicyReview from"./ReservationPolicyReview"
 import{chooseRooming}from"../../../../lib/bookingBeds.mjs"
-import{finalPriceFromNet}from"../../core/priceTax"
+import {splitPrice} from "./consecutiveStayModel.mjs"
 const date=v=>v.split("-").reverse().join("/")
 const money=(value,currency)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:currency||"ARS"}).format(value)
 export function ConsecutiveChoice({draft,setDraft,dailySnapshot,guests,taxConfig,disabled,proceed}){
@@ -16,14 +17,17 @@ export function ConsecutiveChoice({draft,setDraft,dailySnapshot,guests,taxConfig
    return {...t,beds:chooseRooming(room,guests)}
   })
   const roomIds=segments.map(s=>s.roomId)
-  setDraft(d=>({...d,roomId:roomIds[0],roomIds,roomAssignments:Object.fromEntries(roomIds.map(id=>[id,{guests}])),roomMinors:Object.fromEntries(roomIds.map(id=>[id,d.minorCount??""])),roomSelectionManual:true,splitStay:{segments},rate:0,discountType:"none",discountValue:0,roomPlans:{},explicitPlans:{},directPlan:null,planPolicy:null,planKey:null,planReview:[],cancellationPolicyId:d.planPolicy?d.policyBeforePlan:d.cancellationPolicyId}))
+  setDraft(d=>({...d,roomId:roomIds[0],roomIds,roomAssignments:Object.fromEntries(roomIds.map(id=>[id,{guests}])),roomMinors:Object.fromEntries(roomIds.map(id=>[id,d.minorCount??""])),roomSelectionManual:true,deferRoom:false,groupHold:null,splitStay:{segments,expected:splitPrice(option.net,taxConfig)},rate:0,discountType:"none",discountValue:0,roomPlans:{},explicitPlans:{},directPlan:null,planPolicy:null,planKey:null,planReview:[],cancellationPolicyId:d.planPolicy?d.policyBeforePlan:d.cancellationPolicyId}))
   proceed()
  }
  return <>{!!incompatible&&<p>Para elegir dos tramos quitá primero el código, los extras o los descuentos de la reserva.</p>}
- <ReservationSplitStayOptions snapshot={dailySnapshot} start={draft.start} end={draft.end} guests={guests} disabled={disabled||!!incompatible} formatNet={v=>money(finalPriceFromNet(v,taxConfig),draft.currency)} onSelect={select}/></>
+ <ReservationSplitStayOptions snapshot={dailySnapshot} start={draft.start} end={draft.end} guests={guests} disabled={disabled||!!incompatible} formatNet={v=>money(splitPrice(v,taxConfig),draft.currency)} onSelect={select}/></>
 }
 export default function ConsecutiveDrawer({propertyId,draft,setDraft,drawerStep,setDrawerStep,visibleError,cancellationPolicies,originValid,selectedPolicy,saving,onClose,onDiscard,onNext,onSave,taxConfig}){
- const segments=draft.splitStay.segments,amount=s=>finalPriceFromNet(s.net,taxConfig),total=segments.reduce((sum,s)=>sum+amount(s),0)
+ const segments=draft.splitStay.segments,total=splitPrice(segments.reduce((sum,s)=>sum+s.net,0),taxConfig),amount=s=>s===segments[0]?splitPrice(s.net,taxConfig):total-splitPrice(segments[0].net,taxConfig)
+ useEffect(()=>{
+  if(draft.splitStay.expected!==total)setDraft(d=>d.splitStay?{...d,splitStay:{...d.splitStay,expected:total}}:d)
+ },[total,draft.splitStay.expected,setDraft])
  const title=["Estadía","Cambio de habitación","Titular","Confirmación"]
  function go(i){
   if(!i)setDraft(d=>({...d,splitStay:null,roomIds:[],roomId:"",roomAssignments:{},roomMinors:{},rate:0}))
@@ -37,11 +41,11 @@ export default function ConsecutiveDrawer({propertyId,draft,setDraft,drawerStep,
  {drawerStep===2?<ReservationHolder {...{propertyId,draft,setDraft}}/>:<>
  <section className={w.chapter}><h3>{drawerStep===3?[draft.firstName,draft.lastName].join(" "):"Una estadía con un cambio de habitación"}</h3>
  <p className={w.tip}>{draft.guests+(draft.sharedCount||0)} pasajeros · {draft.sharedCount||0} sin cargo · {draft.channel} · Cambio el {date(segments[0].end)}</p>
- <p>Se crean dos reservas juntas a tarifa base, con una referencia común en las notas. Cada una tiene su propio folio, pago, cancelación y check-in. Los servicios se agregan después en cada folio.</p></section>
+ <p>Una reserva a tarifa base, con un solo ingreso y saldo total. Cada habitación conserva el detalle de sus noches. Agregá los servicios después de confirmar.</p></section>
  {segments.map((t,i)=><section className={w.chapter} key={t.roomId}><div className={w.chapterHead}><h3>{i+1}. {t.name} · {t.category}</h3><strong>{money(amount(t),draft.currency)}</strong></div>
  <p>{date(t.start)} al {date(t.end)} · {t.nights} noche(s)</p><small>{t.beds?.matrimonial||0} camas matrimoniales · {t.beds?.individual||0} individuales</small>
- {drawerStep===3&&<ReservationPolicyReview policy={selectedPolicy} total={amount(t)} priceReady currency={draft.currency}/>}</section>)}
- {drawerStep===3&&<div className={s.formGrid}><label>Política para ambas reservas<select value={draft.cancellationPolicyId||""} onChange={e=>setDraft(d=>({...d,cancellationPolicyId:e.target.value}))}><option value="">Elegí una política</option>{cancellationPolicies.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+ {drawerStep===3&&i===segments.length-1&&<ReservationPolicyReview policy={selectedPolicy} total={total} priceReady currency={draft.currency}/>}</section>)}
+ {drawerStep===3&&<div className={s.formGrid}><label>Política de la estadía<select value={draft.cancellationPolicyId||""} onChange={e=>setDraft(d=>({...d,cancellationPolicyId:e.target.value}))}><option value="">Elegí una política</option>{cancellationPolicies.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
  <label>Estado<select value={draft.status||"confirmada"} onChange={e=>setDraft(d=>({...d,status:e.target.value}))}><option value="confirmada">Confirmada</option><option value="pendiente">Pendiente</option><option value="tentativa">Tentativa</option></select></label>
  <label className={s.fullField}>Notas para los dos tramos<textarea maxLength={1760} value={draft.notes||""} onChange={e=>setDraft(d=>({...d,notes:e.target.value}))}/></label></div>}
  </>}
@@ -49,5 +53,5 @@ export default function ConsecutiveDrawer({propertyId,draft,setDraft,drawerStep,
  <aside className={w.staySidebar}><header><small>Total de ambos tramos</small><b>{money(total,draft.currency)}</b><span>Sin cobros automáticos</span></header>
  <div className={w.stayFacts}>{segments.map(t=><div key={t.roomId}><b>{t.name}</b><span>{date(t.start)} al {date(t.end)}</span><b>{money(amount(t),draft.currency)}</b></div>)}</div></aside></div>
  <footer className={s.drawerFooter}><div><button className={s.dangerLink} disabled={saving} onClick={onDiscard}>Descartar</button><button disabled={saving} onClick={()=>go(drawerStep-1)}>Atrás</button></div>
- <button className={s.primary} disabled={saving||!originValid||drawerStep===3&&!selectedPolicy} onClick={()=>drawerStep===3?onSave():onNext()}>{drawerStep===3?"Crear ambas reservas":"Continuar"}</button></footer></aside></div>
+ <button className={s.primary} disabled={saving||!originValid||drawerStep===3&&(!selectedPolicy||draft.splitStay.expected!==total)} onClick={()=>drawerStep===3?onSave():onNext()}>{drawerStep===3?"Crear reserva":"Continuar"}</button></footer></aside></div>
 }

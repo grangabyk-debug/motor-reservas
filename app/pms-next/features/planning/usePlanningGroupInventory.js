@@ -14,12 +14,20 @@ export default function usePlanningGroupInventory(propertyId,days,today){
    try{
     const blocks=[]
     for(let offset=0;;offset+=500){
-     const {data,error}=await supabase.from("hotel_group_inventory_blocks").select("id,quantity,status,release_date,arrival_date,departure_date,hotel_groups!inner(status,property_id)").eq("property_id",propertyId).eq("hotel_groups.property_id",propertyId).in("status",["firm","tentative"]).lt("arrival_date",end).gt("departure_date",start).order("id").range(offset,offset+499)
+     const {data,error}=await supabase.from("hotel_group_inventory_blocks").select("id,room_type,quantity,status,release_date,arrival_date,departure_date,hotel_groups!inner(status,property_id)").eq("property_id",propertyId).eq("hotel_groups.property_id",propertyId).in("status",["firm","tentative"]).lt("arrival_date",end).gt("departure_date",start).order("id").range(offset,offset+499)
      if(error)throw error
      blocks.push(...data)
      if(data.length<500)break
     }
-    if(live&&current===request)setResult({key,counts:groupNights(blocks,days,today)})
+    if(live&&current===request){
+     const categories=new Map()
+     for(const block of blocks){
+      if(!categories.has(block.room_type))categories.set(block.room_type,[])
+      categories.get(block.room_type).push(block)
+     }
+     const byType=new Map([...categories].map(([name,rows])=>[name,groupNights(rows,days,today)]))
+     setResult({key,counts:groupNights(blocks,days,today),byType})
+    }
    }catch{if(live&&current===request)setResult({key,counts:{},failed:true})}
   }
   load()
@@ -27,7 +35,8 @@ export default function usePlanningGroupInventory(propertyId,days,today){
   for(const table of ["hotel_group_inventory_blocks","hotel_groups"])channel.on("postgres_changes",{event:"*",schema:"public",table,filter:"property_id=eq."+propertyId},load)
   channel.subscribe()
   window.addEventListener("focus",load)
-  return()=>{live=false;window.removeEventListener("focus",load);supabase.removeChannel(channel)}
+  window.addEventListener("hl:group-stock",load)
+  return()=>{live=false;window.removeEventListener("focus",load);window.removeEventListener("hl:group-stock",load);supabase.removeChannel(channel)}
  },[propertyId,key,revision,start,end,today])
  return{...(propertyId&&result?.key===key?result:{counts:{}}),refresh:()=>setRevision(n=>n+1)}
 }

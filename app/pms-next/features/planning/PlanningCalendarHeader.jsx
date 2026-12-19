@@ -1,5 +1,6 @@
 "use client"
 import{useMemo,useState}from"react"
+import {withGroupStock} from "./starterStay.mjs"
 import{planningDayInventory}from"./planningInventoryModel.mjs"
 import{planningDayMoves,planningDailyPrice,planningOccupancyText}from"./planningCalendarPresentation.mjs"
 import{formatCurrency}from"../../core/currency"
@@ -14,7 +15,7 @@ const weekday=new Intl.DateTimeFormat("es-AR",{weekday:"short",timeZone:"UTC"})
 const fullDate=new Intl.DateTimeFormat("es-AR",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})
 const fromKey=day=>new Date(day+"T12:00:00Z")
 const dayKind=(day,today,settings)=>day===today?"today":settings.shadeWeekends&&[0,6].includes(fromKey(day).getUTCDay())?"weekend":"weekday"
-const labelStock=x=>x.free+" libres · "+x.sold+" reservadas · "+x.blocked+" bloqueadas · "+planningOccupancyText(x)+" de ocupación"
+const labelStock=x=>x.free+" libres · "+(x.firm?x.firm+" en cupo firme · ":"")+x.sold+" reservadas · "+x.blocked+" bloqueadas · "+planningOccupancyText(x)+" de ocupación"
 
 function DayDetail({fact,onClose,onSelect}){
  const{day,stock,arrivals,departures}=fact
@@ -32,7 +33,7 @@ function DayDetail({fact,onClose,onSelect}){
 
 export function PlanningDateHeader({groupInventory,onGroupDay,property,days,today,settings,rooms,reservations,covers,grid,onReference,roomOrder,setRoomOrder,roomQuery,setRoomQuery,onSelect,disabled}){
  const[selectedDay,setSelectedDay]=useState(null)
- const facts=useMemo(()=>days.map(day=>({day,stock:planningDayInventory(rooms,reservations,day,covers),...planningDayMoves(reservations,rooms,day)})),[days,rooms,reservations,covers])
+ const facts=useMemo(()=>days.map(day=>({day,stock:withGroupStock(planningDayInventory(rooms,reservations,day,covers),groupInventory?.counts?.[day]),...planningDayMoves(reservations,rooms,day)})),[days,rooms,reservations,covers,groupInventory?.counts])
  const detail=facts.find(fact=>fact.day===selectedDay)
  return <>
   <div className={c.dayRow} data-planning-day-row>
@@ -71,8 +72,9 @@ function DailyRate({rooms,day,rates}){
  const amount=(mixed?"≥":"")+full.replace(/\s/g,"")
  return <span className={s.dailyRate} title={title} aria-label={title} data-long={amount.length>9}><span className={s.compactRate}>{mixed?"≥":""}{short}</span><span className={s.fullRate}>{amount}</span></span>
 }
-export function InventoryStrip({days,rooms,reservations,today,settings,grid,covers,rates,groupName,includePending=true,collapsed=false,onToggle,disabled=false}){
- const stock=useMemo(()=>days.map(day=>planningDayInventory(rooms,reservations,day,covers,includePending)),[days,rooms,reservations,covers,includePending])
+export function InventoryStrip({groupInventory,days,rooms,reservations,today,settings,grid,covers,rates,groupName,includePending=true,collapsed=false,onToggle,disabled=false}){
+ const holds=includePending?groupInventory?.byType?.get(rooms[0]?.tipo):null
+ const stock=useMemo(()=>days.map(day=>withGroupStock(planningDayInventory(rooms,reservations,day,covers,includePending),holds?.[day])),[days,rooms,reservations,covers,includePending,holds])
  return <div className={g.groupRow} data-planning-inventory="group" data-planning-rates={settings.showDailyRates}>
   <div className={g.groupLabel}>
    <button type="button" className={g.groupToggle} onClick={onToggle} disabled={disabled} aria-expanded={!collapsed} title={disabled?"Terminá la selección o búsqueda para plegar":(collapsed?"Desplegar ":"Plegar ")+groupName+" · "+rooms.length+" habitaciones"}>
