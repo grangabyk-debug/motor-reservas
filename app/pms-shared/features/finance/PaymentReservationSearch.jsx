@@ -1,10 +1,9 @@
 "use client"
 import{useState,useEffect}from"react"
 import{supabase}from"../../../../lib/supabase"
+import { paidByReservation, reservationAmounts } from "../../core/paymentStatus.mjs"
 import s from"./cashActions.module.css"
-const RESERVATION_SELECT = "id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado"
-const INVALID_PAYMENT_STATES = new Set(["anulado", "cancelado", "void", "rechazado", "cancelled"])
-const normalize = value => String(value || "").trim().toLowerCase()
+const RESERVATION_SELECT = "id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado,no_show,no_show_penalty_amount,no_show_penalty_status"
 const normalizeCurrency = value => String(value || "ARS").toUpperCase() === "USD" ? "USD" : "ARS"
 const money = (value, currency = "ARS") => new Intl.NumberFormat("es-AR", { style: "currency", currency: normalizeCurrency(currency), maximumFractionDigits: 2 }).format(Number(value) || 0)
 const fmtDate = value => value ? new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${String(value).slice(0, 10)}T12:00:00`)) : "—"
@@ -32,15 +31,12 @@ export default function SearchReservations({ propertyId, onSelect }) {
           if (paymentRes.error) throw paymentRes.error
           payments = paymentRes.data || []
         }
-        const paidByReservation = new Map()
-        for (const payment of payments) {
-          if (INVALID_PAYMENT_STATES.has(normalize(payment.estado))) continue
-          const id = Number(payment.reserva_id)
-          const net = Math.max(0, Number(payment.monto || 0) - Number(payment.refunded_amount || 0))
-          paidByReservation.set(id, (paidByReservation.get(id) || 0) + net)
-        }
+        const paid = paidByReservation(payments)
         if (!cancelled) {
-          setRows(reservations.map(row => ({ ...row, pending: Math.max(0, Number(row.precio_total || 0) - (paidByReservation.get(Number(row.id)) || 0)) })))
+          setRows(reservations.map(row => {
+            const { balance, payment } = reservationAmounts(row, paid.get(Number(row.id)) || 0)
+            return { ...row, pending: Math.max(0, balance), payment }
+          }))
         }
       } catch {
         if (!cancelled) setRows([])
@@ -56,7 +52,7 @@ export default function SearchReservations({ propertyId, onSelect }) {
     <div className={s.results}>
       {loading ? <div className={s.empty}>Buscando reservas…</div> : rows.length ? rows.map(row => <button key={row.id} type="button" className={s.result} disabled={row.pending <= 0} onClick={() => onSelect(row.id)}>
         <span><b>{row.nombre_huesped}</b><small>{row.numero_reserva || `Reserva ${row.id}`} · {fmtDate(row.fecha_entrada)} → {fmtDate(row.fecha_salida)}</small></span>
-        <strong>{row.pending > 0 ? `Pendiente ${money(row.pending, row.moneda)}` : "Pagada"}</strong>
+        <strong>{row.pending > 0 ? `Pendiente ${money(row.pending, row.moneda)}` : row.payment === "free" ? "Sin cargo" : row.payment === "credit" ? "Saldo a favor" : "Pagada"}</strong>
       </button>) : <div className={s.empty}>No hay reservas para mostrar.</div>}
     </div>
   </div>

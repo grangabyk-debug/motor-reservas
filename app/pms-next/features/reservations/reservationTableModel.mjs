@@ -1,3 +1,5 @@
+import{reservationAmounts}from"../../../pms-shared/core/paymentStatus.mjs"
+export{reservationAmounts}
 export const listColumns=[
  ["number","Reserva"],["guest","Huésped"],["booked","Fecha de reserva"],["room","Habitación"],["category","Categoría"],["arrival","Check-in"],["departure","Check-out"],["nights","Noches"],["total","Importe total"],["status","Estado"],["source","Origen"],["payment","Estado de pago"],["balance","Saldo"],["meal","Régimen"],["email","Email"],["phone","Teléfono"],["tags","Etiquetas"]
 ]
@@ -10,7 +12,26 @@ export const sourceValue=r=>r.canal_reserva||"Directa"
 export const categoryValues=r=>[...new Set((r.rooms||[]).map(room=>room.tipo).filter(Boolean))]
 export const mealValue=r=>r.regimen||"Sin especificar"
 export const stateOptions=[["confirmada","Confirmada"],["pendiente","Pendiente"],["tentativa","Tentativa"],["alojado","En hotel"],["finalizada","Finalizada"],["cancelada","Cancelada"],["noshow","No Show"]]
-export const paymentOptions=[["paid","Pagado"],["pending","Parcial"],["due","Pendiente"]]
+export const paymentOptions=[["paid","Pagado"],["pending","Parcial"],["due","Pendiente"],["free","Sin cargo"],["credit","Saldo a favor"]]
+export const paymentLabel=value=>paymentOptions.find(([key])=>key===value)?.[1]||"—"
+
+export const paymentState=(item,paid)=>reservationAmounts(item,paid).payment
+// A cancelled booking retains the nightly rate for history, not as a new charge.
+export function cancellationLines(item){
+ if(item.estado!=="cancelada"||!item.cancellation_penalty_status)return null
+ if(item.cancellation_penalty_status!=="charged")return []
+ return [{
+  key:"cancellation",title:"Penalidad de cancelación",
+  amount:Number(item.precio_sin_impuestos_nacionales??item.precio_total)||0,finalAmount:Number(item.precio_total)||0
+ }]
+}
+export function assignmentLabel(item){
+ const rooms=(item.rooms||[]).map(x=>x.nombre)
+ if(!item.no_show&&!["cancelada","finalizada","fusionada"].includes(item.estado)&&item.planning_pending_rooms?.length){
+   rooms.push(item.planning_pending_rooms.length===1?"Por asignar":item.planning_pending_rooms.length+" por asignar")
+ }
+ return rooms.join(", ")
+}
 export function filterOptions(items,key){
  if(key==="status")return stateOptions
  if(key==="payment")return paymentOptions
@@ -38,13 +59,13 @@ export function columnValue(r,key){
  case "number":return r.numero_reserva||String(r.id)
  case "guest":return r.nombre_huesped||""
  case "booked":return datePart(r.created_at)
- case "room":return (r.rooms||[]).map(x=>x.nombre).join(", ")
+ case "room":return assignmentLabel(r)
  case "category":return categoryValues(r).join(", ")
  case "arrival":return r.fecha_entrada
  case "departure":return r.fecha_salida
  case "nights":return Number(r.noches??0)
- case "total":return Number(r.precio_total||0)
- case "balance":return Number(r.precio_total||0)-Number(r.paid||0)
+ case "total":return reservationAmounts(r).total
+ case "balance":return reservationAmounts(r).balance
  case "status":return reservationState(r)
  case "source":return sourceValue(r)
  case "payment":return r.payment

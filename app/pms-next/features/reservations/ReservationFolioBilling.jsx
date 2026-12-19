@@ -296,7 +296,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
   if(loading)return <section className={s.card}><div className={s.empty}>Armando folios de la reserva…</div></section>
 
   return <section>
-    {canRegisterPayment&&!reconcilePlan&&!error&&["pendiente","confirmada","tentativa"].includes(reservation.estado)&&
+    {canRegisterPayment&&!reservation.no_show&&!reconcilePlan&&!error&&["pendiente","confirmada","tentativa"].includes(reservation.estado)&&
      <AdvancePanel key={propertyId+":"+reservation.id} {...{propertyId,reservation,folios,items,payments}} disabled={saving||!!x.mode||!!paymentFolioId}
       onRegister={(folioId,advance)=>setPaymentFolioId({folioId,advance})}/>}
     {reconcilePlan&&<FolioReconciliation plan={reconcilePlan} propertyId={propertyId} reservationId={Number(reservation.id)} disabled={saving||x.mode||!!paymentFolioId} onReconciled={async id=>{setSelectedId(id);await load(true)}}/>}

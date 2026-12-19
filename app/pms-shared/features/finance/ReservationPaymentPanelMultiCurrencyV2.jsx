@@ -7,10 +7,11 @@ import ReservationPaymentChargeSelector from "./ReservationPaymentChargeSelector
 import SearchReservations from "./PaymentReservationSearch"
 import useCashReceiptDrawer from "./useCashReceiptDrawer"
 import { accountChargeBalance, verifyFreshChargeBalance, allocatePaymentParts, buildChargeLines, paidTotal, roundMoney, selectedBalance, validPayment, scopedPaymentLines, readFolioPaymentScope } from "./paymentChargeUtils"
+import { reservationAmounts } from "../../core/paymentStatus.mjs"
 import s from "./cashActions.module.css"
 import {paymentChoices,resolvePaymentChoice,distinctPaymentBases,aliasPaymentNote} from "../../core/paymentMethodAliases.mjs"
 
-const RESERVATION_SELECT = "id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado"
+const RESERVATION_SELECT = "id,numero_reserva,nombre_huesped,fecha_entrada,fecha_salida,precio_total,subtotal,moneda,estado,no_show,no_show_penalty_amount,no_show_penalty_status"
 const CURRENCIES = ["ARS", "USD"]
 const INVALID_PAYMENT_STATES = new Set(["anulado", "cancelado", "void", "rechazado", "cancelled"])
 
@@ -106,7 +107,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       const pays = paymentRes.data || []
       const items = itemRes.data || []
       const itemAllocations = allocationRes.data || []
-      const lines = buildChargeLines(items, itemAllocations, pays, row.precio_total)
+      const lines = buildChargeLines(items, itemAllocations, pays, reservationAmounts(row).total)
       const code = normalizeCurrency(row.moneda)
       const scope = initialFolioId ? await readFolioPaymentScope(supabase,propertyId,id,initialFolioId,lines,items,code) : null
       setTargetFolio(scope?.folio||null)
@@ -145,7 +146,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   }, [reservationId, loadReservation])
 
   const paid = useMemo(() => paidTotal(payments), [payments])
-  const total = Number(reservation?.precio_total || 0)
+  const total = reservationAmounts(reservation || {}).total
   const pending = roundMoney(Math.max(0, total - paid))
   const lines = useMemo(() => buildChargeLines(folioItems, allocations, payments, total), [folioItems, allocations, payments, total])
   const account = accountChargeBalance(lines, total, payments)
@@ -318,7 +319,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           current.available<advance.pending||split||singleApplied>advance.pending||selectedLines.some(line=>line.sourceType!=="lodging"))
           throw Error("Cambió la seña o el saldo. Volvé al folio y revisá el anticipo.")
       }
-      await verifyFreshChargeBalance(supabase, propertyId, reservation.id, total, paid, lines, reservationCurrency)
+      await verifyFreshChargeBalance(supabase, propertyId, reservation.id, total, paid, lines, reservationCurrency, Boolean(reservation.no_show))
       if(initialFolioId)await readFolioPaymentScope(supabase,propertyId,reservation.id,initialFolioId,lines,folioItems,reservationCurrency)
       const insertRes = await supabase.from("pagos").insert(payloads).select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,fx_rate,estado,created_at")
       if (insertRes.error) throw insertRes.error
@@ -354,7 +355,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           </div>
 
           <div className={s.moneyHero}>
-            <article><span>Total</span><b>{money(total, reservationCurrency)}</b><small>Cuenta completa</small></article>
+            <article><span>{reservation.no_show ? "Penalidad por ausencia" : "Total"}</span><b>{money(total, reservationCurrency)}</b><small>{reservation.no_show && !total ? "Sin cargo" : "Cuenta completa"}</small></article>
             <article className={s.paid}><span>Pagado</span><b>{money(paid, reservationCurrency)}</b><small>{payments.filter(validPayment).length} pago{payments.filter(validPayment).length === 1 ? "" : "s"}</small></article>
             <article className={s.due}><span>Pendiente</span><b>{money(pending, reservationCurrency)}</b><small>Saldo de la reserva</small></article>
           </div>

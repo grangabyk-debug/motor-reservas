@@ -1,7 +1,7 @@
 "use client"
 import{useEffect,useMemo,useState}from"react"
 import{QuickFilters,FilterDrawer,ColumnsDrawer}from"./ReservationTableControls"
-import{listColumns,columnValue,sortListRows,hasCriterion}from"./reservationTableModel.mjs"
+import{listColumns,columnValue,sortListRows,hasCriterion,paymentLabel}from"./reservationTableModel.mjs"
 import ReservationTagDrawer,{TagBadge}from"./ReservationTagDrawer"
 import ReservationExportWizard from"./ReservationExportWizard"
 import GuestAttentionPanel from"./GuestAttentionPanel"
@@ -10,7 +10,6 @@ import ReservationDuplicateWatch from"./ReservationDuplicateWatch"
 import{folders,listActions,stateLabel}from"./reservationListPresentation.mjs"
 import s from"./reservationList.module.css"
 const fmtDate=value=>value?new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(value+"T12:00:00")):"—"
-const paymentLabel=value=>value==="paid"?"Pagado":value==="pending"?"Parcial":"Pendiente"
 function Icon({name,size=16}){const paths={search:"m21 21-4.3-4.3 M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0",filter:"M4 7h16M7 12h10m-7 5h4",record:"M6 3h9l4 4v14H6zM15 3v5h4M9 12h7m-7 4h7",in:"M4 12h12m-5-5 5 5-5 5M19 4h2v16h-2",out:"M20 12H8m5-5-5 5 5 5M5 4H3v16h2",noshow:"M5 19 19 5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",cancel:"M7 7l10 10M17 7 7 17M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",restore:"M3 10a9 9 0 1 1 2 8M3 3v7h7",clear:"m6 6 12 12M18 6 6 18"};return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>}
 function Action({label,icon,onClick,disabled,tone="",children}){return <button type="button" className={s.action} data-tone={tone} data-icon={icon} title={label} aria-label={label} onClick={onClick} disabled={disabled}><Icon name={icon}/>{children}</button>}
 function Cell({item,col,onOpen,onTag,canTag}){

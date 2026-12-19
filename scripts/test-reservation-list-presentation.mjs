@@ -5,7 +5,7 @@ test("reservation search matches accents, multiple name terms, email, formatted 
  for(const q of ["otro@example.invalid","Pérez 999","55550124"])assert.equal(matchesReservationSearch(item,q),false,q)
 });
 
-import{matchesListFilters,sortListRows,cleanColumns,defaultColumns,columnValue}from "../app/pms-next/features/reservations/reservationTableModel.mjs";
+import{matchesListFilters,sortListRows,cleanColumns,defaultColumns,columnValue,reservationAmounts,paymentState,paymentLabel,cancellationLines}from "../app/pms-next/features/reservations/reservationTableModel.mjs";
 test("stay overlaps nights, checkout is excluded from occupancy",()=>{
  const r={fecha_entrada:"2026-12-15",fecha_salida:"2026-12-18",created_at:"2026-12-01T12:00:00Z",estado:"confirmada",rooms:[{tipo:"Doble"}],regimen:"Desayuno"}
  assert.equal(matchesListFilters(r,["stay"],{stay:{from:"2026-12-18",to:"2026-12-18"}}),false)
@@ -78,4 +78,49 @@ test("opening Reservations or closing check-in with no selection leaves the arri
  const unassigned=roomArrivalState({...reservation,planning_pending_rooms:[{source:8}]},day)
  assert.deepEqual(roomSelection(unassigned,["7"]),[])
  assert.deepEqual(roomArrivalState(null,day).eligible,[])
+})
+
+test("no show preserves the contract but excludes waived or absent penalties from collection",()=>{
+ for(const status of ["none","waived",undefined]){
+  const r=Object.freeze({estado:"confirmada",no_show:true,no_show_penalty_status:status,no_show_penalty_amount:80,precio_total:300,paid:0})
+  assert.deepEqual(reservationAmounts(r),{total:0,balance:0,payment:"free"})
+  assert.equal(columnValue(r,"total"),0)
+  assert.equal(columnValue(r,"balance"),0)
+  assert.equal(paymentLabel(paymentState(r,0)),"Sin cargo")
+  const row={...r,payment:paymentState(r,0)}
+  assert.equal(matchesListFilters(row,["payment"],{payment:["due"]}),false)
+  assert.equal(matchesListFilters(row,["payment"],{payment:["free"]}),true)
+  assert.equal(r.precio_total,300)
+  assert.deepEqual(reservationAmounts(r,22),{total:0,balance:-22,payment:"credit"})
+ }
+})
+test("charged penalty, returned money and re-opening use the correct amount in cents",()=>{
+ const r={estado:"confirmada",no_show:true,no_show_penalty_status:"charged",no_show_penalty_amount:"80.01",precio_total:"320.01",paid:"80.01"}
+ assert.deepEqual(reservationAmounts(r),{total:80.01,balance:0,payment:"paid"})
+ assert.deepEqual(reservationAmounts(r,80),{total:80.01,balance:0.01,payment:"pending"})
+ assert.equal(paymentState(r,0),"due")
+ assert.equal(paymentLabel(paymentState(r,90)),"Saldo a favor")
+ assert.deepEqual(reservationAmounts({...r,no_show:false}),{total:320.01,balance:240,payment:"pending"})
+ assert.equal(paymentState({precio_total:0},0),"paid")
+})
+test("cancelled folio compares only the applicable penalty, never the previous nightly rate",()=>{
+ const r={estado:"cancelada",tarifa_noche:500,precio_total:0,cancellation_penalty_status:"none"}
+ assert.deepEqual(cancellationLines(r),[])
+ assert.deepEqual(cancellationLines({...r,cancellation_penalty_status:"waived"}),[])
+ assert.equal(paymentState(r,0),"free")
+ const charged={...r,precio_total:121,precio_sin_impuestos_nacionales:100,cancellation_penalty_status:"charged"}
+ assert.deepEqual(cancellationLines(charged).map(x=>[x.amount,x.finalAmount]),[[100,121]])
+ assert.equal(paymentState(charged,121),"paid")
+ assert.equal(cancellationLines({...r,estado:"confirmada"}),null)
+})
+test("pending assignment keeps record access and in-house stays offer departure without cancellation",()=>{
+ const r={estado:"confirmada",planning_pending_rooms:[{category:"Doble"}]}
+ assert.equal(columnValue(r,"room"),"Por asignar")
+ assert.equal(columnValue({...r,rooms:[{nombre:"101"}]},"room"),"101, Por asignar")
+ assert.equal(listActions(r,"active").primary,null)
+ assert.equal(listActions(r,"active").record,true)
+ assert.equal(listActions({...r,planning_pending_rooms:[]},"active").primary,"checkin")
+ assert.equal(listActions({estado:"alojado"},"active").cancel,false)
+ assert.equal(listActions({estado:"alojado"},"active").primary,"checkout")
+ assert.equal(listActions({estado:"pendiente"},"active").cancel,true)
 })

@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {validPayment,netPayment,paidTotal,paidByReservation,checkoutBalance} from "../app/pms-shared/core/paymentStatus.mjs"
+import {validPayment,netPayment,paidTotal,paidByReservation,checkoutBalance,reservationAmounts} from "../app/pms-shared/core/paymentStatus.mjs"
 
 test("rejected and cancelled payments never reduce outstanding balance",()=>{
   for(const estado of ["anulado","anulada","cancelado","cancelada","void","rechazado","rechazada","rejected","cancelled"," RECHAZADO "]){
@@ -70,8 +70,12 @@ test("fully paid, overpaid, reduced charge and rounding differences do not permi
 })
 test("fresh check rejects changed amount or allocations before attempting payment",async()=>{
  const items=[charge("x","lodging",100)],payments=[payment(1,40)],allocations=[alloc(1,"x",40)],lines=buildChargeLines(items,allocations,payments,100)
- const fake=(total,pays=payments)=>({from(table){const data={reservas:{precio_total:total,moneda:"ARS",estado:"confirmada"},pagos:pays,hotel_folio_items:items,hotel_folio_item_payment_allocations:allocations}[table];const req={select(){return req},eq(){return req},single(){return req},then(resolve){return Promise.resolve({data,error:null}).then(resolve)}};return req}})
+ const fake=(total,pays=payments,extra={})=>({from(table){const data={reservas:{precio_total:total,moneda:"ARS",estado:"confirmada",...extra},pagos:pays,hotel_folio_items:items,hotel_folio_item_payment_allocations:allocations}[table];const req={select(){return req},eq(){return req},single(){return req},then(resolve){return Promise.resolve({data,error:null}).then(resolve)}};return req}})
  await verifyFreshChargeBalance(fake(100),"property",1,100,40,lines,"ARS")
+ const absence={no_show:true,no_show_penalty_status:"charged",no_show_penalty_amount:100}
+ await assert.rejects(verifyFreshChargeBalance(fake(100,payments,absence),"property",1,100,40,lines,"ARS"),/cambió/)
+ await verifyFreshChargeBalance(fake(400,payments,absence),"property",1,100,40,lines,"ARS",true)
+ await assert.rejects(verifyFreshChargeBalance(fake(400,payments,{...absence,no_show_penalty_status:"waived"}),"property",1,100,40,lines,"ARS",true),/cambió/)
  await assert.rejects(verifyFreshChargeBalance(fake(110),"property",1,100,40,lines,"ARS"),/cambió/)
  await assert.rejects(verifyFreshChargeBalance(fake(100,[payment(1,50)]),"property",1,100,40,lines,"ARS"),/cambió/)
 })
@@ -101,4 +105,16 @@ test("replacement lodging reconciliation preserves lodging allocation and does n
  const stats=new Map([["old",{charges:15000,paid:0}],["new",{charges:90750,paid:54450}]]);assert.equal(canCollectReservationFolios(folios,stats,"ARS"),true);assert.equal(canCollectReservationFolios([folios[0],{...folios[1],payer_name:"Otro"}],stats,"ARS"),false);assert.equal(canCollectReservationFolios([folios[0],{...folios[1],status:"closed"}],stats,"ARS"),false)
  for(const changed of [{documents:[{id:1}]},{payments:[{...payments[0],refunded_amount:1}]},{folios:[folios[0],{...folios[1],payer_name:"Otro"}]},{payments:[...payments,payment(2,1)]},{reservation:{...reservation,precio_total:105751}}])assert.equal(planReplacedLodgingCredit({...fixture,...changed}),null)
  assert.equal(planReplacedLodgingCredit({...fixture,payments:[{...payments[0],charge_allocations:plan.next}]}),null)
+})
+
+test("cash compares the no-show penalty to active charges, without overlooking real differences",()=>{
+ const reservation={no_show:true,precio_total:900,no_show_penalty_status:"none"}
+ const {total}=reservationAmounts(reservation)
+ const voided=[{...charge("x","lodging",900),status:"void"}]
+ assert.deepEqual(accountChargeBalance(buildChargeLines(voided,[],[],total),total,[]),{pending:0,chargePending:0,consistent:true})
+ const actual=buildChargeLines([charge("fee","service",120)],[],[],total)
+ assert.equal(accountChargeBalance(actual,total,[]).consistent,false)
+ const gross=reservationAmounts({...reservation,no_show_penalty_status:"charged",no_show_penalty_amount:120}).total
+ assert.equal(accountChargeBalance(actual,gross,[]).consistent,true)
+ assert.equal(accountChargeBalance(actual,gross+5,[]).consistent,false)
 })

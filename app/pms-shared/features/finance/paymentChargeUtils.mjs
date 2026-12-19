@@ -1,4 +1,4 @@
-import{normalize,validPayment,paidTotal,netPayment}from"../../core/paymentStatus.mjs"
+import{normalize,validPayment,paidTotal,netPayment,reservationAmounts}from"../../core/paymentStatus.mjs"
 export{normalize,validPayment,paidTotal}
 const cents=value=>Math.round((Number(value)||0)*100)
 const nonnegative=value=>Math.max(0,cents(value))
@@ -71,17 +71,18 @@ export function allocatePaymentParts(lines,selectedIds,partAmounts){
     return result
   })
 }
-export async function verifyFreshChargeBalance(client,propertyId,reservationId,total,paid,lines,currency){
+export async function verifyFreshChargeBalance(client,propertyId,reservationId,total,paid,lines,currency,wasNoShow=false){
   const [r,p,i,a]=await Promise.all([
-    client.from("reservas").select("precio_total,moneda,estado").eq("property_id",propertyId).eq("id",Number(reservationId)).single(),
+    client.from("reservas").select("precio_total,moneda,estado,no_show,no_show_penalty_amount,no_show_penalty_status").eq("property_id",propertyId).eq("id",Number(reservationId)).single(),
     client.from("pagos").select("id,monto,estado,refunded_amount,created_at").eq("property_id",propertyId).eq("reserva_id",Number(reservationId)),
     client.from("hotel_folio_items").select("id,folio_id,source_type,source_key,description,detail,service_date,total,currency,status,created_at").eq("property_id",propertyId).eq("reservation_id",Number(reservationId)),
     client.from("hotel_folio_item_payment_allocations").select("folio_item_id,payment_id,amount").eq("property_id",propertyId).eq("reservation_id",Number(reservationId))
   ])
   for(const result of [r,p,i,a])if(result.error)throw result.error
-  const fresh=buildChargeLines(i.data,a.data,p.data,r.data.precio_total)
+  const freshTotal=reservationAmounts(r.data).total
+  const fresh=buildChargeLines(i.data,a.data,p.data,freshTotal)
   const fingerprint=rows=>JSON.stringify((rows||[]).map(l=>[l.id,l.folioId,cents(l.amount),cents(l.paid),cents(l.remaining),l.currency]).sort((x,y)=>x[0].localeCompare(y[0])))
-  if(["cancelada","cancelado"].includes(normalize(r.data.estado))||String(r.data.moneda||"ARS").toUpperCase()!==currency||cents(r.data.precio_total)!==cents(total)||cents(paidTotal(p.data))!==cents(paid)||!accountChargeBalance(fresh,r.data.precio_total,p.data).consistent||fingerprint(fresh)!==fingerprint(lines))throw new Error("La cuenta cambió o necesita revisión. Cerrá y volvé a abrir el cobro antes de registrar el pago.")
+  if(["cancelada","cancelado"].includes(normalize(r.data.estado))||String(r.data.moneda||"ARS").toUpperCase()!==currency||Boolean(r.data.no_show)!==wasNoShow||cents(freshTotal)!==cents(total)||cents(paidTotal(p.data))!==cents(paid)||!accountChargeBalance(fresh,freshTotal,p.data).consistent||fingerprint(fresh)!==fingerprint(lines))throw new Error("La cuenta cambió o necesita revisión. Cerrá y volvé a abrir el cobro antes de registrar el pago.")
 }
 
 // A contextual collection must stay in the selected open folio and reconcile

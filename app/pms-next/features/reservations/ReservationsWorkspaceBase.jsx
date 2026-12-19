@@ -18,13 +18,12 @@ import ReservationNoShowDialog from"./ReservationNoShowDialog"
 import ReservationCancellationDialog from"./ReservationCancellationDialog"
 import CheckoutBalanceDialog from"./CheckoutBalanceDialog"
 import ReservationList from"./ReservationList"
-import{matchesReservationSearch}from"./reservationListPresentation.mjs"
-import{matchesListFilters}from"./reservationTableModel.mjs"
+import{matchesReservationSearch,listActions}from"./reservationListPresentation.mjs"
+import{matchesListFilters,paymentState}from"./reservationTableModel.mjs"
 import useReservationTablePreferences from"./useReservationTablePreferences"
 
 const roomIds=item=>[...new Set([item.habitacion_id,...(item.habitaciones_ids||[])].filter(Boolean).map(Number))]
 const dateKey=date=>{const value=date instanceof Date?date:new Date(date);return`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,"0")}-${String(value.getDate()).padStart(2,"0")}`}
-function paymentState(item,paid){const total=Number(item.precio_total)||0;if(total<=0)return"paid";if(paid<=0)return"due";if(paid>=total)return"paid";return"pending"}
 const reservationStatusLabel=value=>value==="alojado"?"En hotel":value==="finalizada"?"Finalizada":value==="cancelada"?"Cancelada":value==="tentativa"?"Tentativa":value==="pendiente"?"Pendiente":"Confirmada"
 const RECORD_SELECT="id,planning_pending_rooms,numero_reserva,nombre_huesped,email_huesped,telefono_huesped,habitacion_id,habitaciones_ids,habitaciones_detalle,room_checkout_dates,fecha_entrada,fecha_salida,estado,no_show,no_show_at,no_show_release_date,no_show_penalty_amount,no_show_penalty_status,no_show_note,garantia_tipo,garantia_marca,garantia_ultimos4,canal_reserva,codigo_canal,precio_total,precio_sin_impuestos_nacionales,iva_porcentaje,iva_importe,impuestos_desglosados,condicion_iva_huesped,subtotal,descuento_tipo,descuento_valor,descuento_importe,tarifa_noche,noches,moneda,cantidad_huespedes,guest_profile_id,notas,created_at,tipo_estadia,servicios,mascotas_total,cochera_total,extra,extra_descripcion,early_checkin_importe,late_checkout_importe,regimen,hora_llegada_estimada,hora_salida_estimada,pais_huesped,nacionalidad_huesped,tipo_documento_huesped,dni_huesped,direccion_huesped,provincia_estado_huesped,cancellation_policy_id,cancellation_policy_snapshot,cancelled_at,cancellation_penalty_amount,cancellation_penalty_status,cancellation_note"
 
@@ -112,7 +111,7 @@ export default function ReservationsWorkspace({propertyId,onNavigate,allowedView
 
   if(selected){
     const toolbarButton={height:34,padding:"0 11px",border:"1px solid var(--line)",borderRadius:9,background:"color-mix(in srgb,var(--panelSolid) 88%,transparent)",color:"var(--text)",font:"inherit",fontSize:10.5,fontWeight:850,cursor:"pointer",boxShadow:"inset 0 1px color-mix(in srgb,#fff 42%,transparent)"}
-    const canShowCancel=selected.estado!=="cancelada"&&!selected.no_show&&selected.estado!=="finalizada"
+    const canShowCancel=listActions(selected,"active").cancel
     return <><ReservationRecord checkinSection={checkinSection} initialAction={embedded?initialAction:null} onPendingCheckin={()=>requestCheckIn(selected)} initialSection={initialSection} canShowCancel={canShowCancel} operationalActions={<ReservationActionBar item={selected} rooms={selected.rooms} propertyId={propertyId} onRefresh={data.load}/>} embedded={embedded} item={selected} room={selected.room} rooms={selected.rooms} payments={data.payments} propertyId={propertyId} allowedViews={allowedViews} onBack={closeRecord} onNavigate={onNavigate} saving={saving===String(selected.id)} onNoShow={()=>requestNoShow(selected)} onCancel={()=>cancel(selected)} onEdit={area=>setEditOpen(area==="details"?"details":"stay")} onPrimaryAction={()=>selected.estado==="alojado"?checkout(selected):requestCheckIn(selected)}/>{editOpen?<ReservationEditPanel initialArea={editOpen} item={selected} assignedRooms={selected.rooms} allRooms={data.rooms} saving={saving===String(selected.id)} onCancel={()=>setEditOpen(false)} onPreviewMove={data.previewMove} onMove={data.moveReservation} onUpdate={data.updateReservation} onSaved={()=>{setEditOpen(false);data.load()}}/>:null}{checkinDialog}{noShowDialog}{cancellationDialog}{checkoutDialog}</>
   }
 
