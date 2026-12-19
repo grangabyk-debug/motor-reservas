@@ -146,3 +146,11 @@ La disponibilidad por propiedad considera habitaciones sin asignar y cupos firme
 La estadía dividida comparte titular, política, moneda y saldo. Se validan ambos intervalos, tarifas y capacidad. Los menores que siguen en la segunda habitación cuentan una sola vez. Las referencias históricas no cambian.
 
 La cuenta grupal requiere acceso a grupos y finanzas. Cada traslado revalida la selección, los importes, la moneda, la propiedad y los folios. Mantiene cada cargo dentro de la misma reserva. Solo se separan líneas positivas de alojamiento sin pagos, descuentos ni documentos protegidos. No se crea un pago ni se unifican saldos de distintas monedas.
+
+## Starter · Lote 3 · Staging
+
+Cada edición de planes se valida por propiedad, rol, versión y vigencia. Se aplica en una transacción. El cupo por fecha sustituye al habitual y se descuenta el uso de cada noche, sin ampliar el inventario físico. Se conserva el menor disponible de la estadía. Las extensiones controlan las noches nuevas. El disparador registra cambios de precio, cupos y cierres por hotel.
+
+Propiedad y gerencia administran campos y plantillas. Las respuestas se asocian a un campo activo y a una reserva o perfil del mismo hotel. El tipo y destino se conservan. Las definiciones archivadas no se incluyen en las fichas. Contacto, documentos y campos adicionales están desactivados en la plantilla estándar.
+
+Los resúmenes son de una sola propiedad y contienen cantidades agregadas. Propiedad, gerencia y administración gestionan programaciones y consultan el historial. Recepción y auditoría nocturna consultan la bandeja interna de su rol. El registro de ejecuciones es privado, sin acceso directo del cliente. La función controla propiedad y rol y evita duplicados por programación y horario. Una preparación de correo no representa un envío.

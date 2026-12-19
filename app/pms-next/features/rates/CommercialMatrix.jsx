@@ -1,3 +1,4 @@
+import {quotaAt} from "./planBatch.mjs"
 import {Fragment,useEffect,useState} from "react"
 import {supabase} from "../../../../lib/supabase"
 import {resolveNight} from "./rateMatrixModel.mjs"
@@ -50,6 +51,7 @@ export default function CommercialMatrix({state,filters,mode,dates,filtered,inde
  function derived({day,cells,rule},plan){
   if(plan&&(day<plan.valid_from||day>plan.valid_to))return <td key={day} title="Fuera de vigencia">—</td>
   if(plan?.closed_dates?.includes(day))return <td key={day} data-blocked="true">Cerrado</td>
+  if(plan&&quotaAt(plan,day)===0)return <td key={day} data-blocked="true">Sin cupo</td>
   if(!valid)return <td key={day}>—</td>
   if(rule&&rule.currency!==currency||plan&&(plan.currency&&plan.currency!==currency||plan.extra_guest_net>0&&plan.extra_guest_currency!==currency))return <td key={day}>Moneda</td>
   const values=cells.filter(x=>Number(x.room.capacidad??1)>=a+k&&!x.row?.stop_sell).map(x=>nightPrice(x.price,plan,rule,a,k)).filter(n=>n!=null)
@@ -93,7 +95,7 @@ export default function CommercialMatrix({state,filters,mode,dates,filtered,inde
     {filters.min_stay&&row("Estadía mínima",days,c=>available(c.day)?p.min_nights:"—")}
     {filters.max_stay&&row("Estadía máxima",days,c=>available(c.day)?p.max_nights:"—")}
     {filters.advance&&row("Anticipación mín. / máx.",days,c=>available(c.day)?p.min_advance+" / "+p.max_advance:"—")}
-    {filters.quota&&row("Cupo diario del plan",days,c=>available(c.day)?p.daily_quota??"Sin tope":"—")}
+    {filters.quota&&row("Cupo diario del plan",days,c=>available(c.day)?quotaAt(p,c.day)??"Sin tope":"—")}
    </>)}
   </Fragment>
  }

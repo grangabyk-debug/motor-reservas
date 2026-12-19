@@ -1,3 +1,4 @@
+import {calendarSummary} from "./planBatch.mjs"
 import {localLink} from "../../../../lib/propertyPaths.mjs"
 import {useState} from "react"
 import {boardLabel} from "./boardBasis.mjs"
@@ -14,7 +15,7 @@ export default function PlanDirectory({canLinkPlan,rows,today,loading,busy,edit,
   return (sort==="soon"?1:-1)*a.valid_to.localeCompare(b.valid_to)||byName
  })
  function copy(row){
-  edit({...row,id:undefined,active:false,name:("Copia de "+row.name).slice(0,120),promo_code:"",application_mode:row.promo_code?"code":row.application_mode})
+  edit({...row,id:undefined,quota_calendar:{},active:false,name:("Copia de "+row.name).slice(0,120),promo_code:"",application_mode:row.promo_code?"code":row.application_mode})
  }
  return <>
  <div className={ui.planTop}><button className={s.primary} disabled={loading||busy} onClick={()=>edit(null)}>＋ Nuevo plan de tarifas</button>
@@ -34,17 +35,18 @@ export default function PlanDirectory({canLinkPlan,rows,today,loading,busy,edit,
  <strong>{r.price_mode!=="percent"?(r.price_mode==="delta"?"Ajuste ":"")+amount(r.value).toLocaleString("es-AR")+" "+r.currency+"/noche":Number(r.value)+"%"}</strong>
  {canLinkPlan&&r.active&&r.valid_to>=today&&!busy&&<a href={localLink("directbooking","direct_tab=links&plan="+encodeURIComponent(r.id))} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",padding:"6px 10px",minHeight:36,border:"1px solid var(--line)",borderRadius:20,fontWeight:650,color:"var(--text)",textDecoration:"none"}} aria-label={"Crear enlace de "+r.public_name+" en otra pestaña"}>Crear enlace ↗</a>}
  <button disabled={busy} onClick={()=>edit(r)}>Editar</button>
- <button disabled={busy} onClick={()=>copy(r)} title="Crear una copia inactiva sin el código promocional">Copiar</button>
+ <button disabled={busy} onClick={()=>copy(r)} title="Crear una copia inactiva sin el código promocional ni los cupos especiales">Copiar</button>
  </div>
  <details><summary>Detalles del intervalo · {r.valid_from} a {r.valid_to}</summary>
  <div className={ui.planDetails}>
  <span>Estadía <b>{r.min_nights}–{r.max_nights} noches</b></span>
  <span>Anticipación <b>{r.min_advance}–{r.max_advance} días</b></span>
  <span>Aplicación <b>{modes[r.promo_code?"code":r.application_mode]||"Manual"} {r.promo_code}</b></span>
+ {Object.keys(r.quota_calendar||{}).length>0&&<span>Cupos especiales <b>{calendarSummary(Object.keys(r.quota_calendar),r.quota_calendar)}</b></span>}
  <span>Cupo diario <b>{r.daily_quota??"Sin tope propio"}</b></span>
  <span>Personas incluidas <b>{r.included_guests}</b></span>
  <span>Política <b>{policies.find(p=>p.id===r.cancellation_policy_id)?.name||"Habitual"}</b></span>
- <span>Fechas cerradas <b>{r.closed_dates?.join(", ")||"Ninguna"}</b></span>
+ <span>Fechas cerradas <b>{calendarSummary(r.closed_dates||[])||"Ninguna"}</b></span>
  </div>
  </details></article>)}
  {!loading&&!result.length&&!error&&<p>No hay planes para mostrar.</p>}

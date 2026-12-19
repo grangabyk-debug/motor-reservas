@@ -539,3 +539,11 @@ Desayunos por régimen y extras, señas por transferencia desde el folio, agenda
 Se agregaron la venta por categoría, las estadías nuevas con dos tramos bajo una reserva y la gestión de cupos y folios por grupo. Migración 20261219023424 aplicada únicamente en la base aislada. Incluye pruebas automáticas y controles de acceso. QA operativo diferido para asignaciones, cambios de habitación, vencimientos, concurrencia y conciliación de folios. No se migran pares históricos ni se habilitan servicios externos.
 
 Para revertir la interfaz, volver al despliegue de staging de 2ab9c3e. Conservar las protecciones de inventario y las reservas ya registradas. Antes de retirar las funciones nuevas, verificar cupos activos y clientes en uso, restaurar las versiones previas de hl_planning_pool y hl_validate_direct_plan_booking en una migración revisada y retirar los dos disparadores de grupos junto a sus dependencias. No borrar movimientos ni folios.
+
+## 18/12/2026 · Starter · Lote 3 en staging
+
+La migración 20261219030601 se aplicó solamente en la base aislada. Se agregaron cupos y edición por lote con vista previa, campos de huésped y de reserva, plantillas de ingreso e informes internos programables. La programación prepara resúmenes cuando se consulta la bandeja. El correo externo sigue desactivado en esta función. No se modificaron tarifas del hotel, reservas ni integraciones.
+
+Se verificaron los modelos, el aislamiento de permisos y las vistas con datos sintéticos. Queda pendiente el QA operativo en staging, incluidos cruces de permisos, cambios simultáneos, cotización y reserva por canal, impresión física y horarios de preparación.
+
+Para revertir la interfaz, recuperar el despliegue de staging de e1adf29. Conservar historial, respuestas, programaciones y límites por fecha. Antes de revertir la base, revisar las excepciones de cupo vigentes y sus consumidores. Restaurar hl_plan_quota_remaining y hl_contract_quote en una migración revisada solo cuando sea seguro retirar el cálculo por fecha.
