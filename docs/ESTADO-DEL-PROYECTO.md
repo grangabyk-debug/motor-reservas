@@ -501,3 +501,9 @@ La tarea común reemplaza la programación por alojamiento. Se habilita por prop
 El adicional revenue usa el calendario del PMS. Se incorporaron panel, comparación manual, reglas y alertas, calendario y lista, eventos, decisiones por lote y registro con deshacer protegido. El precio final se revisa antes de aplicar. La autorización se resuelve por usuario, propiedad y módulo en cada operación. No se modificó el catálogo ni se habilitó el adicional a hoteles nuevos.
 
 Pruebas del lote en [Tarifas inteligentes](pms-next/tarifas-inteligentes.md). El proyecto compiló y pasaron 474 pruebas. La interfaz se ejercitó en Chromium con sesión sintética, tanto en escritorio como en vista móvil. Se aplicó la migración en staging y se verificaron las operaciones con reversión transaccional, incluido el rechazo de Base sin el adicional. La prueba de escritura desde una sesión interactiva en la vista previa queda separada. Sin acciones comerciales, activación de ventas, cambios en producción ni tareas programadas nuevas.
+
+## 18/12/2026 · Inteligencia avanzada · staging
+
+Se incorporó [Análisis detallado](pms-next/inteligencia-avanzada.md) al módulo de Inteligencia. El resumen anterior sigue en Resumen operativo. Los indicadores comparativos de ocupación requieren historial válido. Los cupos se calculan por habitación y noche. No se alteraron precios, permisos, canales ni suscripciones.
+
+Validación local con compilación de Next.js, pruebas de cálculo y acceso, navegador con datos sintéticos a 390, 850, 1280 y 1440 px, y retorno al panel principal para Base sin el adicional. En la base aislada de staging se verificaron las lecturas con el rol autenticado. La rama de la base ya señalaba un problema de migraciones del 12/12. No se aplicó ni repitió ninguna migración en este lote.

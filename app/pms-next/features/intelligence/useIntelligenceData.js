@@ -3,6 +3,20 @@
 import{useCallback,useEffect,useMemo,useRef,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 
+async function readSnapshots(propertyId,from,until){
+  const data=[]
+  for(let i=0;;i+=500){
+    const r=await supabase.from("hotel_analytics_daily_snapshots")
+      .select("id,captured_on,stay_date,currency,sellable_rooms,rooms_on_books,room_revenue_on_books,occupancy_on_books")
+      .eq("property_id",propertyId).gte("captured_on",from.toISOString().slice(0,10))
+      .gte("stay_date",new Date(Date.now()-86400000).toISOString().slice(0,10)).lt("stay_date",until.toISOString().slice(0,10))
+      .order("id").range(i,i+499)
+    if(r.error)return r
+    data.push(...(r.data||[]))
+    if(!r.data||r.data.length<500)return {data}
+  }
+}
+
 const empty={rooms:[],reservations:[],payments:[],expenses:[],blocks:[],snapshots:[],channelCosts:[],conversations:[],messages:[],webEvents:[],quotes:[],groups:[],bookingEngine:null}
 const tables=["habitaciones","reservas","pagos","hotel_accounting_expenses","bloqueos","hotel_channel_costs","hotel_group_quotes","hotel_groups","inbox_conversations","hotel_booking_engines"]
 
@@ -15,6 +29,7 @@ export default function useIntelligenceData(propertyId){
     try{
       if(capture){const snap=await supabase.rpc("capture_hotel_analytics_snapshot",{p_property_id:propertyId});if(snap.error)throw snap.error}
       const from=new Date();from.setUTCDate(from.getUTCDate()-35)
+      const until=new Date();until.setUTCDate(until.getUTCDate()+31)
       const commercialFrom=new Date();commercialFrom.setUTCFullYear(commercialFrom.getUTCFullYear()-1)
       const commercialIso=commercialFrom.toISOString()
       const queries=[
@@ -23,7 +38,7 @@ export default function useIntelligenceData(propertyId){
         supabase.from("pagos").select("*").eq("property_id",propertyId).order("created_at",{ascending:false}).limit(5000),
         supabase.from("hotel_accounting_expenses").select("id,occurred_on,amount,tax_amount,currency,status,category,payment_method,created_at").eq("property_id",propertyId).gte("occurred_on",from.toISOString().slice(0,10)).order("occurred_on",{ascending:false}).limit(3000),
         supabase.from("bloqueos").select("*").eq("property_id",propertyId).order("fecha_desde"),
-        supabase.from("hotel_analytics_daily_snapshots").select("*").eq("property_id",propertyId).gte("captured_on",from.toISOString().slice(0,10)).order("captured_on",{ascending:false}).order("stay_date").limit(5000),
+        readSnapshots(propertyId,from,until),
         supabase.from("hotel_channel_costs").select("*").eq("property_id",propertyId).eq("active",true).order("channel_name"),
         supabase.from("inbox_conversations").select("id,channel,contact_name,contact_email,contact_phone,last_message_at,last_message_text,unread_count,status,reservation_id,guest_profile_id,created_at,updated_at").eq("property_id",propertyId).gte("created_at",commercialIso).order("last_message_at",{ascending:false,nullsFirst:false}).limit(3000),
         supabase.from("hotel_group_quotes").select("id,group_id,quote_number,status,currency,total,sent_at,accepted_at,created_at,updated_at").eq("property_id",propertyId).gte("created_at",commercialIso).order("created_at",{ascending:false}).limit(3000),

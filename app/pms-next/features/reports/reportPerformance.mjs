@@ -12,7 +12,7 @@ const excluded=new Set(["cancelada","cancelled","canceled","anulada","anulado","
 const rateKnown=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))
 const pct=(n,d)=>d?n/d*100:0
 export function previousPeriod(from,to){const days=dayCount(from,to);return{from:shiftDay(from,-days),to:shiftDay(from,-1)}}
-export function buildPerformance({rooms=[],reservations=[],from,to,currency="ARS",baseCurrency="ARS",roomType=""}){
+export function buildPerformance({rooms=[],reservations=[],from,to,currency="ARS",baseCurrency="ARS",roomType="",onNight}){
  const allRooms=rooms;rooms=roomType?rooms.filter(r=>(r.tipo||"Sin categoría")===roomType):rooms;const allIds=new Set(allRooms.map(r=>String(r.id)))
  const count=dayCount(from,to),days=Array.from({length:count},(_,i)=>({date:shiftDay(from,i),sold:0,available:rooms.length,revenue:0,currencyNights:0})),byDay=new Map(days.map(d=>[d.date,d])),byRoom=new Map(rooms.map(r=>[String(r.id),r])),categories=new Map(),channels=new Map(),seen=new Set(),conflicts=new Set(),bookings=new Set(),currencies=new Set()
  const newGroup=name=>({name,sold:0,available:0,revenue:0,currencyNights:0,bookings:new Set()})
@@ -37,6 +37,7 @@ export function buildPerformance({rooms=[],reservations=[],from,to,currency="ARS
     seen.add(unique);bookings.add(r.id);currencies.add(curr)
     if(!channels.has(channel))channels.set(channel,newGroup(channel))
     const ch=channels.get(channel);ch.bookings.add(r.id);category.bookings.add(r.id)
+    if(onNight)onNight({date:d,reservation:r,room,segment:seg,segments,channel,currency:curr,value:seg.rate*factor})
     date.sold++;category.sold++;ch.sold++
     if(curr===currency){const value=seg.rate*factor;for(const row of [date,category,ch]){row.revenue+=value;row.currencyNights++}if(!seg.rate)estimatedRates++}
     else otherNights++

@@ -88,3 +88,7 @@ La consulta externa se limita al entorno de desarrollo, con autorización por al
 ## Tarifas inteligentes · staging · 18/12/2026
 
 El módulo revenue agrega el [administrador de tarifas](pms-next/tarifas-inteligentes.md) en Informes. Requiere autorización comercial y permiso del usuario. El hotel decide qué propuestas acepta. Incluye límites por categoría, reglas de ocupación y anticipación, señales de ritmo y fechas especiales, referencias de mercado manuales, simulación de ingresos, historial y reversión. El calendario y la edición habitual del plan Base se mantienen. No contrata proveedores ni exige activar PriceLabs, OlivIA o distribución.
+
+## Inteligencia avanzada · staging · 18/12/2026
+
+La entrada del módulo `intelligence` abre [Análisis detallado](pms-next/inteligencia-avanzada.md). Incluye comparación entre períodos, seis desgloses, tabla, CSV y objetivo temporal. Mantiene los accesos a las vistas anteriores. La consulta usa datos existentes del hotel y separa monedas. Se conservan el acceso por módulo y los permisos de usuario. Sin migraciones, tareas, dependencias externas ni cambios de plan.
