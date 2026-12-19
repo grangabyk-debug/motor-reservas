@@ -33,3 +33,14 @@
 .quoteCard{border-radius:5px;background:#fff;box-shadow:none}
 @media(max-width:900px){.demoGrid{padding:28px 20px;gap:24px}.demoTrust{padding:23px}}
 @media(max-width:540px){.demoGrid{padding:26px 16px}.demoJourney{gap:20px}.demoIntro h1{font-size:38px}.demoTrust{padding:18px}.businessChoices button{min-height:51px}}
+.demoPage{background:white;margin:0;font-family:"Segoe UI",Arial,sans-serif}
+.demoPage .demoGrid{width:min(1320px,100%);box-sizing:border-box;margin:auto;align-items:start}
+.demoIntro h1{font:660 clamp(36px,4.2vw,60px)/1.08 "Segoe UI",Arial,sans-serif;letter-spacing:-.045em;text-wrap:balance}
+.demoTrust{background:#f6f5f0;border-radius:18px;color:#122d46}
+.demoTrust h2{font:650 clamp(27px,2.65vw,40px)/1.12 "Segoe UI",Arial,sans-serif;letter-spacing:-.035em}
+.demoTrust .people img{border-radius:14px;object-fit:cover}
+.demoJourney .primary{background:#ffcb64;color:#12283e;border:1px solid #ffcb64;border-radius:10px;min-height:46px}
+.demoJourney .primary:hover{background:#ffda90}
+.demoJourney .businessChoices button,.demoJourney .intentTabs button{border-radius:10px;box-shadow:none}
+.demoJourney button[aria-pressed=true]{background:#fff4d7;color:#142c44;border-color:#d29b3c}
+@media(max-width:620px){.demoForm input,.demoForm textarea,.demoForm select{font-size:16px}}

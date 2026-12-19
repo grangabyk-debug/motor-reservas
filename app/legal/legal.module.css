@@ -17,3 +17,10 @@
 .sitemap a{display:block;color:#142338;text-decoration:none;padding:12px 0;font-size:15px}
 .sitemap a:hover{text-decoration:underline;color:#81500b}.sitemap a:focus-visible{outline:2px solid #956005;outline-offset:3px}
 @media(max-width:720px){.hero{padding:50px 0 35px}.sitemap{grid-template-columns:1fr;gap:24px;padding-bottom:50px}}
+.page{background:#fff;color:#11283f;margin:0;font-family:"Segoe UI",Arial,sans-serif}
+.hero h1{font:660 clamp(37px,4.6vw,68px)/1.08 "Segoe UI",Arial,sans-serif;letter-spacing:-.045em;text-wrap:balance}
+.hero p{font-size:18px;line-height:1.6}
+.hero>small{color:#865115;font-weight:700;font-size:13px}
+.notice{background:#f7f6f2;border:none;border-radius:14px;padding:24px}
+.sitemap h2,.content h2{color:#132c45;letter-spacing:-.03em}
+.sitemap li,.sitemap section{border-color:#dce2e5}

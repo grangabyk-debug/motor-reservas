@@ -17,33 +17,33 @@ export default function PlanBuilder(){
  const q=normalizeQuote(rooms,extras),params=new URLSearchParams({habitaciones:String(rooms),extras:extras.join(",")});
  const selected=ADDONS.filter(a=>extras.includes(a.id)),current=MODULE_GROUPS.find(g=>g.id===group);
  return <section className={s.section} id="plan" aria-labelledby="plan-title">
-  <header className={s.heading+" "+s.pricingCover}>
-   <img className={s.coverPhoto} src="https://images.pexels.com/photos/14699951/pexels-photo-14699951.jpeg?auto=compress&cs=tinysrgb&w=1600" srcSet={[640,960,1280,1600].map(w=>"https://images.pexels.com/photos/14699951/pexels-photo-14699951.jpeg?auto=compress&cs=tinysrgb&w="+w+" "+w+"w").join(", ")} sizes="(max-width: 820px) 96vw, 1440px" width="1600" height="1067" alt="Cabañas de madera en un entorno natural, fotografía ilustrativa" fetchPriority="high" decoding="async" referrerPolicy="no-referrer"/>
-   <div className={s.coverContent}><span className={s.eyebrow}>Armá tu plan</span><h2 id="plan-title">Calculá tu abono mensual</h2><p>Indicá cuántas habitaciones tenés y sumá los módulos que te interesan.</p></div>
-   <a className={s.coverCredit} href="https://www.pexels.com/photo/cabin-for-a-holiday-rent-14699951/" target="_blank" rel="noreferrer">Foto ilustrativa · Ayşegül Aytören / Pexels</a>
+  <header className={s.heading}>
+   <span className={s.eyebrow}>Precios · Starter</span>
+   <h1 id="plan-title">Calculá tu abono mensual</h1>
+   <p>Elegí la cantidad de habitaciones. Después podés sumar los módulos que te interesan y pedir una demo con esa configuración.</p>
   </header>
   <div className={s.roomBar}>    <div className={s.roomBlock}>
      <div className={s.step}><span>Tu alojamiento</span></div>
      <div className={s.label}><label htmlFor="plan-room-count">¿Cuántas habitaciones tenés?</label><output htmlFor="plan-room-count" className={s.roomCount}><b>{rooms}</b><small>hab.</small></output></div>
      <input id="plan-room-count" className={s.range} type="range" aria-label="Cantidad de habitaciones" aria-valuetext={rooms+" habitaciones"} min="1" max={maxRooms} step="1" value={rooms} onChange={e=>setRooms(Number(e.target.value))} style={{"--fill":((rooms-1)/(maxRooms-1)*100)+"%"}}/>
-     <div className={s.scale} aria-hidden="true"><span>1</span><span>15</span><span>30</span><span>{maxRooms}</span></div>
+     <div className={s.scale} aria-hidden="true"><span>1</span><span>{Math.round(maxRooms/3)}</span><span>{Math.round(maxRooms*2/3)}</span><span>{maxRooms}</span></div>
     </div>
-<div className={s.roomHint}><b>Plan Base</b><span>El precio se ajusta por cantidad de habitaciones.</span></div></div>
+<div className={s.roomHint}><b>Starter</b><span>Hasta 30 habitaciones con precio publicado. Para más, pedinos una propuesta.</span></div></div>
   <div className={s.grid}>
-   <nav className={s.catalogNav} aria-label="Categorías de productos"><span className={s.eyebrow}>EXPLORÁ EL CATÁLOGO</span><button type="button" aria-pressed={group==="base"} onClick={()=>setGroup("base")}><span>Plan básico <small>Siempre incluido</small></span></button>{MODULE_GROUPS.map(g=><button key={g.id} type="button" aria-pressed={group===g.id} onClick={()=>setGroup(g.id)}><span>{g.name}<small>{g.ids.filter(id=>extras.includes(id)).length} de {g.ids.length} elegidos</small></span></button>)}</nav>
+   <nav className={s.catalogNav} aria-label="Categorías de productos"><span className={s.eyebrow}>Categorías</span><button type="button" aria-pressed={group==="base"} onClick={()=>setGroup("base")}><span>Starter <small>Siempre incluido</small></span></button>{MODULE_GROUPS.map(g=><button key={g.id} type="button" aria-pressed={group===g.id} onClick={()=>setGroup(g.id)}><span>{g.name}<small>{g.ids.filter(id=>extras.includes(id)).length} de {g.ids.length} elegidos</small></span></button>)}</nav>
    <div className={s.controls}>
-    <div className={s.catalogIntro}><span className={s.eyebrow}>{current?"MÓDULOS OPCIONALES":"EL NÚCLEO DE TU HOTEL"}</span><h3>{current?.name||"Qué incluye el plan Base"}</h3><p>{current?.copy||"El plan Base incluye la operación diaria, sin necesidad de contratar adicionales."}</p></div>
-    {current?<><p className={s.addonNote}>Precios mensuales orientativos. Funciones previstas, sujetas a validación y confirmación de activación.</p>     <div className={s.addonList}>{ADDONS.filter(a=>current?.ids.includes(a.id)).map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b>{a.status&&<span className={s.addonStatus}>{a.status}</span>}<small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div></>:<div className={s.included}>{included.map(([name,copy])=><div key={name}><span className={s.check}><Icon name="check" size={13}/></span><span><b>{name}</b><small>{copy}</small></span></div>)}</div>}
+    <div className={s.catalogIntro}><span className={s.eyebrow}>{current?"Opcionales":"Operación diaria"}</span><h2>{current?.name||"Qué incluye Starter"}</h2><p>{current?.copy||"Estas herramientas ya forman parte del abono mensual."}</p></div>
+    {current?<><p className={s.addonNote}>Precios mensuales orientativos. Confirmamos la disponibilidad antes de activar cada módulo.</p>     <div className={s.addonList}>{ADDONS.filter(a=>current?.ids.includes(a.id)).map(a=><label className={s.addon} key={a.id}><span className={s.addonCopy}><b>{a.name}</b>{a.status&&<span className={s.addonStatus}>{a.status}</span>}<small>{a.description}</small><span className={s.addonPrice}>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)+" / mes"}</span></span><span className={s.switchWrap}><input type="checkbox" checked={extras.includes(a.id)} onChange={e=>setExtras(old=>e.target.checked?[...old,a.id]:old.filter(x=>x!==a.id))}/><span className={s.switchTrack} aria-hidden="true"/></span></label>)}</div></>:<div className={s.included}>{included.map(([name,copy])=><div key={name}><span className={s.check}><Icon name="check" size={13}/></span><span><b>{name}</b><small>{copy}</small></span></div>)}</div>}
    </div>
    <aside className={s.summary} aria-label="Resumen del plan">
-    <div className={s.summaryTop}><span className={s.eyebrow}>Tu plan personalizado</span><span className={s.planTag}>Base</span></div>
-    <h3>Habitación Llena</h3>
+    <div className={s.summaryTop}><span className={s.eyebrow}>Tu plan personalizado</span><span className={s.planTag}>Starter</span></div>
+    <h2>Habitación Llena</h2>
     <div className={s.priceBox} aria-live="polite">
      <span className={s.priceLabel}>{q.base===null?"Cotización personalizada":q.pending.length?"Subtotal mensual estimado":selected.length?"Total mensual estimado":"Abono mensual base"}</span>
      <div className={s.price} aria-live="polite" aria-atomic="true">{q.subtotal===null?"A medida":"$"+formatMoney(q.subtotal)}{q.base!==null&&<small>ARS / mes</small>}</div>
      <p>{rooms} {rooms===1?"habitación":"habitaciones"} · Demo personalizada</p>
      {selected.length>0&&<div className={s.extras}>
-       <div className={s.extraRow}><span>Plan base</span><b>{q.base===null?"A medida":"$"+formatMoney(q.base)}</b></div>
+       <div className={s.extraRow}><span>Starter</span><b>{q.base===null?"A medida":"$"+formatMoney(q.base)}</b></div>
        {selected.map(a=><div className={s.extraRow} key={a.id}><span>{a.name}</span><b>{a.monthly===null?"A cotizar":"+$"+formatMoney(a.monthly)}</b></div>)}
        {q.pending.length>0&&<small>El importe mostrado no incluye los módulos pendientes de cotización.</small>}{selected.some(a=>a.status)&&<small>Los adicionales en desarrollo o validación se muestran para estimar tu futuro plan. Su disponibilidad debe confirmarse antes de activar o cobrar.</small>}
      </div>}

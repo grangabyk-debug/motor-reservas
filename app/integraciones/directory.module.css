@@ -20,3 +20,12 @@
 .grid>article:has(.fiscal){grid-column:1/-1}
 .fiscal{min-width:0}
 @container(max-width:480px){.filters select{flex:1}.grid>article{padding:15px}}
+.page{background:#f7f6f2;color:#11283f;font:16px/1.55 "Segoe UI",Arial,sans-serif}
+.page *{box-sizing:border-box}
+.page>section{max-width:1360px;padding:clamp(44px,5vw,78px) 6%}
+.page h1{font-size:clamp(38px,4.6vw,68px);line-height:1.07}
+.page>section>p{font-size:18px;color:#45596b}
+.page .filters input,.page .filters select{border-radius:10px;font-size:16px;min-width:0;max-width:100%}
+.page .grid article{background:white;border-radius:15px;border-color:#dce2e5;box-shadow:none}
+.page .grid h2{letter-spacing:-.03em}
+.page .contact{display:inline-block;margin-top:30px;font-weight:650;color:#11283f;text-underline-offset:4px}

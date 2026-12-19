@@ -36,12 +36,12 @@ export const BASE_FEATURES=Object.freeze([
  ["Operación diaria","Tareas, alertas y registro de recepción."],
  ["Tarifas y disponibilidad","Precios por fecha, restricciones, categorías, inventario y generación inicial del calendario."],
  ["Servicios y extras","Catálogo de servicios y cargos vinculados a la estadía."],
- ["Caja y finanzas","Cobros registrados, folios, arqueo, resumen y gastos; sin emisión ARCA."],
+ ["Caja y finanzas","Cobros registrados, folios, arqueo, resumen y gastos, sin emisión ARCA."],
  ["Housekeeping","Estado de habitaciones, limpieza y tareas coordinadas con recepción."],
  ["Informes y actividad","Ocupación, ADR, RevPAR, informes de recepción e historial de cambios."],
  ["Equipo y configuración","Roles, permisos, preferencias, impuestos y políticas de reserva."],
- ["Correos para huéspedes","Plantillas y vista previa; envíos automáticos pendientes de habilitación."],
- ["OlivIA incluida","Resumen diario, consultas, informes y borradores; hasta 300 consultas mensuales, sujeto a disponibilidad y permisos."],
+ ["Correos para huéspedes","Plantillas y vista previa. Envíos automáticos pendientes de habilitación."],
+ ["OlivIA incluida","Resumen diario, consultas, informes y borradores. Hasta 300 consultas mensuales según disponibilidad y permisos."],
  ["Puesta en marcha y soporte","Guías, configuración inicial, ayuda y consulta del plan contratado."]
 ].map(Object.freeze))
 

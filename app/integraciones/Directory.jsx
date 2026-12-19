@@ -3,7 +3,7 @@ import {useState} from "react"
 import {services,filterServices,canConfigure} from "./catalog.mjs"
 import s from "./directory.module.css"
 
-export default function Directory({modules,views=[],onNavigate,fiscal}){
+export default function Directory({modules,views=[],onNavigate,fiscal,publicCatalog=false}){
  const [query,search]=useState(""),[category,choose]=useState(""),[open,toggle]=useState(false)
  const rows=filterServices(query,category)
  return <div className={s.directory}>
@@ -16,8 +16,8 @@ export default function Directory({modules,views=[],onNavigate,fiscal}){
   <div className={s.grid}>{rows.map(item=>{
    const access=canConfigure(item,modules,views)
    return <article key={item.id}>
-    <div className={s.meta}><span>{item.category}</span><small>{!item.permission?"En preparación":access?"Incluida en tu plan":"Requiere módulo"}</small></div>
-    <h2>{item.name}</h2><p>{item.description}</p>
+    <div className={s.meta}><span>{item.category}</span><small>{!item.permission?"En preparación":publicCatalog?(item.id==="mp"?"Sitio web en desarrollo":"En validación"):access?"Incluida en tu plan":"Requiere módulo"}</small></div>
+    <h2>{item.name}</h2><p>{publicCatalog&&item.id==="arca"?"La facturación fiscal requiere acordar el alta y la configuración con el equipo.":item.description}</p>
     {item.permission&&<strong>{item.product}</strong>}
     {access&&<button type="button" aria-expanded={item.id==="arca"?open:undefined} onClick={()=>item.id==="arca"?toggle(!open):onNavigate(item.view)}>{item.id==="arca"&&open?"Cerrar configuración":"Configurar "+item.name}</button>}
     {item.id==="arca"&&access&&open&&<div className={s.fiscal}>{fiscal}</div>}

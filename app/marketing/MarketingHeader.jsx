@@ -2,9 +2,9 @@
 import {useEffect,useRef,useState} from "react"
 import Link from "next/link"
 import {marketingNavigation,marketingHeaderTheme} from "./marketingNavigation.mjs"
+import {products,lodging,route} from "./tour.mjs"
 import s from "./marketing-header.module.css"
 export function MarketingBrand(){return <span className={s.brand}><img src="/logo-habitacion-llena.png" alt="" width="42" height="42"/><span>Habitación<strong>Llena</strong><small>GESTIÓN HOTELERA</small></span></span>}
-function Arrow(){return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg>}
 export default function MarketingHeader({currentPage="home",pricingHref="/precios"}){
  const [menu,setMenu]=useState(false),[floating,setFloating]=useState(false),[theme,setTheme]=useState("light"),root=useRef(null),toggle=useRef(null)
  useEffect(()=>{
@@ -16,7 +16,44 @@ export default function MarketingHeader({currentPage="home",pricingHref="/precio
   const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(schedule):null;observer?.observe(page);observer?.observe(header);sections.forEach(el=>observer?.observe(el))
   return()=>{window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule);window.removeEventListener("hashchange",schedule);window.removeEventListener("pageshow",schedule);observer?.disconnect();if(frame)cancelAnimationFrame(frame)}
  },[currentPage])
- useEffect(()=>{if(!menu)return;const escape=e=>{if(e.key==="Escape"){setMenu(false);toggle.current?.focus()}},outside=e=>{if(!root.current?.contains(e.target))setMenu(false)},resize=()=>{if(window.innerWidth>1200)setMenu(false)};window.addEventListener("keydown",escape);window.addEventListener("pointerdown",outside);window.addEventListener("resize",resize);return()=>{window.removeEventListener("keydown",escape);window.removeEventListener("pointerdown",outside);window.removeEventListener("resize",resize)}},[menu])
- const links=marketingNavigation(currentPage,pricingHref),demo=links.find(item=>item.primary);
- return <header ref={root} className={s.header} data-floating={floating} data-theme={theme} data-menu-open={menu}><div className={s.frame}><div className={s.navShell}><Link href={currentPage==="home"?"#inicio":"/"} aria-label="Habitación Llena, inicio" onClick={()=>setMenu(false)}><MarketingBrand/></Link><button ref={toggle} type="button" className={s.menuToggle} aria-expanded={menu} aria-controls="hl-navigation" onClick={()=>setMenu(v=>!v)}>{menu?"Cerrar":"Menú"}</button><nav id="hl-navigation" className={menu?s.navOpen:s.nav} aria-label="Navegación principal">{links.filter(item=>!item.primary).map(item=><Link key={item.label} href={item.href} aria-current={item.current?"page":undefined} onClick={()=>setMenu(false)}>{item.label}</Link>)}<Link href="/login" className={s.mobileLogin} onClick={()=>setMenu(false)}>Ingresar al PMS</Link></nav><div className={s.headerActions}><Link href={demo.href} aria-current={demo.current?"page":undefined} className={s.demo} onClick={()=>setMenu(false)}>{demo.label}</Link><Link href="/login" className={s.login} onClick={()=>setMenu(false)}>Ingresar al PMS</Link></div></div></div></header>
+
+ const [group,setGroup]=useState(null)
+ const close=()=>{setMenu(false);setGroup(null)}
+ useEffect(()=>{
+  if(!menu&&group===null)return
+  const escape=e=>{
+   if(e.key!=="Escape")return
+   if(group!==null){root.current?.querySelector('[aria-controls="hl-section-'+group+'"]')?.focus();setGroup(null)}
+   else{setMenu(false);toggle.current?.focus()}
+  }
+  const outside=e=>{if(!root.current?.contains(e.target)){setGroup(null);setMenu(false)}}
+  const resize=()=>{if(window.innerWidth>1160)setMenu(false)}
+  window.addEventListener("keydown",escape)
+  window.addEventListener("pointerdown",outside)
+  window.addEventListener("focusin",outside)
+  window.addEventListener("resize",resize)
+  return()=>{window.removeEventListener("keydown",escape);window.removeEventListener("pointerdown",outside);window.removeEventListener("focusin",outside);window.removeEventListener("resize",resize)}
+ },[menu,group])
+ const links=marketingNavigation(currentPage,pricingHref),demo=links.find(item=>item.primary)
+ return <header ref={root} className={s.header} data-hl-commercial="" data-floating={floating} data-theme={theme} data-menu-open={menu}>
+  <style>{'body:has([data-hl-commercial]){margin:0}html:has([data-hl-commercial]){scroll-padding-top:0}'}</style>
+  <div className={s.frame}>
+   <Link href={currentPage==="home"?"#inicio":"/"} aria-label="Habitación Llena, inicio" onClick={close}><MarketingBrand/></Link>
+   <button ref={toggle} type="button" className={s.toggle} aria-expanded={menu} aria-controls="hl-navigation" onClick={()=>{setMenu(!menu);setGroup(null)}}>{menu?"Cerrar":"Menú"}</button>
+   <nav id="hl-navigation" className={s.nav} aria-label="Navegación principal">
+    {links.slice(0,2).map(({label,href},i)=><div key={label} className={s.group}>
+     <button type="button" aria-controls={"hl-section-"+i} aria-expanded={group===i} onClick={()=>setGroup(group===i?null:i)}>{label}<span/></button>
+     <div className={s.drop} id={"hl-section-"+i} hidden={group!==i}>
+      <Link href={href} onClick={close}>{i?"Por tipo de alojamiento":"Funciones del PMS"} <span aria-hidden="true">↗</span></Link>
+      {Object.entries(i?lodging:products).map(([key,[name]])=><Link key={key} aria-current={currentPage===key?"page":undefined} href={route(key)} onClick={close}>{name}</Link>)}
+      {i===0&&<><Link href="/integraciones" onClick={close}>Integraciones</Link><Link href="/soluciones" onClick={close}>Todos los recorridos</Link></>}
+     </div>
+    </div>)}
+    {links.slice(2,-1).map(item=><Link key={item.label} href={item.href} aria-current={item.current?"page":undefined} onClick={close}>{item.label}</Link>)}
+    <Link href="/login" className={s.mobileLogin} onClick={close}>Ingresar al PMS</Link>
+   </nav>
+   <Link href="/login" className={s.login} onClick={close}>Ingresar al PMS</Link>
+   <Link href={demo.href} aria-current={demo.current?"page":undefined} className={s.demo} onClick={close}>{demo.label}</Link>
+  </div>
+ </header>
 }

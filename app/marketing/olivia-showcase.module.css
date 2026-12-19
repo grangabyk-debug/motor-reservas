@@ -10,3 +10,13 @@
 .selector button[aria-pressed=true],.selector button:hover{background:#fbfaf5;color:#142338}
 .section .selector button:focus-visible{outline:3px solid #ffcf71}
 @media(max-width:740px){.inner{grid-template-columns:1fr;gap:26px}}
+.section{background:#102640}
+.inner,.limit{width:min(1232px,100% - var(--gutter) * 2)}
+.inner h2{font:650 clamp(32px,3.36vw,52px)/1.09 "Segoe UI",Arial,sans-serif;letter-spacing:-.043em;margin:16px 0}
+.inner>div>span{font-weight:650}
+.inner p{font-size:17px;line-height:1.6}
+.example{border-radius:20px;background:#1c3853;border-color:#ffffff30}
+.example h3{font-weight:600;line-height:1.18;letter-spacing:-.035em}
+.selector button{border-radius:10px;font-weight:600}
+.selector button[aria-pressed=true]{background:#ffcd6d;color:#172a40;border-color:#ffcd6d}
+.limit{line-height:1.55}
