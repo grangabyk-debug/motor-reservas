@@ -557,3 +557,5 @@ Reversión de la interfaz disponible en el despliegue b9b0563 de staging. Al rev
 ## 19/12/2026 · QA visual de Starter en staging
 
 Se revisaron las 28 vistas del plan en Opera sobre aecb008. Se ajustaron los controles de recepción y limpieza, la navegación en pantallas bajas, los estados vacíos y la jerarquía visual. El [registro de QA](pms-next/qa-starter-lote4.md) detalla el alcance y las pruebas pendientes. Se puede volver a aecb008 en staging para revertir solo este ajuste visual. Sin cambios de esquema, credenciales ni servicios.
+
+La segunda pasada visual en staging sobre 7b66d47 abarcó ocho vistas. Los ajustes finales del pie de actividad y de los filtros de Mantenimiento se pueden revertir a esa revisión sin tocar la base de datos.

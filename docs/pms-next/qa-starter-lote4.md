@@ -22,3 +22,9 @@ Se cargaron las 28 vistas habilitadas y se revisaron sus pantallas iniciales en 
 En Chromium aislado con datos sintéticos se revisaron las variantes de actividad con y sin reservas entre 320 y 1440 px y los componentes de navegación móvil, avisos y copia de turno entre 320 y 640 px. Los casos de posición del menú cubren la última fila y bordes de pantalla. El PDF de prueba usó 66 habitaciones ficticias.
 
 La prueba se limita a la presentación y los controles del plan. Quedan fuera del recorrido los flujos que cambian datos, cada combinación de permisos, la impresión física y la entrega de avisos en equipos móviles reales. Los avisos requieren el PMS abierto y el dispositivo sin suspensión. Una copia descargada refleja el momento de generación y no se actualiza sin conexión.
+
+## Segunda pasada
+
+En el despliegue 7b66d47 se abrieron de nuevo Dashboard, Peticiones, Conversaciones, Configuración, Housekeeping, Equipo, Mantenimiento e Informes de recepción. Se comprobó la nueva posición de los controles, el acceso al PDF y la lectura de los estados. En Dashboard, la barra de ayuda coincidía con el total de la lista a 645 px de alto. Se acercó el pie a las filas y se retiró cuando no hay registros. En Mantenimiento se mejoró la lectura del estado vacío y se agregó el filtro Abiertas junto a Cerradas y Todas.
+
+El menú de acciones se probó con Enter, Tab y Escape en una presentación aislada de los controles a 320, 390, 640, 1024 y 1314 px de ancho. Las pruebas no ejecutaron acciones sobre reservas.
