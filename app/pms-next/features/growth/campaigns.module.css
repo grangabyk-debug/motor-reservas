@@ -112,6 +112,9 @@
 .dialog{width:min(760px,92vw);max-height:86dvh;overflow:auto;margin:auto;color:var(--text)}
 .dialog>*+*{margin-top:14px}
 .dialog::backdrop{background:rgba(9,26,45,.55)}
+@container crm (min-width:541px){
+ .layout>.stack>.split{padding-inline-end:32px}
+}
 @container crm (max-width:1050px){
  .layout{grid-template-columns:minmax(0,1fr)}
  .side{flex-direction:row;overflow:auto}
