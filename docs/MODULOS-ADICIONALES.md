@@ -92,3 +92,7 @@ El módulo revenue agrega el [administrador de tarifas](pms-next/tarifas-intelig
 ## Inteligencia avanzada · staging · 18/12/2026
 
 La entrada del módulo `intelligence` abre [Análisis detallado](pms-next/inteligencia-avanzada.md). Incluye comparación entre períodos, seis desgloses, tabla, CSV y objetivo temporal. Mantiene los accesos a las vistas anteriores. La consulta usa datos existentes del hotel y separa monedas. Se conservan el acceso por módulo y los permisos de usuario. Sin migraciones, tareas, dependencias externas ni cambios de plan.
+
+## CRM Marketing · staging · 18/12/2026
+
+El módulo `guest_crm` incorpora [campañas, plantillas y segmentos](pms-next/crm-marketing.md) en Informes → Ventas y crecimiento. La preparación de campañas queda disponible por hotel y permiso, con vista previa y revisión del alcance. Las campañas únicas y por evento se guardan como borradores. No se incluye el envío de mensajes ni la activación de automatizaciones.

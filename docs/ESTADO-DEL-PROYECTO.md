@@ -507,3 +507,9 @@ Pruebas del lote en [Tarifas inteligentes](pms-next/tarifas-inteligentes.md). El
 Se incorporó [Análisis detallado](pms-next/inteligencia-avanzada.md) al módulo de Inteligencia. El resumen anterior sigue en Resumen operativo. Los indicadores comparativos de ocupación requieren historial válido. Los cupos se calculan por habitación y noche. No se alteraron precios, permisos, canales ni suscripciones.
 
 Validación local con compilación de Next.js, pruebas de cálculo y acceso, navegador con datos sintéticos a 390, 850, 1280 y 1440 px, y retorno al panel principal para Base sin el adicional. En la base aislada de staging se verificaron las lecturas con el rol autenticado. La rama de la base ya señalaba un problema de migraciones del 12/12. No se aplicó ni repitió ninguna migración en este lote.
+
+## 18/12/2026 · CRM Marketing · staging
+
+Se incorporó el [asistente de campañas](pms-next/crm-marketing.md) en cinco pasos, con doce tipos, ocho plantillas, diez segmentos combinables y simulación de correo. La migración `20261219002331` se aplicó en la base aislada de staging. Los borradores tienen control de versión y se guardan por propiedad. Sin accesos agregados a Base, cambios de plan, envíos, tareas programadas ni proveedores nuevos.
+
+Compilación y 498 pruebas aprobadas. Se probó la interfaz con datos sintéticos en Chromium y la persistencia por separado con transacciones revertidas en staging. Se verificaron restricciones de acceso, versión, consentimiento, bajas y duplicados. La validación de escritura desde una sesión de navegador conectada a staging queda separada de estas pruebas.
