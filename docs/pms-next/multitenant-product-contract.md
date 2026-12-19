@@ -130,3 +130,11 @@ La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md.
 
 ### Sitio y Motor · 18/12/2026
 Los dos adicionales requieren Starter vigente (base activa, prueba o gracia dentro de plazo) y su propio permiso. Una propiedad sin suscripción no habilita ninguno aunque conserve permisos históricos. La web sin motor permite consultas y el motor sin web conserva su enlace. Con ambos, el sitio administrado integra calendario, búsqueda, tarifas, selección por categoría y confirmación sin redirección. Respetar las secciones desactivadas y las preferencias del establecimiento.
+
+### Starter · Desayunos, señas y agenda de correos · 18/12/2026
+
+Las tres mejoras usan componentes compartidos y conservan las áreas de Starter. Para cocina prevalece el régimen por habitación de la noche previa. La fecha de salida está incluida y la de entrada solo admite extras explícitos. Los casos sin régimen quedan para revisión. Los filtros y las filas ocultas se reflejan en los totales de la hoja.
+
+Las solicitudes de seña requieren acceso operativo y financiero, permiso para solicitar pagos y acceso a caja y reservas. El objetivo es acumulado. Se descuentan acreditaciones confirmadas en líneas activas de alojamiento de la misma propiedad, reserva y moneda. Cada cambio conserva su versión. Anular la solicitud no altera reservas, pagos ni garantías. El atajo de cobro exige un único folio de huésped abierto para el alojamiento. Si hay varios, se usa la selección habitual de folio.
+
+La agenda interna es optativa y no ejecuta envíos. Solo guarda referencias a eventos nuevos para plantillas elegidas por el hotel. No almacena destinatarios ni cuerpos en la tabla de eventos. La consulta administrativa está limitada a la propiedad activa. Los avisos por fecha se recalculan según la estadía vigente y la zona horaria del hotel. Las tablas privadas usan RLS sin acceso directo de clientes. Los puntos de entrada públicos son invocadores con validación de permisos en las funciones privadas.

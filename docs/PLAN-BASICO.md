@@ -78,3 +78,11 @@ Por indicación de Gabriel, en modo claro el lateral principal conserva el azul 
 
 ## Punto 14 · 17/12/2026 · Staging
 La distribución vigente para staging está en docs/pms-next/plan-14-modulos.md. Base incluye mantenimiento, inventario y compras, grupos y eventos. Integraciones se incluye en Starter. Llaves y accesos queda en preparación. Cada producto incluye sus automatizaciones. Starter permite cambiar de propiedad y los informes consolidados requieren Inteligencia avanzada. Hay 8 adicionales, con motor independiente a ARS 49.900 mensuales. La distribución histórica anterior queda reemplazada para staging. Sin cambios en producción. QA funcional pendiente.
+
+## Starter · Lote 1 en staging · 18/12/2026
+
+- Informes de recepción muestra desayunos por fecha de servicio. El total de cocina suma incluidos y extras. Los huéspedes sin régimen identificable figuran aparte.
+- El folio permite preparar una seña antes del ingreso, copiar la solicitud de transferencia, ajustar el objetivo y registrar un anticipo ya recibido contra alojamiento. Se mantienen los permisos y las condiciones de caja.
+- En Configuración, Correos a huéspedes reúne automatizaciones, agenda, historial e identidad. Cada hotel puede preparar siete mensajes y fijar horarios locales para llegada y agradecimiento. La agenda empieza pausada. Los eventos automáticos quedan dentro del PMS.
+
+Pendientes de QA en staging. El lote no habilita un proveedor, enlaces de cobro nuevos, confirmación automática, envíos ni reintentos externos.

@@ -6,6 +6,7 @@ import{useCallback,useEffect,useMemo,useState}from"react"
 import{supabase}from"../../../../lib/supabase"
 import s from"./reservationFolioBilling.module.css"
 import FolioLedger from"./FolioLedger"
+import AdvancePanel from "./AdvancePanel"
 import ContextualFolioPayment from"./ContextualFolioPayment"
 import FolioReconciliation from"./FolioReconciliation"
 import{planReplacedLodgingCredit,canCollectReservationFolios}from"./folioReconciliationModel.mjs"
@@ -31,7 +32,9 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
   const[saving,setSaving]=useState(false)
   const[error,setError]=useState("")
   const[newOpen,setNewOpen]=useState(false)
-  const[paymentFolioId,setPaymentFolioId]=useState(null)
+  const[paymentTarget,setPaymentFolioId]=useState(null)
+  const paymentFolioId=paymentTarget?.folioId??paymentTarget
+  const advance=paymentTarget?.advance??null
   const[newDraft,setNewDraft]=useState({label:"",payer_type:"guest",payer_name:""})
   const[invoiceOpen,setInvoiceOpen]=useState(false)
   const[invoiceMode,setInvoiceMode]=useState("folio")
@@ -293,6 +296,9 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
   if(loading)return <section className={s.card}><div className={s.empty}>Armando folios de la reserva…</div></section>
 
   return <section>
+    {canRegisterPayment&&!reconcilePlan&&!error&&["pendiente","confirmada","tentativa"].includes(reservation.estado)&&
+     <AdvancePanel key={propertyId+":"+reservation.id} {...{propertyId,reservation,folios,items,payments}} disabled={saving||!!x.mode||!!paymentFolioId}
+      onRegister={(folioId,advance)=>setPaymentFolioId({folioId,advance})}/>}
     {reconcilePlan&&<FolioReconciliation plan={reconcilePlan} propertyId={propertyId} reservationId={Number(reservation.id)} disabled={saving||x.mode||!!paymentFolioId} onReconciled={async id=>{setSelectedId(id);await load(true)}}/>}
     <FolioLedger ruleInfo={ruleInfo} property={{...property,name:ruleInfo.property_name||property?.name,canManageFinance:!!ruleInfo.can_manage}} canEditPayment={canRegisterPayment} financeDocuments={documents} onRefresh={()=>load(true)} rooms={rooms} reservation={reservation} deposits={deposits} depositError={depositError} auditItems={selected?items.filter(row=>row.folio_id===selected.id&&row.status==="void"):[]} folios={folios} selected={selected} statsByFolio={statsByFolio} selectedStats={selectedStats} balance={balance} folioItems={folioItems} folioAllocations={folioAllocations} payments={payments} unallocatedPayments={unallocatedPayments} draftReservedIds={draftReservedIds} saving={saving} error={error} x={x} onSelect={id=>{setSelectedId(id);setSelectedItems(new Set())}} onNew={()=>setNewOpen(true)} onPrint={printFolio} onMove={moveItem} onConsolidate={consolidate} onAllocate={allocate} onCharge={onCharge} onPayment={reconcilePlan?undefined:canRegisterPayment?folio=>setPaymentFolioId(folio.id):onPayment} onReservationPayment={collectAll?()=>setPaymentFolioId("reservation"):undefined} documents={<ReservationDocumentHistory documents={documents} selected={selected} reservation={reservation} propertyId={propertyId} onRefresh={load} setError={setError}/>}/>
     {newOpen?<div className={s.overlay} onMouseDown={event=>event.target===event.currentTarget&&setNewOpen(false)}><div className={s.modal}>
@@ -303,7 +309,7 @@ export default function ReservationFolioBilling({reservation,rooms=[],propertyId
       <footer><button onClick={()=>setNewOpen(false)}>Cancelar</button><button className={s.primary} onClick={createFolio} disabled={saving||!newDraft.label.trim()}>{saving?"Creando…":"Crear folio"}</button></footer>
     </div></div>:null}
 
-    {canRegisterPayment&&paymentFolioId?<ContextualFolioPayment key={propertyId+":"+reservation.id+":"+paymentFolioId} propertyId={propertyId} reservationId={Number(reservation.id)} folioId={paymentFolioId==="reservation"?null:paymentFolioId} onClose={()=>setPaymentFolioId(null)} onSaved={()=>{setPaymentFolioId(null);load(true)}}/>:null}
+    {canRegisterPayment&&paymentFolioId?<ContextualFolioPayment key={propertyId+":"+reservation.id+":"+paymentFolioId} propertyId={propertyId} reservationId={Number(reservation.id)} folioId={paymentFolioId==="reservation"?null:paymentFolioId} advance={advance} onClose={()=>setPaymentFolioId(null)} onSaved={()=>{setPaymentFolioId(null);load(true)}}/>:null}
     <FolioXDialog x={x} reservation={reservation} rooms={rooms} propertyId={propertyId}/>
     <ReservationInvoiceDialog
       open={invoiceOpen}

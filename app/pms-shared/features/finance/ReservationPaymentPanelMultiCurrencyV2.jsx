@@ -21,7 +21,7 @@ const numberValue = value => Math.max(0, Number(String(value ?? "").replace(",",
 const money = (value, currency = "ARS") => new Intl.NumberFormat("es-AR", { style: "currency", currency: normalizeCurrency(currency), maximumFractionDigits: 2 }).format(Number(value) || 0)
 const fmtDate = value => value ? new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${String(value).slice(0, 10)}T12:00:00`)) : "—"
 
-export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session: initialSession, onClose, onSaved, actualReceiptsOnly = false }) {
+export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, reservationId, initialFolioId = null, session: initialSession, onClose, onSaved, actualReceiptsOnly = false, advance = null }) {
   const drawer=useCashReceiptDrawer(propertyId,initialSession)
   const session=drawer.session
   const [reservation, setReservation] = useState(null)
@@ -59,6 +59,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       try {
         const settingsRes = await supabase.from("property_settings").select("settings").eq("property_id", propertyId).maybeSingle()
         if (!cancelled && !settingsRes.error) setPropertySettings(settingsRes.data?.settings || {})
+        if(advance)return
         const response = await fetch("/api/hotel/exchange-rate", { cache: "no-store" })
         const json = await response.json()
         if (!cancelled && response.ok) setAutomaticFx(json)
@@ -67,7 +68,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       }
     })()
     return () => { cancelled = true }
-  }, [propertyId])
+  }, [propertyId,advance])
 
   const toReservation = useCallback((value, fromCurrency) => {
     const from = normalizeCurrency(fromCurrency)
@@ -109,7 +110,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       const code = normalizeCurrency(row.moneda)
       const scope = initialFolioId ? await readFolioPaymentScope(supabase,propertyId,id,initialFolioId,lines,items,code) : null
       setTargetFolio(scope?.folio||null)
-      const selectable = new Set((scope?.lines||lines).filter(line => line.remaining > .009).map(line => String(line.id)))
+      const selectable = new Set((scope?.lines||lines).filter(line => line.remaining > .009 && (!advance || line.sourceType==="lodging")).map(line => String(line.id)))
       const selectedDue = selectedBalance(lines, selectable)
 
       setReservation(row)
@@ -118,9 +119,10 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
       setAllocations(itemAllocations)
       setSelectedIds(selectable)
       setPaymentCurrency(code)
-      setAmount(selectedDue ? String(selectedDue) : "")
+      setAmount(selectedDue ? String(advance ? Math.min(advance.pending,selectedDue) : selectedDue) : "")
       setReference("")
-      setNote("")
+      if(advance)setMethod("Transferencia bancaria")
+      setNote(advance ? "Anticipo de alojamiento · Solicitud "+advance.version : "")
       setSplit(false)
       setParts([])
       setCashReceived("")
@@ -129,7 +131,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
     } finally {
       setLoading(false)
     }
-  }, [propertyId, initialFolioId])
+  }, [propertyId, initialFolioId, advance])
 
   useEffect(() => {
     setReservation(null)
@@ -156,7 +158,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   const roundingTolerance = reservationCurrency === "ARS" && paymentCurrency === "USD" ? Math.max(.011, fxRate / 200) : .011
   const singleApplied = rawSingleApplied != null && rawSingleApplied > 0 && paymentCurrency !== reservationCurrency && Math.abs(rawSingleApplied - selectedDue) <= roundingTolerance ? roundMoney(selectedDue) : rawSingleApplied
   const singleFxReady = paymentCurrency === reservationCurrency || fxRate > 0
-  const singleValid = Boolean(baseFor(method)) && singleFxReady && Number(singleApplied) > 0 && Number(singleApplied) <= selectedDue && Number(singleApplied) <= pending && account.consistent
+  const singleValid = (!advance || (Number(singleApplied)<=advance.pending && paymentCurrency===advance.currency)) && Boolean(baseFor(method)) && singleFxReady && Number(singleApplied) > 0 && Number(singleApplied) <= selectedDue && Number(singleApplied) <= pending && account.consistent
 
   const resolvedParts = useMemo(() => {
     if (!split || !reservation || !parts.length) return []
@@ -309,6 +311,13 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
         }
       })
 
+      if(advance){
+        const {data:current,error:readError}=await supabase.rpc("hl_starter_advance",{pid:propertyId,rid:Number(reservation.id),op:"read",arg:{}})
+        if(readError||!current?.eligible||!current.active||!current.same_currency||current.version!==advance.version||
+          current.currency!==paymentCurrency||current.total!==advance.total||current.arrival!==advance.arrival||current.covered!==advance.covered||
+          current.available<advance.pending||split||singleApplied>advance.pending||selectedLines.some(line=>line.sourceType!=="lodging"))
+          throw Error("Cambió la seña o el saldo. Volvé al folio y revisá el anticipo.")
+      }
       await verifyFreshChargeBalance(supabase, propertyId, reservation.id, total, paid, lines, reservationCurrency)
       if(initialFolioId)await readFolioPaymentScope(supabase,propertyId,reservation.id,initialFolioId,lines,folioItems,reservationCurrency)
       const insertRes = await supabase.from("pagos").insert(payloads).select("id,reserva_id,monto,metodo,moneda,payment_currency,payment_amount,fx_rate,estado,created_at")
@@ -332,7 +341,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
   return <div className={s.overlay} role="dialog" aria-modal="true" aria-label="Cobrar reserva">
     <section className={`${s.panel} ${s.panelWide}`}>
       <header className={s.panelHeader}>
-        <div><small>CAJA DIARIA · COBRO MULTIMONEDA</small><h2>{reservation ? `Cobrar a ${reservation.nombre_huesped}` : "Cobrar una reserva"}</h2><p>{reservation ? `Reserva ${reservation.numero_reserva || reservation.id} · saldo contable en ${reservationCurrency}` : "Buscá al huésped o la reserva."}</p></div>
+        <div><small>{advance?"SEÑA · ANTICIPO DE ALOJAMIENTO":"CAJA DIARIA · COBRO MULTIMONEDA"}</small><h2>{reservation ? `Cobrar a ${reservation.nombre_huesped}` : "Cobrar una reserva"}</h2><p>{reservation ? `Reserva ${reservation.numero_reserva || reservation.id} · saldo contable en ${reservationCurrency}` : "Buscá al huésped o la reserva."}</p></div>
         <button type="button" className={s.close} disabled={saving} aria-label="Cerrar registro de pago" onClick={onClose}>×</button>
       </header>
       <div className={s.body}>
@@ -341,7 +350,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           <div className={s.account}>
             <div className={s.accountHeader}><div><b>{reservation.nombre_huesped}</b><small>Reserva {reservation.numero_reserva || reservation.id} · {fmtDate(reservation.fecha_entrada)} → {fmtDate(reservation.fecha_salida)}</small></div><strong>{money(total, reservationCurrency)}</strong></div>
             {targetFolio&&<p className={s.hint}><b>Folio: {targetFolio.label}</b> · Sólo cargos de esta cuenta.</p>}
-            <ReservationPaymentChargeSelector lines={visibleLines} selectedIds={selectedIds} onToggle={toggleCharge} onToggleAll={toggleAllCharges} selectedTotal={selectedDue} currency={reservationCurrency} />
+            {advance?<p className={s.hint}>Solo alojamiento · Podés registrar hasta <b>{money(Math.min(advance.pending,selectedDue),reservationCurrency)}</b> del anticipo recibido.</p>:<ReservationPaymentChargeSelector lines={visibleLines} selectedIds={selectedIds} onToggle={toggleCharge} onToggleAll={toggleAllCharges} selectedTotal={selectedDue} currency={reservationCurrency} />}
           </div>
 
           <div className={s.moneyHero}>
@@ -352,16 +361,16 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
 
           {!account.consistent ? <div className={s.alert} role="alert">Los cargos no coinciden con el saldo de la reserva. Revisá el folio antes de registrar un pago.</div> : null}
           {pending > 0 && account.consistent ? <>
-            <p className={s.hint}><b>Moneda de la reserva: {reservationCurrency}.</b> {fxCaption}. Podés recibir ARS o USD y el saldo queda siempre en la moneda original.</p>
+            {!advance&&<><p className={s.hint}><b>Moneda de la reserva: {reservationCurrency}.</b> {fxCaption}. Podés recibir ARS o USD y el saldo queda siempre en la moneda original.</p>
             <div className={s.footer} style={{ justifyContent: "space-between", marginTop: 0, marginBottom: 12, paddingTop: 0, borderTop: 0 }}>
               <b style={{ fontSize: 11 }}>{split ? "Pago dividido" : "Un medio de pago"}</b>
               <button type="button" className={s.secondary} disabled={saving || selectedDue <= 0} onClick={split ? disableSplit : enableSplit}>{split ? "Usar un solo medio" : "Dividir pago"}</button>
-            </div>
+            </div></>}
 
             {!split ? <div className={s.formGrid}>
               <label className={s.field}><span>Medio de pago</span><select value={method} onChange={event => { setMethod(event.target.value); setCashReceived("") }}>{availableMethods.map(item => <option key={item}>{item}</option>)}</select></label>
-              <label className={s.field}><span>Moneda recibida</span><select value={paymentCurrency} onChange={event => changeSingleCurrency(event.target.value)}>{CURRENCIES.map(code => <option key={code}>{code}</option>)}</select></label>
-              <label className={s.field}><span>Importe recibido ({paymentCurrency})</span><input type="number" min="0.01" step="0.01" value={amount} onChange={event => { setAmount(event.target.value); setCashReceived("") }} /><div className={s.quickAmount}><button type="button" disabled={selectedDue <= 0 || saving || !singleFxReady} onClick={() => { const value = fromReservation(selectedDue, paymentCurrency); setAmount(value == null ? "" : String(value)); setCashReceived("") }}>Cobrar selección completa</button></div>{paymentCurrency !== reservationCurrency && singleApplied ? <small>Aplica {money(singleApplied, reservationCurrency)} a la reserva.</small> : null}</label>
+              <label className={s.field}><span>Moneda recibida</span><select disabled={!!advance} value={paymentCurrency} onChange={event => changeSingleCurrency(event.target.value)}>{CURRENCIES.map(code => <option key={code}>{code}</option>)}</select></label>
+              <label className={s.field}><span>Importe recibido ({paymentCurrency})</span><input type="number" min="0.01" step="0.01" value={amount} onChange={event => { setAmount(event.target.value); setCashReceived("") }} /><div className={s.quickAmount}><button type="button" disabled={selectedDue <= 0 || saving || !singleFxReady} onClick={() => { const value = fromReservation(advance ? Math.min(advance.pending,selectedDue) : selectedDue, paymentCurrency); setAmount(value == null ? "" : String(value)); setCashReceived("") }}>{advance?"Completar anticipo":"Cobrar selección completa"}</button></div>{paymentCurrency !== reservationCurrency && singleApplied ? <small>Aplica {money(singleApplied, reservationCurrency)} a la reserva.</small> : null}</label>
               <label className={s.field}><span>Referencia</span><input value={reference} onChange={event => setReference(event.target.value)} placeholder="Banco, billetera, cupón…" /></label>
               <label className={`${s.field} ${s.fieldFull}`}><span>Nota</span><input value={note} onChange={event => setNote(event.target.value)} placeholder="Opcional" /></label>
             </div> : <div style={{ display: "grid", gap: 10 }}>
@@ -391,7 +400,7 @@ export default function ReservationPaymentPanelMultiCurrencyV2({ propertyId, res
           <div className={s.footer}>
             {!initialFolioId&&<button type="button" className={s.secondary} onClick={() => setReservation(null)}>Cambiar reserva</button>}
             <button type="button" className={s.secondary} disabled={saving} onClick={onClose}>Cancelar</button>
-            <button type="button" className={s.save} disabled={saving || !account.consistent || (cashPart && !session) || pending <= 0 || selectedDue <= 0 || (split ? !splitValid : !singleValid) || !cashValid} onClick={save}>{saving ? "Registrando…" : split ? "Registrar pago dividido" : "Registrar pago"}</button>
+            <button type="button" className={s.save} disabled={saving || !account.consistent || (cashPart && !session) || pending <= 0 || selectedDue <= 0 || (split ? !splitValid : !singleValid) || !cashValid} onClick={save}>{saving ? "Registrando…" : split ? "Registrar pago dividido" : advance?"Registrar anticipo":"Registrar pago"}</button>
           </div>
         </>}
       </div>

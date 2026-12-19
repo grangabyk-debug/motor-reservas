@@ -529,3 +529,7 @@ Compilación local y 517 pruebas aprobadas. Con datos sintéticos se recorrieron
 ### Motor de reservas · control del enlace flexible en staging
 
 Se comprobó en Opera la selección desde un plan del hotel de prueba y la apertura de la búsqueda sugerida. Una consulta de disponibilidad de dos noches con el rol público en Supabase staging devolvió una oferta coincidente en ARS. La transacción se revirtió. Al detectar que el motor sugería una sola noche para un plan que exige dos, se agregó la sugerencia dinámica del mínimo y la anticipación del plan en enlaces sin fechas. Los huéspedes pueden editar la búsqueda y el servidor mantiene la validación de cupo y precio. Sin ventas ni cobros. La compilación local y las 518 pruebas pasaron. Se repitió el recorrido con respuestas simuladas y se verificó la duración propuesta desde la ficha del plan.
+
+## 18/12/2026 · Starter · Lote 1 en staging
+
+Desayunos por régimen y extras, señas por transferencia desde el folio, agenda interna y edición de siete plantillas. Migración 20261219020817 aplicada únicamente en la base aislada. Se incluyen pruebas de modelos y permisos. Se revisaron componentes aislados con datos ficticios. Falta QA operativo, incluida la validación de los flujos completos con distintos permisos y módulos. Sin activación de envíos, pasarela ni confirmación automática. Para revertir el frontend, revertir el commit de este lote en staging. Las tablas nuevas son aditivas y conservan su historial.
