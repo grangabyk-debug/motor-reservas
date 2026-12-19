@@ -18,10 +18,10 @@ export default function PortfolioWorkspace({advanced, ...props}){
   if(advanced)return <PortfolioAnalytics {...props}/>
   return <section className={s.page}>
     <header className={s.header}><div><h1>Mis alojamientos</h1><p>Elegí el hotel con el que querés trabajar.</p></div></header>
-    <div className={s.grid}>{props.properties.map(item=><article className={s.propertyCard} key={item.id}>
-      <div className={s.propertyIdentity}><strong>{item.name}</strong></div>
+    <div className={s.grid}>{props.properties.map(item=><article className={s.propertyCard} data-current={item.id===props.activePropertyId} key={item.id}>
+      <div className={s.propertyIdentity}><strong>{item.name}</strong>{item.id===props.activePropertyId&&<span>Hotel actual</span>}</div>
       <p>{roleLabel[item.role]||"Equipo"}</p>
-      <div className={s.actions}><button type="button" onClick={()=>item.id===props.activePropertyId?props.onNavigate("dashboard"):props.onProperty(item.id)}>{item.id===props.activePropertyId?"Abrir panel actual":"Cambiar de hotel"}</button></div>
+      <div className={s.actions}><button type="button" onClick={()=>item.id===props.activePropertyId?props.onNavigate("dashboard"):props.onProperty(item.id)}>{item.id===props.activePropertyId?"Volver al panel":"Cambiar de hotel"}</button></div>
     </article>)}</div>
   </section>
 }

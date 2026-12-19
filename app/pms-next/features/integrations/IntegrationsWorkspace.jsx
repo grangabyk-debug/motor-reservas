@@ -9,7 +9,7 @@ import ArcaConnectionPanel from"./ArcaConnectionPanel"
 import s from"./integrations.module.css"
 
 const SECTIONS={
-  apps:{eyebrow:"INTEGRACIONES",title:"Integraciones",description:"Explorá los servicios incluidos con cada producto y consultá los requisitos para conectarlos."},
+  apps:{eyebrow:"INTEGRACIONES",title:"Integraciones",description:"Consultá qué módulo necesitás para conectar cada servicio."},
   api:{eyebrow:"INTEGRACIONES",title:"REST API",description:"Claves, permisos, rate limit, auditoría y documentación para integraciones propias y partners autorizados."},
   messages:{eyebrow:"INTEGRACIONES",title:"Mensajería",description:"Canales para centralizar conversaciones de huéspedes y automatizaciones."},
   payments:{eyebrow:"INTEGRACIONES",title:"Pagos",description:"Pasarelas de cobro online conectadas al motor y a la caja del hotel."},
@@ -22,7 +22,7 @@ export default function IntegrationsWorkspace({propertyId,property,section="apps
   if(section==="messages")return <AgentDesk key={propertyId} {...{propertyId,property,onNavigate}}/>
   if(section==="api")return <section className={s.catalogPage}><header className={s.catalogHeader}><div><small>{meta.eyebrow}</small><h1>{meta.title}</h1><p>{meta.description}</p></div><span className={s.connectedCount}>API v1</span></header>{apiAllowed===null?<div className={s.paymentCard}><h2>Validando acceso</h2></div>:apiAllowed?<ApiAccessPanel propertyId={propertyId}/>:<div className={s.paymentGrid}><article className={s.paymentCard}><div className={s.cardHead}><span className={s.appMark}>API</span><span className={s.statusChip}>Sólo lectura</span></div><h2>Acceso restringido</h2><span className={s.category}>Permisos</span><p>Un Propietario o Gerencia puede habilitar esta acción desde Configuración → Roles y permisos.</p></article></div>}</section>
   return <section className={s.catalogPage}>
-    <header className={s.catalogHeader}><div><small>{meta.eyebrow}</small><h1>{meta.title}</h1><p>{meta.description}</p></div><span className={s.connectedCount}>{section==="payments"&&payment?.status==="connected"?"1 conectado":section==="apps"?"Incluido en Starter":"Configuración simple"}</span></header>
+    {section==="apps"?<p className={s.catalogHint}>{meta.description}</p>:<header className={s.catalogHeader}><div><small>{meta.eyebrow}</small><h1>{meta.title}</h1><p>{meta.description}</p></div>{payment?.status==="connected"&&<span className={s.connectedCount}>1 conectado</span>}</header>}
     {section==="apps"?<Directory modules={modules} views={allowedViews} onNavigate={onNavigate} fiscal={<ArcaConnectionPanel propertyId={propertyId}/>}/>:<PaymentsPanel payment={payment} loading={loading} onNavigate={onNavigate}/>}
   </section>
 }

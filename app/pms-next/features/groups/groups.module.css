@@ -72,3 +72,6 @@
  .review .actions button{flex:1 1 auto}
 }
 @media(max-width:700px){.desk{padding:12px}}
+.desk .top .actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:min(100%,440px)}
+.desk .top .actions select{width:100%;min-width:0}
+@container (max-width:335px){.desk .top .actions{grid-template-columns:minmax(0,1fr)}}

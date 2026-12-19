@@ -8,6 +8,7 @@
 .desk label{display:grid;gap:6px;font-size:13px;flex:1;min-width:min(150px,100%)}
 .desk input,.desk select,.desk button{background:var(--panelSolid);color:inherit;border:1px solid var(--line);min-width:0;max-width:100%;border-radius:10px;font:inherit;padding:10px;min-height:40px}
 .desk button{cursor:pointer;font-weight:600}
-.desk form button,.desk button[aria-pressed=true]{background:#4748bb;color:white}
+.desk form button,.desk button[aria-pressed=true]{background:#ffcf71;color:#142338;border-color:#d69e42}
+.desk button:enabled:hover{border-color:#b98a3a}
 .desk button:disabled{opacity:.56;cursor:wait}
 .desk strong{color:var(--warning,#bc670e)}

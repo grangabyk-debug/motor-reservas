@@ -6,3 +6,4 @@
 .integrationCard button:not(:disabled):hover,.paymentCard button:not(:disabled):hover,.apiHero button:not(:disabled):hover{background:#f6c161}
 .paymentGrid{grid-template-columns:minmax(0,520px)}
 @media(max-width:720px){.catalogPage{padding:14px}.paymentGrid{grid-template-columns:minmax(0,1fr)}}
+.catalogHint{font-size:14px;margin:0;color:var(--muted);line-height:1.5}

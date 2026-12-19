@@ -1,0 +1,7 @@
+.trigger{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer;border:1px solid var(--line);color:var(--text);background:var(--panelSolid);padding:6px}
+.trigger[aria-expanded=true],.trigger:hover{background:color-mix(in srgb,#ffcf71 20%,var(--panelSolid));border-color:#bf903f}
+.panel[popover]{position:fixed;inset:auto;margin:0;padding:6px;box-sizing:border-box;max-width:calc(100vw - 16px);width:215px;max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;background:var(--panelSolid);color:var(--text);border:1px solid var(--lineStrong);border-radius:12px;box-shadow:0 12px 32px #10223626}
+.panel[popover]:popover-open{display:grid;gap:2px}
+.panel[popover]:popover-open>button{display:flex;align-items:center;justify-content:flex-start;min-height:38px!important;width:100%;text-align:left;padding:8px 10px!important;font:500 14px/1.35 Inter,system-ui,sans-serif!important;color:var(--text);background:transparent;border:1px solid transparent;border-radius:7px;cursor:pointer;white-space:normal}
+.panel[popover]:popover-open>button:is(:hover,:focus-visible){background:var(--bg2);border-color:var(--line)}
+@media(pointer:coarse){.trigger,.panel[popover]:popover-open>button{min-height:44px!important;min-width:44px}}

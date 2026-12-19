@@ -184,15 +184,15 @@ export default function OperationsWorkspace({ propertyId, onNavigate, allowedVie
     {focused ? <div className={s.goodState} style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><span>{focusRequestId ? "Mostrando la petición exacta vinculada al origen." : `Mostrando peticiones de la reserva ${focusReservationId}.`}</span><button type="button" className={s.tableAction} onClick={clearFocus}>Ver todas</button></div> : null}
 
     <div className={s.overview}>
-      <article data-tone="red"><span>Urgentes</span><b>{stats.urgent}</b><small>atención inmediata</small></article>
-      <article data-tone="orange"><span>Alta prioridad</span><b>{stats.high}</b><small>resolver pronto</small></article>
-      <article data-tone="yellow"><span>Pendientes</span><b>{stats.pending}</b><small>todavía sin cerrar</small></article>
-      <article data-tone="green"><span>En proceso</span><b>{stats.progress}</b><small>ya tomadas</small></article>
+      <article data-empty={stats.urgent===0} data-tone="red"><span>Urgentes</span><b>{stats.urgent}</b><small>atención inmediata</small></article>
+      <article data-empty={stats.high===0} data-tone="orange"><span>Alta prioridad</span><b>{stats.high}</b><small>resolver pronto</small></article>
+      <article data-empty={stats.pending===0} data-tone="yellow"><span>Pendientes</span><b>{stats.pending}</b><small>todavía sin cerrar</small></article>
+      <article data-empty={stats.progress===0} data-tone="green"><span>En proceso</span><b>{stats.progress}</b><small>ya tomadas</small></article>
     </div>
 
-    <section className={s.attention}>
-      <header><div><h2>{active.length ? `${active.length} pendientes activos` : "Todo al día"}</h2></div></header>
-      {active.length ? <div className={s.alertGrid}>{active.slice(0, 8).map((item) => {
+    {active.length>0&&<section className={s.attention}>
+      <header><div><h2>{active.length===1?"1 pendiente activo":active.length+" pendientes activos"}</h2></div></header>
+      <div className={s.alertGrid}>{active.slice(0, 8).map((item) => {
         const room = data.roomById.get(Number(item.room_id))
         const reservation = data.reservationById.get(Number(item.reservation_id))
         return <article id={requestsMode ? `guest-request-${item.id}` : undefined} key={`${item._kind}-${item.id}`} data-priority={priorityTone(item.priority)} style={focusRequestId && String(item.id) === focusRequestId ? { outline: "2px solid var(--accent)", outlineOffset: 2 } : undefined}>
@@ -201,8 +201,8 @@ export default function OperationsWorkspace({ propertyId, onNavigate, allowedVie
           <div className={s.alertMeta}><b>{room ? `Hab. ${room.nombre}` : "General"}</b>{reservation ? <span>{reservation.nombre_huesped} · {reservation.numero_reserva || reservation.id}</span> : null}<span>{fmtDate(item.due_at)}</span></div>
           <div className={s.cardActions}><button type="button" onClick={() => quickItem(item)}>{item.status === "in_progress" ? "✓ Marcar resuelta" : "▶ Tomar ahora"}</button><button type="button" onClick={() => openTimeline(item)}>Historial</button>{reservation && allowed.has("reservations") ? <button type="button" onClick={() => openReservation(item)}>Reserva</button> : null}{room && allowed.has("housekeeping") ? <button type="button" onClick={() => openRoom(item)}>Habitación</button> : null}</div>
         </article>
-      })}</div> : <div className={s.goodState}>✓ No hay alertas activas en {requestsMode ? "Peticiones" : "Mantenimiento"}.</div>}
-    </section>
+      })}</div>
+    </section>}
 
     <div className={s.toolbar}>
       <div className={s.segment}><button className={view === "active" ? s.active : ""} onClick={() => setView("active")}>Activas</button><button className={view === "resolved" ? s.active : ""} onClick={() => setView("resolved")}>Resueltas</button><button className={view === "all" ? s.active : ""} onClick={() => setView("all")}>Todas</button></div>

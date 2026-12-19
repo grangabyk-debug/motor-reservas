@@ -56,6 +56,10 @@ const HOUSEKEEPING_COLUMNS=[
 const RESERVATION_TOTALS=[{key:"pax",label:"Pasajeros",value:rows=>rows.reduce((sum,row)=>sum+(Number(row.pax)||0),0)},{key:"rooms",label:"Habitaciones",value:rows=>rows.reduce((sum,row)=>sum+(Number(row.roomCount)||0),0)},{key:"rows",label:"Reservas",value:rows=>rows.length}]
 const HOUSEKEEPING_TOTALS=[{key:"rooms",label:"Habitaciones",value:rows=>rows.length},{key:"tasks",label:"Tareas",value:rows=>rows.filter(row=>row.task&&row.task!=="—").length}]
 
+function people(rows){
+ const n=rows.reduce((sum,row)=>sum+row.pax,0)
+ return n===1?"1 persona":n+" personas"
+}
 export default function ReceptionReportsWorkspace({propertyId,property,canOpenReports,timeZone}){
   const latest=useRef(0)
   const[mealError,setMealError]=useState(""),[services,setServices]=useState([]),[source,setSource]=useState("")
@@ -133,15 +137,15 @@ export default function ReceptionReportsWorkspace({propertyId,property,canOpenRe
   const housekeepingRows=useMemo(()=>housekeeping.map(row=>({id:`room-${row.id}`,room:row.nombre,type:row.tipo||"—",roomStatus:row.estado||"—",operation:row.operation,task:row.task?.task_type?.replaceAll("_"," ")||"—",taskStatus:row.task?.status||"—",responsible:row.responsible,note:row.task?.notes||""})),[housekeeping])
   const breakfastPax=breakfastRows.reduce((sum,row)=>sum+Number(row.pax||0),0),breakfastReview=breakfastCount(breakfastRows,"review")
   const definitions=[
-    {key:"arrivals",title:"Llegadas / check-in",subtitle:"Quién llega, a qué habitación y a qué hora.",columns:ARRIVAL_COLUMNS,rows:arrivalRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${arrivalRows.length} ${arrivalRows.length===1?"reserva":"reservas"} · ${arrivalRows.reduce((sum,row)=>sum+row.pax,0)} pax`,fileName:`informe-llegadas-${day}`},
-    {key:"departures",title:"Salidas / check-out",subtitle:"Salidas previstas y horario estimado.",columns:DEPARTURE_COLUMNS,rows:departureRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${departureRows.length} ${departureRows.length===1?"reserva":"reservas"} · ${departureRows.reduce((sum,row)=>sum+row.pax,0)} pax`,fileName:`informe-salidas-${day}`},
+    {key:"arrivals",title:"Llegadas / check-in",subtitle:"Quién llega, a qué habitación y a qué hora.",columns:ARRIVAL_COLUMNS,rows:arrivalRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${arrivalRows.length} ${arrivalRows.length===1?"reserva":"reservas"} · ${people(arrivalRows)}`,fileName:`informe-llegadas-${day}`},
+    {key:"departures",title:"Salidas / check-out",subtitle:"Salidas previstas y horario estimado.",columns:DEPARTURE_COLUMNS,rows:departureRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${departureRows.length} ${departureRows.length===1?"reserva":"reservas"} · ${people(departureRows)}`,fileName:`informe-salidas-${day}`},
     {key:"breakfasts",title:"Desayunos",subtitle:"Porciones incluidas en la noche anterior y extras para la fecha elegida.",columns:BREAKFAST_COLUMNS,rows:breakfastRows,totals:breakfastTotals,defaultTotals:["pax","extra","review"],summary:mealError?"Sin verificar":`${breakfastPax} ${breakfastPax===1?"desayuno":"desayunos"} · ${breakfastReview} por revisar`,fileName:`informe-desayunos-${day}`},
     {key:"housekeeping",title:"Housekeeping",subtitle:"Estado de habitaciones, rotación y tareas del día.",columns:HOUSEKEEPING_COLUMNS,rows:housekeepingRows,totals:HOUSEKEEPING_TOTALS,defaultTotals:["rooms","tasks"],summary:`${housekeepingRows.length} ${housekeepingRows.length===1?"habitación":"habitaciones"} · ${tasks.length} ${tasks.length===1?"tarea":"tareas"}`,fileName:`informe-housekeeping-${day}`},
   ]
   const selected=definitions.find(item=>item.key===activeReport)
 
   return <section className={`${s.page} ${selected?s.detailPage:""}`}>
-    <header data-compact-controls data-hl-bar className={`${s.header} ${selected?s.detailHeader:""}`}>{selected?<button type="button" data-pms-back onClick={()=>setActiveReport("")}>← Volver a informes</button>:<strong>Informes de recepción</strong>}<div className={s.actions}><input aria-label="Fecha del informe" type="date" value={day} onChange={event=>setDay(event.target.value)}/><button type="button" onClick={load}>Actualizar</button>{!selected&&<ShiftTools key={propertyId+zone+property?.role} pid={propertyId} hotel={property?.name} role={property?.role} zone={zone} canOpenReports={canOpenReports}/>}</div></header>
+    <header data-compact-controls data-hl-bar className={`${s.header} ${selected?s.detailHeader:""}`}>{selected?<button type="button" data-pms-back onClick={()=>setActiveReport("")}>← Volver a informes</button>:<strong>Operación del día</strong>}<div className={s.actions}><input aria-label="Fecha del informe" type="date" value={day} onChange={event=>setDay(event.target.value)}/><button type="button" onClick={load}>Actualizar</button>{!selected&&<ShiftTools key={propertyId+zone+property?.role} pid={propertyId} hotel={property?.name} role={property?.role} zone={zone} canOpenReports={canOpenReports}/>}</div></header>
     {error?<div className={s.notice}>{error}</div>:null}{loading?<div className={s.notice}>Actualizando informes…</div>:null}
     {mealError&&(!selected||selected.key==="breakfasts")&&<p role="alert" className={s.notice}>{mealError}</p>}
     {source!==propertyId+":"+day||(mealError&&selected?.key==="breakfasts")?null:!selected?<div className={s.reportList}>{definitions.map(item=><button type="button" className={s.reportCard} key={item.key} onClick={()=>setActiveReport(item.key)}>

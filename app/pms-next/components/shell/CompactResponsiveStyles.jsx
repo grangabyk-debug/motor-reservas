@@ -1,5 +1,6 @@
 export default function CompactResponsiveStyles(){
   return <style>{`
+    body:has([data-theme][data-sidebar]){margin:0}
     /* HL compact navigation repair: preserve the icon-only children hidden by legacy last-child rules. */
     [data-theme][data-sidebar]>aside [class*="navItemCompact"]{
       display:flex!important;align-items:center!important;justify-content:center!important;
@@ -17,8 +18,8 @@ export default function CompactResponsiveStyles(){
     [data-theme][data-sidebar]>aside [class*="brandBlockCompact"] [class*="brandButton"]>span{
       display:grid!important;place-items:center!important;width:36px;height:36px;flex:none;
     }
-    [data-theme][data-sidebar]>aside [class*="navScroll"]{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none!important;-ms-overflow-style:none}
-    [data-theme][data-sidebar]>aside [class*="navScroll"]::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+    [data-theme][data-sidebar]>aside [class*="navScroll"]{min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin!important;scrollbar-color:#71839b transparent}
+    [data-theme][data-sidebar]>aside [class*="navScroll"]::-webkit-scrollbar{width:4px!important;height:0!important}
     [data-theme][data-sidebar]>aside [class*="brandBlockCompact"]{flex-shrink:0}
     [data-theme][data-sidebar]>aside [class*="sidebarFooterCompact"]{flex-shrink:0}
     /* Distribute the actual available nav height across visible, permitted items.
@@ -27,7 +28,7 @@ export default function CompactResponsiveStyles(){
       flex:1 1 0%;min-height:0;container-type:size;
       display:flex;flex-direction:column;justify-content:flex-start;
       padding:5px 9px 6px!important;--nav-label-space:0px;
-      --nav-row:clamp(30px,calc((100cqh - (var(--nav-items) - var(--nav-groups))*2px - (var(--nav-groups) - 1)*8px - var(--nav-label-space))/var(--nav-items)),44px);
+      --nav-row:clamp(27px,calc((100cqh - (var(--nav-items) - var(--nav-groups))*2px - (var(--nav-groups) - 1)*8px - var(--nav-label-space))/var(--nav-items)),44px);
     }
     [data-theme][data-sidebar="expanded"]>aside>nav[data-adaptive-nav]{
       --nav-label-space:calc(var(--nav-groups)*18px);
@@ -64,6 +65,16 @@ export default function CompactResponsiveStyles(){
       [data-theme][data-sidebar="expanded"]>aside [class*="brandBlock"]{padding:8px 10px!important;flex-shrink:0}
       [data-theme][data-sidebar="expanded"]>aside [class*="propertyCard"]{margin-top:6px!important;padding:5px!important;gap:4px!important}
       [data-theme][data-sidebar="expanded"]>aside [class*="platformReturn"]{margin-top:5px!important;padding:6px 8px!important;min-height:30px!important}
+    }
+    [data-theme][data-sidebar] main button[data-save-state="clean"]:disabled{
+      color:var(--muted)!important;background:var(--bg2)!important;border:1px solid var(--line)!important;opacity:1!important;box-shadow:none!important;cursor:default
+    }
+    @media(min-width:901px) and (max-width:1150px){
+      [data-theme][data-sidebar]>main>header{grid-template-columns:minmax(0,1fr) minmax(110px,25%) auto!important;gap:8px;padding-block:5px}
+      [data-theme][data-sidebar]>main>header [class*="topbarTitle"] small{display:none!important}
+      [data-theme][data-sidebar]>main>header [class*="topbarTitle"] b{line-height:1.16;white-space:normal;overflow-wrap:anywhere;min-width:0}
+      [data-theme][data-sidebar="expanded"]>main>header [class*="topbarActions"]>time{display:none!important}
+      [data-theme][data-sidebar]>main>header [class*="globalSearch"] kbd{display:none}
     }
     @media(min-width:641px) and (max-width:900px){
       [data-theme][data-sidebar]>main>header{grid-template-columns:minmax(0,1fr) 40px auto!important;padding-inline:10px;gap:7px}

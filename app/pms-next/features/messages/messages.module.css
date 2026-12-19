@@ -59,3 +59,7 @@ button.row:hover{border-color:var(--accent)}
 .agent input[type=checkbox]{width:auto;accent-color:var(--accent);margin:0 5px 0 0}
 .agent label{font-size:13px;font-weight:600}
 .agent input,.agent textarea{margin-top:5px;font-weight:400}
+.page .threads .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:6px}
+.page .threads .filters select{width:100%;min-height:38px;box-sizing:border-box}
+.page .threads .primary{background:#ffcf71!important;color:#142338!important;border:1px solid #d69e42;border-radius:9px;min-height:40px;box-shadow:none}
+.page .threads .primary:hover{background:#ffda90!important}

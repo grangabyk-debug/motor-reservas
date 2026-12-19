@@ -74,3 +74,39 @@
 @media(forced-colors:active){
  .tabs>button[data-movement][aria-pressed="true"]{text-decoration:underline;text-underline-offset:3px}
 }
+.desk .activity{container:reception / inline-size;min-width:0}
+.desk .activity .tabs[data-hl-tabs]{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:5px;width:100%;min-width:0;box-sizing:border-box}
+.desk .activity .tabs[data-hl-tabs]>button{width:100%;min-width:0!important;flex-direction:column;gap:3px!important;white-space:normal!important;padding:6px 8px!important}
+.desk .activity .tabs>button>span:last-child{white-space:normal;line-height:1.25;overflow-wrap:anywhere;min-width:0}
+.desk .quick>button{display:inline-grid;place-items:center;width:35px;min-height:35px!important;padding:4px!important;border-radius:8px}
+.desk .quick>button:hover{background:var(--bg2);border-color:var(--line)}
+@container reception (max-width:870px){
+ .desk .activity .tabs[data-hl-tabs]{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .desk .activity .tabs[data-hl-tabs]>button{min-height:54px}
+}
+@container reception (max-width:485px){
+ .desk .activity .tabs[data-hl-tabs]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tabs .movementIcon{display:none}
+ .activityFooter{flex-wrap:wrap}
+}
+@media(pointer:coarse){.desk .quick>button{width:44px;min-height:44px!important}}
+.desk .scroll:not(:has(tbody tr)) table{display:none}
+@container (max-width:395px){
+ .desk .dateControls{display:grid;grid-template-columns:36px 36px minmax(0,1fr) 36px auto;gap:4px;width:100%}
+ .desk .dateControls button,.desk .dateControls input{min-width:0!important;width:100%;padding-inline:4px!important;min-height:40px}
+}
+@container reception (max-width:660px){
+ .desk .scroll table,.desk .scroll thead,.desk .scroll tbody{display:block;min-width:0;width:100%}
+ .desk .scroll tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+ .desk .scroll thead th:nth-child(n+3){display:none}
+ .desk .scroll tbody tr{gap:6px;padding:12px 2px;border-bottom:1px solid var(--line)}
+ .desk .scroll tbody :is(td,th){min-width:0;padding:0;border-bottom:none;overflow-wrap:anywhere;white-space:normal}
+ .desk .scroll tbody th,.desk .scroll tbody td:nth-child(3){grid-column:1/-1}
+ .desk .scroll :is(.guestLink,.roomLink){max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+ .desk .scroll .quick{gap:2px}
+ .desk .scroll .quick>button{flex-shrink:0}
+}
+@container reception (max-width:310px){
+ .desk .scroll tbody tr{grid-template-columns:minmax(0,1fr) auto}
+ .desk .scroll tbody td:nth-child(-n+2){grid-column:1/-1}
+}

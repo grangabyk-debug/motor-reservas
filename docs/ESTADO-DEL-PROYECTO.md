@@ -553,3 +553,7 @@ Para revertir la interfaz, recuperar el despliegue de staging de e1adf29. Conser
 Copia de turno, avisos locales voluntarios, navegación móvil por secciones y ajustes de lectura en reservas, informes y configuración. Sin cambios de esquema ni alta de proveedores. Se verificaron modelos con datos sintéticos y un PDF de cuatro páginas con 66 habitaciones ficticias. La cobertura visual en los componentes móviles no sustituye las pruebas de notificación en dispositivos físicos.
 
 Reversión de la interfaz disponible en el despliegue b9b0563 de staging. Al revertir, finalizar los avisos activos desde cada dispositivo o esperar su vencimiento. El proceso de avisos no recibe eventos desde un servidor.
+
+## 19/12/2026 · QA visual de Starter en staging
+
+Se revisaron las 28 vistas del plan en Opera sobre aecb008. Se ajustaron los controles de recepción y limpieza, la navegación en pantallas bajas, los estados vacíos y la jerarquía visual. El [registro de QA](pms-next/qa-starter-lote4.md) detalla el alcance y las pruebas pendientes. Se puede volver a aecb008 en staging para revertir solo este ajuste visual. Sin cambios de esquema, credenciales ni servicios.

@@ -124,7 +124,7 @@ export default function MessagesWorkspace({focus,modules={},role,active=true,pro
       <header className={s.threadHead}><h2>Mensajes</h2><button type="button" className={s.iconButton} aria-label="Actualizar mensajes" onClick={()=>data.load()}>↻</button></header>
       <button className={s.primary} onClick={()=>{setSelectedId("");setReview(null);setStarting(true)}}>{allowedViews.includes("reservations")?"＋ Iniciar conversación":"Próximos mensajes"}</button>
       {manage&&<button className={s.action} style={{marginLeft:12}} onClick={()=>onNavigate("integrationmessages")}>✦ OlivIA Pro · Canales y flujos</button>}
-      <label className={s.threadSearch}>⌕<input value={query} onChange={e=>{setQuery(e.target.value);setSelectedId("")}} placeholder="Buscar conversación"/></label>
+      <label className={s.threadSearch}><span aria-hidden="true">⌕</span><input aria-label="Buscar conversación" value={query} onChange={e=>{setQuery(e.target.value);setSelectedId("")}} placeholder="Buscar conversación"/></label>
       <div className={s.filters}>
         <select aria-label="Bandeja" value={filter} onChange={e=>changeMailbox(e.target.value)}>
           {[["open","Abiertas"],["unread","Sin leer"],["archived","Archivo"],["trash","Papelera"],["all","Todas"]].map(([key,label])=><option key={key} value={key}>{label} ({data.conversations.filter(t=>matchesThread(t,key,channelFilter,query)).length})</option>)}

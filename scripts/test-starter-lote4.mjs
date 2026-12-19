@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
 import vm from "node:vm"
+import {menuPosition} from "../app/pms-next/components/system/menuPosition.mjs"
 import {loadCopy,snapshot,assignedOn} from "../app/pms-next/features/reports/shiftCopy.mjs"
 import {packPdf} from "../app/pms-next/features/reports/shiftPdf.mjs"
 import {localDay} from "../app/pms-next/features/reports/reportCenterModel.mjs"
@@ -100,4 +101,19 @@ test("El menú conserva los destinos del Starter y respeta los roles de acceso l
   for(const g of publicMenuGroups(allowed))for(const item of g.items)assert.ok(allowed.includes(menuDestination(item.id,allowed)))
  }
  assert.equal(menuDestination("reports",["receptionreports"]),"receptionreports")
+})
+
+test("El menú de acciones se abre hacia arriba si el botón está en la última fila",()=>{
+ assert.deepEqual(menuPosition({right:985,top:592,bottom:628},215,224,1024,645),{left:770,top:362})
+ assert.deepEqual(menuPosition({right:985,top:90,bottom:126},215,224,1024,645),{left:770,top:132})
+})
+test("El menú conserva los márgenes incluso en un teléfono en horizontal",()=>{
+ for(const [w,h] of [[320,640],[390,844],[640,320],[480,230],[1024,645],[1314,645]]){
+  const height=Math.min(250,h-16)
+  for(const right of [38,w/2,w])for(const top of [0,h/2,h-36]){
+   const point=menuPosition({right,top,bottom:top+36},215,height,w,h)
+   assert.ok(point.left>=8&&point.left+215<=w-8)
+   assert.ok(point.top>=8&&point.top+height<=h-8)
+  }
+ }
 })
