@@ -1,69 +1,102 @@
 "use client"
-import {useEffect,useState} from "react"
+import {useEffect,useRef,useState} from "react"
 import {supabase} from "../../../../lib/supabase"
-import s from "./messages.module.css"
+import {usePendingChanges,confirmDiscardAsync} from "../../core/SaveChanges"
+import {confirmPms} from "../../core/pmsConfirm"
+import {initial,answerFor,issue,modes,approved} from "./agentStudio.mjs"
+import {Choices,Identity,Flows,Channels} from "./AgentControls"
+import Knowledge from "./AgentKnowledge"
+import s from "./agentStudio.module.css"
 
-async function request(pid,op,cfg=null,mid=null){
- const {data,error}=await supabase.rpc("hl_agent_manage",{pid,op,cfg,mid})
- if(error)throw Error(error.code==="P0001"?error.message:"No se pudo consultar OlivIA. Volvé a intentar.")
+async function request(pid,op,arg={}){
+ const {data,error}=await supabase.rpc("hl_agent_studio",{pid,op,arg})
+ if(error||!data)throw error||Error()
  return data
 }
-export function AgentSuggestion({propertyId,messageId,onUse,disabled}){
+export function AgentSuggestion({propertyId,messageId,text,onUse,disabled}){
  const [result,set]=useState(null)
  useEffect(()=>{
    let live=true
    set(null)
-   if(messageId)request(propertyId,"result",null,messageId).then(r=>{if(live)set({...r,id:messageId})}).catch(()=>{if(live)set({id:messageId,error:true})})
+   if(messageId)request(propertyId,"result",{message:messageId}).then(r=>{
+     const hit=r.name?r:text&&r.faqs?answerFor(r.faqs,text,r.tone):null
+     if(live&&hit)set({...hit,id:messageId})
+   }).catch(()=>{if(live)set({id:messageId,error:true})})
    return()=>{live=false}
- },[propertyId,messageId])
+ },[propertyId,messageId,text])
  if(!result||result.id!==messageId)return null
- if(result.error)return <small>No se pudo consultar la sugerencia del flujo.</small>
+ if(result.error)return <small>No se pudo consultar la sugerencia del agente.</small>
  if(!result.name)return null
- return <div className={s.preview}><b>{result.name} · {result.outcome==="auto"?"Respuesta automática en el portal":"Sugerencia sin enviar"}</b>
+ return <div className={s.suggestion}><b>{result.name} · {result.outcome==="auto"?"Respuesta automática en el portal":"Sugerencia sin enviar"}</b>
  {result.ticket&&<p>Ticket de mantenimiento vinculado</p>}
  {result.suggestion&&<><p>{result.suggestion}</p><button type="button" disabled={disabled} onClick={()=>{onUse(result.suggestion);set(null)}}>Revisar respuesta</button></>}</div>
 }
-
-export default function AgentDesk({propertyId,modules,onClose}){
- const [config,set]=useState(null),[busy,lock]=useState(false),[sample,write]=useState(""),[preview,show]=useState(null),[notice,tell]=useState(""),[query,search]=useState("")
- useEffect(()=>{let live=true;request(propertyId,"load").then(r=>{if(live)set(r)}).catch(e=>{if(live)tell(e.message)});return()=>{live=false}},[propertyId])
- function update(patch){set({...config,...patch});show(null);tell("")}
- function patch(i,change){update({rules:config.rules.map((r,j)=>j===i?{...r,...change}:r)})}
- async function run(op){
-   if(busy)return
-   if(op==="save"&&config.mode!=="off"&&(config.mode==="auto"||config.rules.some(r=>r.enabled&&r.ticket))&&!window.confirm("Los próximos mensajes coincidentes podrán generar tickets o respuestas según las opciones elegidas. ¿Guardar y activar?"))return
-   lock(true);tell("");show(null)
-   try{
-    const data=await request(propertyId,op,{mode:config.mode,sample:op==="preview"?sample:"",rules:config.rules.map(r=>({...r,terms:r.terms.map(t=>t.trim()).filter(Boolean)}))})
-    if(op==="save"){set(data);tell("Configuración guardada para este hotel.")}else show(data)
-   }catch(e){tell(e.message)}finally{lock(false)}
+const pages={agent:"Agente",flows:"Flujos de trabajo",channels:"Canales",knowledge:"Fuentes de conocimiento"}
+const errors={"42501":"No tenés acceso a la administración de OlivIA Pro.","P0002":"Hay cambios en otra sesión. Recargá la configuración antes de continuar.","22023":"Revisá el formato de la configuración y el tamaño de las fuentes."}
+export default function AgentDesk({propertyId,property,onNavigate}){
+ const [state,load]=useState(null),[tab,show]=useState("agent"),[d,edit]=useState(null),[base,keep]=useState(null),[busy,lock]=useState(false)
+ const [generate,offer]=useState(false),[error,fail]=useState(""),[notice,tell]=useState(""),[version,refresh]=useState(0)
+ const hotel=property?.name||"nuestro hotel",pending=useRef(false)
+ const dirty=!!d&&JSON.stringify(d)!==JSON.stringify(base)
+ usePendingChanges("integrationmessages",dirty,()=>edit(base))
+ function patch(v){edit(old=>({...old,...v}));tell("");fail("")}
+ function receive(out){
+   const next=initial(out,hotel)
+   load(out);edit(next);keep(next)
  }
- return <section className={s.desk}>
- <div className={s.tabs}><button onClick={onClose}>← Conversaciones</button><strong style={{padding:12}}>OlivIA · Flujos</strong></div>
- <p role="status">{notice}</p>
- {config&&<fieldset className={s.agent} disabled={busy}>
- <legend>Canales del hotel</legend>
- <label>Portal del huésped <select value={config.mode} onChange={e=>update({mode:e.target.value})}>
- <option value="off">Apagado</option><option value="suggest">Sugerir respuesta</option>
- <option disabled={!modules.ai} value="auto">Automático</option></select></label>
- <p>Solo el portal admite respuestas. Se aplica el primer flujo activo cuya frase aparezca en el mensaje. En automático se publica la respuesta configurada como máximo una vez cada cinco minutos por conversación. Las siguientes quedan para revisar.</p>
- <div className={s.tools}><b>Flujos de trabajo</b><button className={s.action} disabled={config.rules.length>=20} onClick={()=>{search("");update({rules:[...config.rules,{name:"",terms:[""],enabled:false,ticket:false,reply:"",priority:"normal"}]})}}>＋ Nuevo flujo</button></div>
- <input type="search" placeholder="Buscar flujo" aria-label="Buscar flujo" value={query} onChange={e=>search(e.target.value)}/>
- {config.rules.map((r,i)=>r.name.toLowerCase().includes(query.toLowerCase())&&<article className={s.row} key={i}>
- <label><input type="checkbox" checked={r.enabled} onChange={e=>patch(i,{enabled:e.target.checked})}/> Activo · {i+1}</label>
- <label>Nombre<input value={r.name} maxLength={80} onChange={e=>patch(i,{name:e.target.value})}/></label>
- <label>Frases separadas por comas<input placeholder="aire acondicionado, no enfría" value={r.terms.join(",")} onChange={e=>patch(i,{terms:e.target.value.split(",")})}/></label>
- <label>Respuesta del hotel<textarea rows={3} maxLength={1500} value={r.reply} onChange={e=>patch(i,{reply:e.target.value})}/></label>
- {((modules.maintenance&&modules.ai)||r.ticket)&&<label><input type="checkbox" checked={r.ticket} onChange={e=>patch(i,{ticket:e.target.checked})}/> Crear ticket incluso en modo sugerencia</label>}
- {r.ticket&&<label>Prioridad <select value={r.priority} onChange={e=>patch(i,{priority:e.target.value})}><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></label>}
- <div className={s.tools}>{i>0&&<button className={s.action} onClick={()=>{const rules=[...config.rules];rules.splice(i-1,0,...rules.splice(i,1));update({rules})}}>Subir prioridad</button>}
- <button className={s.action} onClick={()=>update({rules:config.rules.filter((_,j)=>i!==j)})}>Quitar flujo</button></div>
- </article>)}
- <h3>Simulador · Sin envíos ni tickets</h3>
- <textarea aria-label="Consulta de prueba" rows={2} maxLength={2000} placeholder="Probá una consulta sin datos personales" value={sample} onChange={e=>{write(e.target.value);show(null)}}/>
- <button className={s.action} disabled={!sample.trim()} onClick={()=>run("preview")}>Probar coincidencia</button>
- {preview&&<article className={s.row}><b>{preview.name||"Ningún flujo coincide"}</b>{preview.reply}{preview.ticket&&<small>Acción prevista · Mantenimiento · {preview.priority}</small>}</article>}
- <button className={s.primary} onClick={()=>run("save")}>Guardar configuración</button>
- </fieldset>}
+ function problem(e){
+   if(e.code==="42501"){load(null);keep(null);edit(null)}
+   fail(errors[e.code]||(e.code==="P0001"?e.message:"No se pudo confirmar la operación. Recargá la configuración para verificarla."))
+ }
+ useEffect(()=>{
+   let live=true
+   lock(true);tell("");fail("")
+   request(propertyId,"load").then(out=>{if(live)receive(out)}).catch(e=>{if(live)problem(e)}).finally(()=>{if(live)lock(false)})
+   return()=>{live=false}
+ },[propertyId,version])
+ async function reload(){if(!busy&&await confirmDiscardAsync(dirty))refresh(v=>v+1)}
+ const mode=d?.channels.portal
+ const mayApply=state&&mode!=="off"&&((mode==="auto"&&!state.mayAuto)||(!state.mayTicket&&d.rules.some(r=>r.enabled&&r.ticket)))?false:true
+ async function run(op){
+   if(busy||pending.current||!state)return
+   if(issue(d)){fail(issue(d));return}
+   if(op==="apply"){
+     if(dirty||!mayApply||state.outdated||!state.revision||state.applied===state.revision)return
+     const count=d.rules.filter(r=>r.enabled).length
+     const message=mode==="off"?"El agente dejará de intervenir en el portal.":("Modo "+modes[mode]+". "+count+" flujos activos y "+approved(d).length+" respuestas para revisión. "+
+       (mode==="auto"?"Los flujos podrán responder automáticamente. ":"")+
+       (d.rules.some(r=>r.enabled&&r.ticket)?"Podrán crearse tickets de mantenimiento, incluso en modo sugerencia.":""))
+     if(!await confirmPms(message,{title:"¿Aplicar al portal del huésped?",accept:"Aplicar al portal",danger:mode!=="off"}))return
+   }
+   if(state.outdated&&!await confirmPms("Se conservarán las fuentes y el perfil. Los flujos y el modo de este borrador se reemplazarán por los actuales del portal.",{title:"¿Actualizar el borrador?",accept:"Actualizar",danger:true}))return
+   pending.current=true;lock(true);fail("");tell("")
+   try{
+     const out=await request(propertyId,op,{portalAt:state.portalAt,revision:state.revision,...(op==="save"?{draft:d,rebase:state.outdated}:{confirmed:true})})
+     receive(out)
+     tell(op==="save"?"Borrador guardado. El portal sigue sin cambios.":"Configuración aplicada al portal del huésped.")
+   }catch(e){problem(e)}finally{pending.current=false;lock(false)}
+ }
+ const shared={d,patch,state,hotel,generate,prepare:()=>{offer(true);show("knowledge")}}
+ return <section className={s.studio} aria-label="OlivIA Pro" aria-busy={busy}>
+   <header className={s.head}>
+     <h2>OlivIA <span>Pro</span></h2>
+     {state&&<Choices label="Configuración del agente" items={pages} value={tab} set={k=>{offer(false);show(k);tell("")}}/>}
+     <button type="button" disabled={busy} onClick={()=>onNavigate("messages")}>Conversaciones →</button>
+   </header>
+   {error&&<div role="alert" className={s.between}>{error}<button disabled={busy} onClick={reload}>Recargar configuración</button></div>}
+   {!state?busy&&<div className={s.empty}>Cargando agente…</div>:<>
+     <fieldset className={s.panel} disabled={busy}>
+       {tab==="agent"?<Identity {...shared}/>:tab==="flows"?<Flows {...shared}/>:tab==="channels"?<Channels {...shared}/>:<Knowledge {...shared}/>}
+     </fieldset>
+     <footer className={s.footer}>
+       <div role="status"><b>Portal · {modes[state.mode]}</b><small>{notice||(state.outdated?"El portal cambió. Actualizá el borrador.":dirty?"Cambios sin guardar":state.revision&&state.applied!==state.revision?"Borrador sin aplicar":"Sin cambios pendientes")}</small>
+       {!mayApply&&<small>Los permisos actuales solo admiten simular esta automatización.</small>}</div>
+       <div className={s.row}>
+        {dirty&&<button disabled={busy} onClick={async()=>{if(await confirmDiscardAsync(true)){edit(base);tell("");fail("")}}}>Descartar</button>}
+        <button className={s.primary} disabled={busy||(!dirty&&!state.outdated)} onClick={()=>run("save")}>{state.outdated?"Actualizar borrador":"Guardar borrador"}</button>
+        <button disabled={busy||dirty||!state.revision||!mayApply||state.applied===state.revision||state.outdated} onClick={()=>run("apply")}>Aplicar al portal</button>
+       </div>
+     </footer>
+   </>}
  </section>
 }

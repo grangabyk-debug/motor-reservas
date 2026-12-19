@@ -96,3 +96,7 @@ La entrada del módulo `intelligence` abre [Análisis detallado](pms-next/inteli
 ## CRM Marketing · staging · 18/12/2026
 
 El módulo `guest_crm` incorpora [campañas, plantillas y segmentos](pms-next/crm-marketing.md) en Informes → Ventas y crecimiento. La preparación de campañas queda disponible por hotel y permiso, con vista previa y revisión del alcance. Las campañas únicas y por evento se guardan como borradores. No se incluye el envío de mensajes ni la activación de automatizaciones.
+
+## OlivIA Pro · atención al huésped · 18/12/2026 · staging
+
+En Huéspedes → Canales de mensajería, el [editor de OlivIA Pro](pms-next/olivia-pro.md) permite preparar el agente, los flujos del portal, preguntas frecuentes y preferencias por canal. El simulador trabaja con reglas locales y material aprobado. Guardar el borrador y aplicar al portal son operaciones separadas. El acceso requiere `ai` y Starter, independientemente de CRM Marketing. Los canales externos quedan sin conectar. El plan Base conserva Conversaciones.

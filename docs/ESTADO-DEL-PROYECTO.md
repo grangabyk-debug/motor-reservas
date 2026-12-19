@@ -513,3 +513,9 @@ Validación local con compilación de Next.js, pruebas de cálculo y acceso, nav
 Se incorporó el [asistente de campañas](pms-next/crm-marketing.md) en cinco pasos, con doce tipos, ocho plantillas, diez segmentos combinables y simulación de correo. La migración `20261219002331` se aplicó en la base aislada de staging. Los borradores tienen control de versión y se guardan por propiedad. Sin accesos agregados a Base, cambios de plan, envíos, tareas programadas ni proveedores nuevos.
 
 Compilación y 498 pruebas aprobadas. Se probó la interfaz con datos sintéticos en Chromium y la persistencia por separado con transacciones revertidas en staging. Se verificaron restricciones de acceso, versión, consentimiento, bajas y duplicados. La validación de escritura desde una sesión de navegador conectada a staging queda separada de estas pruebas.
+
+## 18/12/2026 · OlivIA Pro · staging
+
+Se unificó la administración del [agente de atención](pms-next/olivia-pro.md) en Canales de mensajería. Las migraciones `20261219004411` y `20261219005009` incorporan borradores por propiedad y alinean los permisos de automatización con el módulo vigente. No se cambiaron permisos de hoteles ni se activaron canales, respuestas o integraciones.
+
+Compilación y 508 pruebas aprobadas. Interfaz verificada con datos sintéticos entre 390 y 1440 px, revisión de texto sin envío y acceso separado de Base. Guardado y recuperación del borrador en la base de staging mediante transacciones revertidas. Sin pruebas de envío, emisión de tickets ni aplicación efectiva de reglas al portal. El procesamiento y las conexiones externas quedan pendientes.
