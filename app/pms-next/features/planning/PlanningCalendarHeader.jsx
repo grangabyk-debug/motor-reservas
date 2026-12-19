@@ -15,7 +15,8 @@ const weekday=new Intl.DateTimeFormat("es-AR",{weekday:"short",timeZone:"UTC"})
 const fullDate=new Intl.DateTimeFormat("es-AR",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})
 const fromKey=day=>new Date(day+"T12:00:00Z")
 const dayKind=(day,today,settings)=>day===today?"today":settings.shadeWeekends&&[0,6].includes(fromKey(day).getUTCDay())?"weekend":"weekday"
-const labelStock=x=>x.free+" libres · "+(x.firm?x.firm+" en cupo firme · ":"")+x.sold+" reservadas · "+x.blocked+" bloqueadas · "+planningOccupancyText(x)+" de ocupación"
+const countLabel=(n,label)=>n+" "+label+(n===1?"":"s")
+const labelStock=x=>countLabel(x.free,"libre")+" · "+(x.firm?x.firm+" en cupo firme · ":"")+countLabel(x.sold,"reservada")+" · "+countLabel(x.blocked,"bloqueada")+" · "+planningOccupancyText(x)+" de ocupación"
 
 function DayDetail({fact,onClose,onSelect}){
  const{day,stock,arrivals,departures}=fact
@@ -43,7 +44,7 @@ export function PlanningDateHeader({groupInventory,onGroupDay,property,days,toda
     <RoomOrderSelect value={roomOrder} onChange={setRoomOrder} disabled={disabled} className={s.order}/>
    </div>
    <div className={c.days} style={grid}>{facts.map(({day,stock,arrivals,departures})=>{
-    const quota=groupInventory?.counts?.[day],date=fromKey(day),label=fullDate.format(date)+" · "+labelStock(stock)+" · "+arrivals.length+" entradas y "+departures.length+" salidas"
+    const quota=groupInventory?.counts?.[day],date=fromKey(day),label=fullDate.format(date)+" · "+labelStock(stock)+" · "+countLabel(arrivals.length,"entrada")+" y "+countLabel(departures.length,"salida")
     return <div key={day} data-planning-date-cell data-planning-day={dayKind(day,today,settings)} data-day-key={day} title={label}>
      <button className={s.date} type="button" aria-label={label+" · Ver movimientos"} onClick={()=>setSelectedDay(day)} disabled={disabled}>
       <small>{weekday.format(date).replace(".","")}</small>

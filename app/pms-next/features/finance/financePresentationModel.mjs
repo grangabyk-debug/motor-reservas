@@ -1,3 +1,4 @@
+export const financialReservationStatus=row=>row.no_show||row.estado==="no_show"?"No se presentó":row.estado
 const number=v=>Number.isFinite(Number(v))?Number(v):0
 const code=v=>String(v||"ARS").trim().toUpperCase()||"ARS"
 export function financialTotals(reservations,payments){
