@@ -1,9 +1,10 @@
+import {localLink} from "../../../../lib/propertyPaths.mjs"
 import {useState} from "react"
 import {boardLabel} from "./boardBasis.mjs"
 import ui from "./matrix.module.css"
 import s from "./rates.module.css"
 
-export default function PlanDirectory({rows,today,loading,busy,edit,policies,pricing,amount,modes,error,templates}){
+export default function PlanDirectory({canLinkPlan,rows,today,loading,busy,edit,policies,pricing,amount,modes,error,templates}){
  const [q,search]=useState(""),[sort,order]=useState("name"),[hide,hideExpired]=useState(false),[filter,setFilter]=useState("")
  const result=rows.filter(r=>(!hide||r.valid_to>=today)&&(!filter||String(r.active)===filter)&&[r.name,r.public_name,r.promo_code].some(x=>x?.toLowerCase().includes(q.trim().toLowerCase())))
  result.sort((a,b)=>{
@@ -31,6 +32,7 @@ export default function PlanDirectory({rows,today,loading,busy,edit,policies,pri
  <span className={ui.planState} data-active={r.active&&r.valid_to>=today}>{!r.active?"Inactivo":r.valid_to<today?"Vencido":r.valid_from>today?"Programado":r.price_mode!=="percent"&&r.currency!==pricing.rateCurrency?"Otra moneda":"Activo"}</span>
  <div><b>{r.name}</b><small>{r.public_name}{boardLabel(r.board_basis)} · {r.room_type||"Todas las categorías"}</small></div>
  <strong>{r.price_mode!=="percent"?(r.price_mode==="delta"?"Ajuste ":"")+amount(r.value).toLocaleString("es-AR")+" "+r.currency+"/noche":Number(r.value)+"%"}</strong>
+ {canLinkPlan&&r.active&&r.valid_to>=today&&!busy&&<a href={localLink("directbooking","direct_tab=links&plan="+encodeURIComponent(r.id))} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",alignItems:"center",padding:"6px 10px",minHeight:36,border:"1px solid var(--line)",borderRadius:20,fontWeight:650,color:"var(--text)",textDecoration:"none"}} aria-label={"Crear enlace de "+r.public_name+" en otra pestaña"}>Crear enlace ↗</a>}
  <button disabled={busy} onClick={()=>edit(r)}>Editar</button>
  <button disabled={busy} onClick={()=>copy(r)} title="Crear una copia inactiva sin el código promocional">Copiar</button>
  </div>

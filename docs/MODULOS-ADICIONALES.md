@@ -100,3 +100,7 @@ El módulo `guest_crm` incorpora [campañas, plantillas y segmentos](pms-next/cr
 ## OlivIA Pro · atención al huésped · 18/12/2026 · staging
 
 En Huéspedes → Canales de mensajería, el [editor de OlivIA Pro](pms-next/olivia-pro.md) permite preparar el agente, los flujos del portal, preguntas frecuentes y preferencias por canal. El simulador trabaja con reglas locales y material aprobado. Guardar el borrador y aplicar al portal son operaciones separadas. El acceso requiere `ai` y Starter, independientemente de CRM Marketing. Los canales externos quedan sin conectar. El plan Base conserva Conversaciones.
+
+## Motor de reservas · enlaces personalizados · 18/12/2026 · staging
+
+El adicional booking_engine incluye el [generador de enlaces](pms-next/enlaces-motor.md) para fechas, ocupación, categoría, tarifa base, plan y código. Se accede desde el Motor y desde los planes autorizados. No exige Sitio web propio. La consulta pública mantiene la validación vigente y las alternativas disponibles del hotel. La vista previa y la copia no publican ni habilitan ventas.

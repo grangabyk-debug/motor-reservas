@@ -115,3 +115,6 @@
 .finder .dialog:not([data-panel=dates]) label:has(select){justify-content:space-between;flex-wrap:wrap}
 .alternatives{border-top:1px solid var(--rule);margin-top:22px;padding-top:20px}
 .alternatives>.link{margin:6px 0 12px}
+.finder .preference{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;background:#fff7e6;border:1px solid #e8d3a9;border-radius:12px;font-size:14px;line-height:1.45;color:#19283e;padding:8px 15px;width:fit-content;max-width:100%;margin:0 auto 10px;text-align:left}
+.finder[data-results=true] .preference{margin-left:0}
+.finder .preference .link{min-height:34px;background:transparent;color:#71440b;border:none;padding:4px 0;text-decoration:underline;text-underline-offset:3px}

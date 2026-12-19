@@ -519,3 +519,9 @@ Compilación y 498 pruebas aprobadas. Se probó la interfaz con datos sintético
 Se unificó la administración del [agente de atención](pms-next/olivia-pro.md) en Canales de mensajería. Las migraciones `20261219004411` y `20261219005009` incorporan borradores por propiedad y alinean los permisos de automatización con el módulo vigente. No se cambiaron permisos de hoteles ni se activaron canales, respuestas o integraciones.
 
 Compilación y 508 pruebas aprobadas. Interfaz verificada con datos sintéticos entre 390 y 1440 px, revisión de texto sin envío y acceso separado de Base. Guardado y recuperación del borrador en la base de staging mediante transacciones revertidas. Sin pruebas de envío, emisión de tickets ni aplicación efectiva de reglas al portal. El procesamiento y las conexiones externas quedan pendientes.
+
+## 18/12/2026 · Enlaces del motor de reservas · staging
+
+El [generador de enlaces](pms-next/enlaces-motor.md) permite preparar una búsqueda desde el motor o un plan vigente. Respeta los permisos de la propiedad, admite vista previa local y reutiliza el circuito público de disponibilidad. El estado de venta, las integraciones, las tarifas y las reservas permanecen sin cambios.
+
+Compilación local y 517 pruebas aprobadas. Con datos sintéticos se recorrieron Base, Motor sin Sitio y Full, con enlace y botón HTML, vista previa, consulta de prueba y alternativa sin cupo. Pendiente de revisión en el despliegue. No se realizaron ventas, reservas, envíos ni cobros.

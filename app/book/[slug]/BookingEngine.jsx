@@ -26,7 +26,7 @@ export default function BookingEngine({slug,embedded=false,initialSearch=null,pr
   const today=dateKey(new Date()),requestedIn=isDate(initialSearch?.checkIn)&&initialSearch.checkIn>=today?initialSearch.checkIn:today,requestedOut=isDate(initialSearch?.checkOut)&&initialSearch.checkOut>requestedIn?initialSearch.checkOut:addDays(requestedIn,1),requestedGuests=Math.min(20,Math.max(1,Math.trunc(Number(initialSearch?.guests))||1))
   const[engine,setEngine]=useState(previewConfig),[rateCurrency,setRateCurrency]=useState(""),[step,setStep]=useState("search"),[rooms,setRooms]=useState([]),[cart,setCart]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState(null),[requestId,setRequestId]=useState(""),[accepted,setAccepted]=useState(false),[embedBlocked,setEmbedBlocked]=useState(false)
   const[regretOpen,setRegretOpen]=useState(false),[regretBusy,setRegretBusy]=useState(false),[regretError,setRegretError]=useState(""),[regretResult,setRegretResult]=useState(null),[regretForm,setRegretForm]=useState({name:"",email:"",reservation_code:"",detail:""})
-  const[form,setForm]=useState({checkIn:requestedIn,checkOut:requestedOut,guests:requestedGuests,promoCode:"",name:"",email:"",phone:""})
+  const[form,setForm]=useState({checkIn:requestedIn,checkOut:requestedOut,guests:requestedGuests,promoCode:initialSearch?.promoCode||"",name:"",email:"",phone:""})
   const[photoIndex,setPhotoIndex]=useState(0)
   const progressRef=useRef(null),previousStep=useRef("search")
   useEffect(()=>{if(previousStep.current===step)return;previousStep.current=step;if(!embedded&&!previewConfig){(progressRef.current||document.querySelector("[data-booking-modern]"))?.scrollIntoView({block:"start",behavior:"auto"});progressRef.current?.focus({preventScroll:true})}},[step,embedded,previewConfig])
@@ -34,7 +34,16 @@ export default function BookingEngine({slug,embedded=false,initialSearch=null,pr
   const minDate=addDays(today,Math.max(0,Number(engine?.min_advance_days)||0)),maxDate=addDays(today,Number(engine?.max_advance_days??365)),minStay=Math.max(1,Number(engine?.min_nights)||1)
   useEffect(()=>{if(!engine)return;setForm(v=>{const checkIn=v.checkIn<minDate||v.checkIn>maxDate?minDate:v.checkIn,checkOut=!v.checkOut||v.checkOut<addDays(checkIn,minStay)?addDays(checkIn,minStay):v.checkOut;return checkIn===v.checkIn&&checkOut===v.checkOut?v:{...v,checkIn,checkOut}})},[engine,minDate,maxDate,minStay])
   const stayNights=useMemo(()=>nights(form.checkIn,form.checkOut),[form.checkIn,form.checkOut]),currency=(step==="success"?result?.currency:null)||rateCurrency||engine?.currency||"ARS",money=value=>new Intl.NumberFormat("es-AR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0)
-  const [filter,setFilter]=useState(()=>{const ages=initialSearch?.ages;const childAges=Array.isArray(ages)&&ages.length<requestedGuests&&validChildAges(ages,ages.length)?ages:[];return {types:[],features:[],order:"",kids:childAges.length,childAges}});const submitLock=useRef(false)
+  const [filter,setFilter]=useState(()=>{
+    const ages=initialSearch?.ages,kids=initialSearch?.kids||0
+    const childAges=Array.isArray(ages)&&ages.length<requestedGuests&&validChildAges(ages,ages.length)?ages:Array(kids).fill(null)
+    return {types:initialSearch?.roomType?[initialSearch.roomType]:[],ratePlan:initialSearch?.ratePlan||"",features:[],order:"",kids:childAges.length,childAges}
+  })
+  const submitLock=useRef(false)
+  useEffect(()=>{
+    if(!engine||!initialSearch?.kids||preferences(engine).mode==="split")return
+    setFilter(f=>f.kids?{...f,kids:0,childAges:[]}:f)
+  },[engine,initialSearch?.kids])
   const selected=cart[0],settings=engine?.room_type_rules?.__hl_search_v1||{}
   const[touched,setTouched]=useState({});const contactIssues=guestIssues(form,settings,bookingContactIssues),paymentAvailable=cart.every(o=>paymentAtPropertyAvailable(o.cancellation_policy?{...engine,default_cancellation_policy:o.cancellation_policy}:engine)),canConfirm=!Object.keys(contactIssues).length&&(settings.termsRequired===false||accepted)&&paymentAvailable;const markTouched=key=>setTouched(v=>({...v,[key]:true}));
   const cancellationPolicy=selected?.cancellation_policy||engine?.default_cancellation_policy||null
@@ -62,7 +71,7 @@ export default function BookingEngine({slug,embedded=false,initialSearch=null,pr
   const currentStep=flowSteps.findIndex(([key])=>key===step)
   function remove(index){setCart(v=>v.filter((_,i)=>i!==index));setRequestId("");setAccepted(false);setError("")}
   function pick(room,occupancy){setCart(v=>!room?[]:canAdd(v,room,engine)?[...v,{...room,guests:occupancy?.guests??form.guests,children:occupancy?.kids??filter.kids,childAges:preferences(engine).mode==="split"?(occupancy?.childAges??filter.childAges):undefined}]:v);setRequestId("");setAccepted(false);setTouched({});setError("")}
-  const finder=<BookingFinder siteLabel={siteLabel} siteMode={!!onInventory} {...{engine,form,setForm,rooms,busy,search,minDate,maxDate,minStay,addDays,dateLabel,slug,selected,cart,remove,pick,money,currency,paymentText,filter,setFilter}}
+  const finder=<BookingFinder linkType={initialSearch?.roomType} initialDates={initialSearch} siteLabel={siteLabel} siteMode={!!onInventory} {...{engine,form,setForm,rooms,busy,search,minDate,maxDate,minStay,addDays,dateLabel,slug,selected,cart,remove,pick,money,currency,paymentText,filter,setFilter}}
     nights={stayNights} preview={!!previewConfig} results={step==="rooms"}
     proceed={()=>{if(selected&&!busy)setStep("guest")}} editDates={()=>{if(cart.length&&!window.confirm("¿Quitar las habitaciones y reiniciar la búsqueda?"))return;pick(null);setStep("search")}}/>
   return <main className={`${s.shell} ${embedded?s.embedded:""}`} data-booking-modern="" data-hl-embedded={embedded?"yes":"no"} style={colors}>

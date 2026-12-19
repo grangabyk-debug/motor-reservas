@@ -20,7 +20,8 @@ export function groupsFor(engine,rooms,filter,guests){
  for(const room of rooms){
   const name=room.type,meta=category(engine,name)
   if(engine.room_type_rules?.[name]?.enabled===false)continue
-  if(opts.types&&filter.types.length&&!filter.types.includes(name))continue
+  if((opts.types||filter.linkType)&&filter.types.length&&!filter.types.includes(name))continue
+  if(filter.ratePlan&&(room.rate_plan_id||"base")!==filter.ratePlan)continue
   if(opts.features&&filter.features.some(f=>!meta.features.includes(f)))continue
   if(opts.mode==="split"&&((meta.adults!=null&&guests-filter.kids>Number(meta.adults))||(meta.children!=null&&(party?.paidChildren??filter.kids)>Number(meta.children))))continue
   const key=JSON.stringify([name,room.rooming?.matrimonial,room.rooming?.individual])
@@ -48,8 +49,8 @@ export function stayLabel(nights,guests){
 // A preference changes the order. Capacity and commercial availability remain mandatory.
 export function prioritizedRooms(engine,rooms,filter,guests){
  const matches=groupsFor(engine,rooms,filter,guests)
- if(!filter.types.length&&!filter.features.length)return {matches,alternatives:[]}
+ if(!filter.types.length&&!filter.features.length&&!filter.ratePlan)return {matches,alternatives:[]}
  const keys=new Set(matches.map(group=>group.key))
- const eligible=groupsFor(engine,rooms,{...filter,types:[],features:[]},guests)
+ const eligible=groupsFor(engine,rooms,{...filter,types:[],features:[],ratePlan:""},guests)
  return {matches,alternatives:eligible.filter(group=>!keys.has(group.key))}
 }

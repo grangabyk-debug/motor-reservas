@@ -10,7 +10,7 @@ import SearchIcon from "./SearchIcon"
 import {rangeNights} from "../../../lib/publicBookingCalendar.mjs"
 import c from "./bookingFinder.module.css"
 
-const clean={types:[],features:[],order:"",kids:0,childAges:[]}
+const clean={ratePlan:"",types:[],features:[],order:"",kids:0,childAges:[]}
 const plural=(n,a,b)=>n+" "+(n===1?a:b)
 const toggle=(xs,x)=>xs.includes(x)?xs.filter(v=>v!==x):[...xs,x]
 function Counter({name,value,min,max,change}){
@@ -110,13 +110,18 @@ function Room({group,engine,cart,pick,money,nights,form,filter,slug,dates,curren
   {offers.length>1&&<button className={c.more} aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"Ocultar ofertas −":"Ver más tarifas ("+(offers.length-1)+") +"}</button>}
  </article>
 }
-export default function BookingFinder({siteLabel,siteMode,engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,slug,selected,cart,remove,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
+export default function BookingFinder({initialDates,linkType,siteLabel,siteMode,engine,form,setForm,rooms,results,busy,preview,search,minDate,maxDate,minStay,addDays,dateLabel,nights,slug,selected,cart,remove,pick,proceed,money,currency,paymentText,filter,setFilter,editDates}){
  const [panel,setPanel]=useState(""),[draft,setDraft]=useState(null),[query,setQuery]=useState(""),[full,setFull]=useState(false)
  const anchor=useRef(null),dialog=useRef(null),opts=preferences(engine)
  const types=unique([...(engine.website_room_types||[]).map(t=>t.name),...rooms.map(t=>t.type)]).filter(t=>engine.room_type_rules?.[t]?.enabled!==false)
  const features=unique(types.flatMap(t=>category(engine,t).features)).sort((a,b)=>a.localeCompare(b,"es"))
- const count=filter.types.length+filter.features.length+Number(!!filter.order)
- const {matches,alternatives}=prioritizedRooms(engine,siteMode&&filter.types.length?rooms.filter(r=>filter.types.includes(r.type)):rooms,filter,form.guests)
+ const count=filter.types.length+filter.features.length+Number(!!filter.order)+Number(!!filter.ratePlan)
+ const {matches,alternatives}=prioritizedRooms(engine,siteMode&&filter.types.length?rooms.filter(r=>filter.types.includes(r.type)):rooms,{...filter,linkType},form.guests)
+ const fromLink=linkType&&filter.types.includes(linkType)
+ const selectedRate=filter.ratePlan==="base"?"Tarifa base":filter.ratePlan?matches[0]?.offers[0]?.rate_plan_name||"Tarifa seleccionada":""
+ const missingAges=opts.mode==="split"&&filter.childAges?.some(age=>age==null)
+ const canCheckParty=panel==="guests"||panel==="filter"&&results
+ const changedDates=initialDates?.checkIn&&(initialDates.checkIn<minDate||initialDates.checkIn>maxDate||initialDates.checkOut&&rangeNights(initialDates.checkIn,initialDates.checkOut)<minStay)
  const groups=[...matches,...alternatives]
  function renderRoom(group){
    return <Room key={group.key} {...{group,engine,cart,pick,money,nights,form,filter,slug,dates,currency}}/>
@@ -149,9 +154,9 @@ export default function BookingFinder({siteLabel,siteMode,engine,form,setForm,ro
   if(results&&cart.length&&(draft.code.trim()!==form.promoCode||draft.start!==form.checkIn||draft.end!==form.checkOut)&&!window.confirm("Cambiar fechas o código elimina las habitaciones elegidas. ¿Continuar?"))return
   if(results)setFull(false)
   const next={...form,guests:draft.guests,promoCode:draft.code.trim().toUpperCase(),checkIn:draft.start,checkOut:draft.end}
-  const filters={kids:draft.kids,childAges:draft.childAges||[],features:draft.features,types:draft.types,order:draft.order}
+  const filters={ratePlan:next.promoCode===form.promoCode?draft.ratePlan:"",kids:draft.kids,childAges:draft.childAges||[],features:draft.features,types:draft.types,order:draft.order}
   if(draft.pending)return
-  if(opts.mode==="split"&&!bookingParty(next.guests,filters.kids,filters.childAges,engine.child_free_through_months??36))return
+  if(canCheckParty&&opts.mode==="split"&&!bookingParty(next.guests,filters.kids,filters.childAges,engine.child_free_through_months??36))return
   setPanel("")
 
   if(results&&(next.guests!==form.guests||filters.kids!==filter.kids||JSON.stringify(filters.childAges)!==JSON.stringify(filter.childAges||[])||next.promoCode!==form.promoCode||next.checkIn!==form.checkIn||next.checkOut!==form.checkOut)){
@@ -175,13 +180,19 @@ export default function BookingFinder({siteLabel,siteMode,engine,form,setForm,ro
  }
  const split=cart.every(o=>o.net_total!=null&&o.tax_amount!=null&&Math.abs(Number(o.total)-Number(o.net_total)-Number(o.tax_amount))<.005)
  return <div className={c.finder} data-results={results}>
-  {siteMode&&filter.types.length>0&&<button type="button" className={c.link} onClick={()=>setFilter(f=>({...f,types:[]}))}>{filter.types.join(", ")} · Ver todas las categorías</button>}
+  {(fromLink||selectedRate||changedDates||missingAges)&&<div className={c.preference}>
+    {(fromLink||selectedRate)&&<span>Búsqueda sugerida · <b>{[fromLink?linkType:"",selectedRate].filter(Boolean).join(" · ")}</b></span>}
+    {(fromLink||selectedRate)&&<button type="button" disabled={busy} className={c.link} onClick={()=>setFilter(f=>({...f,types:fromLink?[]:f.types,ratePlan:""}))}>Ver todas las tarifas</button>}
+    {changedDates&&!results&&<span>Las fechas del enlace ya no son válidas. Revisá la estadía.</span>}
+    {missingAges&&<span>Completá las edades para consultar.</span>}
+   </div>}
+   {siteMode&&filter.types.length>0&&<button type="button" className={c.link} onClick={()=>setFilter(f=>({...f,types:[]}))}>{filter.types.join(", ")} · Ver todas las categorías</button>}
   <fieldset className={c.bar} disabled={busy}>
    <button aria-haspopup="dialog" aria-expanded={panel==="dates"} onClick={e=>open("dates",e.currentTarget)}><SearchIcon name="dates"/>{dates}</button>
    {(opts.mode!=="hidden"||results)&&<button aria-haspopup="dialog" aria-expanded={panel==="guests"} onClick={e=>open("guests",e.currentTarget)}><SearchIcon name="guests"/>{guests}</button>}
    <button aria-haspopup="dialog" aria-expanded={panel==="code"} onClick={e=>open("code",e.currentTarget)}><SearchIcon name="code"/>{form.promoCode||"Código promocional"}</button>
    {(opts.types&&types.length>0||opts.features&&features.length>0||opts.sort)&&<button aria-haspopup="dialog" aria-expanded={panel==="filter"} onClick={e=>open("filter",e.currentTarget)}><SearchIcon name="filter"/>Filtros{count?" · "+count:""}</button>}
-   {!results?<button className={c.action} disabled={preview||nights<minStay} onClick={()=>search()}>{busy?"Buscando…":siteLabel||"Buscar"}</button>:<button className={c.link} onClick={editDates}>Nueva búsqueda</button>}
+   {!results?<button className={c.action} disabled={preview||nights<minStay} onClick={e=>missingAges?open("guests",e.currentTarget):search()}>{busy?"Buscando…":missingAges?"Completar edades":siteLabel||"Buscar"}</button>:<button className={c.link} onClick={editDates}>Nueva búsqueda</button>}
   </fieldset>
   <dialog className={c.dialog} data-panel={panel} ref={dialog} onClick={e=>{if(e.target===dialog.current){const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)setPanel("")}}} onCancel={()=>setPanel("")} aria-label={headings[panel]}>
    {panel==="dates"&&draft&&<BookingRateCalendar engine={engine} slug={slug} preview={preview}
@@ -206,7 +217,7 @@ export default function BookingFinder({siteLabel,siteMode,engine,form,setForm,ro
      {opts.sort&&<details><summary>Tarifas</summary>{[["","Orden predeterminado"],["low","Menor precio primero"],["high","Mayor precio primero"]].map(([value,label])=><label key={value}><input type="radio" name="order" checked={draft.order===value} onChange={()=>patch({order:value})}/>{label}</label>)}</details>}
     </>}
     <footer>{["code","filter"].includes(panel)&&<button type="button" onClick={()=>{setQuery("");patch(panel==="code"?{code:""}:{...clean,kids:draft.kids,childAges:draft.childAges})}}>Limpiar</button>}
-    <button type="button" onClick={()=>setPanel("")}>Cancelar</button><button className={c.action} disabled={!!draft.pending||opts.mode==="split"&&!bookingParty(draft.guests,draft.kids,draft.childAges||[],engine.child_free_through_months??36)}>Aplicar</button></footer>
+    <button type="button" onClick={()=>setPanel("")}>Cancelar</button><button className={c.action} disabled={!!draft.pending||canCheckParty&&opts.mode==="split"&&!bookingParty(draft.guests,draft.kids,draft.childAges||[],engine.child_free_through_months??36)}>Aplicar</button></footer>
    </form>}
   </dialog>
   {results&&<><h2 aria-live="polite">{busy?"Actualizando disponibilidad…":groups.length?"Resultados para "+guests:"Sin resultados"}</h2>
@@ -215,7 +226,7 @@ export default function BookingFinder({siteLabel,siteMode,engine,form,setForm,ro
     <div>{cart.length>0&&<p>Para agregar otra habitación, elegí la tarifa. Podés ajustar sus huéspedes arriba.</p>}{matches.map(renderRoom)}
      {alternatives.length>0&&<section className={c.alternatives}>
        <h3>Otras habitaciones disponibles</h3>
-       {!matches.length&&<p>Ninguna habitación reúne todos los filtros elegidos.</p>}
+       {!matches.length&&<p>{fromLink||selectedRate?"La opción del enlace no está disponible para esta búsqueda. Revisá las alternativas y sus precios.":"Ninguna habitación reúne todos los filtros elegidos."}</p>}
        <button type="button" className={c.link} onClick={()=>setFilter({...clean,kids:filter.kids,childAges:filter.childAges})}>Quitar filtros</button>
        {alternatives.map(renderRoom)}
      </section>}
