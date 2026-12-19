@@ -525,3 +525,7 @@ Compilación y 508 pruebas aprobadas. Interfaz verificada con datos sintéticos 
 El [generador de enlaces](pms-next/enlaces-motor.md) permite preparar una búsqueda desde el motor o un plan vigente. Respeta los permisos de la propiedad, admite vista previa local y reutiliza el circuito público de disponibilidad. El estado de venta, las integraciones, las tarifas y las reservas permanecen sin cambios.
 
 Compilación local y 517 pruebas aprobadas. Con datos sintéticos se recorrieron Base, Motor sin Sitio y Full, con enlace y botón HTML, vista previa, consulta de prueba y alternativa sin cupo. Pendiente de revisión en el despliegue. No se realizaron ventas, reservas, envíos ni cobros.
+
+### Motor de reservas · control del enlace flexible en staging
+
+Se comprobó en Opera la selección desde un plan del hotel de prueba y la apertura de la búsqueda sugerida. Una consulta de disponibilidad de dos noches con el rol público en Supabase staging devolvió una oferta coincidente en ARS. La transacción se revirtió. Al detectar que el motor sugería una sola noche para un plan que exige dos, se agregó la sugerencia dinámica del mínimo y la anticipación del plan en enlaces sin fechas. Los huéspedes pueden editar la búsqueda y el servidor mantiene la validación de cupo y precio. Sin ventas ni cobros. La compilación local y las 518 pruebas pasaron. Se repitió el recorrido con respuestas simuladas y se verificó la duración propuesta desde la ficha del plan.

@@ -1,4 +1,5 @@
 "use client"
+import {suggestedStay} from "../../../lib/directBookingLinks.mjs"
 import {canAdd,people,sumMoney,bookingLines} from "./basket.mjs"
 import {hours,hourLabel,guestIssues} from "./engineChoices.mjs"
 import BookingFinder from "./BookingFinder"
@@ -23,7 +24,8 @@ const labelFromRooming=rooming=>{const m=Math.max(0,Number(rooming?.matrimonial)
 function chargeLabel(rule,currency,money){const type=rule?.charge_type||"none",value=Math.max(0,Number(rule?.value)||0);if(type==="fixed")return money(value);if(type==="percent")return`${value}% del total`;if(type==="nights")return`${value} noche${value===1?"":"s"}`;return"Sin cargo"}
 
 export default function BookingEngine({slug,embedded=false,initialSearch=null,previewConfig=null,siteRequest=null,onInventory=null,siteLabel=""}){
-  const today=dateKey(new Date()),requestedIn=isDate(initialSearch?.checkIn)&&initialSearch.checkIn>=today?initialSearch.checkIn:today,requestedOut=isDate(initialSearch?.checkOut)&&initialSearch.checkOut>requestedIn?initialSearch.checkOut:addDays(requestedIn,1),requestedGuests=Math.min(20,Math.max(1,Math.trunc(Number(initialSearch?.guests))||1))
+  const today=dateKey(new Date()),stay=suggestedStay(initialSearch,today)||initialSearch
+  const requestedIn=isDate(stay?.checkIn)&&stay.checkIn>=today?stay.checkIn:today,requestedOut=isDate(stay?.checkOut)&&stay.checkOut>requestedIn?stay.checkOut:addDays(requestedIn,1),requestedGuests=Math.min(20,Math.max(1,Math.trunc(Number(initialSearch?.guests))||1))
   const[engine,setEngine]=useState(previewConfig),[rateCurrency,setRateCurrency]=useState(""),[step,setStep]=useState("search"),[rooms,setRooms]=useState([]),[cart,setCart]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[result,setResult]=useState(null),[requestId,setRequestId]=useState(""),[accepted,setAccepted]=useState(false),[embedBlocked,setEmbedBlocked]=useState(false)
   const[regretOpen,setRegretOpen]=useState(false),[regretBusy,setRegretBusy]=useState(false),[regretError,setRegretError]=useState(""),[regretResult,setRegretResult]=useState(null),[regretForm,setRegretForm]=useState({name:"",email:"",reservation_code:"",detail:""})
   const[form,setForm]=useState({checkIn:requestedIn,checkOut:requestedOut,guests:requestedGuests,promoCode:initialSearch?.promoCode||"",name:"",email:"",phone:""})

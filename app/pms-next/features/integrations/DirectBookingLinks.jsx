@@ -91,6 +91,7 @@ export default function DirectBookingLinks({propertyId,engine,inventory,url,prev
     </div>
     {loading&&<p role="status">Consultando planes…</p>}
     {failed&&<p role="alert">No pudimos listar los planes. <button type="button" onClick={()=>setRetry(n=>n+1)}>Reintentar</button></p>}
+    {result.search?.flex&&<p>El motor sugiere la estadía mínima del plan. El huésped puede cambiar las fechas.</p>}
     {plan&&<p>Vigencia del plan del {format(plan.valid_from)} de {plan.valid_from.slice(0,4)} al {format(plan.valid_to)} de {plan.valid_to.slice(0,4)}.</p>}
     {promos.length>1&&<p>Varios planes usan este código. Elegí uno si querés destacarlo.</p>}
     {form.code&&!loading&&!promos.length&&!failed&&<p>No encontramos un plan vigente con ese código para esta categoría.</p>}
@@ -102,7 +103,7 @@ export default function DirectBookingLinks({propertyId,engine,inventory,url,prev
     <div className={s.kicker}><SymbolIcon name="link"/> Reserva directa</div>
     <h3>{engine.display_name}</h3>
     <dl>
-     <div><dt>Fechas</dt><dd>{form.checkIn||form.checkOut?format(form.checkIn)+" → "+format(form.checkOut)+(nights>0?" · "+nights+(nights===1?" noche":" noches"):""):"A elección del huésped"}</dd></div>
+     <div><dt>Fechas</dt><dd>{form.checkIn||form.checkOut?format(form.checkIn)+" → "+format(form.checkOut)+(nights>0?" · "+nights+(nights===1?" noche":" noches"):""):result.search?.flex?"Flexibles · "+result.search.flex.nights+(result.search.flex.nights===1?" noche":" noches"):"A elección del huésped"}</dd></div>
      {mode!=="hidden"&&<div><dt>Huéspedes</dt><dd>{split?form.adults+(form.adults===1?" adulto":" adultos")+" · "+form.kids+(form.kids===1?" menor":" menores"):count}</dd></div>}
      <div><dt>Categoría</dt><dd>{form.room||plan?.room_type||(promos.length===1&&promos[0].room_type)||"Todas"}</dd></div>
      <div><dt>Tarifa</dt><dd>{plan?.public_name||(promos.length===1&&promos[0].public_name)||(form.rate==="base"?"Tarifa base":form.rate?"—":"Todos los planes")}</dd></div>

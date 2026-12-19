@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {createBookingLink,linkPlans,readBookingLink,calendarDate} from "../lib/directBookingLinks.mjs"
+import {suggestedStay,createBookingLink,linkPlans,readBookingLink,calendarDate} from "../lib/directBookingLinks.mjs"
 import {prioritizedRooms} from "../app/book/[slug]/bookingOptions.mjs"
 import {bookingLines} from "../app/book/[slug]/basket.mjs"
 import {moduleAllowed} from "../app/pms-next/core/releaseProfile.mjs"
@@ -55,6 +55,15 @@ test("vigencia por noche, última noche, año bisiesto y cierres parciales",()=>
   assert.ok(make(changes).error)
  }
  assert.equal(make({checkIn:"",checkOut:""}).search.checkIn,null)
+})
+test("sin fechas se sugiere el mínimo del plan al abrir el enlace y se preservan las fechas explícitas",()=>{
+ const flexible=read(make({checkIn:"",checkOut:""}).href)
+ assert.deepEqual(suggestedStay(flexible,"2028-02-21"),{checkIn:"2028-02-23",checkOut:"2028-02-25"})
+ assert.equal(suggestedStay(read(make().href),"2028-02-21"),null)
+ const future=make({checkIn:"",checkOut:""},{plans:[{...plan,valid_from:"2028-02-12"}]})
+ assert.deepEqual(suggestedStay(read(future.href),"2028-02-02"),{checkIn:"2028-02-12",checkOut:"2028-02-14"})
+ const invalid=readBookingLink({rate_plan:id,nights:"-10",from:"2028-02-31",lead:"99999"})
+ assert.deepEqual(suggestedStay(invalid,"2028-02-29"),{checkIn:"2028-02-29",checkOut:"2028-03-01"})
 })
 test("se respeta el modo del hotel y hay al menos un adulto",()=>{
  assert.ok(make({kids:19}).error)
