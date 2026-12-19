@@ -16,7 +16,7 @@ export function ProductList(){
 }
 export function Team(){
  return <section className={s.block} id="nosotros"><div className={s.split}>
-  <div className={s.portraits}>{["Gabriel","Vanina"].map(name=><figure key={name}><img src={"/marketing/founder-"+name.toLowerCase()+".webp"} width="160" height="200" alt={name} loading="lazy"/><figcaption>{name}</figcaption></figure>)}</div>
+  <div className={s.portraits}>{["Gabriel","Vanina"].map(name=><figure key={name}><img src={"/marketing/founder-"+name.toLowerCase()+"-color.webp"} width="240" height="300" alt={name} loading="lazy"/><figcaption>{name}</figcaption></figure>)}</div>
   <div className={s.copy}><span className={s.eyebrow}>Quiénes somos</span><h2>Somos Gabriel y Vanina</h2><p>Trabajamos en hotelería en Argentina. Conocemos ese momento en que llega una familia, suena el teléfono y todavía hay que confirmar si la habitación está lista.</p><p>Creamos Habitación Llena para que al cambiar de turno el equipo sepa dónde quedó cada reserva y pueda recibir a la gente con tiempo.</p>
   <Link href="/registro?asesoria=1" className={s.more}>Agendar una charla <Arrow/></Link></div></div></section>
 }

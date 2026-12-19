@@ -30,6 +30,11 @@ try{
   await page.locator("#contenido img").evaluate(img=>img.decode())
   await page.screenshot({path:folder+"/inicio-"+width+".png"})
   assert.equal(await page.locator("#nosotros img").count(),2)
+  for(const name of ["gabriel","vanina"]){
+   const photo=page.locator('#nosotros img[src="/marketing/founder-'+name+'-color.webp"]')
+   await photo.scrollIntoViewIfNeeded()
+   await photo.evaluate(img=>img.decode())
+  }
   for(const slug of ["hosterias","hostels","cabanas"]){
    await page.getByLabel("Foto siguiente").click()
    assert.equal(await page.locator("#contenido [aria-live]").getAttribute("href"),route(slug))

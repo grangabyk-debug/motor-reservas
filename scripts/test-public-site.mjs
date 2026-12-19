@@ -39,12 +39,18 @@ test("illustrated steps point at demo assets and have distinct anchors",()=>{
  assert.match(media,/Cerrar imagen/)
  assert.doesNotMatch(media,/supabase|\/api\//i)
 })
-test("pricing boundaries, original portraits and illustrative photos",()=>{
+test("pricing boundaries, previous color portraits and illustrative photos",()=>{
  assert.ok(faq.some(([,a])=>a.includes("más de "+BASE_TIERS.at(-1)[0])))
  assert.ok(ADDONS.every(x=>x.status))
  assert.ok(faq.some(([,a])=>a.includes("ARCA")&&a.includes("en validación")))
- for(const file of ["SiteParts","Detail","CommercialLaunch","TourMedia"])assert.doesNotMatch(read("app/marketing/"+file+".jsx"),/-color.webp|recreados con IA/)
- assert.doesNotMatch(read("app/registro/SignupForm.jsx"),/-color.webp/)
+ const team=read("app/marketing/SiteParts.jsx")
+ assert.ok(team.includes('name.toLowerCase()+"-color.webp"'))
+ assert.match(read("app/impulso-hotelero/page.jsx"),/<Team\/>/)
+ for(const name of ["gabriel","vanina"]){
+  const image="/marketing/founder-"+name+"-color.webp"
+  assert.ok(proxy.includes(JSON.stringify(image)))
+  assert.ok(read("app/registro/SignupForm.jsx").includes(image))
+ }
  for(const [key,[,alt]] of Object.entries(photos)){
   assert.ok(alt.length>10)
   assert.ok(["images.pexels.com","images.unsplash.com"].includes(new URL(photoUrl(key)).hostname))

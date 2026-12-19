@@ -23,7 +23,7 @@ export default function MarketingFooter({children}){
    <Link href="/terminos">Términos del servicio</Link><Link href="/privacidad">Privacidad</Link><Link href="/seguridad">Seguridad</Link><Link href="/cookies">Cookies</Link><Link href="/accesibilidad">Accesibilidad</Link><Link href="/mapa-del-sitio">Mapa del sitio</Link>
   </nav>
   <div className={s.bottom}><span>© {new Date().getFullYear()} Habitación Llena</span>
-   <details><summary>Fotografías</summary><p>Imágenes ilustrativas de alojamientos. Fotos de Pexels
+   <details><summary>Fotografías</summary><p>Los retratos de Gabriel y Vanina se recrearon con IA a partir de sus fotos.</p><p>Imágenes ilustrativas de alojamientos. Fotos de Pexels
     {[[23999340,"Cabañas"],[35165103,"Hostel"],[5029310,"Hostería"],[3771110,"Recepción"]].map(([id,label])=><a key={id} href={"https://www.pexels.com/photo/"+id+"/"} target="_blank" rel="noreferrer"> · {label}</a>)}
     <a href="https://unsplash.com/photos/M_Dkx0GkMBE" target="_blank" rel="noreferrer"> · Lago, de Denis Denis en Unsplash</a></p></details>
   </div>{children}
