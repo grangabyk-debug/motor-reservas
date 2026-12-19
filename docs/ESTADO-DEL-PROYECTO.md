@@ -559,3 +559,9 @@ Reversión de la interfaz disponible en el despliegue b9b0563 de staging. Al rev
 Se revisaron las 28 vistas del plan en Opera sobre aecb008. Se ajustaron los controles de recepción y limpieza, la navegación en pantallas bajas, los estados vacíos y la jerarquía visual. El [registro de QA](pms-next/qa-starter-lote4.md) detalla el alcance y las pruebas pendientes. Se puede volver a aecb008 en staging para revertir solo este ajuste visual. Sin cambios de esquema, credenciales ni servicios.
 
 La segunda pasada visual en staging sobre 7b66d47 abarcó ocho vistas. Los ajustes finales del pie de actividad y de los filtros de Mantenimiento se pueden revertir a esa revisión sin tocar la base de datos.
+
+## 19/12/2026 · Publicación del Starter
+
+Candidato c15e561 con navegación, agenda de recepción, tarifas, habitaciones, folios y cierre. Se permite el archivo del navegador para los avisos de turno. La entrega conserva las señales de actualización de main. Se comprobó la separación de proyectos, la presencia de las áreas de Starter, los permisos del motor y RLS. Los módulos se rigen por las reglas comunes. Los motores sin Starter ni permiso de motor dejan de aceptar ventas nuevas, sin cambiar contratos ni configuración.
+
+Aplicar solo las migraciones de producto posteriores a la versión de producción. Excluir los simuladores y workers de staging. Los proveedores no se conectan como parte del despliegue. Volver al artefacto de main f2ade0f para revertir la interfaz si se detecta un incidente, sin deshacer datos. Mantener las reglas de permisos también en caso de revertir la interfaz. El QA transaccional completo queda separado de las verificaciones visuales.
