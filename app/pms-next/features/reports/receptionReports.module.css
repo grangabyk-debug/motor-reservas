@@ -27,3 +27,13 @@
 .mealHeader p{margin:9px 0 0;color:var(--text);font-size:13px;line-height:1.45}
 .mealHeader p:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px}
 @media(max-width:620px){.mealHeader{padding:10px}.mealHeader dl{grid-template-columns:repeat(2,minmax(0,1fr))}.mealHeader dl>div{padding:7px 10px}.mealHeader dd{font-size:19px}}
+
+.page .reportList{margin-top:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.reportList .reportCard{flex-direction:row;align-items:center;min-width:0;box-shadow:none}
+.reportList .reportCard h2{margin-top:0}
+.reportList .reportCard p{font-size:13px;line-height:1.5}
+.reportList .reportCard b{display:block;margin-top:12px;font-size:14px;color:var(--accentText,var(--text))}
+.reportCard>span{font-size:21px;color:var(--muted)}
+.page .header{align-items:center;flex-wrap:wrap}
+.header .actions :is(input,button){font-size:13px;min-width:0}
+@media(max-width:780px){.page .reportList{grid-template-columns:1fr}.header .actions :is(input,button){min-height:44px;flex:1 0 auto}.page .header{align-items:stretch}.reportList .reportCard{padding:14px}}

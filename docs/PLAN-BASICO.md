@@ -102,3 +102,9 @@ Pendientes de QA en staging. El lote no habilita un proveedor, enlaces de cobro 
 - En Informes → Informes programados se eligen llegadas, salidas, estadías previstas o reservas vigentes creadas ayer. Se configura frecuencia diaria, semanal o el primer día del mes, hora local, rol y destino. Se puede pausar y reanudar. Al abrir o actualizar la bandeja se prepara solo el último resumen vencido por programación desde su configuración. El historial muestra hasta 100 resúmenes. El destino correo queda en preparación, sin envíos externos ni tareas en segundo plano. El Resumen diario anterior sigue separado.
 
 QA operativo pendiente por decisión del equipo. Sin cambios en producción.
+
+## Starter · Lote 4 · 19/12/2026 · Staging
+
+- Informes → Recepción → Copia de turno reúne llegadas, salidas, alojados, habitaciones y tareas de limpieza pendientes en un único PDF A4 de hoy, incluso si se está mirando otra fecha. Se vuelve a consultar la propiedad antes de emitirlo. El nombre del titular es opcional. El archivo se guarda en el dispositivo y permite consultar la situación previa a un corte. La copia es estática y no registra operaciones sin conexión.
+- Campana → Configuración de notificaciones → Avisos de turno permite elegir 4, 8 o 12 horas por usuario, propiedad y navegador. Se pueden seleccionar reservas nuevas, cancelaciones y habitaciones listas. El aviso lleva a la ficha y omite datos personales. Requiere permiso del dispositivo, una sesión vigente y el PMS en ejecución. No se garantiza entrega si se cierra el PMS, el navegador suspende la aplicación o se interrumpe la conexión. No hay servicio de envío externo.
+- En celular, Más agrupa secciones, busca por nombre y permite cambiar el tema. La cabecera conserva búsqueda, asistente, campana y nueva reserva según permisos. La lista de reservas solo muestra filtros aplicados. En Informes de recepción cada tarjeta reúne el total y el acceso al detalle.

@@ -154,3 +154,9 @@ Cada edición de planes se valida por propiedad, rol, versión y vigencia. Se ap
 Propiedad y gerencia administran campos y plantillas. Las respuestas se asocian a un campo activo y a una reserva o perfil del mismo hotel. El tipo y destino se conservan. Las definiciones archivadas no se incluyen en las fichas. Contacto, documentos y campos adicionales están desactivados en la plantilla estándar.
 
 Los resúmenes son de una sola propiedad y contienen cantidades agregadas. Propiedad, gerencia y administración gestionan programaciones y consultan el historial. Recepción y auditoría nocturna consultan la bandeja interna de su rol. El registro de ejecuciones es privado, sin acceso directo del cliente. La función controla propiedad y rol y evita duplicados por programación y horario. Una preparación de correo no representa un envío.
+
+## Starter · Lote 4 · Staging
+
+La copia de turno requiere acceso a Informes de recepción y rol de propiedad, gerencia, administración, recepción o auditoría nocturna. Las lecturas respetan las políticas existentes de cada tabla, filtran la propiedad activa y se paginan por identificador. La exportación se interrumpe ante un fallo de lectura. No incluye importes, contactos, documentos ni notas. La descarga no usa servicios externos.
+
+Los avisos de turno son voluntarios, se limitan al dispositivo, usuario y hotel activos y vencen al finalizar la duración elegida. Cada destino requiere acceso a reservas. El navegador recibe el tipo de evento y referencias de navegación sin datos del titular. La ficha comprueba nuevamente la sesión y propiedad. El proceso de aviso no intercepta solicitudes, no guarda respuestas y no sustituye al servicio de instalación de la aplicación.

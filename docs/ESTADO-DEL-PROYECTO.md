@@ -547,3 +547,9 @@ La migración 20261219030601 se aplicó solamente en la base aislada. Se agregar
 Se verificaron los modelos, el aislamiento de permisos y las vistas con datos sintéticos. Queda pendiente el QA operativo en staging, incluidos cruces de permisos, cambios simultáneos, cotización y reserva por canal, impresión física y horarios de preparación.
 
 Para revertir la interfaz, recuperar el despliegue de staging de e1adf29. Conservar historial, respuestas, programaciones y límites por fecha. Antes de revertir la base, revisar las excepciones de cupo vigentes y sus consumidores. Restaurar hl_plan_quota_remaining y hl_contract_quote en una migración revisada solo cuando sea seguro retirar el cálculo por fecha.
+
+## 19/12/2026 · Starter · Lote 4 en staging
+
+Copia de turno, avisos locales voluntarios, navegación móvil por secciones y ajustes de lectura en reservas, informes y configuración. Sin cambios de esquema ni alta de proveedores. Se verificaron modelos con datos sintéticos y un PDF de cuatro páginas con 66 habitaciones ficticias. La cobertura visual en los componentes móviles no sustituye las pruebas de notificación en dispositivos físicos.
+
+Reversión de la interfaz disponible en el despliegue b9b0563 de staging. Al revertir, finalizar los avisos activos desde cada dispositivo o esperar su vencimiento. El proceso de avisos no recibe eventos desde un servidor.

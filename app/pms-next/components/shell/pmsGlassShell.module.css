@@ -13,3 +13,28 @@
 .mobileSearch{display:block;background:var(--panelSolid);width:100%;border:1px solid var(--line);color:var(--text);font:inherit;min-height:44px;text-align:left;padding:10px 14px;border-radius:8px;margin-bottom:12px}
 @media(max-width:420px){.mobileSheetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mobileSheetItem{min-height:60px;overflow-wrap:anywhere}}
 @media(max-height:520px){.mobileSheet{max-height:calc(100dvh - 110px);overflow-y:auto}}
+
+@media(max-width:640px){
+ .mobileSheet{max-height:min(78dvh,calc(100dvh - 112px - env(safe-area-inset-bottom)));overscroll-behavior:contain;background:var(--panelSolid);padding:0 14px 14px}
+ .mobileSheet header{position:sticky;top:0;z-index:2;padding:10px 0;background:var(--panelSolid)}
+ .mobileSheet header button{width:44px;height:44px}
+ .mobileSheet .mobileSearch{font-size:16px;box-sizing:border-box;min-width:0;border-radius:12px;background:var(--bg)}
+ .mobileGroup h3{margin:14px 0 7px 1px;font-size:12px;font-weight:750;color:var(--muted)}
+ .mobileGroup .mobileSheetGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .mobileGroup .mobileSheetItem{min-height:54px;display:flex;text-align:left;justify-content:flex-start;align-items:center;gap:7px;padding:7px 8px;border-radius:12px;font:inherit;font-size:13px;font-weight:650;line-height:1.25;box-shadow:none;border-color:var(--line)}
+ .mobileGroup .mobileSheetItem>span:last-child{white-space:normal;overflow-wrap:normal;overflow:visible;min-width:0}
+ .mobileGroup .mobileIcon{flex:none;width:26px;height:28px;border-radius:8px}
+ .mobileAccount{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+ .mobileAccount small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+ .mobileAccount button{min-height:44px;justify-self:end}
+ .mobileAccount>button:nth-child(-n+2){font:inherit;font-size:13px;font-weight:650;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:7px 10px;justify-self:stretch}
+ .mobileDock .mobileDockItem{font-size:11px;grid-template-columns:minmax(0,1fr);padding-inline:1px}
+}
+@media(max-width:365px){.mobileGroup .mobileSheetGrid{grid-template-columns:1fr}.mobileDock{left:5px;right:5px;gap:1px;padding-inline:4px}.mobileDock .mobileDockItem{font-size:10px}}
+
+@media(max-width:640px){
+ .mobileGroup .mobileSheetItem{background:var(--panelSolid)}
+ .mobileGroup .mobileSheetItem.mobileDockActive{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panelSolid))}
+ .mobileDock .mobileDockActive{background:color-mix(in srgb,var(--accent) 22%,var(--panelSolid))}
+ .mobileDockItem .mobileIcon,.mobileGroup .mobileIcon{color:color-mix(in srgb,var(--text) 58%,var(--mobile-icon));background:color-mix(in srgb,var(--mobile-icon) 11%,var(--panelSolid))}
+}

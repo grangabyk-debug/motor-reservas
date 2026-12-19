@@ -8,6 +8,8 @@ import useReportColumnDrag from"./useReportColumnDrag"
 import useReportViewport from"./useReportViewport"
 import {breakfastExtras,breakfastPlan,breakfastCount,breakfastTotals} from "./breakfast.mjs"
 import ArrivalCards from "../reception/ArrivalCards"
+import ShiftTools from "./ShiftTools"
+import {localDay} from "./reportCenterModel.mjs"
 import MealSummary from "./MealSummary"
 import s from"./receptionReports.module.css"
 
@@ -54,10 +56,12 @@ const HOUSEKEEPING_COLUMNS=[
 const RESERVATION_TOTALS=[{key:"pax",label:"Pasajeros",value:rows=>rows.reduce((sum,row)=>sum+(Number(row.pax)||0),0)},{key:"rooms",label:"Habitaciones",value:rows=>rows.reduce((sum,row)=>sum+(Number(row.roomCount)||0),0)},{key:"rows",label:"Reservas",value:rows=>rows.length}]
 const HOUSEKEEPING_TOTALS=[{key:"rooms",label:"Habitaciones",value:rows=>rows.length},{key:"tasks",label:"Tareas",value:rows=>rows.filter(row=>row.task&&row.task!=="—").length}]
 
-export default function ReceptionReportsWorkspace({propertyId,property}){
+export default function ReceptionReportsWorkspace({propertyId,property,canOpenReports,timeZone}){
   const latest=useRef(0)
   const[mealError,setMealError]=useState(""),[services,setServices]=useState([]),[source,setSource]=useState("")
-  const[day,setDay]=useState(()=>dateKey(new Date()))
+  const zone=timeZone||"America/Argentina/Buenos_Aires"
+  const[day,setDay]=useState(()=>localDay(new Date(),zone))
+  useEffect(()=>setDay(localDay(new Date(),zone)),[propertyId,zone])
   const[activeReport,setActiveReport]=useState("")
   const[rooms,setRooms]=useState([]),[reservations,setReservations]=useState([]),[tasks,setTasks]=useState([]),[profiles,setProfiles]=useState(new Map())
   const[sheetPrefs,setSheetPrefs]=useState({}),[sheetRows,setSheetRows]=useState({})
@@ -106,7 +110,7 @@ export default function ReceptionReportsWorkspace({propertyId,property}){
   },[propertyId,day,sheetRows])
 
   const roomMap=useMemo(()=>new Map(rooms.map(room=>[Number(room.id),room])),[rooms])
-  const activeReservations=useMemo(()=>reservations.filter(row=>!cancelled(row)&&!row.no_show),[reservations])
+  const activeReservations=useMemo(()=>reservations.filter(row=>!cancelled(row)&&!row.no_show&&!row.merged_into_id&&!["fusionada","no_show","canceled","borrador","presupuesto","cotizacion","tentativa_expirada"].includes(normalize(row.estado))),[reservations])
   const roomLabel=useCallback(row=>roomIds(row).map(id=>roomMap.get(id)?.nombre).filter(Boolean).join(", ")||"Sin asignar",[roomMap])
   const arrivals=useMemo(()=>activeReservations.filter(row=>row.fecha_entrada===day),[activeReservations,day])
   const departures=useMemo(()=>activeReservations.filter(row=>row.fecha_salida===day),[activeReservations,day])
@@ -129,22 +133,23 @@ export default function ReceptionReportsWorkspace({propertyId,property}){
   const housekeepingRows=useMemo(()=>housekeeping.map(row=>({id:`room-${row.id}`,room:row.nombre,type:row.tipo||"—",roomStatus:row.estado||"—",operation:row.operation,task:row.task?.task_type?.replaceAll("_"," ")||"—",taskStatus:row.task?.status||"—",responsible:row.responsible,note:row.task?.notes||""})),[housekeeping])
   const breakfastPax=breakfastRows.reduce((sum,row)=>sum+Number(row.pax||0),0),breakfastReview=breakfastCount(breakfastRows,"review")
   const definitions=[
-    {key:"arrivals",title:"Llegadas / check-in",subtitle:"Quién llega, a qué habitación y a qué hora.",columns:ARRIVAL_COLUMNS,rows:arrivalRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${arrivalRows.length} reservas · ${arrivalRows.reduce((sum,row)=>sum+row.pax,0)} pasajeros`,fileName:`informe-llegadas-${day}`},
-    {key:"departures",title:"Salidas / check-out",subtitle:"Salidas previstas y horario estimado.",columns:DEPARTURE_COLUMNS,rows:departureRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${departureRows.length} reservas · ${departureRows.reduce((sum,row)=>sum+row.pax,0)} pasajeros`,fileName:`informe-salidas-${day}`},
-    {key:"breakfasts",title:"Desayunos",subtitle:"Porciones incluidas en la noche anterior y extras para la fecha elegida.",columns:BREAKFAST_COLUMNS,rows:breakfastRows,totals:breakfastTotals,defaultTotals:["pax","extra","review"],summary:mealError?"Sin verificar":`${breakfastPax} desayunos · ${breakfastReview} por revisar`,fileName:`informe-desayunos-${day}`},
-    {key:"housekeeping",title:"Housekeeping",subtitle:"Estado de habitaciones, rotación y tareas del día.",columns:HOUSEKEEPING_COLUMNS,rows:housekeepingRows,totals:HOUSEKEEPING_TOTALS,defaultTotals:["rooms","tasks"],summary:`${housekeepingRows.length} habitaciones · ${tasks.length} tareas`,fileName:`informe-housekeeping-${day}`},
+    {key:"arrivals",title:"Llegadas / check-in",subtitle:"Quién llega, a qué habitación y a qué hora.",columns:ARRIVAL_COLUMNS,rows:arrivalRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${arrivalRows.length} ${arrivalRows.length===1?"reserva":"reservas"} · ${arrivalRows.reduce((sum,row)=>sum+row.pax,0)} pax`,fileName:`informe-llegadas-${day}`},
+    {key:"departures",title:"Salidas / check-out",subtitle:"Salidas previstas y horario estimado.",columns:DEPARTURE_COLUMNS,rows:departureRows,totals:RESERVATION_TOTALS,defaultTotals:["pax","rooms"],summary:`${departureRows.length} ${departureRows.length===1?"reserva":"reservas"} · ${departureRows.reduce((sum,row)=>sum+row.pax,0)} pax`,fileName:`informe-salidas-${day}`},
+    {key:"breakfasts",title:"Desayunos",subtitle:"Porciones incluidas en la noche anterior y extras para la fecha elegida.",columns:BREAKFAST_COLUMNS,rows:breakfastRows,totals:breakfastTotals,defaultTotals:["pax","extra","review"],summary:mealError?"Sin verificar":`${breakfastPax} ${breakfastPax===1?"desayuno":"desayunos"} · ${breakfastReview} por revisar`,fileName:`informe-desayunos-${day}`},
+    {key:"housekeeping",title:"Housekeeping",subtitle:"Estado de habitaciones, rotación y tareas del día.",columns:HOUSEKEEPING_COLUMNS,rows:housekeepingRows,totals:HOUSEKEEPING_TOTALS,defaultTotals:["rooms","tasks"],summary:`${housekeepingRows.length} ${housekeepingRows.length===1?"habitación":"habitaciones"} · ${tasks.length} ${tasks.length===1?"tarea":"tareas"}`,fileName:`informe-housekeeping-${day}`},
   ]
   const selected=definitions.find(item=>item.key===activeReport)
 
   return <section className={`${s.page} ${selected?s.detailPage:""}`}>
-    <header data-compact-controls data-hl-bar className={`${s.header} ${selected?s.detailHeader:""}`}>{selected?<button type="button" data-pms-back onClick={()=>setActiveReport("")}>← Volver a informes</button>:<strong>Informes de recepción</strong>}<div className={s.actions}><input type="date" value={day} onChange={event=>setDay(event.target.value)}/><button type="button" onClick={load}>↻ Actualizar</button></div></header>
+    <header data-compact-controls data-hl-bar className={`${s.header} ${selected?s.detailHeader:""}`}>{selected?<button type="button" data-pms-back onClick={()=>setActiveReport("")}>← Volver a informes</button>:<strong>Informes de recepción</strong>}<div className={s.actions}><input aria-label="Fecha del informe" type="date" value={day} onChange={event=>setDay(event.target.value)}/><button type="button" onClick={load}>Actualizar</button>{!selected&&<ShiftTools key={propertyId+zone+property?.role} pid={propertyId} hotel={property?.name} role={property?.role} zone={zone} canOpenReports={canOpenReports}/>}</div></header>
     {error?<div className={s.notice}>{error}</div>:null}{loading?<div className={s.notice}>Actualizando informes…</div>:null}
     {mealError&&(!selected||selected.key==="breakfasts")&&<p role="alert" className={s.notice}>{mealError}</p>}
-    {source!==propertyId+":"+day||(mealError&&selected?.key==="breakfasts")?null:!selected?<><div className={s.metrics}><Metric label="Llegadas" value={arrivals.length} note="Check-in previstos"/><Metric label="Salidas" value={departures.length} note="Check-out previstos"/><Metric label="Desayunos" value={mealError?"—":breakfastPax} note={mealError?"Sin verificar":`${breakfastReview} por revisar`}/><Metric label="Housekeeping" value={housekeeping.length} note={`${tasks.length} tareas programadas`}/></div><div className={s.reportList}>{definitions.map(item=><button type="button" className={s.reportCard} key={item.key} onClick={()=>setActiveReport(item.key)}><div><small>INFORME OPERATIVO</small><h2>{item.title}</h2><p>{item.subtitle}</p></div><div className={s.reportCardMeta}><span>{item.summary}</span><b>Abrir informe →</b></div></button>)}</div></>:<div className={s.detailWorkspace}><Sheet pid={propertyId} reportKey={selected.key} title={selected.title} subtitle={selected.subtitle} day={day} propertyName={property?.name||"Propiedad activa"} fileName={selected.fileName} columns={selected.columns} rows={selected.rows} totalOptions={selected.totals} defaultTotals={selected.defaultTotals} preference={sheetPrefs[selected.key]} rowState={sheetRows} onPreferenceChange={savePreference} onRowStateChange={saveRowState}/></div>}
+    {source!==propertyId+":"+day||(mealError&&selected?.key==="breakfasts")?null:!selected?<div className={s.reportList}>{definitions.map(item=><button type="button" className={s.reportCard} key={item.key} onClick={()=>setActiveReport(item.key)}>
+      <div><h2>{item.title}</h2><p>{item.subtitle}</p><b>{item.summary}</b></div><span aria-hidden="true">→</span>
+    </button>)}</div>:<div className={s.detailWorkspace}><Sheet pid={propertyId} reportKey={selected.key} title={selected.title} subtitle={selected.subtitle} day={day} propertyName={property?.name||"Propiedad activa"} fileName={selected.fileName} columns={selected.columns} rows={selected.rows} totalOptions={selected.totals} defaultTotals={selected.defaultTotals} preference={sheetPrefs[selected.key]} rowState={sheetRows} onPreferenceChange={savePreference} onRowStateChange={saveRowState}/></div>}
   </section>
 }
 
-function Metric({label,value,note}){return <article className={s.metric}><span>{label}</span><b>{value}</b><small>{note}</small></article>}
 
 function Sheet({pid,reportKey,title,subtitle,day,propertyName,fileName,columns,rows,totalOptions,defaultTotals,preference,rowState,onPreferenceChange,onRowStateChange}){
   const[columnsOpen,setColumnsOpen]=useState(false),[filterOpen,setFilterOpen]=useState(false),[totalsOpen,setTotalsOpen]=useState(false),[query,setQuery]=useState(""),[noteDrafts,setNoteDrafts]=useState({})

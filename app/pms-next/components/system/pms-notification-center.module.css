@@ -8,3 +8,12 @@
 @media(max-width:680px){.settingsBody{padding:12px}.footer .markAll{flex:0 1 auto}}
 
 .withdrawalDetail{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;color:var(--text)}.withdrawalDetail h3{margin:0;font-size:18px}.withdrawalDetail p,.withdrawalDetail small{margin:0;color:var(--muted);font-size:12px;line-height:1.5}.withdrawalDetail dl{display:grid;gap:10px;margin:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panelSolid)}.withdrawalDetail dt{font-size:11px;color:var(--muted);font-weight:650}.withdrawalDetail dd{margin:4px 0 0;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}.withdrawalBack{align-self:flex-start;border:1px solid var(--line);background:var(--panelSolid);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:650}
+
+.choices{display:grid;gap:6px}
+.choices label{display:flex;gap:10px;align-items:center;min-height:38px;color:var(--text);font-size:14px;cursor:pointer}
+.choices input{width:18px;height:18px;accent-color:var(--accentText)}
+.settingsCard>small{line-height:1.5;color:var(--muted);font-size:13px}
+.settingsBody .settingsCard{min-width:0}
+.settingsBody .settingsCard>button{min-height:44px}
+.settingsBody .settingsCard>p{margin:0;font-size:13px}
+@media(max-width:620px){.panel .filters button,.panel .headerActions button,.choices label,.settingsBody .settingsField select{min-height:44px}.panel .filters{padding-block:6px}.settingsBody .settingsRow{flex-wrap:wrap}.shade .panel{width:100vw;max-height:100dvh}}

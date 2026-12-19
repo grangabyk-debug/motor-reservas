@@ -37,7 +37,7 @@ export default function SettingsDirectory({tabs,active,onChoose,busy,children}){
    </aside>
    <div className={d.content}>
      <div className={d.heading}>
-       <strong>{current?.label}</strong>
+       {current?.items.length===1&&<strong>{current.items[0][1]}</strong>}
        {current?.items.length>1&&<nav className={d.sections} aria-label={current.label} data-hl-tabs="compact">
          {current.items.map(([id,name])=><button key={id} type="button" disabled={busy} aria-current={active===id?"page":undefined} onClick={()=>choose(id)}>{name}</button>)}
        </nav>}

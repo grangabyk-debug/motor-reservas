@@ -77,8 +77,8 @@ export default function CompactResponsiveStyles(){
       [data-theme][data-sidebar]>main>header [class*="topbarTitle"] b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     }
     @media(max-width:640px){
-      [data-theme][data-sidebar]>main>header{grid-template-columns:minmax(0,1fr) 34px auto!important;padding-inline:8px;gap:5px}
-      [data-theme][data-sidebar]>main>header [class*="globalSearch"]{display:grid!important;place-items:center;width:34px;height:36px;padding:0;cursor:pointer}
+      [data-theme][data-sidebar]>main>header{grid-template-columns:minmax(0,1fr) 44px auto!important;padding-inline:8px;gap:5px}
+      [data-theme][data-sidebar]>main>header [class*="globalSearch"]{display:grid!important;place-items:center;width:44px;height:44px;padding:0;cursor:pointer}
       [data-theme][data-sidebar]>main>header [class*="globalSearch"]>span:first-child{font-size:21px}
       [data-theme][data-sidebar]>main>header [class*="globalSearch"]>span:nth-child(2){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
       [data-theme][data-sidebar]>main>header [class*="globalSearch"] kbd{display:none}
@@ -87,7 +87,10 @@ export default function CompactResponsiveStyles(){
       [data-theme][data-sidebar]>main>header [class*="topbarActions"]{gap:4px}
       [data-theme][data-sidebar]>main>header [class*="topbarActions"]>time{display:none!important}
       [data-theme][data-sidebar]>main>header [class*="hotelToolGroup"]{padding:2px;gap:0}
-      [data-theme][data-sidebar]>main>header [class*="hotelToolGroup"] button{width:28px!important;height:32px!important}
+      [data-theme][data-sidebar]>main>header [class*="hotelToolGroup"] button{width:44px!important;height:44px!important}
+      [data-theme][data-sidebar]>main>header [class*="hotelToolGroup"] button:is([data-kind="theme"],[data-kind="quote"],[data-kind="support"]){display:none!important}
+      [data-theme][data-sidebar]>main>header [class*="topbarTitle"] b{white-space:normal;line-height:1.15;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+      [data-theme][data-sidebar]>main>header [class*="topbarTitle"] small{display:none!important}
       [data-theme][data-sidebar]>main>header [class*="primaryButton"]{white-space:nowrap;padding-inline:6px;font-size:10px!important}
     }
     @media(max-width:400px){
